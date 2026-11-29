@@ -224,6 +224,130 @@ test.describe('navigation', () => {
   });
 });
 
+const EXAMPLES = [
+  ['button', demos],
+  ['typography', typographyDemos],
+  ['icon', iconDemos],
+  ['grid', gridDemos],
+  ['menu', menuDemos],
+  ['input', inputDemos],
+  ['checkbox', checkboxDemos],
+  ['radio', radioDemos],
+  ['switch', switchDemos],
+  ['select', selectDemos],
+  ['form', formDemos],
+  ['tooltip', tooltipDemos],
+  ['spin', spinDemos],
+  ['modal', modalDemos],
+  ['message', messageDemos],
+  ['notification', notificationDemos]
+] as const;
+
+test.describe('the table of contents lists the examples', () => {
+  // Narrower screens have no contents column.
+  test.use({ viewport: VIEWPORTS.wide });
+
+  const contents = (page: Page) => page.locator('nav.toc');
+  const current = (page: Page) => contents(page).locator('a[aria-current="location"]');
+  const topOf = (page: Page, id: string) => page.locator(`#${id}`).evaluate((element) => Math.round(element.getBoundingClientRect().top));
+  /** Scrolls the page, without animation, until the element is `from` pixels under the top edge. */
+  const scrollTo = (page: Page, id: string, from: number) =>
+    page.locator(`#${id}`).evaluate((element, gap) => window.scrollBy({ top: element.getBoundingClientRect().top - gap, behavior: 'instant' }), from);
+
+  test('every component page with examples is in the list of these tests', async () => {
+    const paths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
+    expect(EXAMPLES.map(([slug]) => `/components/${slug}/`).sort()).toEqual(paths.sort());
+  });
+
+  for (const [slug, list] of EXAMPLES) {
+    test(`${slug}: under "Examples" there is one link for each example, in the order of the page, in every language`, async ({ page }) => {
+      for (const lang of LANGS) {
+        await open(page, rel(`/components/${slug}/`, lang));
+        const links = contents(page).locator('li:has(> a[href="#examples"]) li a');
+        await expect(links, lang).toHaveText(list.map((demo) => demo.title[lang]));
+        expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), lang).toEqual(list.map((demo) => `#example-${demo.slug}`));
+        // No other entry has entries of its own, and each link has exactly one block to go to.
+        await expect(contents(page).locator('li li a'), lang).toHaveCount(list.length);
+        for (const demo of list) await expect(page.locator(`#example-${demo.slug}`), `${lang} ${demo.slug}`).toHaveCount(1);
+        // A long name wraps inside the column.
+        expect(await contents(page).evaluate((nav) => nav.scrollWidth - nav.clientWidth), lang).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test('a link of an example brings its block to the top and marks it, in the right column too', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/select/');
+    // The first two examples stand side by side: this is the case where the position alone cannot tell them apart.
+    expect(await topOf(page, `example-${selectDemos[1].slug}`)).toBe(await topOf(page, `example-${selectDemos[0].slug}`));
+    for (const demo of [selectDemos[1], selectDemos[2], selectDemos[0], selectDemos[selectDemos.length - 1]]) {
+      const id = `example-${demo.slug}`;
+      await contents(page).locator(`a[href="#${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect.poll(() => topOf(page, id), demo.slug).toBeLessThan(48);
+      expect(await topOf(page, id), demo.slug).toBeGreaterThanOrEqual(0);
+      await expect(current(page)).toHaveText(demo.title.en);
+      await expect(current(page)).toHaveClass(/active/);
+    }
+    // The heading of the examples keeps the mark, although the first example is close under it.
+    await contents(page).locator('a[href="#examples"]').click();
+    await expect.poll(() => topOf(page, 'examples')).toBeLessThan(48);
+    await expect(current(page)).toHaveText('Examples');
+  });
+
+  test('the mark follows the scrolling, and the last entry has it at the end of the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/button/');
+    await expect(current(page)).toHaveText('When to use');
+    await scrollTo(page, 'examples', 60);
+    await expect(current(page)).toHaveText('Examples');
+    // The fourth example is the right one of the second row: by scrolling, the row is the left one.
+    await scrollTo(page, `example-${demos[3].slug}`, 24);
+    await expect(current(page)).toHaveText(demos[2].title.en);
+    await scrollTo(page, 'api', 24);
+    await expect(current(page)).toHaveText('API');
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect(current(page)).toHaveText('Accessibility');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(current(page)).toHaveText('When to use');
+  });
+
+  test('a visit of an address with the fragment of an example shows it and marks it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/button/#example-disabled');
+    await expect.poll(() => topOf(page, 'example-disabled')).toBeLessThan(48);
+    await expect(current(page)).toHaveText('Disabled');
+  });
+
+  test('a list longer than the window scrolls by itself to the current entry, and the page arrives where the link leads', async ({ page }) => {
+    // With the smooth scrolling of the page: the list moves while the page is still on its way.
+    await page.setViewportSize({ width: 1440, height: 420 });
+    await open(page, 'components/select/');
+    const last = selectDemos[selectDemos.length - 1];
+    const id = `example-${last.slug}`;
+    expect(await contents(page).evaluate((nav) => nav.scrollHeight - nav.clientHeight)).toBeGreaterThan(0);
+    await contents(page).locator(`a[href="#${id}"]`).click();
+    await expect.poll(() => topOf(page, id)).toBeLessThan(48);
+    await expect(current(page)).toHaveText(last.title.en);
+
+    // By hand, far down and back: the current link is inside the visible part of the list each time.
+    const hidden = () =>
+      contents(page).evaluate((nav) => {
+        const view = nav.getBoundingClientRect();
+        const box = nav.querySelector('a.active')!.getBoundingClientRect();
+        return Math.max(view.top - box.top, box.bottom - view.bottom, 0);
+      });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect(current(page)).toHaveText('Accessibility');
+    await expect.poll(hidden).toBeLessThan(1);
+    expect(await contents(page).evaluate((nav) => nav.scrollTop)).toBeGreaterThan(0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(current(page)).toHaveText('When to use');
+    await expect.poll(() => contents(page).evaluate((nav) => nav.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -415,6 +539,16 @@ test.describe('the sidebar and the table of contents, with a header that scrolls
 });
 
 test.describe('home page', () => {
+  const BROWSE: Record<Lang, string> = { en: 'Browse components', ru: 'Смотреть компоненты', zh: '浏览组件' };
+  for (const lang of LANGS) {
+    test(`"Browse components" opens the page with the list of components, not the first component (${lang})`, async ({ page }) => {
+      await open(page, rel('/', lang));
+      await page.locator('.hero .cta').getByRole('link', { name: BROWSE[lang] }).click();
+      await expect(page).toHaveURL(new RegExp(`/${rel('/components/', lang)}$`));
+      await expect(page.locator('a.card[data-component="Button"]')).toBeVisible();
+    });
+  }
+
   test('the roadmap lists every ready component, and no alpha label is left', async ({ page }) => {
     await open(page, '');
     const now = page.locator('.road .card').first();

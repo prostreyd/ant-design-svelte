@@ -33,7 +33,8 @@
   const copier = createCopier();
 </script>
 
-<section class="demo" class:open class:wide aria-labelledby="demo-{id}">
+<!-- The id of the block is what the table of contents links to: the whole example comes into view, not only its title. -->
+<section class="demo" id="example-{id}" class:open class:wide aria-labelledby="demo-{id}">
   <div class="demo-pre" class:surface class:col={column}>
     <Example />
   </div>

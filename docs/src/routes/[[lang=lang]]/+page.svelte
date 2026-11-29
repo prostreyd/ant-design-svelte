@@ -63,7 +63,7 @@
         <p class="lead"><T k="hero.lead" /></p>
         <div class="cta">
           <Button type="primary" size="large" href={localHref('/docs/getting-started/')}>{t('hero.cta1')}</Button>
-          <Button size="large" href={localHref('/components/button/')}>{t('hero.cta2')}</Button>
+          <Button size="large" href={localHref('/components/')}>{t('hero.cta2')}</Button>
         </div>
         <div class="install">
           <code><span class="p" aria-hidden="true">$</span> npm install svelte-ant-design</code>

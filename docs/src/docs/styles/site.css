@@ -188,7 +188,9 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .meta a { display: inline-flex; align-items: center; gap: 5px; }
 .toc { position: sticky; top: 24px; align-self: start; padding: 8px 0 0 8px; margin-top: 32px; font-size: 13px; max-height: calc(100vh - 48px); overflow: auto; }
 .toc b { display: block; margin-bottom: 8px; color: var(--ads-color-text-secondary); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
-.toc a { display: block; padding: 3px 0 3px 12px; border-left: 2px solid var(--s-border); color: var(--ads-color-text-secondary); }
+.toc ul { margin: 0; padding: 0; list-style: none; }
+.toc a { display: block; padding: 3px 0 3px 12px; border-left: 2px solid var(--s-border); color: var(--ads-color-text-secondary); overflow-wrap: anywhere; }
+.toc ul ul a { padding-left: 26px; font-size: 12.5px; }
 .toc a.active { border-left-color: var(--s-link); color: var(--s-link); }
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--s-border); }
 .pager a { display: block; padding: 10px 16px; border: 1px solid var(--s-border); border-radius: 8px; min-width: min(150px, 100%); }
@@ -201,7 +203,7 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
    (down the left column, then down the right one) and the place of every block depend on the heights, the language and the
    width. In a grid a demo never changes its column; a short demo leaves room under it, which is the price. */
 .demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.demo { margin: 0; border: 1px solid var(--s-border); border-radius: 8px; background: var(--ads-color-bg-container); transition: box-shadow .2s; }
+.demo { margin: 0; border: 1px solid var(--s-border); border-radius: 8px; background: var(--ads-color-bg-container); transition: box-shadow .2s; scroll-margin-top: 24px; }
 .demo.wide { grid-column: 1 / -1; }
 .demo:hover { box-shadow: var(--s-shadow); }
 .demo-pre { padding: 36px 20px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
