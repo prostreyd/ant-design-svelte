@@ -161,7 +161,8 @@
     if (ghost) list.push('ads-btn-ghost');
     if (block) list.push('ads-btn-block');
     if (isLoading) list.push('ads-btn-loading');
-    if (isDisabled) list.push('ads-btn-disabled');
+    // The disabled look belongs to `disabled` alone: a loading button keeps the colors of its type.
+    if (disabled) list.push('ads-btn-disabled');
     if (customClass) list.push(customClass);
     return list.join(' ');
   });
@@ -269,7 +270,8 @@
     transition:
       color var(--ads-motion-duration) var(--ads-motion-ease),
       background var(--ads-motion-duration) var(--ads-motion-ease),
-      border-color var(--ads-motion-duration) var(--ads-motion-ease);
+      border-color var(--ads-motion-duration) var(--ads-motion-ease),
+      opacity var(--ads-motion-duration) var(--ads-motion-ease);
   }
 
   .ads-btn:focus-visible {
@@ -383,13 +385,13 @@
     --_border-active: var(--ads-color-danger-text-active);
   }
 
-  .ads-btn:not(.ads-btn-disabled):is(:hover, :focus-visible) {
+  .ads-btn:not(.ads-btn-disabled):not(.ads-btn-loading):is(:hover, :focus-visible) {
     color: var(--_fg-hover);
     background: var(--_bg-hover);
     border-color: var(--_border-hover);
   }
 
-  .ads-btn:not(.ads-btn-disabled):active {
+  .ads-btn:not(.ads-btn-disabled):not(.ads-btn-loading):active {
     color: var(--_fg-active);
     background: var(--_bg-active);
     border-color: var(--_border-active);
@@ -433,6 +435,17 @@
     border-color: transparent;
   }
 
+  /* Loading is not disabled: the button is only dimmed. With `disabled` as well, the disabled look above is all it gets. */
+  .ads-btn-loading:not(.ads-btn-disabled) {
+    cursor: default;
+    opacity: var(--ads-button-loading-opacity);
+  }
+
+  /* The button keeps focus while loading and the dimming reaches its ring too: the darker color keeps 3:1 on the page. */
+  .ads-btn-loading:not(.ads-btn-disabled):focus-visible {
+    outline-color: var(--ads-color-primary-text-active);
+  }
+
   .ads-btn-loading-icon {
     display: inline-block;
     width: var(--ads-button-loading-size);
@@ -446,6 +459,13 @@
   @keyframes ads-btn-spin {
     to {
       transform: rotate(360deg);
+    }
+  }
+
+  /* Forced colors replace the colors of the theme; dimming them would only take contrast away. */
+  @media (forced-colors: active) {
+    .ads-btn-loading:not(.ads-btn-disabled) {
+      opacity: 1;
     }
   }
 

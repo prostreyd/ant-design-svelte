@@ -42,6 +42,7 @@ expires.
   `aria-disabled="true"`, stays focusable, and suppresses clicks. Disabled/loading
   anchors drop `href`, get `role="link"`, `aria-disabled`, `tabindex="-1"` and
   click suppression.
+- A loading button looks like its type, not like a disabled button (see "Loading look").
 - Button types, sizes, shapes, danger, ghost, and block are style variants.
 - `iconPlacement` defaults to `start`; only `start` and `end` are accepted.
 - The legacy `middle` size value maps to the `medium` appearance.
@@ -108,6 +109,22 @@ contrast guarantee; without it the library looks exactly like Ant Design and has
   so the dark tokens remain our own and keep AA without the extra file.
 - Not verifiable from the documentation, kept as before: the border color of a default or dashed
   `danger` button, the ghost palette, the focus ring color, the disabled colors.
+
+## Loading look (decision of 2026-11-29)
+
+Until 0.16.1 a loading button was painted as a disabled one: a primary button turned grey the moment its action started. The owner
+reported it as a bug and chose the look of Ant Design. The public React demo, observed as a black box in a browser on 2026-11-29
+(computed styles only), keeps the colors of a primary button (`rgb(22, 119, 255)`, white text) at the opacity `0.65` with the default
+cursor.
+
+- A button or a link that is loading and not `disabled` keeps the fill, text and border colors of its type, `danger` and `ghost`.
+  The pointer over it and a press change no color. The cursor is the default one.
+- It is dimmed to `--ads-button-loading-opacity`: `0.65` in the default light theme, `1` in the dark theme and with
+  `tokens-accessible.css`, so that text keeps 4.5:1 there (the rule the Switch already follows). Forced colors use `1`.
+- The dimming reaches the focus ring, and a loading button keeps focus (see "A11y"). A focused loading button draws the ring with
+  `--ads-color-primary-text-active`, which keeps 3:1 on the page in the default light theme, dimming included (3.1:1).
+- `disabled` with `loading` looks disabled, as before.
+- The class `ads-btn-disabled` is set by `disabled` only; before, a loading button had it too. `ads-btn-loading` is unchanged.
 
 ## Scope v1.0
 
@@ -198,6 +215,9 @@ of the Svelte API. Native button behavior is used where the semantics match.
   production, and a missing `process` object. A real dev server and a production build were
   also checked in a browser.
 - `download` boolean and string mapping; omitted anchor attributes.
+- Loading look: every type, `danger` and `ghost` combination keeps its colors in both themes; no change on hover and press;
+  the opacity of each token set and of forced colors; the focus ring of the dimmed button at 3:1; a loading link; `disabled` with
+  `loading`; the classes.
 - Loading edge cases: pending delay shows no spinner, `true` replaces a pending delay,
   changing the delay restarts the timer, keyboard blocked while loading, loading link
   does not navigate.

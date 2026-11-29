@@ -107,6 +107,8 @@ describe('default light tokens', () => {
     '--ads-color-link-active': '#0958d9',
     '--ads-button-text-hover-bg': 'rgba(0, 0, 0, 0.04)',
     '--ads-button-text-active-bg': 'rgba(0, 0, 0, 0.15)',
+    // opacityLoading for a loading button.
+    '--ads-button-loading-opacity': '0.65',
     // Switch: colorPrimary / colorPrimaryHover for the on track, colorTextQuaternary / colorTextTertiary for the
     // off track, colorTextLightSolid for the text, opacityLoading for a loading switch.
     '--ads-switch-track-on': '#1677ff',
@@ -261,7 +263,7 @@ describe('accessible tokens (tokens-accessible.css)', () => {
   });
 
   it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu and typography tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg)))$/;
+    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg)))$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -303,6 +305,10 @@ describe('accessible tokens (tokens-accessible.css)', () => {
 
   it('does not dim a loading switch', () => {
     expect(lightAccessible.get('--ads-switch-loading-opacity')).toBe('1');
+  });
+
+  it('does not dim a loading button', () => {
+    expect(lightAccessible.get('--ads-button-loading-opacity')).toBe('1');
   });
 
   it('checkbox: the border and the hover border reach 3:1 against the page', () => {
@@ -381,6 +387,10 @@ describe('dark theme (no extra file needed)', () => {
 
   it('does not dim a loading switch', () => {
     expect(darkTheme.get('--ads-switch-loading-opacity')).toBe('1');
+  });
+
+  it('does not dim a loading button', () => {
+    expect(darkTheme.get('--ads-button-loading-opacity')).toBe('1');
   });
 
   it('checkbox: the border and the hover border reach 3:1 against the page', () => {

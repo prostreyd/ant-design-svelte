@@ -3,6 +3,7 @@
 
   let clicks = $state(0);
   let busy = $state(false);
+  let primaryBusy = $state(false);
   let switchBusy = $state(false);
   let switchChanges = $state(0);
 
@@ -307,6 +308,26 @@
     <button type="button" data-testid="lay-visible" onclick={() => (layoutVisible = !layoutVisible)}>visible</button>
     <button type="button" data-testid="lay-loading" onclick={() => (layoutLoading = !layoutLoading)}>loading</button>
   </div>
+</section>
+
+<!-- A loading button next to the same button of the matrix: it keeps the colors of its type. -->
+<section data-testid="busy">
+  {#each types as type (type)}
+    {#each [false, true] as danger (danger)}
+      {#each [false, true] as ghost (ghost)}
+        <Button
+          data-testid="b-{type}-{danger ? 'danger' : 'plain'}-{ghost ? 'ghost' : 'solid'}"
+          {type}
+          {danger}
+          {ghost}
+          loading>{type}</Button
+        >
+      {/each}
+    {/each}
+  {/each}
+  <Button data-testid="b-anchor" type="primary" href="#anchor-target" loading>Busy link</Button>
+  <Button data-testid="b-disabled" type="primary" disabled loading>Disabled and busy</Button>
+  <Button data-testid="b-toggle" type="primary" loading={primaryBusy} onclick={() => (primaryBusy = true)}>Save</Button>
 </section>
 
 <style>

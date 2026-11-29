@@ -182,7 +182,7 @@ describe('Button', () => {
     expect(button).not.toBeDisabled();
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('aria-busy', 'true');
-    expect(button).toHaveClass('ads-btn-loading', 'ads-btn-disabled');
+    expect(button).toHaveClass('ads-btn-loading');
     expect(button.querySelector('.ads-btn-loading-icon')).toHaveAttribute('aria-hidden', 'true');
     await fireEvent.click(button);
     expect(onclick).not.toHaveBeenCalled();
@@ -768,6 +768,25 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Both' });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
+  });
+
+  // --- The look of the two states ---
+
+  it.each([
+    ['a button', {}],
+    ['an anchor', { href: 'https://example.com' }]
+  ])('loading: %s does not take the class of the disabled look', (_element, target) => {
+    const { container } = render(ButtonHarness, { props: { ...target, loading: true, label: 'Busy' } });
+    expect(container.querySelector('.ads-btn')).toHaveClass('ads-btn-loading');
+    expect(container.querySelector('.ads-btn')).not.toHaveClass('ads-btn-disabled');
+  });
+
+  it.each([
+    ['a button', {}],
+    ['an anchor', { href: 'https://example.com' }]
+  ])('disabled with loading: %s keeps the class of the disabled look', (_element, target) => {
+    const { container } = render(ButtonHarness, { props: { ...target, disabled: true, loading: true, label: 'Both' } });
+    expect(container.querySelector('.ads-btn')).toHaveClass('ads-btn-loading', 'ads-btn-disabled');
   });
 
   // --- Disabled and loading anchors ---

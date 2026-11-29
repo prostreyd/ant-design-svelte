@@ -5,7 +5,7 @@
  * text: white on the primary fill is 4.10:1 and on the danger fill 3.27:1 (4.5:1 is needed), and the
  * off track of a Switch is 1.84:1 against a white page and the border of a Checkbox or an Input 1.41:1 (3:1 is needed).
  * Import this file AFTER tokens.css to get darker values for the `-solid`, `-text` and link tokens, for the
- * Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
+ * Button (not dimmed while loading), for the Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
  * (the group label and the empty-result text of its list), for the Form (help, extra, warning, icons), for the Message (the
  * success and warning icons) and for the Spin (the description and the fullscreen mask):
  *
@@ -34,6 +34,7 @@
   --ads-color-link: #1668dc;
   --ads-color-link-hover: #0958d9;
   --ads-color-link-active: #003eb3;
+  --ads-button-loading-opacity: 1;
 
   --ads-switch-track-off: #737373;
   --ads-switch-track-off-hover: #666666;

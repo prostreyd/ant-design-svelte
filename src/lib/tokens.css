@@ -74,6 +74,8 @@
   --ads-control-line-height: 1.5715;
   --ads-button-loading-size: 14px;
   --ads-button-loading-border-width: 2px;
+  /* A loading button is dimmed (opacityLoading); the dark theme and tokens-accessible.css do not dim it. */
+  --ads-button-loading-opacity: 0.65;
 
   /* Typography */
   --ads-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
@@ -682,6 +684,7 @@
   --ads-color-bg-text-hover: rgb(255 255 255 / 12%);
   --ads-button-text-hover-bg: rgb(255 255 255 / 12%);
   --ads-button-text-active-bg: rgb(255 255 255 / 12%);
+  --ads-button-loading-opacity: 1;
 
   /* In the dark theme a lighter track would lose contrast against the white handle, so hover and pressed go darker. */
   --ads-switch-track-off: #8c8c8c;

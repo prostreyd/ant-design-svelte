@@ -81,6 +81,9 @@ the delay expires cancels the pending timer.
 - Shapes: `default`, `circle`, `round`.
 - States/modifiers: `disabled`, `loading`, `danger`, `block`, `ghost`.
 - Loading supports immediate and delayed presentation.
+- A loading button keeps the colors of its type (fill, text and border) and does not react to the pointer. In the default light theme it is dimmed to
+  `--ads-button-loading-opacity` (`0.65`); the dark theme, `tokens-accessible.css` and forced colors do not dim it. With `disabled` as well, it looks disabled.
+- Classes: `ads-btn-loading` marks a loading button; `ads-btn-disabled` is set by `disabled` only.
 
 ## Colors
 

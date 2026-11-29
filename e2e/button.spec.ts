@@ -140,7 +140,7 @@ test.describe('Button visual states', () => {
     expect(await computed(button, 'background-color')).toBe(background);
   });
 
-  test('loading: spinner is animated and the button shows the not-allowed cursor', async ({
+  test('loading: spinner is animated and the button shows the default cursor', async ({
     page
   }) => {
     const button = page.getByTestId('loading');
@@ -149,7 +149,7 @@ test.describe('Button visual states', () => {
     await expect(spinner).toBeVisible();
     // Svelte scopes keyframe names with a hash, so match the suffix.
     expect(await computed(spinner, 'animation-name')).toMatch(/ads-btn-spin$/);
-    expect(await computed(button, 'cursor')).toBe('not-allowed');
+    expect(await computed(button, 'cursor')).toBe('default');
 
     const first = await computed(spinner, 'transform');
     await expect.poll(() => computed(spinner, 'transform')).not.toBe(first);
@@ -306,7 +306,9 @@ async function installContrastHelpers(page: Page): Promise<void> {
     };
     (window as unknown as Record<string, unknown>).__ringContrast = (element: Element) => {
       const style = getComputedStyle(element);
-      const ring = over(parse(style.outlineColor), backdrop(element));
+      const color = parse(style.outlineColor);
+      // The opacity of the element dims its outline too (a loading button).
+      const ring = over({ ...color, a: color.a * Number(style.opacity) }, backdrop(element));
       return ratio(ring, backdrop(element));
     };
   });
@@ -464,6 +466,73 @@ test.describe('Button state colours', () => {
   });
 });
 
+// A loading button keeps the colors of its type; it is not painted as a disabled one (specs/button.md, "Loading").
+test.describe('Button loading colors', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  /** Every color of the surface of a button. */
+  const look = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.backgroundColor, style.borderTopColor, style.borderTopStyle].join(' | ');
+    });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`loading: every type, danger and ghost combination keeps its colors, ${theme} theme`, async ({ page }) => {
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      for (const id of MATRIX_IDS) {
+        const busy = page.getByTestId(id.replace(/^m-/, 'b-'));
+        expect(await look(busy), id).toBe(await look(page.getByTestId(id)));
+        expect(await computed(busy, 'cursor'), id).toBe('default');
+      }
+    });
+
+    test(`loading: no dimming with the accessible colors and in the dark theme, ${theme} theme`, async ({ page }) => {
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      expect(await computed(page.getByTestId('b-primary-plain-solid'), 'opacity')).toBe('1');
+    });
+  }
+
+  test('loading: neither the pointer over it nor a press changes a color', async ({ page }) => {
+    for (const id of ['b-primary-plain-solid', 'b-default-plain-solid', 'b-text-danger-solid', 'b-link-plain-solid']) {
+      const button = page.getByTestId(id);
+      const rest = await look(button);
+      await button.hover();
+      expect(await look(button), `${id} hover`).toBe(rest);
+      await page.mouse.down();
+      expect(await look(button), `${id} pressed`).toBe(rest);
+      await page.mouse.up();
+    }
+  });
+
+  test('loading: a primary button that starts loading keeps its fill', async ({ page }) => {
+    const button = page.getByTestId('b-toggle');
+    const fill = await resolveToken(page, 'background-color', '--ads-color-primary-solid');
+    const hover = await resolveToken(page, 'background-color', '--ads-color-primary-solid-hover');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    // The pointer is still over the button and changes nothing: the fill of the resting button, not of the hovered one.
+    await expect.poll(() => computed(button, 'background-color')).toBe(fill);
+    expect(fill).not.toBe(hover);
+  });
+
+  test('loading: a loading link keeps the colors of its type', async ({ page }) => {
+    expect(await look(page.getByTestId('b-anchor'))).toBe(await look(page.getByTestId('m-primary-plain-solid')));
+    expect(await computed(page.getByTestId('b-anchor'), 'cursor')).toBe('default');
+  });
+
+  test('disabled with loading: the disabled look, not dimmed on top of it', async ({ page }) => {
+    const button = page.getByTestId('b-disabled');
+    const background = await resolveToken(page, 'background-color', '--ads-color-bg-container-disabled');
+    expect(await computed(button, 'background-color')).toBe(background);
+    expect(await computed(button, 'cursor')).toBe('not-allowed');
+    expect(await computed(button, 'opacity')).toBe('1');
+  });
+});
+
 test.describe('Button focus, links, and motion', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -535,6 +604,39 @@ test.describe('Button default colors (tokens.css alone)', () => {
       return Boolean(style);
     });
     expect(removed, 'the accessible stylesheet was not found in the page').toBe(true);
+  });
+
+  test('loading: the primary fill and the white text stay, at the opacity 0.65', async ({ page }) => {
+    const button = page.getByTestId('b-primary-plain-solid');
+    expect(await computed(button, 'background-color')).toBe('rgb(22, 119, 255)');
+    expect(await computed(button, 'color')).toBe('rgb(255, 255, 255)');
+    expect(await computed(button, 'opacity')).toBe('0.65');
+  });
+
+  test('loading: the focus ring of the dimmed button still reaches 3:1 against the page', async ({ page }) => {
+    await installContrastHelpers(page);
+    await page.keyboard.press('Tab');
+    const ids = ['b-primary-plain-solid', 'b-default-plain-solid', 'b-text-danger-solid'];
+    const results = await page.evaluate(
+      (list) =>
+        list.map((id) => {
+          const element = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+          element.focus();
+          const ring = (window as unknown as { __ringContrast(e: Element): number }).__ringContrast(element);
+          return { id, focusVisible: element.matches(':focus-visible'), opacity: getComputedStyle(element).opacity, ring };
+        }),
+      ids
+    );
+    for (const { id, focusVisible, opacity, ring } of results) {
+      expect(focusVisible, id).toBe(true);
+      expect(opacity, id).toBe('0.65');
+      expect(ring, id).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test('loading: forced colors take the dimming away', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await expect.poll(() => computed(page.getByTestId('b-primary-plain-solid'), 'opacity')).toBe('1');
   });
 
   test('primary: #1677ff, #4096ff on hover and #0958d9 when pressed', async ({ page }) => {
