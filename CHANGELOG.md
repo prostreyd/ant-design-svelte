@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Button`: a loading button no longer turns grey like a disabled one: it keeps the colors of its type and does not react to the pointer, and its cursor is the
+  default one. In the default light theme it is dimmed to 0.65 (the new token `--ads-button-loading-opacity`); the dark theme, `tokens-accessible.css` and forced
+  colors do not dim it. A button with `disabled` and `loading` looks disabled, as before. A loading button no longer has the class `ads-btn-disabled`: a style
+  that relied on it for the loading state has to use `ads-btn-loading`. The same applies to the loading buttons of `InputSearch` and `Modal`.
+- Documentation site: "Browse components" on the home page opens the overview of the components; it opened the page of `Button`.
+
+### Added
+
+- Documentation site: the "On this page" list has an entry for every example under "Examples". The current entry follows the scrolling, and a list longer than
+  the window scrolls to keep it in sight.
+
 ## [0.16.1] - 2026-11-29
 
 ### Fixed
