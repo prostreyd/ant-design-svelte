@@ -28,9 +28,15 @@ const run = (page: Page, code: string) => page.evaluate((source) => new Function
 
 test('Icon: Orca reads a drawing as its name and "image", a label replaces the name, label="" is silent, and the icons in controls leave the controls their own names', async ({ page, orca }) => {
   const o = orca as unknown as Orca;
-  await open(page, `${BASE}/#icon`);
-  await page.locator('[data-testid="before"]').waitFor();
-  await toWebContent(page, orca);
+  /** A fresh page of the lab, brought to a state by `code`. Orca keeps what it has read of a page, so each state has its own. */
+  const load = async (code = ''): Promise<void> => {
+    await open(page, `${BASE}/#icon`);
+    await page.reload();
+    await page.locator('[data-testid="before"]').waitFor();
+    if (code) await run(page, code);
+    await settle(page);
+    await toWebContent(page, orca);
+  };
 
   /** What Orca says for one move of the caret, with the log cleared before it. */
   const say = async (command: unknown): Promise<string> => {
@@ -38,38 +44,40 @@ test('Icon: Orca reads a drawing as its name and "image", a label replaces the n
     await o.perform(command, { capture: true });
     return cleanSpoken(joined(await o.spokenPhraseLog()));
   };
-  /** The first lines of the page, from its start: the line of the icon under test, then the lines below it. */
-  const readLines = async (below: number): Promise<string[]> => {
+  // Orca splits this page into lines by where things stand on the screen, and now and then it does not: every move then reads
+  // the whole page (seen on GitHub on 2026-11-20 and 2026-11-25). What a line holds is not the icon's matter, so both ways of
+  // reading are brought to the same text.
+  /** The page from its start, as one text: the first line and the lines below it, a line that is said again counted once. */
+  const readPage = async (below: number): Promise<string> => {
     const heard = [await say(orcaKeyCodeCommands.CaretNavigator.StartOfFile)];
     for (let i = 0; i < below; i++) heard.push(await say(orcaKeyCodeCommands.CaretNavigator.NextLine));
-    return heard;
+    return [...new Set(heard)].join('. ');
   };
+  /** The line of the icon under test, without the lines below it where Orca reads them together. */
+  const topLine = async (): Promise<string> => (await say(orcaKeyCodeCommands.CaretNavigator.StartOfFile)).split('. dot-net.')[0];
 
   // A drawing is read as its name, in English, and the word "image"; the svg inside says nothing of its own. Below it: three more
   // drawings by their names, then the controls. The icon inside the Search button is silent, so the button is "Search" and nothing
   // else; the icon-only Delete button is its own name; the icon with a role and a label is a button with that label.
-  const normal = await readLines(2);
-  expect(normal).toEqual(['Before. star. image. After', 'dot-net. image. login. image. rest. image', 'Search. button. Delete. button. Add a star. button']);
-  expect(normal[2]).not.toMatch(/image|graphic/i);
+  await load();
+  const controls = 'Search. button. Delete. button. Add a star. button';
+  expect(await readPage(2)).toBe(`Before. star. image. After. dot-net. image. login. image. rest. image. ${controls}`);
 
   // `label` is the name that is read, in place of the name of the drawing.
-  await run(page, "lab.set({ props: { label: 'Favourite' } })");
-  await settle(page);
-  const named = await readLines(0);
-  expect(named).toEqual(['Before. Favourite. image. After']);
-  expect(joined(named)).not.toMatch(/star/i);
+  await load("lab.set({ props: { label: 'Favourite' } })");
+  const named = await topLine();
+  expect(named).toBe('Before. Favourite. image. After');
+  expect(named).not.toMatch(/star/i);
 
   // `label=""` hides the icon: nothing of it is read, not even the word "image".
-  await run(page, "lab.set({ props: { label: '' } })");
-  await settle(page);
-  const hidden = await readLines(0);
-  expect(hidden).toEqual(['Before After']);
-  expect(joined(hidden)).not.toMatch(/image|star|graphic/i);
+  await load("lab.set({ props: { label: '' } })");
+  const hidden = await topLine();
+  expect(hidden).toBe('Before After');
+  expect(hidden).not.toMatch(/image|star|graphic/i);
 
   // The loading drawing is read by its name like any other; that it turns is not something Orca says.
-  await run(page, "lab.set({ name: 'LoadingOutlined', props: { spin: true } })");
-  await settle(page);
-  expect(await readLines(0)).toEqual(['Before. loading. image. After']);
+  await load("lab.set({ name: 'LoadingOutlined', props: { spin: true } })");
+  expect(await topLine()).toBe('Before. loading. image. After');
 
   // Tab from the page into the three controls: the button is named by its text, the icon-only one by its own name, the icon with a
   // role by its label, and each is a "button".
