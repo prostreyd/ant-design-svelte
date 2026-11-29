@@ -14,6 +14,13 @@ const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) a
 const playwright = lock.packages['node_modules/playwright'].version;
 const playwrightTest = lock.packages['node_modules/@playwright/test'].version;
 const images = [...ci.matchAll(/^\s+image:\s*(mcr\.microsoft\.com\/playwright:\S+)\s*$/gm)].map((match) => match[1]);
+// The workflow without its comments, and the text of every job by its name: a job starts at its key (two spaces) and goes to the next.
+const steps = ci.replace(/^\s*#.*$/gm, '');
+const jobs = new Map<string, string>();
+for (const part of steps.split(/\n(?=  [a-z][\w-]*:\s*\n)/)) {
+  const key = /^\s*([a-z][\w-]*):/.exec(part)?.[1];
+  if (key) jobs.set(key, part);
+}
 
 describe('the Playwright image of the CI', () => {
   it('the library and the site e2e jobs both run in it', () => {
@@ -30,19 +37,17 @@ describe('the Playwright image of the CI', () => {
 
   it('the jobs install no browsers and no system packages themselves', () => {
     // The comments of the file explain why; only the steps count.
-    const steps = ci.replace(/^\s*#.*$/gm, '');
     expect(steps).not.toMatch(/playwright install/);
     expect(steps).not.toMatch(/apt-get|apt install/);
   });
 
   it('the steps that run Playwright set HOME=/root, or Firefox does not start in a container job', () => {
-    const steps = ci.replace(/^\s*#.*$/gm, '');
     expect(steps.match(/^\s+HOME:\s*\/root\s*$/gm) ?? []).toHaveLength(2);
   });
 
   it('the host of every job is the pinned Ubuntu 24.04 runner, not a moving label', () => {
     const hosts = [...ci.matchAll(/^\s+runs-on:\s*(\S+)\s*$/gm)].map((match) => match[1]);
-    expect(hosts).toHaveLength(3);
+    expect(hosts).toHaveLength(4);
     for (const host of hosts) expect(host).toBe('ubuntu-24.04');
   });
 });
@@ -52,14 +57,7 @@ describe('the Playwright image of the CI', () => {
 // both jobs cut them in two parts (`--shard`): the site since 2026-11-19, the library since 2026-11-20, when its jobs took 13, 19
 // and more than 25 minutes for a while and Firefox was stopped by the limit.
 describe('the e2e jobs of the CI go by engine', () => {
-  const steps = ci.replace(/^\s*#.*$/gm, '');
   const configured = (file: string) => [...readFileSync(join(root, file), 'utf8').matchAll(/name:\s*'(\w+)'/g)].map((match) => match[1]);
-  // The text of every job of the workflow, by its name: a job starts at its key (two spaces) and goes to the next one.
-  const jobs = new Map<string, string>();
-  for (const part of steps.split(/\n(?=  [a-z][\w-]*:\s*\n)/)) {
-    const key = /^\s*([a-z][\w-]*):/.exec(part)?.[1];
-    if (key) jobs.set(key, part);
-  }
   // One `{ engine, shard }` line per part in the `include:` of the matrix of a job.
   const partsOf = (job: string) =>
     [...(jobs.get(job) ?? '').matchAll(/^\s+-\s*\{\s*engine:\s*(\w+),\s*shard:\s*(\d+)\/(\d+)\s*\}\s*$/gm)].map((match) => ({ engine: match[1], part: Number(match[2]), parts: Number(match[3]) }));
@@ -118,5 +116,30 @@ describe('the e2e jobs of the CI go by engine', () => {
 
   it('an engine or a part that fails does not stop the others', () => {
     expect(steps.match(/fail-fast:\s*false/g) ?? []).toHaveLength(2);
+  });
+});
+
+// The lowest supported browser versions are checked on GitHub too (owner, 2026-11-29; before, only on the machine that released).
+// A red job makes the CI red, so the release gate stops the publication.
+describe('the browser floor job of the CI', () => {
+  const floor = () => jobs.get('floor') ?? '';
+
+  it('runs the smoke on the lowest supported browser versions', () => {
+    expect(floor()).toMatch(/^\s+(- )?run: npm run test:floor\s*$/m);
+  });
+
+  it('runs all three engines: the command names none', () => {
+    expect(floor()).not.toMatch(/test:floor\s+--/);
+  });
+
+  it('runs on the runner itself: the script starts the Docker images of the old releases', () => {
+    expect(floor()).not.toMatch(/^\s+container:/m);
+  });
+
+  it('cannot be skipped or let through when red', () => {
+    expect(floor()).not.toMatch(/continue-on-error/);
+    // The only condition is on the step that keeps the results of a failed run.
+    expect([...floor().matchAll(/^\s+(?:- )?if:\s*(.+?)\s*$/gm)].map((match) => match[1])).toEqual(['failure()']);
+    expect(floor()).toMatch(/path: tmp\/floor\/out\//);
   });
 });

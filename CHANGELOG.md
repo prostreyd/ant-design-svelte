@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- The smoke test on the lowest supported browser versions (Chromium 90, Firefox 85, WebKit 15.4) runs in CI on every pushed branch, and a release waits for it; before, it ran only on the machine that released.
+
 ## [0.16.2] - 2026-11-29
 
 ### Fixed

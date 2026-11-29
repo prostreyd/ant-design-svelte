@@ -80,7 +80,7 @@ lines.push('Always: lint, types, check:docs, unit tests with coverage, package.'
 lines.push(`Browser tests of the library:  ${runsLibrary(plan) ? (plan.lib.all ? 'all' : plan.lib.specs.join(', ')) : 'skipped, nothing in the library or its tests changed'}`);
 lines.push(`Browser tests of the site:     ${runsDocs(plan) ? (plan.docs.all ? 'all' : `only ${plan.docs.filters.join('  |  ')}`) : 'skipped, nothing on the site changed'}`);
 lines.push(`Browser engines:               ${engines.join(', ')}${args.has('--quick') ? '  (quick: the other two run before the commit and in CI)' : ''}`);
-lines.push(`Lowest browser versions:       ${plan.floor ? (args.has('--floor') ? 'will run (Docker)' : 'the library code changed: run `npm run test:floor` (Docker) before a release, or add --floor') : 'not needed'}`);
+lines.push(`Lowest browser versions:       ${plan.floor ? (args.has('--floor') ? 'will run (Docker)' : 'the library code changed: CI on GitHub runs them (job `floor`); --floor runs them here (Docker)') : 'not needed'}`);
 lines.push('CI on GitHub runs everything on every pushed branch.');
 console.log(lines.join('\n'));
 if (args.has('--dry-run')) process.exit(0);

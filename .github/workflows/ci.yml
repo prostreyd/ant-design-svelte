@@ -15,8 +15,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Jobs that run at the same time: the fast checks, and the e2e tests of the library and of the documentation site, each of the two
-# once for every engine (Chromium, Firefox, WebKit). The e2e tests are most of the time: one job for all of them and all three
+# Jobs that run at the same time: the fast checks, the smoke on the lowest supported browser versions, and the e2e tests of the
+# library and of the documentation site, each of the two once for every engine (Chromium, Firefox, WebKit). The e2e tests are most of the time: one job for all of them and all three
 # engines reached the limit of 40 minutes on 2026-11-17, and two jobs of three engines each took 16 and 26 minutes (2026-11-19, the
 # engines one after the other). An engine is about a third of that. The tests of the site are slower than the others (on 2026-11-19
 # the tests of Chromium took 7.8 minutes, of Firefox 9.3 and of WebKit 14.3, against 6.5, 8.0 and 7.4 for the library), so the
@@ -57,6 +57,35 @@ jobs:
 
       - name: Build the package
         run: npm run package
+
+  # The lowest supported browser versions of the README: the smoke of the library and the audit of its CSS in Chromium 90, Firefox 85
+  # and WebKit 15.4 (scripts/floor/). Their engines come from the Docker images of old Playwright releases, which the script pulls
+  # and starts itself, so this is not a container job. Here since 2026-11-29 (before, only the machine that released ran it, and the
+  # images take an hour to download on a slow line). Red makes the CI red, and the release gate waits for a green CI.
+  floor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Smoke on the lowest supported browser versions
+        run: npm run test:floor
+
+      - name: Upload the results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: floor-results
+          path: tmp/floor/out/
+          if-no-files-found: ignore
+          retention-days: 7
 
   e2e-library:
     name: e2e-library (${{ matrix.engine }} ${{ matrix.shard }})

@@ -327,6 +327,9 @@ three on 2026-11-13; they are the allowlist `ENHANCEMENTS` of `scripts/floor/smo
 decision about the floor and goes through this document. Not run: a real Safari 15.4 on
 macOS or iOS, touch, and Chrome 89 itself.
 
+**Since 2026-11-29** the CI runs `npm run test:floor` on every pushed branch (job `floor` of `.github/workflows/ci.yml`),
+and a release waits for it. A local run is for reproducing a red job or for a change of the smoke.
+
 What the implementation settled, and what it changed in this document:
 
 - **Following the layout (R3).** Listeners for `resize` of the window, `scroll` in the capture phase of the
