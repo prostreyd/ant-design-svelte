@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-11-29
+
 ### Fixed
 
 - `Button`: a loading button no longer turns grey like a disabled one: it keeps the colors of its type and does not react to the pointer, and its cursor is the
