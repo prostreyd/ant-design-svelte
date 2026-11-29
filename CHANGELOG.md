@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-29
+
 ### Fixed
 
 - `Select`: the screen reader Orca now says the value of a single field that does not search, and its placeholder
