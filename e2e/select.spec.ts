@@ -168,9 +168,9 @@ test.describe('Select layout', () => {
   test('a long label is cut with an ellipsis and never widens the field', async ({ page }) => {
     await page.getByTestId('single').click();
     await optionsOf(page).filter({ hasText: 'A very long' }).click();
-    const item = rootOf(page.getByTestId('single')).locator('.ads-select-item');
-    const overflow = await item.evaluate((element) => ({ cut: element.scrollWidth > element.clientWidth, ellipsis: getComputedStyle(element).textOverflow }));
-    expect(overflow).toEqual({ cut: true, ellipsis: 'ellipsis' });
+    // In a field that does not search, the focused element itself cuts the text (the text is inline in it).
+    const overflow = await page.getByTestId('single').evaluate((element) => ({ cut: element.scrollWidth > element.clientWidth, ellipsis: getComputedStyle(element).textOverflow, wrap: getComputedStyle(element).whiteSpace, overflow: getComputedStyle(element).overflow }));
+    expect(overflow).toEqual({ cut: true, ellipsis: 'ellipsis', wrap: 'nowrap', overflow: 'hidden' });
     expect((await box(rootOf(page.getByTestId('single')))).width).toBe(240);
   });
 
@@ -274,6 +274,34 @@ test.describe('Select layout', () => {
     expect((await box(root)).height).toBe(32);
     const placeholder = await root.locator('.ads-select-placeholder').evaluate((element) => getComputedStyle(element).position);
     expect(placeholder).toBe('absolute');
+  });
+});
+
+test.describe('Select for a screen reader', () => {
+  /** The display and the overflow of every box between a text of the field and the focused element. */
+  const boxes = (field: Locator) =>
+    field.evaluate((combobox) => {
+      const walker = document.createTreeWalker(combobox, NodeFilter.SHOW_TEXT);
+      const found: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent?.trim();
+        if (!text) continue;
+        for (let element = node.parentElement!; element !== combobox; element = element.parentElement!) {
+          const style = getComputedStyle(element);
+          found.push(`${text}: ${style.display}, ${style.overflow}`);
+        }
+      }
+      return found;
+    });
+
+  test('the value and the placeholder of a field that does not search stand in no box of their own, neither a block nor a clipping one, where Orca reads no text', async ({ page }) => {
+    const field = page.getByTestId('single');
+    expect(await boxes(field)).toEqual(['Pick a mood: inline, visible']);
+    await page.getByTestId('set-sad').click();
+    expect(await boxes(field)).toEqual(['Sad: inline, visible']);
+    expect(await boxes(page.getByTestId('markup'))).toEqual(['Option B: inline, visible']);
+    expect(await boxes(page.getByTestId('size-small'))).toEqual(['Happy: inline, visible']);
+    expect(await boxes(page.getByTestId('rtl'))).toEqual(['Happy: inline, visible']);
   });
 });
 

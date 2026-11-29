@@ -221,7 +221,14 @@ each other are marked.
 - **Value for assistive technology.** A searchable field's `<input>` holds the search text, not the
   selection, so the selected text is exposed through `aria-describedby` (the consumer's ids, then a hidden
   element with the selected texts). A non-searchable field holds the selection as its own text, as in the
-  select-only example of the APG.
+  select-only example of the APG, and nothing is added to it (`aria-describedby` there would say the value twice).
+- **No box of its own around that text.** In a non-searchable single field the value and the placeholder are plain inline content
+  of the focused element, which is itself the block that cuts a long text with an ellipsis. Inside the field, an element with a
+  block box (a flex item is one) or with `overflow: hidden`, even an inline one, makes Orca say neither (measured 2026-11-26).
+  So `classNames.item` and `styles.item` style inline text there: a width, `text-align` or a background across the field does not
+  apply to it. Content of `labelRender` that makes boxes of its own is not said by Orca either. Tested in `e2e/select.spec.ts` and
+  `screen-reader/select.spec.ts`. A **non-searchable field with several values stays silent** in Orca: its tags are boxes and hold the
+  remove buttons.
 - **`status="error"`** sets `aria-invalid="true"`; `loading` sets `aria-busy="true"`; `disabled` is native
   on the `<input>` and `aria-disabled="true"` plus no `tabindex` on the `<div>`.
 - The arrow, search and loading icons are decorative (`aria-hidden`; React 6.7.0). The clear and remove
@@ -273,7 +280,7 @@ each other are marked.
 - `prefers-reduced-motion: reduce` removes the panel animation and the spinner speed-up (popup R11).
 - Axe checks every state: closed, open, searching, multiple with tags, groups, disabled, loading, error;
   an unnamed Select is reported (negative check).
-- **Screen reader (Orca, 2026-11-20).** `screen-reader/select.spec.ts` drives Orca with Firefox through Guidepup (run in Docker; the whole suite of 13 files passed twice in a row). Orca says the name of the field from its `<label for>`, "combo box" and "opens popup" ("editable combo box" for a searchable field), the list with its number of items, each option as "not selected" (a selected one by its name alone), a disabled option skipped by the arrows, the label of a group with its first option and again when the arrows enter the next group, the selected values of a searchable field ("Ada, Grace"), and "1 result" after a search. **Found by this test: Orca does not say the shown value of a field that is not searchable** (the `div` with `role="combobox"` holds the text "Sad" as its own text, as in the select-only example of the APG, and Orca says only the name, the role and "opens popup", on a Tab press and when it reads the line of the page); the chosen option is said as selected when the list opens again. Whether this is how Orca presents a `div` combobox or a gap to close (the searchable field exposes the value through `aria-describedby`) is for the maintainer to decide; NVDA, JAWS and VoiceOver are not checked.
+- **Screen reader (Orca, 2026-11-20).** `screen-reader/select.spec.ts` drives Orca with Firefox through Guidepup (run in Docker; the whole suite of 13 files passed twice in a row). Orca says the name of the field from its `<label for>`, "combo box" and "opens popup" ("editable combo box" for a searchable field), the list with its number of items, each option as "not selected" (a selected one by its name alone), a disabled option skipped by the arrows, the label of a group with its first option and again when the arrows enter the next group, the selected values of a searchable field ("Ada, Grace"), and "1 result" after a search. **The value (2026-11-26).** The first run of this test found that Orca did not say the value of a field that is not searchable. The cause was the layout of the field, not the markup: the same markup on a bare page, and the select-only example of the APG written the same way, are read. With the fix Orca says the value and the placeholder of a single field (see "No box of its own" above); a non-searchable field with several values is still silent. NVDA, JAWS and VoiceOver are not checked.
 
 ## Colors, tokens and sizes
 
@@ -630,7 +637,7 @@ text of the specification are marked **(addition)** and are in the tables above 
   sized by an invisible copy of its text, so the field grows by wrapped rows only.
 - **Name and value for assistive technology** (additions, written in A11y): the labels of `<label for>` are found for a field
   that does not search; the listbox takes the name of the field; the selected text of a searchable field goes to
-  `aria-describedby`.
+  `aria-describedby`; the value and the placeholder of a single field that does not search stand in no box of their own.
 - **Focus.** `onfocus` and `onblur` follow the field, its clear button and its panel as one: moving between them does not
   call either. An input in `popupRender` takes focus without closing the list.
 - **Loading** shows the spinner in place of any suffix (addition, written in Behavior). The check mark of a selected option is

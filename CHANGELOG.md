@@ -9,6 +9,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Select`: the screen reader Orca now says the value of a single field that does not search, and its placeholder
+  while it is empty; it said only the name and "combo box". The markup did not change, only the layout: the selected item and the placeholder are now inline
+  text of the field, so a style of `classNames.item` or `styles.item` that relied on a block (a width, `text-align`, a background across the field) applies
+  to the text only. A field with several values that does not search is still silent in Orca.
+
+### Tests
+
+- `Select`: the screen reader test asserts the value and the placeholder, and a browser test keeps the text of the field out of boxes of its own.
+- `Icon`: the screen reader test no longer fails when Orca reads the whole page as one line, which it did now and then.
+
 ## [0.16.0] - 2026-11-25
 
 ### Added

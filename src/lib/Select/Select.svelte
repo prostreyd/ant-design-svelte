@@ -1213,6 +1213,24 @@
     white-space: nowrap;
   }
 
+  /*
+    A field that does not search and holds one value: its text must not stand in a box of its own inside it, neither a block
+    nor one with `overflow: hidden`, or Orca says neither the value nor the placeholder. So the focused element is the block
+    that cuts the text, and the text is plain inline content.
+  */
+  .ads-select-single .ads-select-selector {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ads-select-single .ads-select-selector > .ads-select-item,
+  .ads-select-single .ads-select-selector > .ads-select-placeholder {
+    display: inline;
+    overflow: visible;
+  }
+
   /* Hidden, not removed, so the field keeps its height while the text is typed over it. */
   .ads-select-item-hidden,
   .ads-select-placeholder-hidden {

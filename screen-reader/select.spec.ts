@@ -1,18 +1,17 @@
 // Select with a real screen reader (Orca with Firefox through Guidepup), on the Select lab of the e2e fixtures (`/#select`).
 // What is asserted is what Orca says, in the form of Orca 51 with Firefox 159 (specs/select.md, A11y): the name of the field
-// from its `<label for>` or `aria-label`, the role "combo box" and that it opens a popup; the list with its number of items,
-// each option with "not selected" (a selected option is said by its name alone); a disabled option that the arrow keys skip;
-// the label of a group said before the first option of the group and again when the arrows move into the next group; the
-// selected values said with a searchable field (`aria-describedby` carries them); and the number of results after a search.
+// from its `<label for>` or `aria-label`, the role "combo box" and that it opens a popup; the value of a field that does not
+// search, and its placeholder while it is empty; the list with its number of items, each option with "not selected" (a selected
+// option is said by its name alone); a disabled option that the arrow keys skip; the label of a group said before the first
+// option of the group and again when the arrows move into the next group; the selected values said with a searchable field
+// (`aria-describedby` carries them); and the number of results after a search.
 //
 // One test, one walk through the lab: Orca keeps its state (the caret, the mode) from a test to the next, and a series of short
 // tests on one page reads the wrong control.
 //
-// What this does NOT show: Orca does not say the shown value of a field that is not searchable. The field is a `div` with
-// `role="combobox"` and its own text ("Sad"), as in the select-only example of the APG, and Orca says only its name, its role
-// and that it opens a popup (the line of the page and a Tab press both). The value is in the page, and the option that was
-// chosen is said as the selected one when the list opens again; how NVDA, JAWS and VoiceOver read the text of such a field is
-// not shown here.
+// What this does NOT show: Orca says no value of a field with several values that does not search (`mode="multiple"` with
+// `showSearch={false}`): its tags hold the remove buttons, and Orca reads no text of a field that holds a box of its own. How NVDA,
+// JAWS, VoiceOver and a phone screen reader read a field is not shown here.
 import { orcaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
 import { BASE, joined, open, settle, toWebContent } from './helpers';
@@ -63,8 +62,9 @@ test('Select: Orca says the name and the role of a field, the list and each opti
   };
 
   // ---- a field that is not searchable (the select-only pattern) -------------------------------------------------------
-  // The name comes from `<label for="mood">`, and the role says that the field opens a popup.
-  expect(await tabTo('single')).toMatch(/Mood\. combo box\. opens popup/);
+  // The name comes from `<label for="mood">`, the placeholder is said while nothing is chosen, and the role says that the field
+  // opens a popup.
+  expect(await tabTo('single')).toMatch(/Mood\. combo box\. Pick a mood\. opens popup/);
   // ArrowDown opens the list: its name and number of items, then the first option and that it is not selected.
   expect(await press('ArrowDown')).toMatch(/Mood\. List with 4 items\. Happy\. not selected/);
   expect(await press('ArrowDown')).toMatch(/Sad\. not selected/);
@@ -86,6 +86,9 @@ test('Select: Orca says the name and the role of a field, the list and each opti
   expect(reopened).toMatch(/Sad/);
   expect(reopened).not.toMatch(/Sad\. not selected/);
   await press('Escape');
+  // Coming back to the field, Orca says its value: from the field to the clear button and back.
+  await press('Tab');
+  expect(await press('Shift+Tab', 1500)).toMatch(/Mood\. combo box\. Sad\. opens popup/);
 
   // ---- a field with several values (searchable by default) ----------------------------------------------------------------
   // The selected values are part of what Orca says for the field (a hidden element joined by `aria-describedby`).
@@ -109,7 +112,7 @@ test('Select: Orca says the name and the role of a field, the list and each opti
   expect(chosen).toMatch(/Searchable\. editable combo box\. Sad\. opens popup/);
 
   // ---- the groups ----------------------------------------------------------------------------------------------------
-  expect(await tabTo('groups')).toMatch(/Groups\. combo box\. opens popup/);
+  expect(await tabTo('groups')).toMatch(/Groups\. combo box\. Pick a person\. opens popup/);
   // The label of a group is said before its first option, and again when the arrows move into the next group.
   expect(await press('ArrowDown')).toMatch(/Groups\. List with 2 items\. Engineers\. Ada\. not selected/);
   expect(await press('ArrowDown')).toMatch(/Linus\. not selected/);

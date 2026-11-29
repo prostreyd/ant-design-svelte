@@ -94,6 +94,11 @@ field reads the selected values when it gets focus. The React, Vue and Angular d
 case. An announcement of the toggled option (`selectionText`) is planned for v1.1 with the translation of the built-in texts,
 after NVDA, JAWS and VoiceOver have been tried.
 
+Known limitation: Orca does not say the values of a field with several values that does not search (`mode="multiple"` with
+`showSearch={false}`); a searchable one reads them, and so does a single field. In a single field that does not search, the
+selected item is inline text of the field (a screen reader reads no text from a box of its own there), so `classNames.item` and
+`styles.item` cannot give it a width, `text-align` or a background across the field.
+
 The default light colors are Ant Design's own and do not reach WCAG AA for every text. Import `tokens-accessible.css`
 after `tokens.css` for colors that do.
 
