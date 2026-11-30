@@ -1604,9 +1604,24 @@ async function dropdownPage(context) {
     await page.waitForTimeout(600);
     const trigger = await rectOf(page, '#main');
     const menu = await rectOf(page, MENU);
+    // Temporary: what Firefox 85 measures.
+    const seen = await page.evaluate(() => {
+      const panel = document.querySelector('.ads-dropdown:not([hidden])');
+      const box = (element) => { const r = element.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+      const widths = (selector) => Array.from(panel.querySelectorAll(selector)).slice(0, 12).map((element) => `${Math.round(element.getBoundingClientRect().width)}/${element.scrollWidth}`);
+      const root = document.documentElement;
+      return JSON.stringify({
+        client: [root.clientWidth, root.clientHeight], scroll: [root.scrollWidth, root.scrollHeight], inner: [window.innerWidth, window.innerHeight],
+        trigger: box(document.querySelector('#main')), group: box(document.querySelector('#main').closest('div')),
+        panel: box(panel), style: panel.getAttribute('style'), offset: [panel.offsetWidth, panel.offsetHeight],
+        placement: panel.querySelector('.ads-popup-frame').dataset.placement, frame: box(panel.querySelector('.ads-popup-frame')),
+        content: box(panel.querySelector('.ads-dropdown-content')), menu: box(panel.querySelector('ul')),
+        items: widths('.ads-menu-item'), labels: widths('.ads-menu-item-content')
+      });
+    });
     await close();
     await lab({ left: 100 });
-    return [menu !== null && near(menu.right, trigger.right, 1), menu ? `menu right ${menu.right}, trigger right ${trigger.right}` : 'not opened'];
+    return [menu !== null && near(menu.right, trigger.right, 1), menu ? `menu right ${menu.right}, trigger right ${trigger.right} ${seen}` : 'not opened'];
   });
 
   await check('dropdown: a tall menu stays in the window and scrolls to its last item', async () => {
