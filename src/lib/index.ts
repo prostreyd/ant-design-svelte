@@ -78,6 +78,22 @@ export { default as MenuItem } from './Menu/MenuItem.svelte';
 export { default as MenuSubMenu } from './Menu/MenuSubMenu.svelte';
 export { default as MenuItemGroup } from './Menu/MenuItemGroup.svelte';
 export { default as MenuDivider } from './Menu/MenuDivider.svelte';
+export { default as Dropdown } from './Dropdown/Dropdown.svelte';
+export { DROPDOWN_TRIGGERS } from './Dropdown/types.js';
+export type {
+  DropdownArrow,
+  DropdownClassNames,
+  DropdownContainer,
+  DropdownMenuProps,
+  DropdownOpenChangeInfo,
+  DropdownOpenSource,
+  DropdownPlacement,
+  DropdownPopupInfo,
+  DropdownProps,
+  DropdownSemanticName,
+  DropdownStyles,
+  DropdownTrigger
+} from './Dropdown/types.js';
 export { default as Input } from './Input/Input.svelte';
 export { default as Typography } from './Typography/Typography.svelte';
 export { default as TypographyTitle } from './Typography/TypographyTitle.svelte';
@@ -235,6 +251,7 @@ export type {
   MenuDividerProps,
   MenuDividerType,
   MenuExpandIconInfo,
+  MenuFocusOptions,
   MenuGroupType,
   MenuItemEntry,
   MenuItemGroupProps,

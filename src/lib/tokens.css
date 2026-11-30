@@ -118,6 +118,22 @@
   --ads-dropdown-z-index: 1050;
   --ads-tooltip-z-index: 1070;
 
+  /*
+   * Dropdown: the sizes of the menu in its panel, measured on the public demos of Ant Design (React, 2026-11-30). The
+   * colors, the dark theme and the shadow are the Menu's. The hover color is lighter than the Menu's own.
+   */
+  --ads-dropdown-radius: 8px;
+  --ads-dropdown-padding: 4px;
+  --ads-dropdown-item-height: 32px;
+  --ads-dropdown-item-padding-inline: 12px;
+  --ads-dropdown-item-radius: 4px;
+  --ads-dropdown-item-hover-bg: rgba(0, 0, 0, 0.04);
+  --ads-dropdown-item-icon-size: 12px;
+  --ads-dropdown-item-icon-gap: 8px;
+  --ads-dropdown-item-extra-gap: 16px;
+  --ads-dropdown-item-extra-font-size: 12px;
+  --ads-dropdown-group-item-indent: 20px;
+
   /* Tooltip: the sizes of the Ant Design token documentation (React 6.7.0, checked on 2026-11-13). */
   --ads-tooltip-radius: 6px;
   --ads-tooltip-padding: 6px 8px;
@@ -857,6 +873,7 @@
   --ads-menu-item-color: rgba(255, 255, 255, 0.88);
   --ads-menu-item-hover-color: rgba(255, 255, 255, 0.88);
   --ads-menu-item-hover-bg: rgba(255, 255, 255, 0.08);
+  --ads-dropdown-item-hover-bg: rgba(255, 255, 255, 0.08);
   --ads-menu-item-active-bg: #111a2c;
   --ads-menu-item-selected-color: #69b1ff;
   --ads-menu-item-selected-bg: #111a2c;

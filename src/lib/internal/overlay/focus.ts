@@ -39,6 +39,17 @@ function isTabbable(element: HTMLElement, root: HTMLElement): boolean {
   return !isHidden(element, root);
 }
 
+/**
+ * The element of `root` that can take focus: `root` itself, else the first one inside it, or `null`. A disabled control
+ * counts: it takes focus once it is enabled.
+ */
+export function focusableIn(root: HTMLElement): HTMLElement | null {
+  const selector = `${NATIVE},[tabindex]`;
+  const takes = (element: Element) => element.matches(selector) && !element.matches('input[type="hidden"]');
+  if (takes(root)) return root;
+  return Array.from(root.querySelectorAll<HTMLElement>(selector)).find(takes) ?? null;
+}
+
 /** What Tab reaches inside `root`, in document order (specs/overlay.md, O3). `tabindex` above 0 is not reordered. */
 export function tabbables(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(`${NATIVE},[tabindex]`)).filter((element) => isTabbable(element, root));
