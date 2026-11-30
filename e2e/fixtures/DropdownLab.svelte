@@ -31,6 +31,8 @@
     multiple: false,
     wrap: false,
     destroyOnHidden: false,
+    /** Without the button after the trigger, so that the trigger can stand at the right edge of the window. */
+    alone: false,
     /** The space above the page content, so that the page can scroll. */
     tall: false
   });
@@ -101,7 +103,7 @@
     >
       <button id="main" style={state.width ? `width: ${state.width}px` : ''}>Actions</button>
     </Dropdown>
-    <button id="next">Next</button>
+    {#if !state.alone}<button id="next">Next</button>{/if}
   </div>
 
   <div style="position: absolute; left: 600px; top: 100px">
