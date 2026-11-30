@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 ### Added
 
 - `Dropdown`: a menu in a panel next to a button or any element, opened by hover, click or right click (`trigger`), with the 12 placements, an arrow,
