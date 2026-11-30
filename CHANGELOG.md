@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Dropdown`: a menu in a panel next to a button or any element, opened by hover, click or right click (`trigger`), with the 12 placements, an arrow,
+  `open` with `onopenchange`, `disabled`, `popupRender`, `classNames` and `styles`. The menu is the `Menu` of the library, given as an object (`menu={{ items }}`)
+  or written as markup in a snippet. The keyboard opens it whatever the trigger, the focus moves into the menu and returns to the trigger, and the trigger
+  says that it opens a menu and whether it is open. Tokens `--ads-dropdown-*`.
+- `Menu`: items and `MenuItem` take `href`, `target` and `rel` and are then links (`Enter`, `Space` and a click follow them; a selected one is the current page);
+  `focus()` moves the focus into the menu.
+
+### Fixed
+
+- `Menu`: the specification promised that a link written inside a label stretches over the whole row; it never did. Use `href` for a link item.
+
 ### Tests
 
 - The smoke test on the lowest supported browser versions (Chromium 90, Firefox 85, WebKit 15.4) runs in CI on every pushed branch, and a release waits for it; before, it ran only on the machine that released.
