@@ -33,6 +33,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/', section: 'components', title: 'c.overview', description: 'seo.components' },
   { path: '/components/button/', section: 'components', title: 'b.title', description: 'seo.button' },
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
+  { path: '/components/dropdown/', section: 'components', title: 'dd.title', description: 'seo.dropdown' },
   { path: '/components/form/', section: 'components', title: 'fm.title', description: 'seo.form' },
   { path: '/components/grid/', section: 'components', title: 'gr.title', description: 'seo.grid' },
   { path: '/components/icon/', section: 'components', title: 'icn.title', description: 'seo.icon' },
@@ -86,7 +87,7 @@ export const componentGroups: ComponentGroup[] = [
     title: 'g.nav',
     items: [
       { name: 'Menu', note: 'n.menu', phase: 'now', path: '/components/menu/' },
-      { name: 'Dropdown', note: 'n.dropdown', phase: 'later' }
+      { name: 'Dropdown', note: 'n.dropdown', phase: 'now', path: '/components/dropdown/' }
     ]
   },
   {

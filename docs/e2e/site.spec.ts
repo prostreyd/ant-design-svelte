@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 import { demos } from '../src/docs/data/button.ts';
 import { demos as checkboxDemos } from '../src/docs/data/checkbox.ts';
+import { demos as dropdownDemos } from '../src/docs/data/dropdown.ts';
 import { demos as formDemos } from '../src/docs/data/form.ts';
 import { demos as gridDemos } from '../src/docs/data/grid.ts';
 import { demos as iconDemos } from '../src/docs/data/icon.ts';
@@ -131,8 +132,8 @@ test.describe('navigation', () => {
       await expect(side.getByRole('link', { name: 'Button', exact: true })).toBeVisible();
       await expect(side.getByRole('link', { name: 'Radio', exact: true })).toBeVisible();
       // A component that is not ready shows its name and the "soon" mark, but no translation.
-      const dropdown = side.getByText('Dropdown').first();
-      await expect(dropdown).toBeVisible();
+      const planned = side.getByText('DatePicker').first();
+      await expect(planned).toBeVisible();
       for (const translated of ['Кнопка', 'Флажок', 'Радиокнопка', 'Выбор', '按钮', '多选框', '单选框', '选择器']) {
         await expect(side.getByText(translated)).toHaveCount(0);
       }
@@ -142,8 +143,8 @@ test.describe('navigation', () => {
   test('components that are not ready are listed but are not links', async ({ page }) => {
     await open(page, 'components/');
     const side = page.getByRole('navigation', { name: 'Components' });
-    await expect(side.getByText('Dropdown')).toBeVisible();
-    await expect(side.getByRole('link', { name: /Dropdown/ })).toHaveCount(0);
+    await expect(side.getByText('DatePicker')).toBeVisible();
+    await expect(side.getByRole('link', { name: /DatePicker/ })).toHaveCount(0);
   });
 
   test('switching the language keeps it on every page and updates <html lang> without a reload', async ({ page }) => {
@@ -230,6 +231,7 @@ const EXAMPLES = [
   ['icon', iconDemos],
   ['grid', gridDemos],
   ['menu', menuDemos],
+  ['dropdown', dropdownDemos],
   ['input', inputDemos],
   ['checkbox', checkboxDemos],
   ['radio', radioDemos],
@@ -412,8 +414,8 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Menu', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
-    const PLANNED = ['Dropdown', 'DatePicker', 'Table', 'Drawer'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
+    const PLANNED = ['DatePicker', 'Table', 'Drawer'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
       await open(page, 'components/');
@@ -556,6 +558,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Icon');
     await expect(now).toContainText('Grid');
     await expect(now).toContainText('Menu');
+    await expect(now).toContainText('Dropdown');
     await expect(now).toContainText('Input');
     await expect(now).toContainText('Checkbox');
     await expect(now).toContainText('Radio');
@@ -569,21 +572,22 @@ test.describe('home page', () => {
     await expect(now).toContainText('Modal');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Menu, Input, Checkbox, Radio, Switch, Select, Form, Tooltip, Spin, Modal, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, Form, Tooltip, Spin, Modal, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
     await expect(now.locator('.chips').nth(4)).toContainText('selectedKeys');
-    await expect(now.locator('.chips').nth(5)).toContainText('variant');
-    await expect(now.locator('.chips').nth(6)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(7)).toContainText('orientation');
-    await expect(now.locator('.chips').nth(8)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(9)).toContainText('showSearch');
-    await expect(now.locator('.chips').nth(10)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(11)).toContainText('placement');
-    await expect(now.locator('.chips').nth(12)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(13)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(14)).toContainText('stack');
+    await expect(now.locator('.chips').nth(5)).toContainText('popupRender');
+    await expect(now.locator('.chips').nth(6)).toContainText('variant');
+    await expect(now.locator('.chips').nth(7)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(8)).toContainText('orientation');
+    await expect(now.locator('.chips').nth(9)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(10)).toContainText('showSearch');
+    await expect(now.locator('.chips').nth(11)).toContainText('dependencies');
+    await expect(now.locator('.chips').nth(12)).toContainText('placement');
+    await expect(now.locator('.chips').nth(13)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(14)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(15)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -3395,5 +3399,172 @@ test.describe('Icon page: the site around it', () => {
       return result.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id);
     });
     expect(violations).toEqual([]);
+  });
+});
+
+test.describe('Dropdown page', () => {
+  // No animation: a rectangle is final right after a change.
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  const panels = (page: Page) => page.locator('.ads-dropdown:visible');
+  const menu = (page: Page) => page.locator('.ads-dropdown:visible ul.ads-menu-root');
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/dropdown/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(dropdownDemos.length);
+
+    for (let i = 0; i < dropdownDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre .ads-dropdown-trigger').first()).toBeAttached();
+
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/dropdown/${String(i + 1).padStart(2, '0')}-${dropdownDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('basic demo: the pointer opens the menu, the disabled item does nothing and a choice is written under the button', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Basic').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Hover me' }).hover();
+    await expect(menu(page)).toBeVisible();
+    const archive = menu(page).getByRole('menuitem', { name: 'Archive' });
+    await expect(archive).toHaveAttribute('aria-disabled', 'true');
+    await expect(archive).toHaveCSS('cursor', 'not-allowed');
+    // A real pointer: Playwright itself would refuse to click an item that says it is disabled.
+    const box = (await archive.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(menu(page)).toBeVisible();
+    await expect(demo.getByRole('status')).toHaveText('Nothing chosen yet');
+    // The arrows skip it: after the last item that can be chosen comes the first one.
+    await menu(page).getByRole('menuitem', { name: 'Duplicate' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu(page).getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+    await menu(page).getByRole('menuitem', { name: 'Duplicate' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Chosen: duplicate');
+    await expect(panels(page)).toHaveCount(0);
+  });
+
+  test('trigger demo: each button opens only its own menu', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'What opens it').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Click', exact: true }).click();
+    await expect(panels(page)).toHaveCount(1);
+    await expect(demo.getByRole('button', { name: 'Click', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Hover', 'Hover or click', 'Slow']) {
+      await expect(demo.getByRole('button', { name, exact: true })).toHaveAttribute('aria-expanded', 'false');
+    }
+    await page.keyboard.press('Escape');
+    await expect(panels(page)).toHaveCount(0);
+  });
+
+  test('selectable demo: the two groups are independent, and the multiple one stays open', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Selectable').locator('.demo-pre');
+    const status = demo.getByRole('status');
+    await demo.getByRole('button', { name: 'Language' }).click();
+    await menu(page).getByRole('menuitemradio', { name: 'Русский' }).click();
+    await expect(status.nth(0)).toHaveText('selected: ru');
+    await expect(status.nth(1)).toHaveText('selected: en, zh');
+    await demo.getByRole('button', { name: 'Show columns' }).click();
+    await menu(page).getByRole('menuitemcheckbox', { name: 'English' }).click();
+    await expect(menu(page)).toBeVisible();
+    await expect(status.nth(1)).toHaveText('selected: zh');
+    await expect(status.nth(0)).toHaveText('selected: ru');
+  });
+
+  test('split button demo: the two buttons touch, and the second one opens the menu', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Button with a menu').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    const first = (await demo.getByRole('button', { name: 'Publish', exact: true }).boundingBox())!;
+    const second = (await demo.getByRole('button', { name: 'Other ways to publish' }).boundingBox())!;
+    expect(Math.abs(second.x - (first.x + first.width) + 1)).toBeLessThanOrEqual(0.5);
+    await demo.getByRole('button', { name: 'Other ways to publish' }).click();
+    await menu(page).getByRole('menuitem', { name: 'Save a draft' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Saved a draft');
+  });
+
+  test('callbacks demo: each call is written under the button, in order', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Callbacks').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Answer' }).click();
+    await menu(page).getByRole('menuitem', { name: 'Yes' }).click();
+    await expect(demo.getByRole('status').locator('div')).toHaveText([
+      "onopenchange(true, { source: 'trigger' })",
+      'menu.onclick: yes',
+      "onopenchange(false, { source: 'menu' })"
+    ]);
+  });
+
+  test('context menu demo: a right click opens it at the pointer', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Context menu').locator('.demo-pre');
+    const area = demo.getByText('Right click here');
+    await area.scrollIntoViewIfNeeded();
+    const box = (await area.boundingBox())!;
+    await page.mouse.click(box.x + 30, box.y + 20, { button: 'right' });
+    await expect(page.getByRole('menu', { name: 'Photo actions' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Share' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Chosen: share');
+  });
+
+  test('controlled demo: one button opens and closes it, and a choice keeps the second one open', async ({ page }) => {
+    await open(page, 'components/dropdown/');
+    const demo = demoOf(page, 'Controlled').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Open it' }).click();
+    await expect(menu(page)).toBeVisible();
+    await expect(demo.getByRole('status').first()).toHaveText('open: true');
+    // A press elsewhere does not close a panel that only the page controls.
+    await demo.getByRole('status').first().click();
+    await expect(menu(page)).toBeVisible();
+    await demo.getByRole('button', { name: 'Close it' }).click();
+    await expect(panels(page)).toHaveCount(0);
+    await expect(demo.getByRole('status').first()).toHaveText('open: false');
+    // The panel stays closed after the click, it does not open again.
+    await page.waitForTimeout(400);
+    await expect(panels(page)).toHaveCount(0);
+    await demo.getByRole('button', { name: 'Open it' }).click();
+    await expect(menu(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panels(page)).toHaveCount(0);
+    await expect(demo.getByRole('status').first()).toHaveText('open: false');
+    await demo.getByRole('button', { name: 'Stays open' }).click();
+    await menu(page).getByRole('menuitem', { name: 'Add one more' }).click();
+    await menu(page).getByRole('menuitem', { name: 'Add one more' }).click();
+    await expect(demo.getByRole('status').nth(1)).toHaveText('chosen 2 times');
+    await expect(menu(page)).toBeVisible();
+  });
+
+  test('on a phone the menu of every example stays inside the screen', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 360, height: 700 });
+    await open(page, 'components/dropdown/');
+    const buttons = page.locator('section.demo .ads-dropdown-trigger > button');
+    const count = await buttons.count();
+    let opened = 0;
+    for (let i = 0; i < count; i++) {
+      const button = buttons.nth(i);
+      if (await button.isDisabled()) continue;
+      await button.scrollIntoViewIfNeeded();
+      await button.focus();
+      await page.keyboard.press('ArrowDown');
+      // The controlled example opens only from its own button.
+      if ((await panels(page).count()) === 0) continue;
+      const box = (await panels(page).boundingBox())!;
+      expect(box.x, `dropdown ${i + 1} starts inside the screen`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `dropdown ${i + 1} ends inside the screen`).toBeLessThanOrEqual(360);
+      opened += 1;
+      await page.keyboard.press('Escape');
+      await expect(panels(page)).toHaveCount(0);
+    }
+    expect(opened).toBeGreaterThanOrEqual(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });

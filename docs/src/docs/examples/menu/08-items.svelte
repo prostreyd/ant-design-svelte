@@ -15,13 +15,14 @@
       ]
     },
     { type: 'divider', dashed: true },
+    { key: 'table', label: 'A link to the API table', href: '#api', target: '_self', rel: 'help' },
     { key: 'last', label: 'The last item' }
   ];
 </script>
 
 <div class="stack">
   <div class="field">
-    <span class="caption">extra, icon, title, disabled, danger, a group, a divider and a dashed one</span>
+    <span class="caption">extra, icon, title, disabled, danger, a link, a group, a divider and a dashed one</span>
     <div class="frame">
       <Menu aria-label="Kinds of items" mode="inline" {items} selectedKeys={['save']} />
     </div>
