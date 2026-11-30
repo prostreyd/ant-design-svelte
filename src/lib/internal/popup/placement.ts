@@ -83,6 +83,11 @@ export interface PlacementInput {
   offset: number;
   /** Flip to the opposite side when there is no room, and shift along the edge for an unaligned placement. */
   autoAdjustOverflow: boolean;
+  /**
+   * With `autoAdjustOverflow`: a panel that sticks out along the edge takes the other alignment (`bottomLeft` to
+   * `bottomRight`) when that sticks out less, and moves into the viewport if both do (the menu of a Dropdown).
+   */
+  adjustAlign?: boolean;
   /** Right-to-left layout: the placement is mirrored first. */
   rtl: boolean;
   arrow?: ArrowInput | null;
@@ -98,6 +103,11 @@ export interface PlacementResult {
   side: Side;
   /** Distance of the middle of the arrow from the left (top and bottom sides) or top (left and right sides) of the panel. `null` without an arrow. */
   arrow: number | null;
+  /**
+   * The height there is for the panel on its side, in px: from the anchor to the edge of the viewport above or below it,
+   * the whole viewport beside it. Never negative.
+   */
+  room: number;
 }
 
 function position(side: Side, align: Align, input: PlacementInput): { x: number; y: number } {
@@ -129,6 +139,14 @@ function mainOverflow(side: Side, at: { x: number; y: number }, input: Placement
   }
 }
 
+/** How far the panel sticks out of the viewport along the edge of the anchor it stands on (0 when it fits). */
+function crossOverflow(horizontal: boolean, at: { x: number; y: number }, input: PlacementInput): number {
+  const start = horizontal ? at.x : at.y;
+  const size = horizontal ? input.panel.width : input.panel.height;
+  const room = horizontal ? input.viewport.width : input.viewport.height;
+  return Math.max(0, -start) + Math.max(0, start + size - room);
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }
@@ -137,7 +155,7 @@ export function computePlacement(input: PlacementInput): PlacementResult {
   const requested = input.rtl ? mirrorPlacement(input.placement) : input.placement;
   const parsed = PARSED[requested];
   let side = parsed.side;
-  const { align } = parsed;
+  let align = parsed.align;
   let at = position(side, align, input);
 
   if (input.autoAdjustOverflow) {
@@ -148,8 +166,17 @@ export function computePlacement(input: PlacementInput): PlacementResult {
       side = opposite;
       at = flipped;
     }
-    // A placement without alignment also shifts along the edge; an aligned one only flips.
-    if (align === 'center') {
+    if (input.adjustAlign && align !== 'center') {
+      const horizontal = side === 'top' || side === 'bottom';
+      const other: Align = align === 'start' ? 'end' : 'start';
+      const turned = position(side, other, input);
+      if (crossOverflow(horizontal, at, input) > crossOverflow(horizontal, turned, input)) {
+        align = other;
+        at = turned;
+      }
+    }
+    // A placement without alignment also shifts along the edge; an aligned one only flips, unless it may adjust.
+    if (align === 'center' || input.adjustAlign) {
       if (side === 'top' || side === 'bottom') at = { x: clamp(at.x, 0, input.viewport.width - input.panel.width), y: at.y };
       else at = { x: at.x, y: clamp(at.y, 0, input.viewport.height - input.panel.height) };
     }
@@ -174,5 +201,12 @@ export function computePlacement(input: PlacementInput): PlacementResult {
     arrow = panelSize < margin * 2 ? panelSize / 2 : clamp(wanted, margin, panelSize - margin);
   }
 
-  return { x: at.x, y: at.y, placement: formatPlacement(side, align), side, arrow };
+  const room =
+    side === 'top'
+      ? input.anchor.top - input.offset
+      : side === 'bottom'
+        ? input.viewport.height - input.anchor.top - input.anchor.height - input.offset
+        : input.viewport.height;
+
+  return { x: at.x, y: at.y, placement: formatPlacement(side, align), side, arrow, room: Math.max(0, room) };
 }

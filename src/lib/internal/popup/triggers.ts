@@ -22,6 +22,11 @@ export interface PopupTriggerOptions {
   mouseLeaveDelay?: number;
   /** The panel, for the hover bridge and for focus moving into it. */
   panel?: () => HTMLElement | null;
+  /**
+   * Hover only: whether a node belongs to the popup although it is outside the anchor and the panel (a popup opened
+   * from inside the panel, as a submenu). While the pointer is on such a node the popup stays open.
+   */
+  within?: (node: Node) => boolean;
   /** Called with the pointer position when the context menu asks to open the popup. */
   onpoint?: (point: PopupPoint) => void;
   disabled?: boolean;
@@ -53,10 +58,51 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       else timer = setTimeout(apply, delay);
     };
 
-    const enter = () => request(true, enterDelay);
-    const leave = () => request(false, leaveDelay);
+    // With `within`, the pointer is followed over the whole page after it left the anchor or the panel: it may be on a
+    // popup opened from the panel, which is somewhere else in the page.
+    let watching = false;
+    let leaving = false;
+    const onOver = (event: Event) => {
+      if (!options.open()) {
+        unwatch();
+        return;
+      }
+      if (options.within!(event.target as Node)) {
+        clear();
+        leaving = false;
+      } else if (!leaving) leave();
+    };
+    // The pointer left the window from such a popup: there is no `mouseover` to say so.
+    const onOut = (event: MouseEvent) => {
+      if (event.relatedTarget === null && options.open() && !leaving) leave();
+    };
+    const watch = () => {
+      if (!options.within || watching) return;
+      watching = true;
+      document.addEventListener('mouseover', onOver);
+      document.addEventListener('mouseout', onOut);
+    };
+    const unwatch = () => {
+      if (!watching) return;
+      watching = false;
+      document.removeEventListener('mouseover', onOver);
+      document.removeEventListener('mouseout', onOut);
+    };
+
+    const enter = () => {
+      leaving = false;
+      request(true, enterDelay);
+    };
+    const leave = () => {
+      leaving = true;
+      watch();
+      request(false, leaveDelay);
+    };
     // The pointer is on the panel: keep it open. It left the panel: close, unless it went back to the anchor.
-    const enterPanel = () => clear();
+    const enterPanel = () => {
+      leaving = false;
+      clear();
+    };
     const leavePanel = () => leave();
 
     /** The panel exists only after the first opening, so its listeners are added when it is first needed. */
@@ -128,6 +174,7 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
 
     return () => {
       clear();
+      unwatch();
       for (const [type, listener] of listeners) anchor.removeEventListener(type, listener);
       for (const panel of bound) {
         panel.removeEventListener('mouseenter', enterPanel);

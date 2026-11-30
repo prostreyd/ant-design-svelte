@@ -203,3 +203,77 @@ describe('placement: arrow (R6)', () => {
     expect(result.arrow).toBe(100);
   });
 });
+
+describe('placement: the room for the panel', () => {
+  // Anchor 400,300 100x40, viewport 800 high, gap 4.
+  it('above the anchor: from the top of the viewport to the anchor and the gap', () => {
+    expect(at({ placement: 'top' }).room).toBe(296);
+  });
+
+  it('below the anchor: from the anchor and the gap to the bottom of the viewport', () => {
+    expect(at({ placement: 'bottomLeft' }).room).toBe(456);
+  });
+
+  it('beside the anchor: the whole viewport', () => {
+    expect(at({ placement: 'rightTop' }).room).toBe(800);
+    expect(at({ placement: 'left' }).room).toBe(800);
+  });
+
+  it('is the room of the side the panel flipped to', () => {
+    expect(at({ placement: 'bottom', anchor: { left: 400, top: 740, width: 100, height: 40 } }).room).toBe(736);
+  });
+
+  it('is never negative', () => {
+    expect(at({ placement: 'bottom', autoAdjustOverflow: false, anchor: { left: 400, top: 900, width: 100, height: 40 } }).room).toBe(0);
+  });
+});
+
+describe('placement: the other alignment (`adjustAlign`)', () => {
+  // Anchor 100 wide, panel 200 wide, viewport 1000 wide.
+  const right = { left: 880, top: 300, width: 100, height: 40 };
+  const leftEdge = { left: 20, top: 300, width: 100, height: 40 };
+
+  it('a panel that sticks out to the right aligns with the right edge of the anchor', () => {
+    const result = at({ placement: 'bottomLeft', anchor: right, adjustAlign: true });
+    expect(result.placement).toBe('bottomRight');
+    expect(result.x).toBe(780);
+  });
+
+  it('and one that sticks out to the left with the left edge', () => {
+    const result = at({ placement: 'topRight', anchor: leftEdge, adjustAlign: true });
+    expect(result.placement).toBe('topLeft');
+    expect(result.x).toBe(20);
+  });
+
+  it('keeps the asked alignment when it fits', () => {
+    expect(at({ placement: 'bottomLeft', adjustAlign: true }).placement).toBe('bottomLeft');
+  });
+
+  it('moves into the viewport when both alignments stick out', () => {
+    const result = at({ placement: 'bottomLeft', anchor: leftEdge, panel: { width: 990, height: 50 }, adjustAlign: true });
+    expect(result.x).toBeGreaterThanOrEqual(0);
+    expect(result.x + 990).toBeLessThanOrEqual(1000);
+  });
+
+  it('a panel wider than the viewport starts at its edge', () => {
+    expect(at({ placement: 'bottomLeft', anchor: leftEdge, panel: { width: 1200, height: 50 }, adjustAlign: true }).x).toBe(0);
+  });
+
+  it('works beside the anchor along the height', () => {
+    const low = { left: 400, top: 760, width: 100, height: 40 };
+    const result = at({ placement: 'rightTop', anchor: low, adjustAlign: true });
+    expect(result.placement).toBe('rightBottom');
+    expect(result.y).toBe(700);
+  });
+
+  it('the arrow follows the alignment that was taken', () => {
+    const result = at({ placement: 'bottomLeft', anchor: right, adjustAlign: true, arrow: { size: 8, pointAtCenter: false, edge: 14 } });
+    expect(result.arrow).toBe(200 - 14);
+  });
+
+  it('changes nothing without `autoAdjustOverflow`, or without the option', () => {
+    expect(at({ placement: 'bottomLeft', anchor: right, adjustAlign: true, autoAdjustOverflow: false }).placement).toBe('bottomLeft');
+    expect(at({ placement: 'bottomLeft', anchor: right }).placement).toBe('bottomLeft');
+  });
+});
+

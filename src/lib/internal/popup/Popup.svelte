@@ -50,6 +50,15 @@
     dismiss?: PopupDismiss;
     /** Remove the content from the DOM on every close. Default: it stays mounted after the first opening. */
     destroyOnHidden?: boolean;
+    /** Writes the height there is for the panel on its side to `--ads-popup-available-height`, so its content can scroll. */
+    fit?: boolean;
+    /** With `autoAdjustOverflow`: an aligned panel that sticks out along the edge takes the other alignment, or moves in. */
+    adjustAlign?: boolean;
+    /**
+     * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point): a press on it is
+     * not outside, and a popup that holds it is the parent of this one.
+     */
+    owner?: HTMLElement | null;
     /** Mount the panel (hidden) before the first opening instead of at it (Menu `forceSubMenuRender`). Not on the server. */
     forceMount?: boolean;
     /** A press inside the panel does not take focus from the anchor (a field-anchored popup). Inputs inside still work. */
@@ -93,6 +102,9 @@
     onopenchange,
     dismiss,
     destroyOnHidden = false,
+    fit = false,
+    adjustAlign = false,
+    owner = null,
     forceMount = false,
     preventBlur = false,
     onplacement,
@@ -185,7 +197,7 @@
     return registerLayer({
       id: frameId,
       panel: () => panel,
-      anchor: () => anchorElement,
+      anchor: () => anchorElement ?? owner,
       outsidePress: () => dismiss?.outsidePress !== false,
       escape: () => dismiss?.escape !== false,
       dismiss: () => {
@@ -290,6 +302,7 @@
       placement: resolvedPlacement,
       offset: offset ?? (arrowOn ? arrowSize + 2 : 4),
       autoAdjustOverflow,
+      adjustAlign,
       rtl,
       // The middle of the arrow of an aligned placement, from the aligned edge: the radius of the corner and 8 px above or below
       // the anchor (14 px at the radius 6, as in Ant Design Vue), and the radius and 7 px beside it, where the tip is one line
@@ -326,6 +339,7 @@
       element.style.setProperty('--ads-popup-arrow-offset', `${round(result.arrow - startBorder)}px`);
       element.style.setProperty('--ads-popup-arrow-shift', `${facingBorder}px`);
     }
+    if (fit) element.style.setProperty('--ads-popup-available-height', `${Math.floor(result.room)}px`);
     setData(element, 'positioned', '');
     setData(frameElement, 'placement', result.placement);
     setData(frameElement, 'side', result.side);
@@ -519,6 +533,8 @@
     width: 0;
     height: 0;
     pointer-events: none;
+    /* A panel in the color of the page gives its arrow a shadow, or it would not be seen (the Dropdown). */
+    filter: var(--ads-popup-arrow-filter, none);
   }
 
   /*

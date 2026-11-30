@@ -292,3 +292,73 @@ describe('popupTriggers: no triggers, disabled and cleanup', () => {
     expect(setOpen).not.toHaveBeenCalled();
   });
 });
+
+describe('popupTriggers: hover over a popup opened from the panel (`within`)', () => {
+  let child: HTMLElement;
+  let elsewhere: HTMLElement;
+
+  const attachWithin = () => {
+    child = document.createElement('div');
+    elsewhere = document.createElement('div');
+    document.body.append(child, elsewhere);
+    attach({ within: (node) => node === anchor || node === panel || node === child });
+    isOpen = true;
+    fire(anchor, 'mouseenter');
+    fire(anchor, 'mouseleave');
+  };
+
+  it('the pointer on it keeps the popup open', () => {
+    attachWithin();
+    fire(child, 'mouseover');
+    vi.advanceTimersByTime(1000);
+    expect(isOpen).toBe(true);
+  });
+
+  it('going from it to the rest of the page closes after the leave delay, once', () => {
+    attachWithin();
+    fire(child, 'mouseover');
+    fire(elsewhere, 'mouseover');
+    vi.advanceTimersByTime(60);
+    fire(document.body, 'mouseover');
+    vi.advanceTimersByTime(40);
+    expect(isOpen).toBe(false);
+  });
+
+  it('going from it out of the window closes too', () => {
+    attachWithin();
+    fire(child, 'mouseover');
+    fire(child, 'mouseout', { relatedTarget: null });
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+  });
+
+  it('a `mouseout` towards another element does not count', () => {
+    attachWithin();
+    fire(child, 'mouseover');
+    fire(child, 'mouseout', { relatedTarget: panel });
+    vi.advanceTimersByTime(1000);
+    expect(isOpen).toBe(true);
+  });
+
+  it('the page is not watched once the popup is closed', () => {
+    attachWithin();
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+    setOpen.mockClear();
+    fire(elsewhere, 'mouseover');
+    fire(elsewhere, 'mouseover');
+    vi.advanceTimersByTime(1000);
+    expect(setOpen).not.toHaveBeenCalled();
+  });
+
+  it('cleaning up stops the watching', () => {
+    attachWithin();
+    fire(child, 'mouseover');
+    cleanup!();
+    cleanup = undefined;
+    setOpen.mockClear();
+    fire(elsewhere, 'mouseover');
+    vi.advanceTimersByTime(1000);
+    expect(setOpen).not.toHaveBeenCalled();
+  });
+});
