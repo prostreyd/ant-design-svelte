@@ -6,7 +6,9 @@
    */
   import { flushSync, tick, untrack } from 'svelte';
   import { isProduction } from '../internal/env.js';
+  import { getMenuHost, setMenuHost, type HostedMenu } from '../internal/menuHost.js';
   import { resolveOption } from '../internal/options.js';
+  import { classList, type SemanticStyle } from '../internal/semantic.js';
   import {
     OVERFLOW_KEY,
     setMenuRegistry,
@@ -31,11 +33,17 @@
     MENU_THEMES,
     MENU_TRIGGER_ACTIONS,
     type MenuClickInfo,
+    type MenuFocusOptions,
     type MenuProps,
-    type MenuSelectInfo
+    type MenuSelectInfo,
+    type MenuStyles
   } from './types.js';
 
   const uid = $props.id();
+
+  // A menu in the panel of a Dropdown (specs/menu.md, "In a Dropdown"). The menus written inside this one are not in it.
+  const host = getMenuHost();
+  if (host) setMenuHost(undefined);
 
   let {
     items = [],
@@ -44,7 +52,7 @@
     selectedKeys = $bindable([]),
     openKeys = $bindable([]),
     multiple = false,
-    selectable = true,
+    selectable = undefined,
     inlineCollapsed = undefined,
     inlineIndent = 24,
     forceSubMenuRender = false,
@@ -68,7 +76,10 @@
     ...rest
   }: MenuProps = $props();
 
-  const resolvedMode = $derived(resolveOption('Menu', 'mode', mode, MENU_MODES, 'vertical'));
+  const ownMode = $derived(resolveOption('Menu', 'mode', mode, MENU_MODES, 'vertical'));
+  const resolvedMode = $derived(host ? 'vertical' : ownMode);
+  /** A menu is selectable unless it says otherwise; in a Dropdown it is not unless it says so. */
+  const isSelectable = $derived(selectable ?? !host);
   const resolvedTheme = $derived(resolveOption('Menu', 'theme', theme, MENU_THEMES, 'light'));
   const trigger = $derived(resolveOption('Menu', 'triggerSubMenuAction', triggerSubMenuAction, MENU_TRIGGER_ACTIONS, 'hover'));
   // A value outside the contract is reported when the menu is created, not at the first hover.
@@ -119,7 +130,7 @@
   /** Submenus open in popups: always but in an expanded inline menu. */
   const popupMode = $derived(resolvedMode !== 'inline' || collapsed);
 
-  const selectedSet = $derived(new Set(selectable ? selectedKeys : []));
+  const selectedSet = $derived(new Set(isSelectable ? selectedKeys : []));
   const selectedParents = $derived(selectedAncestors(index, selectedSet));
   const openSet = $derived(new Set(openKeys));
   let overflowOpen = $state(false);
@@ -383,14 +394,19 @@
   function activateItem(node: MenuItemNode, event: MouseEvent | KeyboardEvent): void {
     if (node.data.disabled) return;
     const info: MenuClickInfo = { key: node.key, keyPath: keyPathOf(index, node.key), domEvent: event, itemData: node.data };
+    // The panel of a Dropdown closes on a choice, but a menu where several items are chosen stays.
+    const closes = !(isSelectable && multiple);
+    host?.choosing(closes);
     onclick?.(info);
-    if (selectable) select(node, event);
+    if (isSelectable) select(node, event);
     if (popupMode && (openKeys.length > 0 || overflowOpen)) {
       const inPopup = [...lists].some(([key, list]) => key !== null && list.contains(document.activeElement));
       closeAll();
-      // The element that had focus is going away with the popup: focus goes back to the item the popup came from.
-      if (inPopup || event.type === 'keydown') focusKey(topOf(node.key));
+      // The element that had focus is going away with the popup: focus goes back to the item the popup came from. Not in
+      // a panel that closes: the focus is already where the panel put it.
+      if ((!host || !closes) && (inPopup || event.type === 'keydown')) focusKey(topOf(node.key));
     }
+    host?.chosen(closes);
   }
 
   function activateTitle(node: MenuSubMenuNode, event: MouseEvent | KeyboardEvent): void {
@@ -547,14 +563,23 @@
         }
         break;
       case 'Enter':
-      case ' ':
+      case ' ': {
         if (event.key === ' ' && typed !== '') {
           typeahead(' ', entries, at);
           event.preventDefault();
           break;
         }
+        const item = kind === 'item' ? (index.nodeOf.get(key) as MenuItemNode) : null;
+        // A link is followed by its click: Enter makes the browser click it, Space has to ask for it.
+        if (item && item.data.href !== undefined && !item.data.disabled) {
+          if (event.key === ' ') {
+            event.preventDefault();
+            target.click();
+          }
+          break;
+        }
         event.preventDefault();
-        if (kind === 'item') activateItem(index.nodeOf.get(key) as MenuItemNode, event);
+        if (item) activateItem(item, event);
         else if (kind === 'overflow') openAndFocus(key, 'first');
         else {
           const node = index.nodeOf.get(key) as MenuSubMenuNode;
@@ -564,6 +589,7 @@
           else toggleInline(key);
         }
         break;
+      }
       case 'Escape':
         if (listKey !== null) {
           // The key is used here: the registry of popups leaves a key that was handled alone.
@@ -580,10 +606,93 @@
           rovingKey = top;
           flushSync();
           focusKey(top);
+          // The popup is outside the panel that holds the menu: tell it about the key.
+          host?.tab(event);
         }
         break;
       default:
         if (event.key.length === 1 && typeahead(event.key, entries, at)) event.preventDefault();
+    }
+  }
+
+  // ---- The methods and the panel of a Dropdown -------------------------------------------------------------
+
+  /** Moves the focus into the menu: to the first item, the last one, or the one that holds the tab stop. */
+  export function focus(options: MenuFocusOptions = {}): void {
+    void focusRoot(options);
+  }
+
+  async function focusRoot({ item, preventScroll }: MenuFocusOptions): Promise<void> {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await tick();
+      // A panel that has closed meanwhile does not get the focus back.
+      if (host && !host.open) return;
+      const list = lists.get(null);
+      const entries = list ? navigableItems(list) : [];
+      const wanted =
+        item === 'first'
+          ? entries[0]
+          : item === 'last'
+            ? entries[entries.length - 1]
+            : (entries.find((entry) => entry.dataset.adsKey === tabKey) ?? entries[0]);
+      wanted?.focus({ preventScroll });
+      if (wanted && document.activeElement === wanted) return;
+      // A popup that is not on the screen yet cannot take the focus: try again in the next frame.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+  }
+
+  /** The classes of the menu and the ones its host adds. */
+  const partClassNames = $derived.by(() => {
+    const added = host?.classNames;
+    if (!added) return classNames;
+    const join = (own: string | undefined, more: string | undefined) => classList(own, more) || undefined;
+    return {
+      ...classNames,
+      root: join(classNames?.root, added.menu),
+      item: join(classNames?.item, added.item),
+      itemContent: join(classNames?.itemContent, added.itemContent),
+      itemIcon: join(classNames?.itemIcon, added.itemIcon),
+      subMenu: { ...classNames?.subMenu, itemTitle: join(classNames?.subMenu?.itemTitle, added.itemTitle) }
+    };
+  });
+
+  /** The styles of the host come first, so a style set on the menu itself wins. */
+  const partStyles = $derived.by((): MenuStyles | undefined => {
+    const added = host?.styles;
+    if (!added) return styles;
+    const merge = (more: SemanticStyle | undefined, own: SemanticStyle | undefined) => ({ ...more, ...own });
+    return {
+      ...styles,
+      root: merge(added.menu, styles?.root),
+      item: merge(added.item, styles?.item),
+      itemContent: merge(added.itemContent, styles?.itemContent),
+      itemIcon: merge(added.itemIcon, styles?.itemIcon),
+      subMenu: { ...styles?.subMenu, itemTitle: merge(added.itemTitle, styles?.subMenu?.itemTitle) }
+    };
+  });
+
+  if (host) {
+    const self: HostedMenu = {
+      focus,
+      element: () => rootElement,
+      contains: (node) => [...lists.values()].some((list) => list.contains(node)),
+      theme: () => resolvedTheme
+    };
+    $effect(() => untrack(() => host.register(self)));
+    // The submenus close with the panel, and the next opening starts from the top again.
+    $effect(() => {
+      if (host.open) return;
+      untrack(() => {
+        closeAll();
+        rovingKey = undefined;
+        typed = '';
+      });
+    });
+    if (!isProduction()) {
+      $effect(() => {
+        if (ownMode !== 'vertical') console.warn(`Menu: the menu of a Dropdown is vertical; mode="${ownMode}" is ignored.`);
+      });
     }
   }
 
@@ -605,7 +714,7 @@
       return inlineIndent;
     },
     get selectable() {
-      return selectable;
+      return isSelectable;
     },
     get multiple() {
       return multiple;
@@ -617,10 +726,22 @@
       return rtl;
     },
     get classNames() {
-      return classNames;
+      return partClassNames;
     },
     get styles() {
-      return styles;
+      return partStyles;
+    },
+    get hosted() {
+      return host ? (host.framed ? 'framed' : 'surface') : false;
+    },
+    get rootId() {
+      return host ? `ads-menu-${uid}-root` : undefined;
+    },
+    get rootLabelledBy() {
+      return host?.labelledBy;
+    },
+    get groupTitle() {
+      return host ? { class: host.classNames?.itemTitle, style: host.styles?.itemTitle } : undefined;
     },
     get expandIcon() {
       return expandIcon;

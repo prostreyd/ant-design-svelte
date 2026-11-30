@@ -1,4 +1,5 @@
 import { getContext, setContext, type Snippet } from 'svelte';
+import type { SemanticStyle } from '../internal/semantic.js';
 import type {
   MenuClassNames,
   MenuContent,
@@ -29,6 +30,9 @@ export interface ItemRegistration {
     extra: MenuContent | undefined;
     disabled: boolean | undefined;
     danger: boolean | undefined;
+    href?: string;
+    target?: string | null;
+    rel?: string;
     class: string | undefined;
     children: Snippet | undefined;
   };
@@ -117,6 +121,14 @@ export interface MenuRuntime {
   readonly rtl: boolean;
   readonly classNames: MenuClassNames | undefined;
   readonly styles: MenuStyles | undefined;
+  /** The menu is in the panel of another component (a Dropdown): the compact look, and how its surface is drawn. */
+  readonly hosted: false | 'surface' | 'framed';
+  /** The id of the root list of a hosted menu. */
+  readonly rootId: string | undefined;
+  /** The element that names the root list, when it has no name of its own. */
+  readonly rootLabelledBy: string | undefined;
+  /** Classes and styles of the group titles of a hosted menu. */
+  readonly groupTitle: { class: string | undefined; style: SemanticStyle | undefined } | undefined;
   readonly expandIcon: Snippet<[MenuExpandIconInfo]> | undefined;
   readonly popupRender: Snippet<[MenuPopupInfo]> | undefined;
   readonly overflowedIndicator: string | Snippet | undefined;

@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { HTMLAttributes } from 'svelte/elements';
+import type { HTMLAnchorAttributes, HTMLAttributes } from 'svelte/elements';
 import type { PopupArrow, PopupPlacement } from '../internal/popup/types.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
@@ -34,6 +34,12 @@ export interface MenuItemType {
   extra?: MenuContent;
   disabled?: boolean;
   danger?: boolean;
+  /** The item is a link: it is drawn as an `<a>` with this address. A disabled item has no address. */
+  href?: string;
+  /** The target of the link (only with `href`). */
+  target?: HTMLAnchorAttributes['target'];
+  /** The relationship of the link (only with `href`). */
+  rel?: string;
   /** Extra class of the row. */
   class?: string;
 }
@@ -78,6 +84,14 @@ export interface MenuDividerType {
 export type MenuItemEntry = MenuItemType | MenuSubMenuType | MenuGroupType | MenuDividerType;
 
 export type MenuItems = ReadonlyArray<MenuItemEntry>;
+
+/** What `focus()` can be told. */
+export interface MenuFocusOptions {
+  /** The item that takes the focus. Default: the one that holds the tab stop. */
+  item?: 'first' | 'last';
+  /** Do not scroll the page to the item. */
+  preventScroll?: boolean;
+}
 
 /** What the click callback gets. `keyPath` goes from the item up to the outermost submenu. */
 export interface MenuClickInfo {
@@ -184,6 +198,9 @@ export interface MenuItemProps {
   extra?: MenuContent;
   disabled?: boolean;
   danger?: boolean;
+  href?: string;
+  target?: HTMLAnchorAttributes['target'];
+  rel?: string;
   class?: string;
   /** The label, when `label` is not given. */
   children?: Snippet;

@@ -12,6 +12,9 @@
     extra = undefined,
     disabled = undefined,
     danger = undefined,
+    href = undefined,
+    target = undefined,
+    rel = undefined,
     class: customClass = undefined,
     children = undefined
   }: MenuItemProps = $props();
@@ -27,7 +30,7 @@
       kind: 'item',
       node: () => node ?? null,
       parent: getParentRegistration(),
-      props: () => ({ key, label, icon, title, extra, disabled, danger, class: customClass, children })
+      props: () => ({ key, label, icon, title, extra, disabled, danger, href, target, rel, class: customClass, children })
     });
     onDestroy(remove);
   }

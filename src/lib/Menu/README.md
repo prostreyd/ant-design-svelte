@@ -57,7 +57,7 @@ menu a container with a width.
 | `selectedKeys` | `string[]` (`$bindable`) | `[]` | Selected items. `bind:selectedKeys`; a plain value is the initial one. |
 | `openKeys` | `string[]` (`$bindable`) | `[]` | Open submenus. `bind:openKeys`; a plain value is the initial one. |
 | `multiple` | `boolean` | `false` | A click toggles an item. |
-| `selectable` | `boolean` | `true` | `false`: nothing is selected (a menu of actions). |
+| `selectable` | `boolean` | `true` | `false`: nothing is selected (a menu of actions). In the panel of a `Dropdown` the default is `false`. |
 | `inlineCollapsed` | `boolean` | — | Only `inline`: icons only, tips on the items, submenus in popups. |
 | `inlineIndent` | `number` | `24` | Indent of each level of an inline menu, in px. |
 | `forceSubMenuRender` | `boolean` | `false` | Build the popups before they are first shown (hidden). |
@@ -73,6 +73,15 @@ menu a container with a width.
 | `onclick` | `(info: MenuClickInfo) => void` | — | An item was chosen: `{ key, keyPath, domEvent, itemData }`. |
 | `onselect`, `ondeselect` | `(info: MenuSelectInfo) => void` | — | The user changed the selection (`ondeselect` only with `multiple`). |
 | `onopenchange` | `(openKeys: string[]) => void` | — | The user opened or closed submenus; not called for a change the parent makes. |
+
+An item (and `MenuItem`) with `href` is a link, with `target` and `rel`: a click, `Enter` and `Space` follow it, a
+selected one is announced as the current page, and a disabled one has no address.
+
+`focus(options)`, called on the component (`bind:this`), moves the focus into the menu: `item` is `'first'` or
+`'last'` (without it the item that holds the tab stop), `preventScroll` keeps the page where it is.
+
+A Menu in the panel of a [`Dropdown`](../Dropdown/README.md) is its menu: vertical, compact, not selectable unless it
+says so, and it closes the panel on a choice.
 
 The page of the documentation site has the tables of the item fields, of the arguments of the callbacks and of the markup
 components, and the design tokens.

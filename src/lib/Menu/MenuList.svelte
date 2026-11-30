@@ -63,11 +63,22 @@
   const role = $derived(nodes.length === 0 ? undefined : bar ? 'menubar' : 'menu');
   const padStart = $derived(listMode === 'inline' ? `${level * rt.indent}px` : undefined);
 
+  /** The id of the list: of a submenu, the one its title controls; of the root, the consumer's, else the hosted menu's. */
+  const listId = $derived(parentKey === null ? (rest.id ?? rt.rootId) : rt.idOf(parentKey, 'list'));
+  /** A root list with no name of its own takes the one the host gives. */
+  const labelledBy = $derived(
+    parentKey !== null
+      ? rt.idOf(parentKey, 'title')
+      : (rest['aria-labelledby'] ?? (rest['aria-label'] === undefined ? rt.rootLabelledBy : undefined))
+  );
+
   const rootClass = $derived(
     classList(
       'ads-menu',
       `ads-menu-${listMode}`,
       `ads-menu-${theme}`,
+      rt.hosted && 'ads-menu-hosted',
+      kind === 'root' && rt.hosted === 'framed' && 'ads-menu-framed',
       kind === 'root' && 'ads-menu-root',
       kind === 'root' && rt.collapsed && 'ads-menu-inline-collapsed',
       kind === 'sub' && 'ads-menu-sub',
@@ -152,7 +163,11 @@
         inert={hidden}
         data-ads-hidden={hidden ? '' : undefined}
       >
-        <div class="ads-menu-group-title" id={hidden ? undefined : rt.idOf(node.key, 'group')}>{@render content(node.label)}</div>
+        <div
+          class={classList('ads-menu-group-title', rt.groupTitle?.class)}
+          style={styleText(rt.groupTitle?.style)}
+          id={hidden ? undefined : rt.idOf(node.key, 'group')}
+        >{@render content(node.label)}</div>
         <ul role="group" class="ads-menu-group-list" aria-labelledby={hidden ? undefined : rt.idOf(node.key, 'group')}>
           {@render entries(node.children, false)}
         </ul>
@@ -179,9 +194,13 @@
     inert={hidden}
     data-ads-hidden={hidden ? '' : undefined}
   >
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div
+    <!-- An item with `href` is a link: the browser follows it, and the selected one is the current page. -->
+    <svelte:element
+      this={data.href === undefined ? 'div' : 'a'}
       bind:this={itemElements[node.key]}
+      href={data.disabled ? undefined : data.href}
+      target={data.href === undefined ? undefined : data.target}
+      rel={data.href === undefined ? undefined : data.rel}
       class={classList(
         'ads-menu-item',
         selected && 'ads-menu-item-selected',
@@ -191,13 +210,14 @@
         partClass('item')
       )}
       style={partStyle('item')}
-      role={rt.selectable ? (rt.multiple ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem'}
-      aria-checked={rt.selectable ? selected : undefined}
+      role={data.href !== undefined || !rt.selectable ? 'menuitem' : rt.multiple ? 'menuitemcheckbox' : 'menuitemradio'}
+      aria-checked={data.href === undefined && rt.selectable ? selected : undefined}
+      aria-current={data.href !== undefined && selected ? 'page' : undefined}
       aria-disabled={data.disabled ? 'true' : undefined}
       tabindex={tabindexOf(node.key)}
       data-ads-key={node.key}
-      onclick={(event) => rt.activateItem(node, event)}
-      onkeydown={(event) => rt.keydown(event, node.key, 'item', scope)}
+      onclick={(event: MouseEvent) => rt.activateItem(node, event)}
+      onkeydown={(event: KeyboardEvent) => rt.keydown(event, node.key, 'item', scope)}
       onfocus={() => kind !== 'popup' && rt.setTabKey(node.key)}
       onmouseenter={() => rt.hoverList(scope)}
     >
@@ -206,7 +226,7 @@
       {#if data.extra !== undefined && data.extra !== null && data.extra !== ''}
         <span class="ads-menu-item-extra">{@render content(data.extra)}</span>
       {/if}
-    </div>
+    </svelte:element>
     {#if rt.collapsed && kind === 'root' && rt.tooltip !== false}
       <MenuTip anchor={itemElements[node.key] ?? null} title={data.title} ready={rt.tipsReady} config={rt.tooltip} />
     {/if}
@@ -296,10 +316,10 @@
   class={rootClass}
   style={rootStyle}
   {role}
-  id={parentKey === null ? rest.id : rt.idOf(parentKey, 'list')}
+  id={listId}
   dir={kind === 'popup' && rt.rtl ? 'rtl' : undefined}
   aria-orientation={bar ? 'horizontal' : undefined}
-  aria-labelledby={parentKey === null ? rest['aria-labelledby'] : rt.idOf(parentKey, 'title')}
+  aria-labelledby={labelledBy}
   onmouseenter={() => rt.hoverList(scope)}
   onmouseleave={() => rt.hoverOut()}
 >
@@ -502,6 +522,56 @@
     pointer-events: none;
   }
 
+  /*
+   * A menu in the panel of a Dropdown: the compact sizes of its tokens, no side border, and (unless the content around
+   * it draws the surface) the surface of a popup. The room beside the anchor limits its height, so a tall menu scrolls.
+   */
+  .ads-menu-hosted {
+    --ads-menu-item-height: var(--ads-dropdown-item-height);
+    --ads-menu-item-margin-block: 0px;
+    --ads-menu-item-margin-inline: 0px;
+    --ads-menu-item-padding-inline: var(--ads-dropdown-item-padding-inline);
+    --ads-menu-item-radius: var(--ads-dropdown-item-radius);
+    --ads-menu-submenu-item-radius: var(--ads-dropdown-item-radius);
+    --ads-menu-group-item-indent: var(--ads-dropdown-group-item-indent);
+    --ads-menu-item-hover-bg: var(--ads-dropdown-item-hover-bg);
+    --ads-menu-icon-size: var(--ads-dropdown-item-icon-size);
+    --ads-menu-icon-gap: var(--ads-dropdown-item-icon-gap);
+  }
+
+  .ads-menu-hosted .ads-menu-group-title {
+    padding-block: 5px;
+  }
+
+  .ads-menu-hosted .ads-menu-item-extra {
+    margin-inline-start: var(--ads-dropdown-item-extra-gap);
+    font-size: var(--ads-dropdown-item-extra-font-size);
+  }
+
+  .ads-menu-hosted.ads-menu-root,
+  .ads-menu-hosted.ads-menu-popup-list {
+    --_bg: var(--ads-menu-popup-bg);
+    padding: var(--ads-dropdown-padding);
+    border-radius: var(--ads-dropdown-radius);
+  }
+
+  .ads-menu-hosted.ads-menu-dark.ads-menu-root,
+  .ads-menu-hosted.ads-menu-dark.ads-menu-popup-list {
+    --_bg: var(--ads-menu-dark-popup-bg);
+  }
+
+  .ads-menu-hosted.ads-menu-root {
+    max-height: max(120px, calc(var(--ads-popup-available-height, 100vh) - 8px));
+    border: 0;
+    box-shadow: var(--ads-menu-popup-shadow);
+    overflow-y: auto;
+  }
+
+  .ads-menu-hosted.ads-menu-root.ads-menu-framed {
+    background: transparent;
+    box-shadow: none;
+  }
+
   /* The item is the box: a row with an icon, the label and what comes after it. */
   .ads-menu-item {
     position: relative;
@@ -527,6 +597,12 @@
   .ads-menu-sub .ads-menu-item,
   .ads-menu-popup-list .ads-menu-item {
     border-radius: var(--ads-menu-submenu-item-radius);
+  }
+
+  /* A link item looks like any item. */
+  .ads-menu-item:any-link,
+  .ads-menu-item:any-link:hover {
+    text-decoration: none;
   }
 
   .ads-menu-item:hover {
@@ -854,8 +930,14 @@
       outline-color: Highlight;
     }
 
-    .ads-menu-popup-list {
+    .ads-menu-popup-list,
+    .ads-menu-hosted.ads-menu-root {
       border: 1px solid CanvasText;
+    }
+
+    /* The content around the menu has the border (`popupRender`). */
+    .ads-menu-hosted.ads-menu-root.ads-menu-framed {
+      border: 0;
     }
   }
 </style>
