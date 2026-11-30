@@ -102,7 +102,7 @@ type is in the second column.
 
 | Type | Fields |
 |---|---|
-| `MenuItemType` | `key: string`, `label: string \| number \| Snippet`, `icon?: string \| Snippet`, `title?: string` (text of the tip of a collapsed item), `extra?: string \| number \| Snippet` (React 5.21.0), `disabled?`, `danger?`, `type?: 'item'` |
+| `MenuItemType` | `key: string`, `label: string \| number \| Snippet`, `icon?: string \| Snippet`, `title?: string` (text of the tip of a collapsed item), `extra?: string \| number \| Snippet` (React 5.21.0), `disabled?`, `danger?`, `href?`, `target?`, `rel?` (since 2026-11-30, "Link items"), `type?: 'item'` |
 | `MenuSubMenuType` | `key`, `label`, `icon`, `children: MenuItems`, `disabled`, `popupClassName?: string`, `popupOffset?: [number, number]`, `theme?: 'light' \| 'dark'` (inherits), `ontitleclick?: (info: { key, domEvent }) => void`, `popupRender?` (D3, taken) |
 | `MenuGroupType` | `type: 'group'`, `label`, `children: (MenuItemType \| MenuDividerType)[]`, `key?` |
 | `MenuDividerType` | `type: 'divider'`, `dashed?: boolean` |
@@ -117,7 +117,7 @@ this form; React's API table does not.
 
 | Component | Props |
 |---|---|
-| `MenuItem` | `key`, `label?: string \| number \| Snippet` (else `children`, a Snippet, is the label), `icon?`, `title?`, `extra?`, `disabled?`, `danger?`, `class?` |
+| `MenuItem` | `key`, `label?: string \| number \| Snippet` (else `children`, a Snippet, is the label), `icon?`, `title?`, `extra?`, `disabled?`, `danger?`, `href?`, `target?`, `rel?`, `class?` |
 | `MenuSubMenu` | `key`, `label`, `icon?`, `disabled?`, `popupClassName?`, `popupOffset?`, `theme?`, `ontitleclick?`, `popupRender?`, `class?`, `children: Snippet` (items, groups, dividers, submenus) |
 | `MenuItemGroup` | `label`, `class?`, `children: Snippet` (items and dividers) |
 | `MenuDivider` | `dashed?` |
@@ -125,8 +125,9 @@ this form; React's API table does not.
 The object types keep the names `MenuItemType`, `MenuSubMenuType`, `MenuGroupType`, `MenuDividerType`: a component and an
 interface cannot share a name in one module (the reason Select's option type is `SelectOptionItem`).
 
-Methods: none in v1.0. `focus()` (to put focus on the first item, which a Dropdown will need) is reserved for v1.1,
-additive.
+Methods: **`focus(options?: { item?: 'first' | 'last'; preventScroll?: boolean })`** (reserved in v1.0, added with the
+Dropdown on 2026-11-30): without `item` the item that holds the tab stop; disabled items are skipped; a popup that is not on
+the screen yet is waited for, up to six frames.
 
 ## Behavior
 
@@ -226,8 +227,12 @@ patterns plus the observed behavior of the React demo.
   scrolling or the `overflow: hidden` of the horizontal bar.
 - **Collapsed tips:** a tip on a collapsed item is visual only. The label stays in the accessibility tree (measured in
   React), so the tip must not be read a second time as a description (open item O1).
-- **Links in labels.** A `label` that holds an `<a>` makes the whole row the click target (the link stretches over the
-  item). Whether a link is the item itself (`menuitem` on the `<a>`, an `href` field) is reserved for v1.1; see D2.
+- **Link items.** An item with `href` is drawn as `<a role="menuitem">` (never `menuitemradio` or `menuitemcheckbox`); a
+  selected one has `aria-current="page"` instead of `aria-checked`. A click and `Enter` are the browser's own (so
+  `Ctrl+Enter` and a middle click open a new tab), `Space` clicks it; `onclick`, selection and closing work as for any
+  item. A disabled link has no `href`. A link written inside a `label` stays a link of its own: an earlier text of this
+  specification said it stretches over the row, which the code never did (corrected 2026-11-30, the maintainer chose
+  `href` for link items, `dropdown.md` D3).
 - **Contrast.** See "Colors, tokens and sizes": three Ant Design defaults do not reach 4.5:1 and are handled by
   `tokens-accessible.css` (P1).
 
@@ -297,11 +302,11 @@ items have the margin of 4 px (measured on the React demos, see below).
     is created later). **Taken in v1.0 by the maintainer (D3, 2026-11-16).**
   - `popupRender` (menu and submenu level, 6.0.0): on the border (about 0.4 day, but its contract with a Snippet is new:
     `children` is the node to wrap). **Taken in v1.0 by the maintainer (D3, 2026-11-16).**
+- **Taken with the Dropdown (2026-11-30):** `href`, `target`, `rel` on an item (reserved in v1.0 as "an `href` on an item
+  for navigation menus") and the `focus(options)` method.
 - **Taken by the maintainer, not React (D1, 2026-11-16):** the markup components `MenuItem`, `MenuSubMenu`,
   `MenuItemGroup`, `MenuDivider` (Vue and Angular have them). About 1.5 days. The recommendation had been `items` only.
 - **Зарезервировано на v1.1 (имя и контракт сейчас):**
-  - An `href` on an item for navigation menus (the item becomes the link; `aria-current`), additive. See D2.
-  - `focus(options)` method, for the Dropdown.
   - `ConfigProvider` settings for Menu (`expandIcon`, `tooltip`, `classNames`, `styles`; React global config); there is
     no ConfigProvider component yet.
   - The function form of `classNames` and `styles`: not planned (compute the object in `$derived`).
@@ -477,11 +482,12 @@ built, so the analysis is done after the fact, against `origin/main` at `f1c68ba
   was offered and not taken. Neither changes a public API.
 - **Shared without copies:** `internal/semantic.ts` (`classList`, `styleText`), `internal/options.ts` (`resolveOption`),
   `internal/env.ts` (`isProduction`), and the tokens `--ads-motion-*` and `--ads-focus-*`.
-- **What later components take from the Menu:** the recursive list (`MenuList.svelte`) is the "list of the menu, shared with
-  the Menu" that the plan gives to Dropdown. It is inside `Menu/`; **it must be moved to `internal/` before Dropdown is
-  written** (rule 6b, "extract before the second consumer"), and the Dropdown section of its specification must say so. Layout
-  (`Sider`) will pass the collapse to the Menu through the existing `inlineCollapsed` prop; nothing is needed here until Layout
-  exists.
+- **What later components take from the Menu:** Dropdown takes the public `Menu` as a whole (**decision of the maintainer,
+  2026-11-30**, [dropdown.md](dropdown.md)). The plan of 2026-11-17 had given Dropdown the recursive list (`MenuList.svelte`),
+  to be moved to `internal/` first. That is not done: the list only draws and reports, while the selection, the open
+  submenus, the hover timing and the keyboard are in `Menu.svelte`, so a second owner of the list would have to repeat them.
+  Layout (`Sider`) will pass the collapse to the Menu through the existing `inlineCollapsed` prop; nothing is needed here
+  until Layout exists.
 - **Primitive `icons`** (since 2026-11-18, `specs/icons.md`): `MenuIcon.svelte` is a thin adapter over the shared `internal/icons/Icon.svelte`, which draws the arrow and the
   "…" exactly as before; the class names (`ads-menu-icon`) are unchanged.
 
@@ -508,10 +514,20 @@ the Menu's own frame class; the primitive does not move focus (Select's list nev
 keyboard opening and on Escape. The tip of a collapsed item is drawn on the primitive with the Tooltip look and without
 the description link (P9); the released Tooltip component does not change.
 
+## In a Dropdown
+
+Added 2026-11-30 ([dropdown.md](dropdown.md)). A Menu in the panel of a Dropdown reads `internal/menuHost` (the Dropdown
+writes it; neither imports the other) and then: its mode is vertical (another `mode` warns in development), `selectable`
+is `false` unless given, the compact sizes of the `--ads-dropdown-*` tokens apply and the root has no side border (and
+draws the surface unless `popupRender` frames it), the height follows `--ads-popup-available-height` and scrolls, the
+root has an id and is named by the trigger unless it has a name of its own, the classes and styles of the Dropdown are
+added (its own styles win), the host is told before a choice (focus to the trigger) and after it (close, unless
+`selectable` and `multiple`), `Tab` in a submenu popup is reported, the focus is not moved back into a menu that closes,
+and the submenus close when the panel does. The context is cleared for what is written inside the Menu.
+
 ## Requirements the Menu puts on later components
 
-- **Dropdown:** a Menu inside a popup with `mode="vertical"`, `selectable={false}`; entry by `focus()` (reserved);
-  a click on an item closes the Dropdown (the Dropdown reads `onclick`).
+
 - **Layout.Sider:** an `inlineCollapsed` that follows the Sider (Angular does this itself; the Menu takes the prop).
 
 ## Решения для владельца

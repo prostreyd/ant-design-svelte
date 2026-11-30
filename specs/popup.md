@@ -398,6 +398,27 @@ are; the submenus use their own timer in the Menu, because a child popup is in `
 pointer going from a popup into the popup of a submenu in it leaves the parent's panel in the DOM. The Menu keeps the chain
 open while the pointer is anywhere in it (`specs/menu.md`, Implementation notes).
 
+## Added for the Dropdown (2026-11-30)
+
+The Dropdown ([dropdown.md](dropdown.md)) shows a Menu on the primitive and asked for four additive changes (nothing
+public; no change for the other users):
+
+- `Popup` takes `fit`: the room for the panel on its side (`placement.ts`, `room`: from the anchor to the edge of the
+  window above or below it, the whole height beside it) is written to `--ads-popup-available-height`, so that a tall menu
+  scrolls instead of leaving the window.
+- `Popup` takes `adjustAlign`: with `autoAdjustOverflow` an aligned panel that sticks out along the edge takes the other
+  alignment (`bottomLeft` to `bottomRight`) when that sticks out less, and is moved into the window if both do. Without it
+  R2 stays: an aligned placement only flips. A dropdown at the right end of a header needs it; React turns its context menu
+  there the same way (measured, `dropdown.md`).
+- `Popup` takes `owner`: an element that belongs to a panel placed at a point (the area of a context menu): a press on it
+  is not outside, and a popup that holds it is the parent.
+- `popupTriggers` takes `within`: with the hover trigger, after the pointer left the anchor or the panel the page is
+  watched, and while the pointer is on a node that `within` names (a popup opened from the panel, as a submenu) the popup
+  stays; leaving it, or leaving the window from it, closes after the leave delay. The Menu keeps its own handling of its
+  own submenus.
+
+Tests: `tests/popupPlacement.test.ts`, `tests/popupTriggers.test.ts`, `tests/Dropdown*.test.ts`, `e2e/dropdown.spec.ts`.
+
 ## The arrow (changed 2026-11-13 and 2026-11-14, after the Tooltip was looked at)
 
 What the maintainer saw in the Tooltip, in the order it was found, and what the primitive does now:
