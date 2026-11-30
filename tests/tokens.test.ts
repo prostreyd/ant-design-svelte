@@ -1140,3 +1140,31 @@ describe('notification tokens (specs/notification.md)', () => {
     }
   });
 });
+
+describe('dropdown tokens (specs/dropdown.md)', () => {
+  // Measured on the public demos of Ant Design (React, 2026-11-30).
+  const measured: Record<string, string> = {
+    '--ads-dropdown-z-index': '1050',
+    '--ads-dropdown-radius': '8px',
+    '--ads-dropdown-padding': '4px',
+    '--ads-dropdown-item-height': '32px',
+    '--ads-dropdown-item-padding-inline': '12px',
+    '--ads-dropdown-item-radius': '4px',
+    '--ads-dropdown-item-hover-bg': 'rgba(0, 0, 0, 0.04)',
+    '--ads-dropdown-item-icon-size': '12px',
+    '--ads-dropdown-item-icon-gap': '8px',
+    '--ads-dropdown-item-extra-gap': '16px',
+    '--ads-dropdown-item-extra-font-size': '12px',
+    '--ads-dropdown-group-item-indent': '20px'
+  };
+
+  for (const [token, value] of Object.entries(measured)) {
+    it(`${token} is ${value}`, () => {
+      expect(normalize(light.get(token) ?? '')).toBe(normalize(value));
+    });
+  }
+
+  it('the dark page has a hover color of its own', () => {
+    expect(normalize(dark.get('--ads-dropdown-item-hover-bg') ?? '')).toBe(normalize('rgba(255, 255, 255, 0.08)'));
+  });
+});

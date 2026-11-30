@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the overlay lab, the Modal lab, the Form lab and the Typography lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab and the Typography lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -1524,6 +1524,109 @@ async function modalPage(context) {
   await page.close();
 }
 
+async function dropdownPage(context) {
+  const page = await newPage(context, base + '/#dropdown');
+  await page.waitForSelector('#main');
+  await settle(page);
+  // Two Dropdowns of the lab hold the same keys: only the open panel counts.
+  const item = (key) => `.ads-dropdown:not([hidden]) [data-ads-key="${key}"]`;
+  const MENU = '.ads-dropdown:not([hidden]) ul.ads-menu-root';
+  const lab = (patch) => page.evaluate((p) => window.__dropdownLab.set(p), patch).then(() => settle(page));
+  const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
+  const active = () => page.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('data-ads-key') || document.activeElement.id)) || '');
+  const closed = async () => (await rectOf(page, MENU)) === null;
+  const close = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  };
+
+  await check('dropdown: Enter opens the panel 4px below the trigger with 32px items and a focus ring on the first; Escape returns', async () => {
+    await page.focus('#main');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(600);
+    const trigger = await rectOf(page, '#main');
+    const menu = await rectOf(page, MENU);
+    const first = await rectOf(page, item('edit'));
+    const ring = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    const focused = await active();
+    const expanded = await attributeOf(page, '#main', 'aria-expanded');
+    await close();
+    const back = await active();
+    return [
+      menu !== null && near(menu.y - trigger.bottom, 4, 1) && near(first.height, 32, 0.5) && focused === 'edit' && ring === 'solid' && expanded === 'true' && back === 'main' && (await closed()),
+      `gap ${menu && menu.y - trigger.bottom}, item ${first && first.height}, focus ${focused}, ring ${ring}, expanded ${expanded}, back ${back}`
+    ];
+  });
+
+  await check('dropdown: Tab from the menu closes it and goes to what follows the trigger', async () => {
+    await page.focus('#main');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(500);
+    const now = await active();
+    return [now === 'next' && (await closed()), `focus ${now}`];
+  });
+
+  await check('dropdown: the pointer opens a hover panel, a submenu keeps it open, and leaving closes it', async () => {
+    await lab({ trigger: ['hover'] });
+    const trigger = await rectOf(page, '#main');
+    await page.mouse.move(trigger.x + 10, trigger.y + 10, { steps: 5 });
+    await page.waitForTimeout(600);
+    const share = await rectOf(page, item('share'));
+    if (!share) return 'the panel did not open on hover';
+    await page.mouse.move(share.x + 20, share.y + 10, { steps: 8 });
+    await page.waitForTimeout(600);
+    const link = await rectOf(page, '.ads-popup:not([hidden]) [data-ads-key="link"]');
+    if (!link) return 'the submenu did not open';
+    await page.mouse.move(link.x + 20, link.y + 10, { steps: 8 });
+    await page.waitForTimeout(600);
+    const stayed = !(await closed());
+    await page.mouse.move(950, 750, { steps: 8 });
+    await page.waitForTimeout(700);
+    const gone = await closed();
+    await lab({ trigger: ['click'] });
+    return [stayed && gone, `stayed over the submenu ${stayed}, closed after leaving ${gone}`];
+  });
+
+  await check('dropdown: a right click opens a context menu at the pointer', async () => {
+    const area = await rectOf(page, '#area');
+    await page.mouse.click(area.x + 40, area.y + 30, { button: 'right' });
+    await page.waitForTimeout(600);
+    const menu = await rectOf(page, MENU);
+    await close();
+    return [menu !== null && near(menu.x, area.x + 40, 1) && near(menu.y, area.y + 34, 1), menu ? `at ${menu.x - area.x}, ${menu.y - area.y}` : 'not opened'];
+  });
+
+  await check('dropdown: near the right edge the panel aligns with the right edge of the trigger', async () => {
+    await lab({ left: 880 });
+    await page.click('#main');
+    await page.waitForTimeout(600);
+    const trigger = await rectOf(page, '#main');
+    const menu = await rectOf(page, MENU);
+    await close();
+    await lab({ left: 100 });
+    return [menu !== null && near(menu.right, trigger.right, 1), menu ? `menu right ${menu.right}, trigger right ${trigger.right}` : 'not opened'];
+  });
+
+  await check('dropdown: a tall menu stays in the window and scrolls to its last item', async () => {
+    await lab({ many: 40, top: 250 });
+    await page.click('#main');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('End');
+    await page.waitForTimeout(300);
+    const menu = await rectOf(page, MENU);
+    const last = await rectOf(page, item('x39'));
+    const inside = menu !== null && menu.y >= 0 && menu.bottom <= VIEWPORT.height;
+    await close();
+    await lab({ many: 0, top: 100 });
+    const shown = last !== null && last.height > 0 && last.bottom <= menu.bottom + 1;
+    return [inside && shown, menu ? `menu ${Math.round(menu.y)}-${Math.round(menu.bottom)}, last item ${last && Math.round(last.y)}-${last && Math.round(last.bottom)}` : 'not opened'];
+  });
+
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await playwright[engine].launch();
@@ -1547,6 +1650,7 @@ async function modalPage(context) {
     await typographyPage(context);
     await iconPage(context);
     await menuPage(context);
+    await dropdownPage(context);
     await overlayPage(context);
     await modalPage(context);
     await formPage(context);
