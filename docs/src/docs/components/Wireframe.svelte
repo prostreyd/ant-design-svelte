@@ -45,6 +45,9 @@
     <rect x="14" y="8" width="30" height="16" rx="3" /><rect class="fl" x="50" y="8" width="30" height="16" rx="3" /><rect x="86" y="8" width="30" height="16" rx="3" /><rect x="122" y="8" width="24" height="16" rx="3" />
     <rect x="14" y="30" width="62" height="16" rx="3" /><rect class="fl" x="84" y="30" width="62" height="16" rx="3" />
     <rect x="14" y="52" width="40" height="16" rx="3" /><rect x="86" y="52" width="60" height="16" rx="3" />
+  {:else if name === 'Space'}
+    <rect x="14" y="14" width="34" height="18" rx="4" /><rect class="fl" x="62" y="14" width="34" height="18" rx="4" /><rect x="110" y="14" width="34" height="18" rx="4" />
+    <path d="M26 46h108v18H26zM62 46v18M98 46v18" />
   {:else if name === 'DatePicker'}
     <rect x="20" y="6" width="120" height="20" rx="5" /><rect x="28" y="12" width="9" height="9" rx="2" /><path d="M46 16h44" />
     <path d="M30 40h4M47 40h4M64 40h4M81 40h4M98 40h4M115 40h4M132 40h4M30 52h4M47 52h4M64 52h4M81 52h4M98 52h4M115 52h4M132 52h4M30 64h4M47 64h4M64 64h4" />

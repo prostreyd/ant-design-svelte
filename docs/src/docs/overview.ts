@@ -21,6 +21,7 @@ export const WIREFRAMES = [
   'Icon',
   'Typography',
   'Dropdown',
+  'Space',
   'DatePicker',
   'Table',
   'Drawer'

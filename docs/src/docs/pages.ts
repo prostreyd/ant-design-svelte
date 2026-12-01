@@ -44,6 +44,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/notification/', section: 'components', title: 'nt.title', description: 'seo.notification' },
   { path: '/components/radio/', section: 'components', title: 'rd.title', description: 'seo.radio' },
   { path: '/components/select/', section: 'components', title: 'sel.title', description: 'seo.select' },
+  { path: '/components/space/', section: 'components', title: 'spc.title', description: 'seo.space' },
   { path: '/components/spin/', section: 'components', title: 'spn.title', description: 'seo.spin' },
   { path: '/components/switch/', section: 'components', title: 'sw.title', description: 'seo.switch' },
   { path: '/components/tooltip/', section: 'components', title: 'tt.title', description: 'seo.tooltip' },
@@ -81,7 +82,10 @@ export const componentGroups: ComponentGroup[] = [
   },
   {
     title: 'g.layout',
-    items: [{ name: 'Grid', note: 'n.grid', phase: 'now', path: '/components/grid/' }]
+    items: [
+      { name: 'Grid', note: 'n.grid', phase: 'now', path: '/components/grid/' },
+      { name: 'Space', note: 'n.space', phase: 'now', path: '/components/space/' }
+    ]
   },
   {
     title: 'g.nav',

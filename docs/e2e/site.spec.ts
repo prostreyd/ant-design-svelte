@@ -15,6 +15,7 @@ import { demos as notificationDemos } from '../src/docs/data/notification.ts';
 import { demos as modalDemos } from '../src/docs/data/modal.ts';
 import { demos as radioDemos } from '../src/docs/data/radio.ts';
 import { demos as selectDemos } from '../src/docs/data/select.ts';
+import { demos as spaceDemos } from '../src/docs/data/space.ts';
 import { demos as spinDemos } from '../src/docs/data/spin.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
@@ -230,6 +231,7 @@ const EXAMPLES = [
   ['typography', typographyDemos],
   ['icon', iconDemos],
   ['grid', gridDemos],
+  ['space', spaceDemos],
   ['menu', menuDemos],
   ['dropdown', dropdownDemos],
   ['input', inputDemos],
@@ -414,7 +416,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
     const PLANNED = ['DatePicker', 'Table', 'Drawer'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
@@ -557,6 +559,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Button');
     await expect(now).toContainText('Icon');
     await expect(now).toContainText('Grid');
+    await expect(now).toContainText('Space');
     await expect(now).toContainText('Menu');
     await expect(now).toContainText('Dropdown');
     await expect(now).toContainText('Input');
@@ -572,22 +575,23 @@ test.describe('home page', () => {
     await expect(now).toContainText('Modal');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, Form, Tooltip, Spin, Modal, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, Form, Tooltip, Spin, Modal, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
-    await expect(now.locator('.chips').nth(4)).toContainText('selectedKeys');
-    await expect(now.locator('.chips').nth(5)).toContainText('popupRender');
-    await expect(now.locator('.chips').nth(6)).toContainText('variant');
-    await expect(now.locator('.chips').nth(7)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(8)).toContainText('orientation');
-    await expect(now.locator('.chips').nth(9)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(10)).toContainText('showSearch');
-    await expect(now.locator('.chips').nth(11)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(12)).toContainText('placement');
-    await expect(now.locator('.chips').nth(13)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(14)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(15)).toContainText('stack');
+    await expect(now.locator('.chips').nth(4)).toContainText('SpaceCompact');
+    await expect(now.locator('.chips').nth(5)).toContainText('selectedKeys');
+    await expect(now.locator('.chips').nth(6)).toContainText('popupRender');
+    await expect(now.locator('.chips').nth(7)).toContainText('variant');
+    await expect(now.locator('.chips').nth(8)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(9)).toContainText('orientation');
+    await expect(now.locator('.chips').nth(10)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(11)).toContainText('showSearch');
+    await expect(now.locator('.chips').nth(12)).toContainText('dependencies');
+    await expect(now.locator('.chips').nth(13)).toContainText('placement');
+    await expect(now.locator('.chips').nth(14)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(15)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(16)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -1021,6 +1025,75 @@ test.describe('Input page', () => {
     await demo.getByRole('button', { name: 'Reset' }).click();
     await expect(demo.getByRole('textbox', { name: 'Email' })).toHaveValue('');
     await expect(demo.getByRole('textbox', { name: 'About you' })).toHaveValue('');
+  });
+});
+
+test.describe('Space page', () => {
+  /** The example section with the given title. */
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    // A loop over every example with several browser commands each: WebKit needs about three times the default time.
+    test.slow();
+    await open(page, 'components/space/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(spaceDemos.length);
+    for (let i = 0; i < spaceDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre :is(.ads-space, .ads-space-compact)').first()).toBeAttached();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/space/${String(i + 1).padStart(2, '0')}-${spaceDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('the API tables of the four components and the tokens table are on the page', async ({ page }) => {
+    await open(page, 'components/space/');
+    await expect(page.getByRole('table', { name: 'API', exact: true }).getByRole('rowheader', { name: 'separator' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'SpaceCompact API' }).getByRole('rowheader', { name: 'block' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'SpaceItem API' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'SpaceAddon API' })).toBeVisible();
+    await expect(page.getByRole('table', { name: /tokens/i }).getByRole('rowheader', { name: '--ads-space-gap-small', exact: true })).toBeVisible();
+  });
+
+  for (const [label, viewport] of [['a desktop', { width: 1280, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
+    test(`on ${label} no block sticks out of its example, and the joined controls overlap`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, 'components/space/');
+      const wide = await page.locator('.demo-pre').evaluateAll((boxes) =>
+        boxes.flatMap((box) => {
+          const end = box.getBoundingClientRect().right;
+          return Array.from(box.querySelectorAll('.ads-space, .ads-space-compact'))
+            .filter((row) => row.getBoundingClientRect().right > end + 0.5)
+            .map((row) => `${box.closest('section')?.id}: ${row.className}`);
+        })
+      );
+      expect(wide).toEqual([]);
+      const joined = demoOf(page, 'Compact').locator('.ads-space-compact').first();
+      const field = await joined.locator('.ads-input').boundingBox();
+      const button = await joined.getByRole('button', { name: 'Shorten' }).boundingBox();
+      expect(button!.x).toBeCloseTo(field!.x + field!.width - 1, 0);
+    });
+  }
+
+  test('the examples keep their own state, and the separator follows the added link', async ({ page }) => {
+    await open(page, 'components/space/');
+    const separator = demoOf(page, 'Separator');
+    const first = separator.locator('.ads-space').first();
+    await expect(first.locator('.ads-space-separator:visible')).toHaveCount(2);
+    await separator.getByRole('checkbox', { name: 'Show the archive link' }).check();
+    await expect(first.locator('.ads-space-separator:visible')).toHaveCount(3);
+    await expect(separator.locator('.ads-space').nth(1).locator('.ads-space-separator:visible')).toHaveCount(2);
+    // The preview of an example: the code block under it has a status of its own.
+    const addon = demoOf(page, 'Addon').locator('.demo-pre');
+    await addon.getByRole('textbox', { name: 'Site name' }).fill('shop');
+    await expect(addon.getByRole('status')).toHaveText('https://shop.example.com');
+    await expect(addon.getByRole('textbox', { name: 'Amount' })).toHaveValue('');
+    const nested = demoOf(page, 'Nested and wrapped').locator('.demo-pre');
+    await nested.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Save a copy' }).click();
+    await expect(nested.getByRole('status')).toHaveText('copy');
   });
 });
 
