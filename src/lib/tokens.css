@@ -655,6 +655,12 @@
   --ads-typography-shimmer-wait: 1;
   --ads-typography-shimmer-highlight: var(--ads-color-bg-container);
   --ads-typography-transition: 0.3s;
+
+  /* Space: the gaps of the public demos (8, 16, 24px) and the line between two solid buttons of a compact block. */
+  --ads-space-gap-small: 8px;
+  --ads-space-gap-medium: 16px;
+  --ads-space-gap-large: 24px;
+  --ads-space-compact-divider: rgba(255, 255, 255, 0.4);
 }
 
 :root[data-theme='dark'] {

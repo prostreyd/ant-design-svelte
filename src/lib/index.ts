@@ -324,3 +324,19 @@ export type {
   NamedIconProps,
   TwoToneColor
 } from './Icon/types.js';
+export { default as Space } from './Space/Space.svelte';
+export { default as SpaceItem } from './Space/SpaceItem.svelte';
+export { default as SpaceCompact } from './Space/SpaceCompact.svelte';
+export { default as SpaceAddon } from './Space/SpaceAddon.svelte';
+export type {
+  SpaceAddonProps,
+  SpaceAlign,
+  SpaceClassNames,
+  SpaceCompactProps,
+  SpaceItemProps,
+  SpaceOrientation,
+  SpacePart,
+  SpaceProps,
+  SpaceSize,
+  SpaceStyles
+} from './Space/types.js';
