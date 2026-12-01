@@ -7,7 +7,8 @@
  * Import this file AFTER tokens.css to get darker values for the `-solid`, `-text` and link tokens, for the
  * Button (not dimmed while loading), for the Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
  * (the group label and the empty-result text of its list), for the Form (help, extra, warning, icons), for the Message (the
- * success and warning icons) and for the Spin (the description and the fullscreen mask):
+ * success and warning icons), for the Spin (the description and the fullscreen mask) and for the DatePicker (the days of other
+ * months, the week numbers, the icons):
  *
  *   import 'svelte-ant-design/tokens.css';
  *   import 'svelte-ant-design/tokens-accessible.css';
@@ -146,4 +147,9 @@
   --ads-typography-action-color: #1668dc;
   --ads-typography-action-hover-color: #0958d9;
   --ads-typography-action-active-color: #003eb3;
+  /* DatePicker: the days of other months and the week numbers can be read and chosen, so they keep 4.5:1. */
+  --ads-picker-icon-color: rgba(0, 0, 0, 0.55);
+  --ads-picker-week-color: rgba(0, 0, 0, 0.6);
+  --ads-picker-outside-color: rgba(0, 0, 0, 0.6);
+  --ads-picker-today-border: var(--ads-color-primary-solid);
 }

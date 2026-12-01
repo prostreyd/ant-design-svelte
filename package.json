@@ -54,6 +54,11 @@
       "svelte": "./dist/Icon/icons/*.svelte",
       "default": "./dist/Icon/icons/*.svelte"
     },
+    "./locales/*": {
+      "types": "./dist/DatePicker/locales/*.d.ts",
+      "svelte": "./dist/DatePicker/locales/*.js",
+      "default": "./dist/DatePicker/locales/*.js"
+    },
     "./tokens.css": "./dist/tokens.css",
     "./tokens-accessible.css": "./dist/tokens-accessible.css"
   },
@@ -83,7 +88,8 @@
   "dependencies": {
     "@ant-design/colors": "^8.0.1",
     "@ant-design/icons-svg": "^4.6.0",
-    "@rc-component/async-validator": "^6.0.0"
+    "@rc-component/async-validator": "^6.0.0",
+    "dayjs": "^1.11.23"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

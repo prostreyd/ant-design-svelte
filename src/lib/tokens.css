@@ -661,6 +661,29 @@
   --ads-space-gap-medium: 16px;
   --ads-space-gap-large: 24px;
   --ads-space-compact-divider: rgba(255, 255, 255, 0.4);
+
+  /*
+   * DatePicker: the sizes of the public React demo and of the token documentation (read 2026-12-01). The days of the other
+   * months are the disabled text color, below 4.5:1: tokens-accessible.css darkens them.
+   */
+  --ads-picker-panel-width: 288px;
+  --ads-picker-header-height: 40px;
+  --ads-picker-cell-height: 36px;
+  --ads-picker-cell-mark: 24px;
+  --ads-picker-period-height: 66px;
+  --ads-picker-actions-height: 42px;
+  --ads-picker-presets-width: 120px;
+  --ads-picker-popup-radius: 8px;
+  --ads-picker-popup-bg: #ffffff;
+  --ads-picker-popup-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --ads-picker-icon-color: rgba(0, 0, 0, 0.45);
+  --ads-picker-week-color: var(--ads-color-text-disabled);
+  --ads-picker-outside-color: var(--ads-color-text-disabled);
+  --ads-picker-cell-hover-bg: rgba(0, 0, 0, 0.04);
+  --ads-picker-disabled-bg: rgba(0, 0, 0, 0.04);
+  --ads-picker-today-border: var(--ads-color-primary);
+  --ads-picker-selected-bg: var(--ads-color-primary-solid);
+  --ads-picker-selected-color: #ffffff;
 }
 
 :root[data-theme='dark'] {
@@ -920,4 +943,13 @@
   /* Here a link is less than 3:1 from the text around it, so the color is not left as its only sign (WCAG 1.4.1). */
   --ads-typography-link-decoration: underline;
   --ads-typography-enter-color: var(--ads-color-text-tertiary);
+  /* DatePicker in the dark theme: an elevated panel like the list of a Select; the muted texts keep 4.5:1 on it. */
+  --ads-picker-popup-bg: #1f1f1f;
+  --ads-picker-popup-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.48), 0 9px 28px 8px rgba(0, 0, 0, 0.2);
+  --ads-picker-icon-color: rgba(255, 255, 255, 0.55);
+  --ads-picker-week-color: rgba(255, 255, 255, 0.55);
+  --ads-picker-outside-color: rgba(255, 255, 255, 0.55);
+  --ads-picker-cell-hover-bg: rgba(255, 255, 255, 0.08);
+  --ads-picker-disabled-bg: rgba(255, 255, 255, 0.08);
+  --ads-picker-selected-color: var(--ads-color-text-inverse);
 }

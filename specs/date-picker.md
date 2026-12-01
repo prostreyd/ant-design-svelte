@@ -1,0 +1,289 @@
+# DatePicker specification
+
+Status: **approved 2026-12-01, implementation in `feat/date-picker`**, in the stages of "Order of the work". The parts it stands
+on are done (`overflow`, the tag row, `Space`).
+
+**Source.** No component source of Ant Design (React, Vue, Angular) was read. Used: the documentation text of the three
+libraries (React `date-picker.md`, the English docs of ant-design-vue and of NG-ZORRO, read 2026-12-01), npm manifests, the
+names of published files, changelogs and issue trackers (text with code removed), and the observation of the public demos below.
+The dependency plan rests on a reading of import lines only (2026-11-17, rule 3a). API inspired by Ant Design (MIT); the
+implementation is original for Svelte.
+
+## What it is
+
+A field for one date, week, month, quarter or year, with a calendar in a panel; with `showTime` also a time; with `multiple`
+several dates as tags; `DateRangePicker` for a start and an end.
+
+| Ant Design | Ours |
+| --- | --- |
+| `DatePicker` | `DatePicker` |
+| `DatePicker.RangePicker` | `DateRangePicker` (the name keeps `TimeRangePicker` free for TimePicker) |
+| `DatePicker` with `picker="week"` etc. | the same prop |
+
+## Differences React / Vue / Angular
+
+| Level | React (6.7) | Vue (4.2) | Angular (22) | Ours |
+| --- | --- | --- | --- | --- |
+| Presence | `DatePicker`, `RangePicker` | the same | `nz-date-picker`, `nz-range-picker` | both |
+| Value | `Dayjs` | `Dayjs`, or a string with `valueFormat` | `Date` | `Date` (D1) |
+| Picker types | date, week, month, quarter, year | the same | the same (`nzMode`) | the same |
+| Time | `showTime`, `disabledTime` | the same | `nzShowTime`, `nzDisabledTime` | the same |
+| Several dates | `multiple` (5.14.0), `tagRender` | no | no | `multiple` (D3) |
+| Limits | `minDate`, `maxDate`, `disabledDate` | `disabledDate` | `nzDisabledDate` | all three |
+| Confirm | `needConfirm` | OK with time | OK with time | `needConfirm` |
+| Now / today | `showNow` | `showToday`, `showNow` | `nzShowToday`, `nzShowNow` | `showNow` |
+| Week numbers | `showWeek` | no | `nzShowWeekNumber` | `showWeek` |
+| Presets | `presets` | `presets` (`ranges` old) | `nzRanges` (range only) | `presets` |
+| Panel control | `mode`, `pickerValue`, `onPanelChange` | `mode`, `panelChange` | default only | `mode`, `pickerValue`, `onpanelchange` |
+| Range | `separator`, `allowEmpty`, `disabled: [b, b]`, `onCalendarChange`, `id: {start, end}` | the first four | `nzSeparator`, `(nzOnCalendarChange)` | the React set |
+| Cells | `cellRender` | `dateRender`, `monthCellRender` | `nzDateRender` | `cellRender` |
+| Footer | `renderExtraFooter` | the same (slot) | the same | `extraFooter` |
+| Look | `variant`, `size`, `status`, `prefix`, `suffix`, header icons | `bordered`, `size`, `status`, `suffixIcon`, header icons | `nzVariant`, `nzSize`, `nzStatus`, `nzPrefix`, `nzSuffixIcon` | React |
+| Language | `locale` object | `locale` object | `nzLocale` + Angular i18n | `locale` (D6) |
+| Inline calendar | no | no | `nzInline` | not taken (Angular only) |
+| Keyboard | the panel is not reached with the arrows (demo) | arrows after Tab change the value (demo) | the panel does not open from the keyboard (demo) | the ARIA pattern (D8) |
+
+## Value forms per prop (CLAUDE.md section 5, item 4)
+
+| Prop | React | Vue | Angular | Our type | Narrowing |
+| --- | --- | --- | --- | --- | --- |
+| `format` | string, string[], function, `{ format, type: 'mask' }` | string, string[], function | string | `string \| string[] \| ((date: Date) => string)` | the mask object: v1.1 |
+| `placeholder` | string, pair | string, pair | string, string[] | `string` (range: `[string, string]`) | none |
+| `allowClear` | boolean, object | boolean | boolean | `boolean \| { clearIcon?, label?, tabIndex? }` (as `Select`) | `disabled` of the object: `allowClear={false}` says it |
+| `presets` | `{ label: node, value: Dayjs \| () => Dayjs }[]` | `{ label: slot, value }[]` | object of ranges | `{ label: string \| Snippet, value: Date \| (() => Date) }[]` (range: pairs) | none |
+| `prefix`, `suffix`, `separator` | node | slot (`suffixIcon`) | string, template | `string \| Snippet` (`suffix={null}` hides) | none |
+| `cellRender` | function to node | slot | template, string, function | `Snippet<[cell]>` | a function: a snippet |
+| `extraFooter` | function(mode) to node | slot | template, string, function | `string \| Snippet<[mode]>` | none |
+| `showTime` | boolean, object | boolean, object | boolean, object | `boolean \| TimeOptions` | none |
+| `disabled` (range) | boolean, pair | boolean, pair | boolean | `boolean \| [boolean, boolean]` | none |
+
+## Deprecation check (rule 4a)
+
+Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRender`), `dropdownClassName` and `popupClassName`
+(`classNames.popup`), `popupStyle` (`styles.popup`), `suffixIcon` (`suffix`), `onSelect` (`oncalendarchange`), `ranges`
+(`presets`), `showToday` (`showNow`), `showTime.defaultValue` (`showTime.defaultOpenValue`), `components.button`.
+
+## API
+
+### DatePicker
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `Date \| null` (`$bindable`); with `multiple` `Date[]` | `null` (`[]`) | The chosen date or dates. |
+| `picker` | `'date' \| 'week' \| 'month' \| 'quarter' \| 'year'` | `'date'` | What is chosen. A week, month, quarter or year is given as its first day. |
+| `multiple` | `boolean` | `false` | Several values as tags. Not with `showTime`. |
+| `format` | see the value forms | by `picker` and `showTime` | How the value is written in the field; with an array the first writes and each reads. Defaults: `YYYY-MM-DD`, week `gggg-wo` (the year of the week, so the week of 1 January is not named after the year before), `YYYY-MM`, `YYYY-[Q]Q`, `YYYY`. |
+| `showTime` | `boolean \| TimeOptions` | `false` | A time next to the date (`picker="date"` only). |
+| `disabledDate` | `(date: Date, info: { type, from? }) => boolean` | — | Dates that cannot be chosen. |
+| `disabledTime` | `(date: Date \| null) => DisabledTimes` | — | Hours, minutes and seconds that cannot be chosen. |
+| `minDate`, `maxDate` | `Date` | — | The limits, also of the panel. |
+| `needConfirm` | `boolean` | with `showTime` `true`, else `false` | The value changes on OK only. |
+| `showNow` | `boolean` | `true` | The "Today" / "Now" button. |
+| `showWeek` | `boolean` | `picker="week"` | A column of week numbers. |
+| `presets` | see the value forms | `[]` | Quick choices beside the panel. |
+| `mode` | `'time' \| 'date' \| 'month' \| 'year'` | — | The panel that is shown (controlled). |
+| `pickerValue` | `Date` (`$bindable`) | the value, else today | The period the panel shows. |
+| `placeholder` | `string` | by `picker` and `locale` | |
+| `disabled` | `boolean` | `false` | |
+| `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). |
+| `allowClear` | see the value forms | `true` | |
+| `size`, `variant`, `status` | as `Select` | `medium`, `outlined`, — | |
+| `prefix`, `suffix` | `string \| Snippet` | the calendar icon | |
+| `prevIcon`, `nextIcon`, `superPrevIcon`, `superNextIcon` | `Snippet` | arrows | The header buttons. |
+| `cellRender` | `Snippet<[cell: DateCell]>` | — | The content of a cell: `{ date, type, today, selected, inView, text }`. |
+| `extraFooter` | `string \| Snippet<[mode]>` | — | Under the panel. |
+| `tagRender` | as `Select` | — | A tag of `multiple`. |
+| `maxTagCount`, `maxTagPlaceholder` | as `Select` (`'responsive'` too) | — | The tags of `multiple`. |
+| `open` | `boolean` (`$bindable`) | `false` | |
+| `placement` | `'bottomLeft' \| 'bottomRight' \| 'topLeft' \| 'topRight'` | `'bottomLeft'` | |
+| `container` | as `Select` | `document.body` | |
+| `locale` | `DatePickerLocale` | English | D6. |
+| `order` | `boolean` | `true` | `multiple`: the values are kept sorted. |
+| `onchange` | `(value, text: string \| string[]) => void` | — | The user changed the value. |
+| `onopenchange`, `onpanelchange`, `onok`, `onclear`, `onfocus`, `onblur` | | | |
+| `classNames`, `styles` | `root`, `input`, `prefix`, `suffix`, `popup`, `header`, `body`, `cell`, `footer` | — | |
+| `class`, `style`, native attributes | | | The root; the other attributes go to the input (`id`, `name`, `aria-*`, `autofocus`). |
+
+Methods: `focus()`, `blur()`.
+
+### DateRangePicker
+
+The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: `value: [Date | null, Date | null] | null`,
+`placeholder: [string, string]`, `disabled: boolean | [boolean, boolean]`, `allowEmpty: [boolean, boolean]`,
+`separator: string | Snippet`, `order` (the two ends are swapped when the second is earlier), `id: { start?, end? }`,
+`oncalendarchange(values, texts, { range })`, `onfocus` / `onblur` with `{ range }`, `disabledTime(date, range)`.
+
+`TimeOptions`: `format`, `hourStep`, `minuteStep`, `secondStep`, `use12Hours`, `defaultOpenValue`, `hideDisabledOptions`,
+`showSecond`.
+
+## Behavior
+
+### The field and the panel
+
+- **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
+- **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it; Enter takes it; leaving the field takes it
+  too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
+- **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
+  button does that, and leaving the panel without it changes nothing.
+- **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
+- **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
+  it is hidden, so the field does not change size.
+- **F6.** A change of `value` from outside is shown at once; it calls nothing.
+- **F7.** The panel follows the field (the popup primitive): flips at the window edge, stays with a scrolling parent.
+- **F8.** Sizes, variants, status, disabled, hover and focus look as the fields of `Input` and `Select` (one browser test compares
+  them); in a `SpaceCompact` it is joined (`specs/space.md`, C10); the panel is not.
+
+### The panels
+
+- **P1.** Date: the header (previous year, previous month, the month and the year as buttons, next month, next year), the weekday
+  names from the first day of the week of the locale, six weeks. Days of other months are dimmed and can be chosen.
+- **P2.** The month and the year buttons open the month and year panels; choosing there returns to the panel below. A year or a
+  decade chosen there keeps the month the panel showed. Decades are a panel of the year header.
+- **P3.** Week: rows are chosen; the week number is shown; the value is the first day of the week.
+- **P4.** Month, quarter, year: grids of 12, 4 and 12 (a decade with a year at each side, dimmed).
+- **P5.** Today is marked; the chosen date is filled; hover shows what a press would choose.
+- **P6.** `disabledDate`, `minDate`, `maxDate` disable cells; a header button that leads only to disabled periods is disabled.
+- **P7.** The footer: "Today" (date) or "Now" (time) when `showNow`, disabled when it names a disabled moment; "OK" when
+  `needConfirm`; `extraFooter` above them.
+- **P8.** Presets stand in a column beside the panel; a press takes the value (with `needConfirm` it only fills it).
+- **P9.** Sizes (public React demo, 2026-12-01): a panel of 288px, cells of 36px with a 24px mark, a header of 41px, a footer of
+  43px.
+
+### Time (`showTime`)
+
+- **T1.** Columns of hours, minutes and seconds (with `use12Hours` also AM/PM) beside the date, 56px each, 224px high; the chosen
+  item is scrolled to the top of its column.
+- **T2.** The steps, the disabled times and `hideDisabledOptions` are honoured; the format decides which columns exist.
+- **T3.** A time chosen before a date takes the date of `defaultOpenValue` or today.
+
+### Several dates (`multiple`)
+
+- **M1.** Each value is a tag in the field (`internal/tags`); choosing a chosen date removes it; the panel stays open.
+- **M2.** `maxTagCount` (also `'responsive'`) and `maxTagPlaceholder` as in `Select`; the remove button of a tag and Backspace in
+  the empty field remove a value.
+- **M3.** `needConfirm` is off unless asked for.
+
+### Range
+
+- **R1.** Two inputs with a separator; the active one is marked by a line under it; two months side by side (one on a narrow screen).
+- **R2.** After the first end is chosen the panel asks for the other; the dates between are shaded, and under the pointer the range
+  that would result.
+- **R3.** With `order` an end earlier than the start swaps them; `allowEmpty` lets one end stay empty; a disabled end is not asked.
+- **R4.** `disabledDate` gets `from`, the end already chosen. Leaving with one end and no `allowEmpty` restores the value.
+- **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end.
+
+## Keyboard and screen readers (D8, the WAI-ARIA "Date Picker Combobox" pattern)
+
+| Key | In the input | In a grid of the panel |
+| --- | --- | --- |
+| Arrow Down | opens and moves the focus to the grid | a week down |
+| Arrow Up, Left, Right | the caret | a week up, a day back, forward |
+| Home, End | the caret | the first, the last day of the week |
+| Page Up, Page Down | — | the month before, after; with Shift the year |
+| Enter | takes the typed date | chooses the cell |
+| Space | types | chooses the cell |
+| Escape | closes the panel and restores the text | closes, the focus returns to the input |
+| Tab | to the next element; the panel closes | through the header buttons, the grid (one stop), the footer |
+
+- **A1.** The input is a `combobox` with `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the panel is a `dialog` with a
+  name; the calendar is a `grid` named by the month and the year, with `columnheader` days (full names as `abbr`) and
+  `gridcell`s named by the full date, `aria-selected`, `aria-disabled`, `aria-current="date"` on today.
+- **A2.** A change of the shown month is said politely once.
+- **A3.** The header and clear buttons have names from the locale.
+- **A4.** Time columns are `listbox`es named "hour", "minute", "second"; arrows move, Enter takes.
+- **A5.** Range: each input is named; the dialog says which end is asked.
+- **A6.** Axe: no violations in every state; contrast of text 4.5:1 with `tokens-accessible.css` and in the dark theme; the marks
+  of the selected, today and range cells stay visible in forced colors.
+- **A7.** Right-to-left mirrors the panel and swaps the arrows.
+
+## Language (D6)
+
+`locale` is an object the library ships: `import ru from 'svelte-ant-design/locales/ru'` (`en` is the default, `ru` and
+`zh-cn` in v1.0). It holds the names and the first day of the week (from the locale data of `dayjs`, inside the adapter) and the
+texts of the component ("Today", "OK", the names of the buttons, the placeholders). A consumer builds another one from the same
+shape. A package entry is added (`check:consumer` before the release). A provider of the locale for a whole application is v1.1.
+
+## Public record (checked 2026-11-30, 2026-12-01)
+
+- React `antd` 6.7.2: `dayjs` in `dependencies`; `@rc-component/picker` has optional peers `dayjs`, `luxon`, `moment`,
+  `date-fns` ("Use custom date library").
+- Angular 22: `Date`; since 22.0.0 an application provides a date adapter (built-in `date-fns`, native, or its own).
+- NG-ZORRO issue 9885 (open): the month grid was built with `Date` outside the adapter, so custom calendars broke. **Rule: no date
+  math outside the adapter** (test: only the adapter imports `dayjs`).
+- `multiple`: React 5.14.0, fixes in 5.15.3, 5.16.2, 5.16.4; Vue request 3976 closed.
+- `Space.Compact` lists DatePicker in all three.
+
+## Observation of the public demos (black-box, 2026-12-01, Chromium)
+
+The first demo of each page.
+
+| What | React | Vue | Angular |
+| --- | --- | --- | --- |
+| Field | 152x32px, padding 4/11 | 158x32 | 152x32 |
+| Opens | on focus | on Arrow Down | on a press only |
+| Arrows reach the calendar | no | after Tab they change the value | no |
+| Panel | 288x309, cells 36x36, mark 24, header 41, footer 43 | 280x320, cells 36x32 | 280x307, cells 36x30 |
+| Roles | none on the table; header buttons named, out of the Tab order | none | `grid`, `row`, `columnheader`, `gridcell` |
+| Input state | no `aria-expanded` | no | no |
+
+## Decisions
+
+- **D1 (2026-11-30, confirmed 2026-12-01).** The public value is a native `Date`; `dayjs` is used inside one adapter file. A
+  public custom adapter is reserved for v1.1 (`adapter`).
+- **D2 (2026-11-30).** The shared layer is written here, `src/lib/internal/picker-core/` (adapter, panels, field with popup).
+  TimePicker and Calendar take it later.
+- **D3 (2026-11-30).** `multiple` and Compact are in v1.0.
+- **D4, D5 (2026-11-30).** `overflow` and `Space` first (done).
+- **D6 (2026-12-01).** Language: the locales shipped by the library (B above). Other ways: a language code with the names from `Intl` (texts passed separately), or the
+  consumer imports `dayjs` locales (puts `dayjs` into the public API).
+- **D7 (2026-12-01).** Scope. **Core and cheap in v1.0:** everything of the API tables above. **Reserved for v1.1:** a mask format
+  (`format={{ type: 'mask' }}`), a public `adapter`, `previewValue` (the field shows the hovered date), `panelRender` and custom
+  footer buttons, a locale provider. **Not taken:** `valueFormat` (Vue only; the value is a `Date`), `nzInline` and `nzBackdrop`
+  (Angular only).
+- **D8 (2026-12-01).** The keyboard and roles above, which go further than the three libraries.
+- **D9 (2026-12-01).** Orca: **needed** (a control with a calendar).
+
+## Dependencies
+
+| What | How | State |
+| --- | --- | --- |
+| `Button` | whole component (OK, Today, presets) | there |
+| Icons | `internal/icons`, the shared drawings (the calendar, the chevrons, the clock and the range arrow added 2026-12-01) | there |
+| `popup`, `portal`, `anim` | `internal/` | there |
+| `picker-core` | `internal/picker-core`, new | written in this branch (D2): the adapter, the panels, the field and its input |
+| `overlay` | `internal/overlay` | its list of what Tab reaches in the panel |
+| `overflow`, `tags` | `internal/` | there (2026-12-01): the tags of `multiple` are the row of `Select` |
+| Compact | `internal/compact` | there (2026-12-01) |
+| helpers | `options`, `semantic` | there |
+| The locales | `src/lib/DatePicker/locales/`, public through the new package entry `./locales/*` (D6) | written in this branch |
+| `dayjs` | package, new in `dependencies` | one adapter file imports it |
+| The look of the field | repeated, not shared | the frame of `Input` and `Select` (variants, status, states) from the `--ads-input-*` tokens, one parity test in a browser |
+
+Not needed: `TimePicker` and `Calendar` come after and take `picker-core`; no public `Tag`.
+
+## Order of the work
+
+1. Adapter, locale, the field with the popup, the date panel (D6, F, P1, P2, P5 to P9, A).
+2. Week, month, quarter, year (P3, P4).
+3. Time (T).
+4. `multiple` (M).
+5. `DateRangePicker` (R).
+
+Tests, the page of the site and the Orca test grow with each step.
+
+## Страница на сайте
+
+Examples: basic, picker types, format, limits (`disabledDate`, `minDate`), time, `needConfirm`, presets, multiple, range, range
+options, sizes and variants, status and disabled, custom cells and footer, locale, controlled panel, compact, semantic.
+
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/DatePickerA11y.test.ts`, `e2e/date-picker.spec.ts` (the "Date Picker Combobox" pattern of APG) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` |
+| IME | test | `e2e/date-picker-ime.chromium.spec.ts` (Enter while composing takes nothing) |
+| Touch | test | `e2e/date-picker.spec.ts` (taps in three engines); a real phone is a manual check |
+| Browsers | test | `npm run test:e2e` |
+| Browser floor | test | `npm run test:floor` |
+| Screen reader | test | `screen-reader/date-picker.spec.ts` (Orca); NVDA, JAWS, VoiceOver and a phone are not checked |

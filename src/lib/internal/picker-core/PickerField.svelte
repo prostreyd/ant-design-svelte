@@ -1,0 +1,322 @@
+<script lang="ts">
+  /*
+   * The frame of a picker field: the prefix, the inputs the owner draws, the clear button and the suffix icon. It looks like the
+   * fields of Input and Select (specs/date-picker.md, F8) from the same tokens; the frame is repeated, not shared.
+   */
+  import type { Snippet } from 'svelte';
+  import type { HTMLAttributes } from 'svelte/elements';
+  import Icon, { type IconName } from '../icons/Icon.svelte';
+  import { classList, styleText } from '../semantic.js';
+
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'prefix' | 'class' | 'style'> {
+    /** The classes of the root, with the size, the variant and the state. */
+    class: string;
+    style?: string;
+    prefix?: string | Snippet;
+    /** `null`: no suffix; without it the icon of `suffixName`. */
+    suffix?: string | Snippet | null;
+    suffixName: IconName;
+    clear?: { visible: boolean; label: string; icon?: string | Snippet; tabIndex?: number; onclear: () => void };
+    parts?: Partial<Record<'prefix' | 'suffix', { class?: string; style?: string }>>;
+    element?: HTMLDivElement;
+    children: Snippet;
+  }
+
+  let {
+    class: className,
+    style: customStyle,
+    prefix,
+    suffix,
+    suffixName,
+    clear,
+    parts,
+    element = $bindable(),
+    children,
+    ...rest
+  }: Props = $props();
+</script>
+
+{#snippet content(node: string | Snippet)}
+  {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
+{/snippet}
+
+<div {...rest} class={className} style={customStyle} bind:this={element}>
+  {#if prefix !== undefined}
+    <span class={classList('ads-picker-prefix', parts?.prefix?.class)} style={styleText(parts?.prefix?.style)}
+      >{@render content(prefix)}</span
+    >
+  {/if}
+  {@render children()}
+  {#if clear}
+    <button
+      type="button"
+      class={classList('ads-picker-clear', !clear.visible && 'ads-picker-clear-hidden')}
+      aria-label={clear.label}
+      tabindex={clear.tabIndex}
+      onclick={clear.onclear}
+    >
+      {#if clear.icon === undefined}<Icon name="clear" />{:else}{@render content(clear.icon)}{/if}
+    </button>
+  {/if}
+  {#if suffix !== null}
+    <span class={classList('ads-picker-suffix', parts?.suffix?.class)} style={styleText(parts?.suffix?.style)}
+      >{#if suffix === undefined}<Icon name={suffixName} />{:else}{@render content(suffix)}{/if}</span
+    >
+  {/if}
+</div>
+
+<style>
+  /*
+   * The states set private `--_*` variables; the rules that paint the field read them, so the variant, the status, hover, focus
+   * and disabled combine without fighting over specificity, as in Input and Select, from the same `--ads-input-*` tokens.
+   */
+  .ads-picker {
+    --_fs: var(--ads-input-font-size);
+    --_lh: var(--ads-input-line-height);
+    --_pb: var(--ads-input-padding-block);
+    --_pi: var(--ads-input-padding-inline);
+    --_radius: var(--ads-input-radius);
+    --_border: var(--ads-input-border);
+    --_border-hover: var(--ads-input-border-hover);
+    --_border-active: var(--ads-input-border-active);
+    --_bg: var(--ads-input-bg);
+    --_bg-hover: var(--ads-input-bg-hover);
+    --_bg-active: var(--ads-input-bg-active);
+    --_shadow: var(--ads-input-shadow-active);
+  
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding-block: var(--_pb);
+    padding-inline: var(--_pi);
+    border: var(--ads-input-border-width) solid var(--_border);
+    border-radius: var(--_radius);
+    background-color: var(--_bg);
+    color: var(--ads-color-text);
+    font-family: var(--ads-font-family);
+    font-size: var(--_fs);
+    line-height: var(--_lh);
+    vertical-align: top;
+    cursor: text;
+    transition:
+      border-color var(--ads-motion-duration) var(--ads-motion-ease),
+      background-color var(--ads-motion-duration) var(--ads-motion-ease),
+      box-shadow var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
+  .ads-picker-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
+    border-start-start-radius: var(--ads-compact-ss, var(--_radius));
+    border-start-end-radius: var(--ads-compact-se, var(--_radius));
+    border-end-start-radius: var(--ads-compact-es, var(--_radius));
+    border-end-end-radius: var(--ads-compact-ee, var(--_radius));
+  }
+
+  .ads-picker-compact.ads-picker-status-error,
+  .ads-picker-compact.ads-picker-status-warning {
+    z-index: 1;
+  }
+
+  .ads-picker-compact:hover {
+    z-index: 2;
+  }
+
+  .ads-picker-compact:focus-within,
+  .ads-picker-compact.ads-picker-open {
+    z-index: 3;
+  }
+
+  .ads-picker-large {
+    --_fs: var(--ads-input-font-size-lg);
+    --_lh: var(--ads-input-line-height-lg);
+    --_pb: var(--ads-input-padding-block-lg);
+    --_pi: var(--ads-input-padding-inline-lg);
+    --_radius: var(--ads-input-radius-lg);
+  }
+
+  .ads-picker-small {
+    --_fs: var(--ads-input-font-size-sm);
+    --_pb: var(--ads-input-padding-block-sm);
+    --_pi: var(--ads-input-padding-inline-sm);
+    --_radius: var(--ads-input-radius-sm);
+  }
+
+  .ads-picker-filled {
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_bg: var(--ads-input-filled-bg);
+    --_bg-hover: var(--ads-input-filled-bg-hover);
+  }
+
+  .ads-picker-borderless {
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_border-active: transparent;
+    --_bg: transparent;
+    --_bg-hover: transparent;
+    --_bg-active: transparent;
+    --_shadow: none;
+  }
+
+  .ads-picker-underlined {
+    --_bg: transparent;
+    --_bg-hover: transparent;
+    --_bg-active: transparent;
+    --_pi: 0px;
+    --_shadow: none;
+  }
+
+  .ads-picker-status-error {
+    --_border: var(--ads-input-error);
+    --_border-hover: var(--ads-input-error-hover);
+    --_border-active: var(--ads-input-error);
+    --_shadow: var(--ads-input-error-shadow);
+  }
+
+  .ads-picker-status-warning {
+    --_border: var(--ads-input-warning);
+    --_border-hover: var(--ads-input-warning-hover);
+    --_border-active: var(--ads-input-warning);
+    --_shadow: var(--ads-input-warning-shadow);
+  }
+
+  .ads-picker-filled.ads-picker-status-error {
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_bg: var(--ads-input-error-bg);
+    --_bg-hover: var(--ads-input-error-bg);
+  }
+
+  .ads-picker-filled.ads-picker-status-warning {
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_bg: var(--ads-input-warning-bg);
+    --_bg-hover: var(--ads-input-warning-bg);
+  }
+
+  /* Last, so the disabled colors win over the variant and the status. */
+  .ads-picker-disabled {
+    --_border: var(--ads-input-disabled-border);
+    --_border-hover: var(--ads-input-disabled-border);
+    --_bg: var(--ads-input-disabled-bg);
+    --_bg-hover: var(--ads-input-disabled-bg);
+    color: var(--ads-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ads-picker-disabled.ads-picker-borderless,
+  .ads-picker-disabled.ads-picker-underlined {
+    --_bg: transparent;
+    --_bg-hover: transparent;
+  }
+
+  .ads-picker-disabled.ads-picker-borderless {
+    --_border: transparent;
+    --_border-hover: transparent;
+  }
+
+  .ads-picker.ads-picker-underlined {
+    border-width: 0 0 var(--ads-input-border-width);
+    border-radius: 0;
+  }
+
+  .ads-picker:not(.ads-picker-disabled):hover {
+    border-color: var(--_border-hover);
+    background-color: var(--_bg-hover);
+  }
+
+  /* After the hover rule, so a focused or open field under the pointer keeps the active look. */
+  .ads-picker:not(.ads-picker-disabled):focus-within,
+  .ads-picker.ads-picker-open:not(.ads-picker-disabled) {
+    border-color: var(--_border-active);
+    background-color: var(--_bg-active);
+    box-shadow: var(--_shadow);
+  }
+
+  /* The borderless field has no border to change, so keyboard focus gets the outline of the other controls. */
+  .ads-picker.ads-picker-borderless:focus-within,
+  .ads-picker.ads-picker-borderless.ads-picker-open {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 0;
+  }
+
+  .ads-picker-prefix,
+  .ads-picker-suffix {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .ads-picker-prefix {
+    margin-inline-end: var(--ads-input-gap);
+  }
+
+  .ads-picker-suffix {
+    margin-inline-start: var(--ads-input-gap);
+    color: var(--ads-input-icon-color);
+    font-size: var(--ads-input-icon-size);
+  }
+
+  .ads-picker-clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    margin: 0;
+    margin-inline-start: var(--ads-input-gap);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ads-input-icon-color);
+    font: inherit;
+    font-size: var(--ads-input-icon-size);
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  .ads-picker-clear:hover {
+    color: var(--ads-input-icon-color-hover);
+  }
+
+  .ads-picker-clear:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 1px;
+  }
+
+  /* Its place is kept, so the field does not change size when it appears (F5). */
+  .ads-picker-clear-hidden {
+    visibility: hidden;
+  }
+
+  .ads-picker-disabled .ads-picker-suffix {
+    color: var(--ads-color-text-disabled);
+  }
+
+  @media (forced-colors: active) {
+    .ads-picker:not(.ads-picker-disabled):focus-within,
+    .ads-picker.ads-picker-open:not(.ads-picker-disabled) {
+      outline: var(--ads-focus-outline-width) solid Highlight;
+      outline-offset: 1px;
+    }
+
+    .ads-picker-disabled {
+      color: GrayText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ads-picker,
+    .ads-picker-clear {
+      transition: none;
+    }
+  }
+</style>

@@ -262,8 +262,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu and typography tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg)))$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu, typography and date picker tokens, and nothing else', () => {
+    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border))$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -564,6 +564,30 @@ describe('select tokens: contrast', () => {
 
       it('the mark of a selected option reaches 3:1 on the selected row', () => {
         expect(contrast(tokens, '--ads-color-text', '--ads-select-option-selected-bg')).toBeGreaterThanOrEqual(3);
+      });
+    });
+  }
+
+  for (const [theme, source] of [['light with the accessible file', lightAccessible], ['dark', darkTheme]] as const) {
+    describe(`the date picker, ${theme}`, () => {
+      // The picker points some of its colors at the primary ones: follow the references.
+      const follow = (value: string): string => value.replace(/^var\((--[\w-]+)\)$/, (_, name: string) => follow(source.get(name)!));
+      const tokens = new Map([...source].map(([name, value]) => [name, follow(value)]));
+      const panel = ['--ads-picker-popup-bg'] as const;
+
+      it('the days of the month and of the others, and the week numbers, reach 4.5:1 on the panel', () => {
+        expect(contrast(tokens, '--ads-color-text', ...panel), 'day').toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens, '--ads-picker-outside-color', ...panel), 'another month').toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens, '--ads-picker-week-color', ...panel), 'week').toBeGreaterThanOrEqual(4.5);
+      });
+
+      it('the header icons and the mark of today reach 3:1 on the panel', () => {
+        expect(contrast(tokens, '--ads-picker-icon-color', ...panel), 'icon').toBeGreaterThanOrEqual(3);
+        expect(contrast(tokens, '--ads-picker-today-border', ...panel), 'today').toBeGreaterThanOrEqual(3);
+      });
+
+      it('the chosen day reaches 4.5:1 on its fill', () => {
+        expect(contrast(tokens, '--ads-picker-selected-color', '--ads-picker-selected-bg')).toBeGreaterThanOrEqual(4.5);
       });
     });
   }

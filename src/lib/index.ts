@@ -324,6 +324,28 @@ export type {
   NamedIconProps,
   TwoToneColor
 } from './Icon/types.js';
+export { default as DatePicker } from './DatePicker/DatePicker.svelte';
+export type {
+  CalendarData,
+  DateCell,
+  DateFormat,
+  DatePickerAllowClear,
+  DatePickerClassNames,
+  DatePickerLocale,
+  DatePickerPatterns,
+  DatePickerPlacement,
+  DatePickerPreset,
+  DatePickerProps,
+  DatePickerSemanticName,
+  DatePickerSize,
+  DatePickerStatus,
+  DatePickerStyles,
+  DatePickerTexts,
+  DatePickerVariant,
+  DisabledDateInfo,
+  PanelMode,
+  PickerType
+} from './DatePicker/types.js';
 export { default as Space } from './Space/Space.svelte';
 export { default as SpaceItem } from './Space/SpaceItem.svelte';
 export { default as SpaceCompact } from './Space/SpaceCompact.svelte';

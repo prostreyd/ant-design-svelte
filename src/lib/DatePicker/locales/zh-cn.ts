@@ -1,0 +1,38 @@
+/** Chinese (Simplified). */
+import calendar from 'dayjs/locale/zh-cn.js';
+import type { DatePickerLocale } from '../../internal/picker-core/locale.js';
+
+const zhCn: DatePickerLocale = {
+  calendar,
+  texts: {
+    placeholder: { date: '请选择日期', week: '请选择周', month: '请选择月份', quarter: '请选择季度', year: '请选择年份' },
+    dialog: { date: '选择日期', week: '选择周', month: '选择月份', quarter: '选择季度', year: '选择年份' },
+    today: '今天',
+    ok: '确定',
+    clear: '清除',
+    previousMonth: '上个月',
+    nextMonth: '下个月',
+    previousYear: '上一年',
+    nextYear: '下一年',
+    previousDecade: '上一年代',
+    nextDecade: '下一年代',
+    previousCentury: '上一世纪',
+    nextCentury: '下一世纪',
+    chooseMonth: '选择月份',
+    chooseYear: '选择年份',
+    chooseDecade: '选择年代',
+    week: '周'
+  },
+  patterns: {
+    monthButton: 'M月',
+    yearButton: 'YYYY年',
+    yearFirst: true,
+    month: 'YYYY年M月',
+    day: 'YYYY年M月D日',
+    weekdayShort: 'dd',
+    weekday: 'dddd',
+    monthCell: 'M月'
+  }
+};
+
+export default zhCn;

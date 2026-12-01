@@ -1,0 +1,53 @@
+/** The language of a picker (specs/date-picker.md, D6): the calendar data and the texts of the component. */
+import type { CalendarData } from './adapter.js';
+
+export type PickerType = 'date' | 'week' | 'month' | 'quarter' | 'year';
+
+export interface DatePickerTexts {
+  /** The placeholder of the field, by what is chosen. */
+  placeholder: Record<PickerType, string>;
+  /** The name of the panel for assistive technology, by what is chosen. */
+  dialog: Record<PickerType, string>;
+  today: string;
+  ok: string;
+  clear: string;
+  previousMonth: string;
+  nextMonth: string;
+  previousYear: string;
+  nextYear: string;
+  previousDecade: string;
+  nextDecade: string;
+  previousCentury: string;
+  nextCentury: string;
+  chooseMonth: string;
+  chooseYear: string;
+  chooseDecade: string;
+  /** The head of the column of week numbers. */
+  week: string;
+}
+
+/** How the panels write dates, as `dayjs` patterns. The values of the fields have their own `format`. */
+export interface DatePickerPatterns {
+  /** The month button of the header. */
+  monthButton: string;
+  /** The year button of the header. */
+  yearButton: string;
+  /** Whether the year button stands before the month button. */
+  yearFirst: boolean;
+  /** The name of the grid of days. */
+  month: string;
+  /** The name of a day cell. */
+  day: string;
+  /** The head of a weekday column and its full name. */
+  weekdayShort: string;
+  weekday: string;
+  /** The text of a month cell. */
+  monthCell: string;
+}
+
+export interface DatePickerLocale {
+  /** Names of months and days and the week rule, in the shape of a `dayjs` locale; without them English. */
+  calendar?: CalendarData;
+  texts: DatePickerTexts;
+  patterns: DatePickerPatterns;
+}
