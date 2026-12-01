@@ -1,0 +1,120 @@
+/**
+ * The columns of a time panel (specs/date-picker.md, T1 to T3). Pure functions: which columns a format asks for, the numbers
+ * in them, which are disabled, and the time that a choice gives.
+ */
+import { partsOf, withTime } from './adapter.js';
+
+export interface TimeOptions {
+  /** The pattern of the time; it decides the columns. */
+  format?: string;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  /** Hours from 1 to 12 with AM or PM. */
+  use12Hours?: boolean;
+  /** The time and the day a choice starts from. */
+  defaultOpenValue?: Date;
+  /** Disabled numbers are not shown. */
+  hideDisabledOptions?: boolean;
+  /** `false`: no seconds. */
+  showSecond?: boolean;
+}
+
+export interface DisabledTimes {
+  disabledHours?: () => number[];
+  disabledMinutes?: (hour: number) => number[];
+  disabledSeconds?: (hour: number, minute: number) => number[];
+}
+
+export type TimeColumn = 'hour' | 'minute' | 'second' | 'period';
+
+export interface TimeItem {
+  /** The hour (0 to 23), the minute, the second, or 0 for the morning and 12 for the afternoon. */
+  value: number;
+  text: string;
+  disabled: boolean;
+}
+
+/** The pattern of the time: the one given, else the default of the hours and the seconds asked for. */
+export function timeFormat(options: TimeOptions): string {
+  if (options.format !== undefined) return options.format;
+  const clock = options.use12Hours ? 'hh:mm' : 'HH:mm';
+  return `${clock}${options.showSecond === false ? '' : ':ss'}${options.use12Hours ? ' a' : ''}`;
+}
+
+/** The columns a pattern asks for; text in brackets is not a token. */
+export function columnsOf(format: string, options: TimeOptions): TimeColumn[] {
+  const tokens = format.replace(/\[[^\]]*\]/g, '');
+  const columns: TimeColumn[] = [];
+  if (/[Hh]/.test(tokens)) columns.push('hour');
+  if (/m/.test(tokens)) columns.push('minute');
+  if (/s/.test(tokens) && options.showSecond !== false) columns.push('second');
+  if (options.use12Hours || /h/.test(tokens) || /[aA]/.test(tokens)) columns.push('period');
+  return columns;
+}
+
+export const isTwelveHours = (columns: readonly TimeColumn[]): boolean => columns.includes('period');
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+const stepped = (limit: number, step: number) =>
+  Array.from({ length: Math.ceil(limit / Math.max(1, step)) }, (_, index) => index * Math.max(1, step));
+
+/** The numbers of a column for the time shown. `periodNames` writes the morning and the afternoon. */
+export function itemsOf(
+  column: TimeColumn,
+  time: Date,
+  columns: readonly TimeColumn[],
+  options: TimeOptions,
+  disabled: DisabledTimes,
+  periodNames: readonly [string, string]
+): TimeItem[] {
+  const { hour, minute } = partsOf(time);
+  const twelve = isTwelveHours(columns);
+  const hours = disabled.disabledHours?.() ?? [];
+  let items: TimeItem[];
+  if (column === 'hour') {
+    const afternoon = hour >= 12 ? 12 : 0;
+    items = stepped(twelve ? 12 : 24, options.hourStep ?? 1).map((shown) => {
+      const value = twelve ? afternoon + shown : shown;
+      return { value, text: two(twelve && shown === 0 ? 12 : shown), disabled: hours.includes(value) };
+    });
+  } else if (column === 'minute') {
+    const off = disabled.disabledMinutes?.(hour) ?? [];
+    items = stepped(60, options.minuteStep ?? 1).map((value) => ({ value, text: two(value), disabled: off.includes(value) }));
+  } else if (column === 'second') {
+    const off = disabled.disabledSeconds?.(hour, minute) ?? [];
+    items = stepped(60, options.secondStep ?? 1).map((value) => ({ value, text: two(value), disabled: off.includes(value) }));
+  } else {
+    // A half of the day is disabled when all its hours are.
+    items = [0, 12].map((value, index) => ({
+      value,
+      text: periodNames[index],
+      disabled: Array.from({ length: 12 }, (_, offset) => value + offset).every((each) => hours.includes(each))
+    }));
+  }
+  return options.hideDisabledOptions ? items.filter((item) => !item.disabled) : items;
+}
+
+/** The number of a column that the time has. */
+export function valueOf(column: TimeColumn, time: Date): number {
+  const parts = partsOf(time);
+  if (column === 'period') return parts.hour >= 12 ? 12 : 0;
+  return parts[column];
+}
+
+/** The time with the number chosen in a column. */
+export function applyTime(time: Date, column: TimeColumn, value: number): Date {
+  if (column === 'period') return withTime(time, { hour: (partsOf(time).hour % 12) + value });
+  return withTime(time, { [column]: value });
+}
+
+/** Whether the time is one that can be chosen. */
+export function isTimeAllowed(time: Date, disabled: DisabledTimes): boolean {
+  const { hour, minute, second } = partsOf(time);
+  return !(
+    disabled.disabledHours?.().includes(hour) ||
+    disabled.disabledMinutes?.(hour).includes(minute) ||
+    disabled.disabledSeconds?.(hour, minute).includes(second)
+  );
+}

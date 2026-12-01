@@ -343,6 +343,8 @@ export type {
   DatePickerTexts,
   DatePickerVariant,
   DisabledDateInfo,
+  DisabledTimes,
+  TimeOptions,
   PanelMode,
   PickerType
 } from './DatePicker/types.js';

@@ -684,6 +684,10 @@
   --ads-picker-today-border: var(--ads-color-primary);
   --ads-picker-selected-bg: var(--ads-color-primary-solid);
   --ads-picker-selected-color: #ffffff;
+  --ads-picker-time-column-width: 56px;
+  --ads-picker-time-column-height: 262px;
+  --ads-picker-time-item-height: 28px;
+  --ads-picker-time-selected-bg: #e6f4ff;
 }
 
 :root[data-theme='dark'] {
@@ -952,4 +956,5 @@
   --ads-picker-cell-hover-bg: rgba(255, 255, 255, 0.08);
   --ads-picker-disabled-bg: rgba(255, 255, 255, 0.08);
   --ads-picker-selected-color: var(--ads-color-text-inverse);
+  --ads-picker-time-selected-bg: #111a2c;
 }

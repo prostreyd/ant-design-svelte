@@ -9,6 +9,13 @@ export interface DatePickerTexts {
   /** The name of the panel for assistive technology, by what is chosen. */
   dialog: Record<PickerType, string>;
   today: string;
+  /** The button of the present moment, where a time is chosen. */
+  now: string;
+  /** The names of the columns of a time. */
+  hour: string;
+  minute: string;
+  second: string;
+  period: string;
   ok: string;
   clear: string;
   previousMonth: string;

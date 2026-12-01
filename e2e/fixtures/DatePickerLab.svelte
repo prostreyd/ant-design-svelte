@@ -52,6 +52,15 @@
   </section>
 
   <section>
+    <div class="slot" style="width: 240px">
+      <DatePicker aria-label="Moment" data-testid="moment" showTime value={new Date(2026, 11, 15, 14, 30, 45)} />
+    </div>
+    <div class="slot" style="width: 240px">
+      <DatePicker aria-label="Twelve" data-testid="twelve" showTime={{ use12Hours: true, minuteStep: 15, showSecond: false }} pickerValue={day} />
+    </div>
+  </section>
+
+  <section>
     <SpaceCompact data-testid="compact">
       <Select aria-label="Kind" value="From" options={['From', 'Until']} style="width: 90px" />
       <DatePicker aria-label="Compact day" data-testid="compact-day" style="width: 160px" pickerValue={day} />

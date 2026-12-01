@@ -2,12 +2,14 @@ import type { Snippet } from 'svelte';
 import type { HTMLInputAttributes } from 'svelte/elements';
 import type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 import type { DatePickerLocale, PickerType } from '../internal/picker-core/locale.js';
+import type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
 import type { PopupContainer } from '../internal/popup/types.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
 export type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 export type { DatePickerLocale, DatePickerPatterns, DatePickerTexts, PickerType } from '../internal/picker-core/locale.js';
 export type { CalendarData } from '../internal/picker-core/adapter.js';
+export type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
 
 /** `middle` and `default` are aliases of `medium`. */
 export type DatePickerSize = 'large' | 'medium' | 'middle' | 'small' | 'default';
@@ -60,8 +62,12 @@ export type DatePickerProps = Omit<
   minDate?: Date;
   /** The last date that can be chosen. */
   maxDate?: Date;
-  /** The value changes on OK only. */
+  /** The value changes on OK only; the default with `showTime`. */
   needConfirm?: boolean;
+  /** A time next to the date (`picker="date"` only). */
+  showTime?: boolean | TimeOptions;
+  /** Hours, minutes and seconds that cannot be chosen, for the date given (`null`: none is chosen yet). */
+  disabledTime?: (date: Date | null) => DisabledTimes;
   /** The "Today" button of a date picker. */
   showNow?: boolean;
   /** A column of week numbers on the panel of days (always with `picker="week"`). */

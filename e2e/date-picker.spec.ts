@@ -299,6 +299,86 @@ test.describe('the keyboard in a real browser', () => {
   });
 });
 
+test.describe('a time (T1 to T4, A4)', () => {
+  const column = (page: Page, name: string) => dialog(page).getByRole('listbox', { name });
+  /** How far the selected number of a column is from the top of the column, in px. */
+  const offset = (page: Page, name: string) =>
+    column(page, name).evaluate((list) => {
+      const item = list.querySelector('[aria-selected="true"]') as HTMLElement;
+      return Math.round(item.getBoundingClientRect().top - list.getBoundingClientRect().top);
+    });
+
+  test('T1: the columns beside the calendar, as high as it, with the chosen numbers at their tops', async ({ page }) => {
+    await page.getByTestId('moment').click();
+    await expect(dialog(page)).toBeVisible();
+    const calendar = await box(dialog(page).locator('.ads-picker-panel'));
+    const time = await box(dialog(page).locator('.ads-picker-time'));
+    expect(time.x).toBeCloseTo(calendar.right, 0);
+    expect(time.height).toBeCloseTo(calendar.height, 0);
+    for (const name of ['Hour', 'Minute', 'Second']) {
+      const own = await box(column(page, name));
+      expect(own.width).toBeCloseTo(56, 0);
+      expect(own.height).toBeCloseTo(262, 0);
+      await expect.poll(() => offset(page, name)).toBe(0);
+    }
+    // The footer spans the calendar and the time.
+    expect((await box(dialog(page).locator('.ads-picker-footer'))).width).toBeCloseTo(calendar.width + time.width, 0);
+  });
+
+  test('T1: the last number of a column can stand at its top', async ({ page }) => {
+    await page.getByTestId('moment').click();
+    await column(page, 'Hour').getByRole('option', { name: '23', exact: true }).click();
+    await expect.poll(() => offset(page, 'Hour')).toBe(0);
+    await expect(page.getByTestId('moment')).toHaveValue('2026-12-15 23:30:45');
+  });
+
+  test('T3, T4: a date and a time wait for OK; the panel keeps its size', async ({ page }) => {
+    const field = page.getByTestId('twelve');
+    await field.click();
+    const size = await box(dialog(page));
+    await cell(page, 'December 24, 2026').click();
+    await column(page, 'AM or PM').getByRole('option', { name: 'PM' }).click();
+    await column(page, 'Hour').getByRole('option', { name: '07', exact: true }).click();
+    await column(page, 'Minute').getByRole('option', { name: '45', exact: true }).click();
+    await expect(field).toHaveValue('2026-12-24 07:45 pm');
+    expect(await box(dialog(page))).toEqual(size);
+    await dialog(page).getByRole('button', { name: 'OK' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(field).toHaveValue('2026-12-24 07:45 pm');
+  });
+
+  test('A4: the arrows walk a column and cross to the next, the focused number stays in view', async ({ page }) => {
+    await page.getByTestId('moment').click();
+    const hours = column(page, 'Hour');
+    await hours.getByRole('option', { name: '14', exact: true }).focus();
+    await page.keyboard.press('End');
+    await expect(hours.getByRole('option', { name: '23', exact: true })).toBeFocused();
+    expect(await hours.evaluate((list) => {
+      const item = document.activeElement!.getBoundingClientRect();
+      const own = list.getBoundingClientRect();
+      return item.top >= own.top - 1 && item.bottom <= own.bottom + 1;
+    })).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(column(page, 'Minute').getByRole('option', { name: '30', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('moment')).toBeFocused();
+  });
+
+  test('on a narrow screen the columns stand under the calendar and nothing leaves the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const field = page.getByTestId('moment');
+    await field.scrollIntoViewIfNeeded();
+    await field.click();
+    await expect(dialog(page)).toBeVisible();
+    const panel = await box(dialog(page));
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.right).toBeLessThanOrEqual(360);
+    expect((await box(dialog(page).locator('.ads-picker-time'))).y).toBeGreaterThanOrEqual((await box(dialog(page).locator('.ads-picker-panel'))).bottom - 1);
+  });
+});
+
 test.describe('a phone', () => {
   test.use({ hasTouch: true });
 

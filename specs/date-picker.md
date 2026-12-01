@@ -151,10 +151,15 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: 
 
 ### Time (`showTime`)
 
-- **T1.** Columns of hours, minutes and seconds (with `use12Hours` also AM/PM) beside the date, 56px each, 224px high; the chosen
-  item is scrolled to the top of its column.
+- **T1.** Columns of hours, minutes and seconds (with `use12Hours` also AM/PM) beside the date, 56px each, 262px high (as the
+  calendar beside them), under a head with the time written; the chosen item stands at the top of its column. On a narrow screen
+  (480px) the columns stand under the calendar, 168px high, in the middle.
 - **T2.** The steps, the disabled times and `hideDisabledOptions` are honoured; the format decides which columns exist.
-- **T3.** A time chosen before a date takes the date of `defaultOpenValue` or today.
+- **T3.** A time chosen before a date takes the date of `defaultOpenValue` or today; a date chosen before a time takes the
+  time of `defaultOpenValue`, else the start of the day. A value with a time has no milliseconds.
+- **T4.** With a time the value waits for OK (`needConfirm` is on unless set); with `needConfirm={false}` every choice is taken
+  and the panel stays open. "Now" fills the present moment.
+- **T5.** A value or a typed text whose time is disabled is not taken; OK and "Now" are disabled for such a time.
 
 ### Several dates (`multiple`)
 

@@ -9,12 +9,24 @@
   import { getCompact, setCompact } from '../internal/compact/context.js';
   import { resolveOption } from '../internal/options.js';
   import { focusQuietly, tabbables } from '../internal/overlay/focus.js';
-  import { format as formatDate, isBefore, isSame, isValidDate, parse, startOf, type DateUnit } from '../internal/picker-core/adapter.js';
+  import {
+    format as formatDate,
+    isBefore,
+    isSame,
+    isValidDate,
+    parse,
+    partsOf,
+    startOf,
+    withTime,
+    type DateUnit
+  } from '../internal/picker-core/adapter.js';
   import { baseMode, PANEL_MODES, type PanelMode } from '../internal/picker-core/grid.js';
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerInput from '../internal/picker-core/PickerInput.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
+  import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
   import en from './locales/en.js';
@@ -35,7 +47,9 @@
     disabledDate = undefined,
     minDate = undefined,
     maxDate = undefined,
-    needConfirm = false,
+    needConfirm = undefined,
+    showTime = false,
+    disabledTime = undefined,
     showNow = true,
     showWeek = false,
     presets = [],
@@ -99,7 +113,18 @@
 
   // ---- The value and its text --------------------------------------------------------------------------------
 
-  const formats = $derived(format === undefined ? [FORMATS[resolved.picker]] : [format].flat());
+  /** A time is chosen next to the date of a date picker. */
+  const timed = $derived(showTime !== false && resolved.picker === 'date');
+  const timeOptions = $derived<TimeOptions>(typeof showTime === 'object' ? showTime : {});
+  /** The pattern of the time panel: the one of `showTime`, else the one of the values, else the default. */
+  const timePattern = $derived(
+    timeOptions.format ?? (typeof format === 'string' ? format : Array.isArray(format) ? format[0] : undefined) ?? timeFormat(timeOptions)
+  );
+  /** A time is confirmed with OK unless the owner says otherwise. */
+  const waits = $derived(needConfirm ?? timed);
+  const defaultFormat = $derived(timed ? `YYYY-MM-DD ${timeOptions.format ?? timeFormat(timeOptions)}` : FORMATS[resolved.picker]);
+
+  const formats = $derived(format === undefined ? [defaultFormat] : [format].flat());
   const patterns = $derived(formats.filter((entry) => typeof entry === 'string'));
 
   function write(date: Date): string {
@@ -114,8 +139,13 @@
   let pending = $state<Date | null>(null);
   const shownText = $derived(draft ?? (pending ? write(pending) : current ? write(current) : ''));
 
-  /** A value is the first moment of what is chosen: a day, the first day of a week, a month, a quarter or a year. */
-  const normalize = (date: Date) => startOf(date, unit, calendar);
+  /**
+   * A value is the first moment of what is chosen: a day, the first day of a week, a month, a quarter or a year. With a time
+   * it keeps the time, without the milliseconds.
+   */
+  const normalize = (date: Date) => (timed ? withTime(date, {}) : startOf(date, unit, calendar));
+
+  const disabledTimes = (date: Date | null) => disabledTime?.(date) ?? {};
 
   /** Whether the date can be chosen as the cell or the value that stands for `type`. */
   function allowed(date: Date, type: PanelMode | 'week'): boolean {
@@ -123,6 +153,9 @@
     if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
     return !disabledDate?.(date, { type });
   }
+
+  /** Whether the value can be taken: its date, and its time where one is chosen. */
+  const takes = (date: Date) => allowed(date, resolved.picker) && (!timed || isTimeAllowed(date, disabledTimes(date)));
 
   // ---- The panel ----------------------------------------------------------------------------------------------
 
@@ -188,21 +221,50 @@
     onchange?.(date, date ? write(date) : '');
   }
 
-  /** A date chosen in the panel, with a preset or with the button of today. */
-  function choose(date: Date): void {
-    const next = normalize(date);
-    if (needConfirm) {
-      draft = null;
+  /** What the panel shows as chosen: what waits for OK, else the value. */
+  const chosen = $derived(pending ?? current);
+  /** The time a choice starts from: what is chosen, else `defaultOpenValue`, else the start of today. */
+  const timeBase = $derived(chosen ?? timeOptions.defaultOpenValue ?? startOf(today, 'date'));
+
+  /** A value chosen in the panel, with a preset or with the button of the present: it waits for OK where one is asked. */
+  function take(next: Date): void {
+    draft = null;
+    if (waits) {
       pending = next;
       return;
     }
     commit(next);
+    // With a time the panel stays: the date and the numbers of the time are chosen one after another.
+    if (timed) return;
     close();
     input?.focus({ preventScroll: true });
   }
 
+  /** A date chosen on the calendar keeps the time chosen so far. */
+  function chooseDate(date: Date): void {
+    if (!timed) {
+      take(normalize(date));
+      return;
+    }
+    const { hour, minute, second } = partsOf(timeBase);
+    take(withTime(date, { hour, minute, second }));
+  }
+
+  function chooseTime(time: Date): void {
+    cursor = time;
+    take(time);
+  }
+
+  /** "Today", or "Now" where a time is chosen. */
+  function chooseNow(): void {
+    const now = normalize(new Date());
+    setView(now);
+    take(now);
+  }
+
   /** Takes what is chosen and not confirmed: the OK button. */
   function confirm(date: Date): void {
+    if (!takes(date)) return;
     commit(date);
     onok?.(date);
     close();
@@ -213,7 +275,7 @@
   function typedDate(): Date | null {
     if (draft === null) return null;
     const read = parse(draft, patterns, calendar);
-    return read && allowed(read, resolved.picker) ? normalize(read) : null;
+    return read && takes(normalize(read)) ? normalize(read) : null;
   }
 
   function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
@@ -239,8 +301,8 @@
 
   function choosePreset(preset: DatePickerPreset): void {
     const date = presetDate(preset);
-    if (needConfirm) setView(date);
-    choose(date);
+    if (waits || timed) setView(date);
+    take(date);
   }
 
   // ---- The keyboard and the focus -----------------------------------------------------------------------------
@@ -277,7 +339,7 @@
       const typed = typedDate() ?? pending;
       if (typed) {
         event.preventDefault();
-        if (needConfirm) confirm(typed);
+        if (waits) confirm(typed);
         else {
           commit(typed);
           close();
@@ -287,7 +349,7 @@
     }
     // Tab leaves the field for the element after it: the panel closes, and nothing in it takes the focus on the way.
     if (event.key === 'Tab') {
-      const typed = needConfirm ? null : typedDate();
+      const typed = waits ? null : typedDate();
       if (typed) commit(typed);
       close();
       return;
@@ -327,7 +389,7 @@
   function leave(event: FocusEvent): void {
     focused = false;
     // A typed date is taken when the field is left; a date that waits for OK is not.
-    const typed = needConfirm ? null : typedDate();
+    const typed = waits ? null : typedDate();
     if (typed) commit(typed);
     close();
     onblur?.(event);
@@ -369,8 +431,8 @@
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
-  const showToday = $derived(showNow && resolved.picker === 'date');
-  const footer = $derived(showToday || needConfirm || extraFooter !== undefined);
+  const showPresent = $derived(showNow && resolved.picker === 'date');
+  const footer = $derived(showPresent || waits || extraFooter !== undefined);
   const invalid = $derived(resolved.status === 'error');
 
   const rootClass = $derived(
@@ -388,8 +450,8 @@
   );
 
   const isSelected = $derived.by(() => {
-    const chosen = pending ?? current;
-    return (date: Date, by: DateUnit) => chosen !== null && isSame(date, chosen, by, calendar);
+    const marked = chosen;
+    return (date: Date, by: DateUnit) => marked !== null && isSame(date, marked, by, calendar);
   });
   const isDisabled = $derived.by(() => {
     const week = resolved.picker === 'week';
@@ -469,7 +531,7 @@
       <ul class="ads-picker-presets">
         {#each presets as preset, index (index)}
           <li>
-            <button type="button" class="ads-picker-preset" disabled={!allowed(presetDate(preset), resolved.picker)} onclick={() => choosePreset(preset)}
+            <button type="button" class="ads-picker-preset" disabled={!takes(presetDate(preset))} onclick={() => choosePreset(preset)}
               >{@render content(preset.label)}</button
             >
           </li>
@@ -477,6 +539,7 @@
       </ul>
     {/if}
     <div class="ads-picker-main">
+      <div class="ads-picker-body-row">
       <PickerPanel
         bind:this={panel}
         picker={resolved.picker}
@@ -493,7 +556,7 @@
         onview={setView}
         onmode={setMode}
         oncursor={(date) => (cursor = date)}
-        onpick={choose}
+        onpick={chooseDate}
         {cellRender}
         {prevIcon}
         {nextIcon}
@@ -502,6 +565,20 @@
         {classNames}
         {styles}
       />
+      {#if timed}
+        <TimePanel
+          time={timeBase}
+          chosen={chosen !== null}
+          options={timeOptions}
+          pattern={timePattern}
+          disabledTimes={disabledTimes(chosen)}
+          {locale}
+          onchange={chooseTime}
+          class={classNames?.body}
+          style={styles?.body}
+        />
+      {/if}
+      </div>
       {#if footer}
         <div class={classList('ads-picker-footer', classNames?.footer)} style={styleText(styles?.footer)}>
           {#if extraFooter !== undefined}
@@ -509,16 +586,20 @@
               {#if typeof extraFooter === 'string'}{extraFooter}{:else}{@render extraFooter(panelMode)}{/if}
             </div>
           {/if}
-          {#if showToday || needConfirm}
+          {#if showPresent || waits}
             <div class="ads-picker-actions">
-              {#if showToday}
-                <Button type="link" size="small" class="ads-picker-today" disabled={!allowed(today, 'date')} onclick={() => choose(new Date())}
-                  >{locale.texts.today}</Button
+              {#if showPresent}
+                <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(today))} onclick={chooseNow}
+                  >{timed ? locale.texts.now : locale.texts.today}</Button
                 >
               {/if}
-              {#if needConfirm}
-                <Button type="primary" size="small" class="ads-picker-ok" disabled={pending === null} onclick={() => confirm(pending as Date)}
-                  >{locale.texts.ok}</Button
+              {#if waits}
+                <Button
+                  type="primary"
+                  size="small"
+                  class="ads-picker-ok"
+                  disabled={pending === null || !takes(pending)}
+                  onclick={() => confirm(pending as Date)}>{locale.texts.ok}</Button
                 >
               {/if}
             </div>
@@ -589,9 +670,16 @@
     outline-offset: 0;
   }
 
+  .ads-picker-body-row {
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* As wide as the calendar and the time above it, whatever its text asks for. */
   .ads-picker-footer {
     box-sizing: border-box;
-    width: var(--ads-picker-panel-width);
+    width: 0;
+    min-width: 100%;
     border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
   }
 
@@ -628,6 +716,10 @@
 
     .ads-picker-preset {
       width: auto;
+    }
+
+    .ads-picker-body-row {
+      flex-direction: column;
     }
   }
 
