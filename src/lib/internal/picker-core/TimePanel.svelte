@@ -104,11 +104,11 @@
 
   const listOf = (column: TimeColumn) => root?.querySelector<HTMLElement>(`[data-ads-column="${column}"]`);
 
-  /** Puts the number of the time at the top of its column. */
+  /** Puts the number of the time at the top of its column. What the component scrolls chooses nothing. */
   function scrollToTime(): void {
-    // What the component scrolls chooses nothing.
-    stopScrolling();
     for (const column of columns) {
+      // A column the user is scrolling is left where it is: it chooses when it comes to rest.
+      if (scrolling.has(column)) continue;
       const list = listOf(column);
       const item = list?.querySelector<HTMLElement>(`[data-ads-value="${valueOf(column, time)}"]`);
       // The column is the offset parent of its numbers.
@@ -139,6 +139,8 @@
 
   function choose(column: TimeColumn, value: number, disabled: boolean): void {
     if (disabled) return;
+    // A press wins over a scroll of the column that has not come to rest.
+    forget(column);
     moved = { ...moved, [column]: value };
     onchange(applyTime(time, column, value));
   }
@@ -151,9 +153,13 @@
   /** A finger or a button of the mouse is down: the column cannot have come to rest. */
   let held = false;
 
+  function forget(column: TimeColumn): void {
+    clearTimeout(scrolling.get(column)?.timer);
+    scrolling.delete(column);
+  }
+
   function stopScrolling(): void {
-    for (const { timer } of scrolling.values()) clearTimeout(timer);
-    scrolling.clear();
+    for (const column of scrolling.keys()) forget(column);
   }
 
   function waitForRest(column: TimeColumn): void {

@@ -153,7 +153,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **T10.** `changeOnScroll`: when a column the user scrolled (wheel, finger, scrollbar, Page Up and Down) comes to rest for
   150ms, the number at its top is chosen, as a press would (`needConfirm` applies), and the column is put on it; a disabled
   number gives way to the nearest one that can be chosen. A held finger or scrollbar chooses nothing until released.
-  Scrolling done by the component, and a panel that closes while a column moves, choose nothing.
+  Scrolling done by the component, and a panel that closes while a column moves, choose nothing. A column still being
+  scrolled when another comes to rest is left alone; a press on a number wins over a scroll that has not come to rest.
 - **T11.** A panel opened again starts its columns from the time, not from where the arrows left the focus.
 
 ### Range

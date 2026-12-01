@@ -85,7 +85,7 @@ export interface TimePickerCommonProps {
 
 export type TimePickerProps = Omit<
   HTMLInputAttributes,
-  'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format'
+  'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format' | 'multiple'
 > &
   TimePickerCommonProps & {
     /** The chosen time, on a date. Use `bind:value`. */

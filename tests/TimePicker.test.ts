@@ -725,6 +725,27 @@ describe('TimePicker: changeOnScroll (T10)', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('a column scrolled while another comes to rest is left where the user holds it, and chooses too', async () => {
+    const { onchange } = await opened();
+    await scroll('Hour', 5 * HEIGHT);
+    await vi.advanceTimersByTimeAsync(100);
+    const minutes = await scroll('Minute', 20 * HEIGHT);
+    // The hour rests first: the minutes are not put back on the minute of the value.
+    await vi.advanceTimersByTimeAsync(60);
+    expect(time(onchange.mock.lastCall?.[0])).toBe('05:00:00');
+    expect(minutes.scrollTop).toBe(20 * HEIGHT);
+    await rest();
+    expect(time(onchange.mock.lastCall?.[0])).toBe('05:20:00');
+  });
+
+  it('a number pressed while its column still waits for rest wins over the scroll', async () => {
+    const { onchange, user } = await opened();
+    await scroll('Hour', 5 * HEIGHT);
+    await user.click(option('Hour', '09'));
+    await rest();
+    expect(onchange.mock.calls.map(([value]) => time(value))).toEqual(['09:00:00']);
+  });
+
   it('a disabled number is skipped for the nearest one', async () => {
     const { onchange } = await opened({ disabledTime: () => ({ disabledHours: () => [4, 5, 6] }) });
     await scroll('Hour', 6 * HEIGHT);
