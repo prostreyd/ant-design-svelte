@@ -1,0 +1,871 @@
+// DateRangePicker (specs/date-picker.md, R1 to R5, A5). The geometry and the real focus are in e2e/date-picker.spec.ts.
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { createRawSnippet, tick } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DateRangePicker from '../src/lib/DatePicker/DateRangePicker.svelte';
+import ru from '../src/lib/DatePicker/locales/ru';
+import { format } from '../src/lib/internal/picker-core/adapter';
+import { button, date, day, dialog, queryButton, removePopups } from './datePickerHelpers';
+import CompactHarness from './fixtures/DatePickerCompactHarness.svelte';
+
+const start = () => screen.getByRole('combobox', { name: 'Start date' }) as HTMLInputElement;
+const end = () => screen.getByRole('combobox', { name: 'End date' }) as HTMLInputElement;
+const root = () => document.querySelector('.ads-picker-range') as HTMLElement;
+const grids = () => Array.from(dialog()!.querySelectorAll<HTMLElement>('[role="grid"]'));
+const gridNames = () => grids().map((grid) => grid.getAttribute('aria-label'));
+/** The cell of a date by its full name: the one in its own month, not the grey one beside the next month. */
+const cell = (name: string) => {
+  const cells = screen.getAllByRole('gridcell', { name });
+  return cells.find((item) => item.classList.contains('ads-picker-cell-in-view')) ?? cells[0];
+};
+const classed = (name: string) => Array.from(dialog()!.querySelectorAll(`.ads-picker-cell-${name}`)).map((item) => item.getAttribute('aria-label'));
+const days = (range: Array<Date | null> | null | undefined) => (range ? range.map((value) => day(value)) : range);
+const two: [Date, Date] = [date('2026-12-10'), date('2026-12-20')];
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 1, 10, 30, 15, 200));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  removePopups();
+});
+
+async function openAt(input: () => HTMLInputElement = start, user = userEvent.setup()) {
+  await user.click(input());
+  return user;
+}
+
+describe('DateRangePicker: the field', () => {
+  it('R1, A5: two inputs with names from the locale, a separator, a group with the given name', () => {
+    render(DateRangePicker, { props: { value: two, 'aria-label': 'Stay' } });
+    expect(screen.getByRole('group', { name: 'Stay' })).toBe(root());
+    expect(start()).toHaveValue('2026-12-10');
+    expect(end()).toHaveValue('2026-12-20');
+    expect(start()).toHaveAttribute('placeholder', 'Start date');
+    expect(root().querySelector('.ads-picker-separator svg')).not.toBeNull();
+    expect(root().querySelector('.ads-picker-separator')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('inputLabels, placeholder, separator, ids and the locale', async () => {
+    const view = render(DateRangePicker, {
+      props: { inputLabels: ['From', 'Until'], placeholder: ['a', 'b'], separator: '—', id: { start: 'from', end: 'until' } }
+    });
+    const from = screen.getByRole('combobox', { name: 'From' });
+    expect(from).toHaveAttribute('id', 'from');
+    expect(from).toHaveAttribute('placeholder', 'a');
+    expect(screen.getByRole('combobox', { name: 'Until' })).toHaveAttribute('id', 'until');
+    expect(root().querySelector('.ads-picker-separator')).toHaveTextContent('—');
+    view.unmount();
+    const separator = createRawSnippet(() => ({ render: () => '<b>to</b>' }));
+    render(DateRangePicker, { props: { locale: ru, separator } });
+    expect(screen.getByRole('combobox', { name: 'Дата начала' })).toHaveAttribute('placeholder', 'Дата начала');
+    expect(root().querySelector('.ads-picker-separator b')).toHaveTextContent('to');
+  });
+
+  it('an end that is no date is empty', () => {
+    render(DateRangePicker, { props: { value: [new Date('nonsense'), date('2026-12-20')] } });
+    expect(start()).toHaveValue('');
+    expect(end()).toHaveValue('2026-12-20');
+  });
+
+  it('size, variant, status, classes and styles of the parts; autofocus goes to the start', async () => {
+    const view = render(DateRangePicker, {
+      props: {
+        size: 'large',
+        variant: 'filled',
+        status: 'error',
+        class: 'mine',
+        autofocus: true,
+        prefix: 'P',
+        classNames: { root: 'r', input: 'i', popup: 'pop', cell: 'c' },
+        styles: { input: { color: 'red' } }
+      }
+    });
+    expect(root()).toHaveClass('ads-picker-large', 'ads-picker-filled', 'ads-picker-status-error', 'mine', 'r');
+    expect(start()).toHaveClass('i');
+    expect(start()).toHaveAttribute('aria-invalid', 'true');
+    expect(start().style.color).toBe('red');
+    await openAt();
+    expect(dialog()!.querySelector('.ads-picker-popup.pop .ads-picker-cell.c')).not.toBeNull();
+    await view.rerender({ size: 'middle', status: undefined, suffix: null });
+    expect(root()).toHaveClass('ads-picker-medium');
+    expect(start()).not.toHaveAttribute('aria-invalid');
+    expect(root().querySelector('.ads-picker-suffix')).toBeNull();
+  });
+
+  it('F8: in a compact block the field is joined and takes its size', () => {
+    render(CompactHarness, { props: { range: true } });
+    expect(root()).toHaveClass('ads-picker-compact', 'ads-picker-large');
+  });
+
+  it('P: showTime and format shape the text: the options, a function, a list', async () => {
+    const view = render(DateRangePicker, { props: { value: two, showTime: { format: 'HH:mm' } } });
+    expect(start()).toHaveValue('2026-12-10 00:00');
+    await view.rerender({ showTime: true, format: 'DD.MM HH[h]' });
+    expect(start()).toHaveValue('10.12 00h');
+    await openAt();
+    expect(screen.queryByRole('listbox', { name: 'Minute' })).toBeNull();
+    await view.rerender({ showTime: true, format: ['HH:mm D/M', 'D'] });
+    expect(end()).toHaveValue('00:00 20/12');
+    await view.rerender({ showTime: false, format: (value: Date) => `day ${value.getDate()}` });
+    expect(end()).toHaveValue('day 20');
+  });
+
+  it('F5: allowClear takes a name', () => {
+    render(DateRangePicker, { props: { value: two, allowClear: { label: 'Wipe' } } });
+    expect(button('Wipe')).toBeInTheDocument();
+  });
+
+  it('F1: a press on the frame asks the start', async () => {
+    const onfocus = vi.fn();
+    render(DateRangePicker, { props: { onfocus } });
+    await userEvent.setup().click(root().querySelector('.ads-picker-suffix')!);
+    expect(start()).toHaveFocus();
+    expect(onfocus.mock.calls[0][1]).toEqual({ range: 'start' });
+    expect(dialog()).toBeVisible();
+  });
+
+  it('F1: a press on a disabled input does nothing', async () => {
+    render(DateRangePicker, { props: { disabled: [false, true] } });
+    await fireEvent.mouseDown(end());
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each([['picker'], ['size'], ['variant'], ['status'], ['placement'], ['mode']])('%s outside the contract throws', (name) => {
+    expect(() => render(DateRangePicker, { props: { [name]: 'nonsense' } as never })).toThrow(new RegExp(`DateRangePicker ${name} must be one of`));
+  });
+});
+
+describe('DateRangePicker: the panel', () => {
+  it('R1, A5: two months side by side; the dialog names the end that is asked; the line under it', async () => {
+    render(DateRangePicker, { props: {} });
+    const user = await openAt();
+    expect(gridNames()).toEqual(['December 2026', 'January 2027']);
+    expect(dialog()).toHaveAccessibleName('Choose start date');
+    expect(start()).toHaveAttribute('aria-expanded', 'true');
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+    expect(start().parentElement).toHaveClass('ads-picker-end-active');
+    await user.click(end());
+    expect(dialog()).toHaveAccessibleName('Choose end date');
+    expect(end()).toHaveAttribute('aria-controls', dialog()!.id);
+    expect(end().parentElement).toHaveClass('ads-picker-end-active');
+  });
+
+  it('R1: the first calendar moves back, the second forward; each hides the buttons of the other side', async () => {
+    const onpanelchange = vi.fn();
+    render(DateRangePicker, { props: { onpanelchange } });
+    const user = await openAt();
+    const headers = () => Array.from(dialog()!.querySelectorAll('.ads-picker-header'));
+    expect(headers()[0]).toHaveClass('ads-picker-header-no-next');
+    expect(headers()[1]).toHaveClass('ads-picker-header-no-prev');
+    await user.click(headers()[1].querySelector<HTMLButtonElement>('.ads-picker-header-next')!);
+    expect(gridNames()).toEqual(['January 2027', 'February 2027']);
+    await user.click(headers()[0].querySelector<HTMLButtonElement>('.ads-picker-header-prev')!);
+    expect(gridNames()).toEqual(['December 2026', 'January 2027']);
+    expect(onpanelchange).toHaveBeenCalled();
+  });
+
+  it('R1: a month or a year picked from either head shows one panel and lands in that calendar', async () => {
+    render(DateRangePicker, { props: {} });
+    const user = await openAt();
+    const title = (index: number, name: RegExp) => grids().length > index && Array.from(dialog()!.querySelectorAll('.ads-picker-header'))[index].querySelector<HTMLButtonElement>(`[aria-label$="${name.source}"]`)!;
+    await user.click(title(1, /Choose a month/) as HTMLButtonElement);
+    expect(grids()).toHaveLength(1);
+    await user.click(cell('March 2027'));
+    expect(gridNames()).toEqual(['February 2027', 'March 2027']);
+    await user.click(title(0, /Choose a year/) as HTMLButtonElement);
+    await user.click(cell('2030'));
+    expect(gridNames()).toEqual(['February 2030', 'March 2030']);
+  });
+
+  it.each([
+    ['month', ['2026', '2027']],
+    ['quarter', ['2026', '2027']],
+    ['year', ['2020-2029', '2030-2039']]
+  ] as const)('picker %s: two panels a period apart', async (picker, names) => {
+    render(DateRangePicker, { props: { picker } });
+    await userEvent.setup().click(screen.getAllByRole('combobox')[0]);
+    expect(gridNames()).toEqual(names);
+  });
+
+  it('a panel other than the one of the picker is shown alone, and the footer is told which', async () => {
+    const extraFooter = createRawSnippet((mode: () => string) => ({ render: () => `<p>${mode()}</p>` })) as never;
+    render(DateRangePicker, { props: { mode: 'decade', extraFooter } });
+    await openAt();
+    expect(gridNames()).toEqual(['2000-2099']);
+    expect(dialog()!.querySelector('.ads-picker-extra p')).toHaveTextContent('decade');
+  });
+
+  it('R1: on a narrow screen one calendar, with the buttons of both sides', async () => {
+    const listeners: Array<() => void> = [];
+    const query = { matches: true, addEventListener: (_: string, listener: () => void) => listeners.push(listener), removeEventListener: vi.fn() };
+    vi.stubGlobal('matchMedia', () => query);
+    const view = render(DateRangePicker, { props: {} });
+    await openAt();
+    expect(grids()).toHaveLength(1);
+    expect(dialog()!.querySelector('.ads-picker-header')!.className).not.toContain('ads-picker-header-no-');
+    query.matches = false;
+    listeners[0]();
+    await tick();
+    expect(grids()).toHaveLength(2);
+    view.unmount();
+    expect(query.removeEventListener).toHaveBeenCalled();
+  });
+
+  it('R1: opening on the end shows its month second', async () => {
+    render(DateRangePicker, { props: { value: [date('2026-10-05'), date('2027-03-08')] } });
+    await openAt(end);
+    expect(gridNames()).toEqual(['February 2027', 'March 2027']);
+    expect(cell('March 8, 2027')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('going to the other input shows its date when the calendars do not', async () => {
+    render(DateRangePicker, { props: { value: [date('2026-10-05'), date('2027-03-08')] } });
+    const user = await openAt();
+    expect(gridNames()).toEqual(['October 2026', 'November 2026']);
+    await user.click(end());
+    expect(gridNames()).toEqual(['February 2027', 'March 2027']);
+    await user.click(start());
+    expect(gridNames()).toEqual(['October 2026', 'November 2026']);
+  });
+
+  it('F7: placement and container', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    render(DateRangePicker, { props: { placement: 'bottomRight', container } });
+    await openAt();
+    expect(container.contains(dialog())).toBe(true);
+    container.remove();
+  });
+});
+
+describe('DateRangePicker: choosing', () => {
+  it('R2, R5: the start, then the end; onchange once when the range is complete, oncalendarchange at each end', async () => {
+    const onchange = vi.fn();
+    const oncalendarchange = vi.fn();
+    render(DateRangePicker, { props: { onchange, oncalendarchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(start()).toHaveValue('2026-12-24');
+    expect(end()).toHaveFocus();
+    expect(dialog()).toHaveAccessibleName('Choose end date');
+    await user.click(cell('January 5, 2027'));
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2027-01-05']);
+    expect(onchange.mock.calls[0][1]).toEqual(['2026-12-24', '2027-01-05']);
+    expect(oncalendarchange.mock.calls.map(([value, , info]) => [days(value), info.range])).toEqual([
+      [['2026-12-24', 'null'], 'start'],
+      [['2026-12-24', '2027-01-05'], 'end']
+    ]);
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('R2: beginning with the end asks for the start', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 24, 2026'));
+    expect(start()).toHaveFocus();
+    await user.click(cell('December 8, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-08', '2026-12-24']);
+  });
+
+  it('R2: the ends are marked and the days between them are shaded; under the pointer the range that would result', async () => {
+    render(DateRangePicker, { props: { value: two } });
+    const user = await openAt(end);
+    expect(classed('range-start')).toEqual(['December 10, 2026']);
+    expect(classed('range-end')).toEqual(['December 20, 2026']);
+    expect(classed('in-range')).toHaveLength(9);
+    await fireEvent.pointerEnter(cell('December 24, 2026'));
+    expect(classed('hover-end')).toEqual(['December 24, 2026']);
+    expect(classed('in-hover')).toContain('December 23, 2026');
+    // Before a start that is kept from before: that start would be dropped, so no range is shown.
+    await fireEvent.pointerEnter(cell('December 5, 2026'));
+    expect(classed('hover-start')).toEqual([]);
+    await fireEvent.pointerEnter(cell('December 24, 2026'));
+    await fireEvent.pointerLeave(grids()[0]);
+    expect(classed('hover-start')).toEqual([]);
+    expect(classed('hover-end')).toEqual([]);
+    await user.click(start());
+    await fireEvent.pointerEnter(cell('December 4, 2026'));
+    expect(classed('hover-start')).toEqual(['December 4, 2026']);
+    // A start chosen now would swap with an earlier end.
+    await user.click(cell('December 12, 2026'));
+    await fireEvent.pointerEnter(cell('December 5, 2026'));
+    expect(classed('hover-start')).toEqual(['December 5, 2026']);
+    expect(classed('in-hover')).toContain('December 11, 2026');
+  });
+
+  it('R2: the band under the pointer grows from the chosen end, on either side of it', async () => {
+    render(DateRangePicker, { props: {} });
+    const user = await openAt();
+    await user.click(cell('December 12, 2026'));
+    await fireEvent.pointerEnter(cell('December 15, 2026'));
+    expect(classed('hover-from')).toEqual(['December 12, 2026']);
+    expect(classed('hover-end')).toEqual(['December 15, 2026']);
+    await fireEvent.pointerEnter(cell('December 9, 2026'));
+    expect(classed('hover-to')).toEqual(['December 12, 2026']);
+    expect(classed('hover-start')).toEqual(['December 9, 2026']);
+    // On the chosen day itself there is no band.
+    await fireEvent.pointerEnter(cell('December 12, 2026'));
+    expect(classed('hover-from')).toEqual([]);
+    expect(classed('hover-to')).toEqual([]);
+  });
+
+  it('R2: one chosen day shades nothing; a range of one day has no band', async () => {
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-10')] } });
+    await openAt();
+    expect(classed('range-start')).toEqual([]);
+    expect(classed('in-range')).toEqual([]);
+  });
+
+  it('R2: a disabled cell under the pointer shows nothing', async () => {
+    render(DateRangePicker, { props: { value: two, disabledDate: (value: Date) => value.getDate() === 26 } });
+    await openAt(end);
+    await fireEvent.pointerEnter(cell('December 26, 2026'));
+    expect(classed('hover-end')).toEqual([]);
+  });
+
+  it('R3: two ends chosen now swap when the second is earlier', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(cell('December 8, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-08', '2026-12-24']);
+  });
+
+  it('R3: an end kept from before that would break the order is dropped and asked again', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 28, 2026'));
+    expect(end()).toHaveValue('');
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(cell('December 30, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-28', '2026-12-30']);
+  });
+
+  it('R3: with order={false} the ends stay as chosen, and the preview of a reversed range is not drawn', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { order: false, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await fireEvent.pointerEnter(cell('December 8, 2026'));
+    expect(classed('hover-end')).toEqual([]);
+    await user.click(cell('December 8, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-08']);
+  });
+
+  it('R3: allowEmpty takes a range with an empty end when the field is left', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { allowEmpty: [false, true], onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(document.body);
+    await waitFor(() => expect(onchange).toHaveBeenCalled());
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', 'null']);
+  });
+
+  it('R4: leaving with one end and no allowEmpty restores the value', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.keyboard('{Escape}');
+    expect(start()).toHaveValue('');
+    await openAt(start, user);
+    await user.click(cell('December 24, 2026'));
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue(''));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R4: leaving after one new end of a complete range takes it', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 12, 2026'));
+    await user.click(document.body);
+    await waitFor(() => expect(days(onchange.mock.calls[0]?.[0])).toEqual(['2026-12-12', '2026-12-20']));
+  });
+
+  it('R4: disabledDate is told the other end once it is chosen', async () => {
+    const disabledDate = vi.fn((value: Date, info: { from?: Date }) => Boolean(info.from && value.getDate() === 28));
+    render(DateRangePicker, { props: { value: two, disabledDate } });
+    const user = await openAt();
+    // The end kept from before is not told: it may be replaced.
+    expect(cell('December 28, 2026')).not.toHaveAttribute('aria-disabled');
+    await user.click(cell('December 11, 2026'));
+    expect(cell('December 28, 2026')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('R3: a disabled end is not asked and fixes the order; the value keeps it', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, disabled: [false, true], onchange } });
+    expect(end()).toBeDisabled();
+    const user = await openAt();
+    expect(cell('December 21, 2026')).toHaveAttribute('aria-disabled', 'true');
+    expect(cell('December 20, 2026')).not.toHaveAttribute('aria-disabled');
+    await user.click(cell('December 5, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-05', '2026-12-20']);
+  });
+
+  it('a disabled start: a press on the frame goes to the end; a press on the disabled input opens nothing', async () => {
+    render(DateRangePicker, { props: { value: two, disabled: [true, false] } });
+    const user = userEvent.setup();
+    await user.click(start());
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+    await user.click(root().querySelector('.ads-picker-suffix')!);
+    expect(end()).toHaveFocus();
+    expect(cell('December 9, 2026')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('disabled: both ends, no panel, no clear', async () => {
+    render(DateRangePicker, { props: { value: two, disabled: true, open: true } });
+    expect(start()).toBeDisabled();
+    expect(end()).toBeDisabled();
+    expect(root()).toHaveClass('ads-picker-disabled');
+    expect(dialog()).toBeNull();
+    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
+    await userEvent.setup().click(root());
+    expect(dialog()).toBeNull();
+  });
+
+  it('R6: a disabled end keeps its value through a quick choice and the clear button', async () => {
+    const onchange = vi.fn();
+    const later: [Date, Date] = [date('2026-12-12'), date('2026-12-28')];
+    render(DateRangePicker, { props: { value: two, disabled: [false, true], presets: [{ label: 'Later', value: [later[0], two[1]] }], onchange } });
+    const user = await openAt();
+    await user.click(button('Later'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-12', '2026-12-20']);
+    await user.click(button('Clear'));
+    expect(days(onchange.mock.calls[1][0])).toEqual(['null', '2026-12-20']);
+  });
+
+  it('R6, F5: the clear button empties the ends that can change', async () => {
+    const onchange = vi.fn();
+    const onclear = vi.fn();
+    const view = render(DateRangePicker, { props: { value: two, onchange, onclear } });
+    await userEvent.setup().click(button('Clear'));
+    expect(onchange.mock.calls).toEqual([[null, ['', '']]]);
+    expect(onclear).toHaveBeenCalledTimes(1);
+    expect(start()).toHaveValue('');
+    expect(start()).toHaveFocus();
+    await view.rerender({ value: two, disabled: [true, false] });
+    await userEvent.setup().click(button('Clear'));
+    expect(days(onchange.mock.calls[1][0])).toEqual(['2026-12-10', 'null']);
+    expect(end()).toHaveFocus();
+    await view.rerender({ allowClear: false });
+    expect(queryButton('Clear')).toBeNull();
+  });
+
+  it('the picker of weeks gives the first days of the weeks', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { picker: 'week', onchange } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Start week' }));
+    await user.click(cell('December 9, 2026'));
+    await user.click(cell('December 24, 2026'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-06', '2026-12-20']);
+  });
+
+  it('F2: a typed date goes into its input; Enter asks the other end, then takes the range', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.type(start(), '2027-03-02{Enter}');
+    expect(end()).toHaveFocus();
+    await user.type(end(), '2027-03-09');
+    expect(gridNames()[1]).toBe('March 2027');
+    await user.keyboard('{Enter}');
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2027-03-02', '2027-03-09']);
+  });
+
+  it('F2: typed dates are taken when the field is left; a wrong text is dropped', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, onchange } });
+    const user = await openAt();
+    await user.clear(start());
+    await user.type(start(), '2026-12-02');
+    await user.click(end());
+    expect(start()).toHaveValue('2026-12-02');
+    await user.clear(end());
+    await user.type(end(), 'soon');
+    await user.click(document.body);
+    await waitFor(() => expect(days(onchange.mock.calls[0]?.[0])).toEqual(['2026-12-02', '2026-12-20']));
+    expect(end()).toHaveValue('2026-12-20');
+  });
+
+  it('Tab from the start to the end keeps the panel; Tab past the end closes it and takes what was typed', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, onchange } });
+    await openAt();
+    expect(await fireEvent.keyDown(start(), { key: 'Tab' })).toBe(true);
+    expect(dialog()).toBeVisible();
+    await fireEvent.focus(end());
+    await fireEvent.input(end(), { target: { value: '2026-12-22' } });
+    await fireEvent.keyDown(end(), { key: 'Tab' });
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-10', '2026-12-22']);
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Shift+Tab from the start closes; with a disabled end Tab from the start closes too', async () => {
+    const view = render(DateRangePicker, { props: { value: two } });
+    await openAt();
+    await fireEvent.keyDown(end(), { key: 'Tab', shiftKey: true });
+    expect(dialog()).toBeVisible();
+    await fireEvent.keyDown(start(), { key: 'Tab', shiftKey: true });
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+    await view.rerender({ disabled: [false, true] });
+    await userEvent.setup().click(start());
+    await fireEvent.keyDown(start(), { key: 'Tab' });
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keys of a disabled input, composing keys and handled keys are left alone', async () => {
+    render(DateRangePicker, { props: { disabled: [false, true] } });
+    await fireEvent.keyDown(end(), { key: 'ArrowDown' });
+    await fireEvent.keyDown(start(), { key: 'ArrowDown', isComposing: true });
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Enter in an open panel with nothing typed does nothing; with nothing to confirm it takes nothing', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { needConfirm: true, onchange } });
+    const user = await openAt();
+    await user.keyboard('{Enter}');
+    expect(dialog()).toBeVisible();
+    await user.click(cell('December 24, 2026'));
+    await user.click(button('OK'));
+    await user.keyboard('{Enter}');
+    expect(end()).toHaveFocus();
+    expect(dialog()).toBeVisible();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('Enter opens a closed field', async () => {
+    render(DateRangePicker, { props: {} });
+    start().focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(start()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('the keyboard: Arrow Down enters the calendar of the cursor, arrows cross between the months, Enter chooses', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-30'), null], onchange } });
+    start().focus();
+    const user = userEvent.setup();
+    await user.keyboard('{ArrowDown}');
+    const focused = () => (document.activeElement as HTMLElement).getAttribute('aria-label');
+    await waitFor(() => expect(focused()).toBe('December 30, 2026'));
+    expect(grids().map((grid) => grid.querySelectorAll('[tabindex="0"]').length)).toEqual([1, 0]);
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(focused()).toBe('January 6, 2027'));
+    expect(grids()[1].contains(document.activeElement)).toBe(true);
+    await user.keyboard('{PageDown}');
+    await waitFor(() => expect(focused()).toBe('February 6, 2027'));
+    await user.keyboard('{Enter}');
+    expect(start()).toHaveValue('2027-02-06');
+    expect(end()).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(grids().some((grid) => grid.contains(document.activeElement))).toBe(true));
+    await user.keyboard('{ArrowRight}{Enter}');
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2027-02-06', '2027-02-07']);
+    // The range is complete: the panel closes and the focus is in the input, not lost.
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+    expect(end()).toHaveFocus();
+  });
+
+  it('a preset pressed from the keyboard returns the focus to the input', async () => {
+    const onblur = vi.fn();
+    render(DateRangePicker, { props: { presets: [{ label: 'Holidays', value: two }], onblur } });
+    const user = await openAt();
+    button('Holidays').focus();
+    await user.keyboard('{Enter}');
+    expect(start()).toHaveFocus();
+    expect(start()).toHaveAttribute('aria-expanded', 'false');
+    expect(onblur).not.toHaveBeenCalled();
+  });
+
+  it('a preset with a disabled start asks no disabled input for the focus', async () => {
+    render(DateRangePicker, { props: { value: two, disabled: [true, false], presets: [{ label: 'Later', value: two }], open: true } });
+    await userEvent.setup().click(button('Later'));
+    expect(end()).toHaveFocus();
+  });
+
+  it('R3, T: a day then an hour on the day of the start: the start keeps its time', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, onchange } });
+    const user = await openAt();
+    const hour = (value: number) => screen.getByRole('listbox', { name: 'Hour' }).querySelector(`[data-ads-value="${value}"]`)!;
+    await user.click(cell('December 24, 2026'));
+    await user.click(hour(9));
+    await user.click(button('OK'));
+    // The day alone stands for midnight, before the start.
+    await user.click(cell('December 24, 2026'));
+    expect(start()).toHaveValue('2026-12-24 09:00:00');
+    expect(classed('range-start')).toEqual([]);
+    await user.click(hour(18));
+    await user.click(button('OK'));
+    expect(onchange.mock.calls[0][1]).toEqual(['2026-12-24 09:00:00', '2026-12-24 18:00:00']);
+  });
+
+  it('R3, T: a disabled end holds the time of the other: OK is off for a later start on its day', async () => {
+    const value: [Date, Date] = [new Date(2026, 11, 20, 9), new Date(2026, 11, 20, 12)];
+    render(DateRangePicker, { props: { value, showTime: true, disabled: [false, true] } });
+    const user = await openAt();
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="18"]')!);
+    expect(button('OK')).toBeDisabled();
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="11"]')!);
+    expect(button('OK')).toBeEnabled();
+  });
+
+  it('R3, T: a disabled start holds the time of the end', async () => {
+    const value: [Date, Date] = [new Date(2026, 11, 20, 9), new Date(2026, 11, 20, 12)];
+    render(DateRangePicker, { props: { value, showTime: true, disabled: [true, false] } });
+    const user = await openAt(end);
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="3"]')!);
+    expect(button('OK')).toBeDisabled();
+  });
+
+  it('R7, R3: no OK, a disabled end: a time out of order is dropped when the field is left', async () => {
+    const onchange = vi.fn();
+    const value: [Date, Date] = [new Date(2026, 11, 20, 9), new Date(2026, 11, 20, 12)];
+    render(DateRangePicker, { props: { value, showTime: true, needConfirm: false, disabled: [false, true], onchange } });
+    const user = await openAt();
+    // The hour cannot be taken: the end cannot move.
+    await user.type(start(), '{Control>}a{/Control}2026-12-20 18:00:00');
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue('2026-12-20 09:00:00'));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R7, R3: no OK: ends chosen out of order are not taken until the field is left, then they swap', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(end());
+    await user.click(cell('December 8, 2026'));
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await waitFor(() => expect(onchange).toHaveBeenCalledTimes(1));
+    expect(onchange.mock.calls[0][1]).toEqual(['2026-12-08 00:00:00', '2026-12-24 00:00:00']);
+  });
+
+  it.each([
+    ['start', 'December 28, 2026'],
+    ['end', 'December 8, 2026']
+  ])('R7, R3, R4: no OK: a new %s that passes the other, kept from before, does not take it', async (which, name) => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, showTime: true, needConfirm: false, onchange } });
+    const user = await openAt(which === 'start' ? start : end);
+    await user.click(cell(name));
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue('2026-12-10 00:00:00'));
+    expect(end()).toHaveValue('2026-12-20 00:00:00');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R7: a range with a time and no OK: the panel stays on the end; the range is taken once both ends are chosen', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    expect(dialog()).toHaveAccessibleName('Choose start date');
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="9"]')!);
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(end());
+    await user.click(cell('December 30, 2026'));
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeVisible();
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="18"]')!);
+    expect(onchange.mock.calls[1][1]).toEqual(['2026-12-24 09:00:00', '2026-12-30 18:00:00']);
+  });
+
+  it('R7: Enter on a typed date and time goes to the other end', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, onchange } });
+    const user = await openAt();
+    await user.type(start(), '2027-03-02 08:00:00{Enter}');
+    expect(end()).toHaveFocus();
+    await user.type(end(), '2027-03-03 09:00:00{Enter}');
+    expect(onchange.mock.calls[0][1]).toEqual(['2027-03-02 08:00:00', '2027-03-03 09:00:00']);
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Escape in the calendar returns to the input asked', async () => {
+    render(DateRangePicker, { props: { value: two } });
+    end().focus();
+    const user = userEvent.setup();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(grids().some((grid) => grid.contains(document.activeElement))).toBe(true));
+    await user.keyboard('{Escape}');
+    expect(end()).toHaveFocus();
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('focus() and blur(); onfocus and onblur once for the whole field, with the end', async () => {
+    const onfocus = vi.fn();
+    const onblur = vi.fn();
+    const view = render(DateRangePicker, { props: { onfocus, onblur, disabled: [true, false] } });
+    (view.component as unknown as { focus(): void }).focus();
+    expect(end()).toHaveFocus();
+    expect(onfocus.mock.calls[0][1]).toEqual({ range: 'end' });
+    (view.component as unknown as { blur(): void }).blur();
+    await waitFor(() => expect(onblur).toHaveBeenCalledTimes(1));
+    expect(onblur.mock.calls[0][1]).toEqual({ range: 'end' });
+    await view.rerender({ disabled: false });
+    (view.component as unknown as { focus(): void }).focus();
+    expect(onfocus).toHaveBeenCalledTimes(2);
+  });
+
+  it('open: controlled by the parent, which drops what was chosen when it closes', async () => {
+    const onopenchange = vi.fn();
+    const view = render(DateRangePicker, { props: { open: true, onopenchange } });
+    await userEvent.setup().click(cell('December 24, 2026'));
+    await view.rerender({ open: false });
+    await waitFor(() => expect(start()).toHaveValue(''));
+    expect(onopenchange).not.toHaveBeenCalled();
+  });
+
+  it('inputReadOnly: the inputs are read-only and there is nothing to clear', () => {
+    render(DateRangePicker, { props: { value: two, inputReadOnly: true } });
+    expect(start()).toHaveAttribute('readonly');
+    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
+  });
+
+  it('R6, P8: a preset gives both ends; with disabled dates it is off; a disabled end keeps its value', async () => {
+    const onchange = vi.fn();
+    const oncalendarchange = vi.fn();
+    const presets = [
+      { label: 'Holidays', value: [date('2026-12-24'), date('2026-12-31')] as [Date, Date] },
+      { label: 'Past', value: () => [date('2026-11-01'), date('2026-11-05')] as [Date, Date] }
+    ];
+    const view = render(DateRangePicker, { props: { presets, minDate: date('2026-12-01'), onchange, oncalendarchange } });
+    const user = await openAt();
+    expect(button('Past')).toBeDisabled();
+    await user.click(button('Holidays'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-31']);
+    expect(oncalendarchange).toHaveBeenCalledTimes(1);
+    await view.rerender({ value: two, disabled: [true, false], minDate: undefined });
+    await userEvent.setup().click(end());
+    await userEvent.setup().click(button('Holidays'));
+    expect(days(onchange.mock.calls[1][0])).toEqual(['2026-12-10', '2026-12-31']);
+  });
+
+  it('P7: needConfirm: OK takes each end, then the range', async () => {
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    render(DateRangePicker, { props: { needConfirm: true, onchange, onok } });
+    const user = await openAt();
+    expect(button('OK')).toBeDisabled();
+    await user.click(cell('December 24, 2026'));
+    expect(start()).toHaveFocus();
+    await user.click(button('OK'));
+    expect(end()).toHaveFocus();
+    await user.click(cell('December 30, 2026'));
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(button('OK'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-30']);
+    expect(days(onok.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-30']);
+    expect(end()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('P7: needConfirm: an end that may stay empty is confirmed empty', async () => {
+    const onok = vi.fn();
+    render(DateRangePicker, { props: { needConfirm: true, allowEmpty: [false, true], onok } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(button('OK'));
+    expect(button('OK')).toBeEnabled();
+    await user.click(button('OK'));
+    expect(days(onok.mock.calls[0][0])).toEqual(['2026-12-24', 'null']);
+  });
+
+  it('P7: needConfirm: leaving drops what was not confirmed; Enter confirms', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, needConfirm: true, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 12, 2026'));
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue('2026-12-10'));
+    await openAt(start, user);
+    await user.click(cell('December 12, 2026'));
+    await fireEvent.keyDown(start(), { key: 'Enter' });
+    expect(end()).toHaveFocus();
+    await user.type(end(), '{Control>}a{/Control}2026-12-22{Enter}');
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-12', '2026-12-22']);
+  });
+
+  it('P7: needConfirm with a preset fills both ends, and one OK takes them', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { needConfirm: true, presets: [{ label: 'Holidays', value: [date('2026-12-24'), date('2026-12-31')] }], onchange } });
+    const user = await openAt();
+    await user.click(button('Holidays'));
+    expect(end()).toHaveValue('2026-12-31');
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(button('OK'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-31']);
+  });
+
+  it('T: a range with times: the time of the end asked, Now, OK for each end; disabledTime is told the end', async () => {
+    const onchange = vi.fn();
+    const disabledTime = vi.fn(() => ({ disabledHours: () => [3] }));
+    render(DateRangePicker, { props: { showTime: true, disabledTime, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(screen.getByRole('listbox', { name: 'Hour' }).querySelector('[data-ads-value="9"]')!);
+    expect(start()).toHaveValue('2026-12-24 09:00:00');
+    await user.click(button('OK'));
+    await user.click(button('Now'));
+    expect(end()).toHaveValue('2026-12-01 10:30:15');
+    // Nothing moves before OK; then an end before the start chosen now swaps the two.
+    expect(start()).toHaveValue('2026-12-24 09:00:00');
+    expect(disabledTime).toHaveBeenCalledWith(expect.anything(), 'start');
+    expect(disabledTime).toHaveBeenCalledWith(expect.anything(), 'end');
+    await user.click(button('OK'));
+    expect(onchange.mock.calls[0][0].map((value: Date) => format(value, 'DD HH:mm:ss.SSS'))).toEqual(['01 10:30:15.000', '24 09:00:00.000']);
+  });
+
+  it('extraFooter and the cells and icons of the consumer', async () => {
+    const cellRender = createRawSnippet((item: () => { text: string }) => ({ render: () => `<em>${item().text}!</em>` })) as never;
+    render(DateRangePicker, { props: { extraFooter: 'Note', cellRender, showWeek: true } });
+    await openAt();
+    expect(dialog()!.querySelector('.ads-picker-extra')).toHaveTextContent('Note');
+    expect(cell('December 24, 2026').querySelector('em')).toHaveTextContent('24!');
+    expect(grids()[0].querySelectorAll('.ads-picker-week')).not.toHaveLength(0);
+  });
+
+  it('a pickerValue of the parent moves both calendars, and the head moves it', async () => {
+    const onpanelchange = vi.fn();
+    render(DateRangePicker, { props: { pickerValue: date('2030-05-05'), onpanelchange } });
+    const user = await openAt();
+    expect(gridNames()).toEqual(['May 2030', 'June 2030']);
+    await user.click(dialog()!.querySelector<HTMLButtonElement>('.ads-picker-header:not(.ads-picker-header-no-prev) .ads-picker-header-prev')!);
+    expect(gridNames()).toEqual(['April 2030', 'May 2030']);
+    expect(day(onpanelchange.mock.calls[0][0])).toBe('2030-04-05');
+  });
+
+  it('P: maxDate closes the later cells', async () => {
+    render(DateRangePicker, { props: { maxDate: date('2026-12-15') } });
+    await openAt();
+    expect(cell('December 16, 2026')).toHaveAttribute('aria-disabled', 'true');
+    expect(cell('December 15, 2026')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('A6: axe finds nothing in the closed field and the open panel', async () => {
+    const { container } = render(DateRangePicker, { props: { value: two, 'aria-label': 'Stay' } });
+    const options = { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } };
+    expect((await axe.run(container, options)).violations).toEqual([]);
+    await openAt();
+    expect((await axe.run(document.body, options)).violations).toEqual([]);
+  });
+});

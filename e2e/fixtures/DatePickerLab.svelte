@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, DatePicker, Input, Select, SpaceCompact } from '$lib';
+  import { Button, DatePicker, DateRangePicker, Input, Select, SpaceCompact, type DateRange } from '$lib';
   import ru from '$lib/DatePicker/locales/ru';
 
   // A fixed day, so that the panels do not depend on the date of the run.
@@ -10,6 +10,8 @@
     { label: 'New Year', value: new Date(2027, 0, 1) }
   ];
   const written = (date: Date | null) => (date ? `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}` : 'none');
+  let stay = $state<DateRange | null>(null);
+  const fortnight: [Date, Date] = [new Date(2026, 11, 10), new Date(2026, 11, 20)];
 </script>
 
 <main class="lab">
@@ -79,6 +81,20 @@
       <DatePicker aria-label="Compact day" data-testid="compact-day" style="width: 160px" pickerValue={day} />
       <Button>Go</Button>
     </SpaceCompact>
+  </section>
+
+  <section data-testid="ranges">
+    <div class="slot" style="width: 320px"><DateRangePicker aria-label="Stay" data-testid="stay" bind:value={stay} pickerValue={day} /></div>
+    <output data-testid="stay-value">{stay ? stay.map(written).join(' / ') : 'none'}</output>
+    <div class="slot" style="width: 320px"><DateRangePicker aria-label="Fortnight" data-testid="fortnight" value={fortnight} /></div>
+    {#each ['large', 'small'] as const as size (size)}
+      <div class="slot" style="width: 320px"><DateRangePicker aria-label="Range {size}" data-testid="range-{size}" {size} value={fortnight} /></div>
+    {/each}
+    <div class="slot" style="width: 420px"><DateRangePicker aria-label="Shift" data-testid="shift" showTime value={fortnight} /></div>
+    <div class="slot" style="width: 320px">
+      <DateRangePicker aria-label="Season" data-testid="season" picker="month" pickerValue={day} presets={[{ label: 'Winter', value: [new Date(2026, 11, 1), new Date(2027, 1, 1)] }]} />
+    </div>
+    <button type="button" data-testid="after-ranges">after ranges</button>
   </section>
 
   <section class="bottom">

@@ -35,6 +35,18 @@
     superNextIcon?: Snippet;
     classNames?: Partial<Record<'header' | 'body' | 'cell', string>>;
     styles?: Partial<Record<'header' | 'body' | 'cell', SemanticStyle>>;
+    /** Where two panels stand side by side: the buttons of one side are not shown. */
+    hideButtons?: 'prev' | 'next';
+    /** `false`: the cursor is in another panel, so no cell of this one takes the Tab key. */
+    holdsCursor?: boolean;
+    /** Whether some panel of the owner shows the date: then the view stays (default: this panel's period). */
+    shows?: (date: Date) => boolean;
+    /** The keyboard moved the cursor or chose: the owner puts the focus in the panel that shows it (default: this one). */
+    onkeyboard?: () => Promise<void>;
+    /** More classes of a cell, for the marks of a range. */
+    cellClass?: (date: Date, unit: DateUnit) => string;
+    /** The pointer is over a cell, or left the panel (`null`). */
+    onhover?: (date: Date | null) => void;
   }
 
   let {
@@ -59,7 +71,13 @@
     superPrevIcon,
     superNextIcon,
     classNames,
-    styles
+    styles,
+    hideButtons = undefined,
+    holdsCursor = true,
+    shows = undefined,
+    onkeyboard = undefined,
+    cellClass = undefined,
+    onhover = undefined
   }: Props = $props();
 
   const rows = $derived(cellsOf(mode, view, locale));
@@ -82,6 +100,7 @@
 
   /** The cell the Tab key reaches: the one of the cursor, or the first of the shown period when the cursor is elsewhere. */
   const tabKey = $derived.by(() => {
+    if (!holdsCursor) return undefined;
     const wanted = keyOf(cursor);
     const cells = rows.flat();
     const own = cells.find((cell) => cell.date.getTime() === wanted && cell.inView);
@@ -99,9 +118,13 @@
 
   /** Whether the cursor can be seen on the panel that shows `view`. */
   function inShownPeriod(date: Date): boolean {
+    if (shows) return shows(date);
     const [first, last] = shownPeriod(mode, view);
     return date >= first && startOf(date, 'date') <= last;
   }
+
+  /** After a key the focus goes to the cursor, in this panel or in the one the owner picks. */
+  const followKeys = () => (onkeyboard ?? focus)();
 
   function pick(date: Date): void {
     if (isDisabled(date, mode)) return;
@@ -138,8 +161,10 @@
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       pick(cursor);
+      // The choice may have sent the focus out of the panel (the other end of a range is asked): it stays there.
+      if (!panel?.contains(document.activeElement)) return;
       // The grid may be another one now (a choice of a month shows the days): the focus stays in it.
-      await focus();
+      await followKeys();
       return;
     }
     const mirrored = getComputedStyle(grid as HTMLElement).direction === 'rtl';
@@ -148,7 +173,7 @@
     event.preventDefault();
     oncursor(next);
     if (!inShownPeriod(next)) onview(next);
-    await focus();
+    await followKeys();
   }
 </script>
 
@@ -165,11 +190,19 @@
     {nextIcon}
     {superPrevIcon}
     {superNextIcon}
+    hide={hideButtons}
     class={classNames?.header}
     style={styleText(styles?.header)}
   />
   <div class={classList('ads-picker-body', classNames?.body)} style={styleText(styles?.body)}>
-    <table class="ads-picker-grid" role="grid" aria-label={gridName} bind:this={grid} onkeydown={handleKeydown}>
+    <table
+      class="ads-picker-grid"
+      role="grid"
+      aria-label={gridName}
+      bind:this={grid}
+      onkeydown={handleKeydown}
+      onpointerleave={() => onhover?.(null)}
+    >
       {#if mode === 'date'}
         <thead>
           <tr>
@@ -199,6 +232,7 @@
                   current && cell.inView && 'ads-picker-cell-today',
                   selected && unit !== 'week' && 'ads-picker-cell-selected',
                   disabled && 'ads-picker-cell-disabled',
+                  cell.inView && cellClass?.(cell.date, unit),
                   classNames?.cell
                 )}
                 style={styleText(styles?.cell)}
@@ -210,6 +244,7 @@
                 aria-current={current && cell.inView ? 'date' : undefined}
                 data-ads-cell=""
                 onclick={() => pick(cell.date)}
+                onpointerenter={() => onhover?.(disabled ? null : cell.date)}
               >
                 <span class="ads-picker-cell-inner"
                   >{#if cellRender}{@render cellRender({
@@ -264,6 +299,7 @@
   }
 
   .ads-picker-cell {
+    position: relative;
     height: var(--ads-picker-cell-height);
     padding: 0;
     color: var(--ads-picker-outside-color);
@@ -284,6 +320,7 @@
   }
 
   .ads-picker-cell-inner {
+    position: relative;
     display: inline-block;
     box-sizing: border-box;
     min-width: var(--ads-picker-cell-mark);
@@ -334,6 +371,54 @@
     color: var(--ads-picker-selected-color);
   }
 
+  /*
+   * A range (R2): a band behind the days between the ends, from the middle of the start to the middle of the end; under the
+   * pointer a lighter band shows what would be chosen.
+   */
+  .ads-picker-cell:global(.ads-picker-cell-in-range)::before,
+  .ads-picker-cell:global(.ads-picker-cell-range-start)::before,
+  .ads-picker-cell:global(.ads-picker-cell-range-end)::before,
+  .ads-picker-cell:global(.ads-picker-cell-in-hover)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-start)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-end)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-from)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-to)::before {
+    position: absolute;
+    inset-block: calc(50% - var(--ads-picker-cell-mark) / 2);
+    inset-inline: 0;
+    background: var(--ads-picker-range-bg);
+    content: '';
+  }
+
+  .ads-picker-cell:global(.ads-picker-cell-in-hover)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-start)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-end)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-from)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-to)::before {
+    background: var(--ads-picker-range-hover-bg);
+  }
+
+  .ads-picker-cell:global(.ads-picker-cell-range-start)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-start)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-from)::before {
+    inset-inline-start: 50%;
+  }
+
+  .ads-picker-cell:global(.ads-picker-cell-range-end)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-end)::before,
+  .ads-picker-cell:global(.ads-picker-cell-hover-to)::before {
+    inset-inline-end: 50%;
+  }
+
+  .ads-picker-cell:global(.ads-picker-cell-range-start.ads-picker-cell-range-end)::before {
+    content: none;
+  }
+
+  .ads-picker-cell:global(.ads-picker-cell-hover-start) .ads-picker-cell-inner,
+  .ads-picker-cell:global(.ads-picker-cell-hover-end) .ads-picker-cell-inner {
+    border: var(--ads-border-width) dashed var(--ads-picker-today-border);
+  }
+
   .ads-picker-cell-disabled {
     color: var(--ads-color-text-disabled);
     background: var(--ads-picker-disabled-bg);
@@ -374,6 +459,12 @@
 
     .ads-picker-cell-disabled {
       color: GrayText;
+    }
+
+    /* The band of a range is a line under the days: a fill would be lost. */
+    .ads-picker-cell:global(.ads-picker-cell-in-range) .ads-picker-cell-inner {
+      border-block-end: 2px solid Highlight;
+      border-radius: 0;
     }
   }
 

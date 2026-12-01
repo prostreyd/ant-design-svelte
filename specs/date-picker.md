@@ -108,10 +108,28 @@ Methods: `focus()`, `blur()`.
 
 ### DateRangePicker
 
-The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: `value: [Date | null, Date | null] | null`,
-`placeholder: [string, string]`, `disabled: boolean | [boolean, boolean]`, `allowEmpty: [boolean, boolean]`,
-`separator: string | Snippet`, `order` (the two ends are swapped when the second is earlier), `id: { start?, end? }`,
-`oncalendarchange(values, texts, { range })`, `onfocus` / `onblur` with `{ range }`, `disabledTime(date, range)`.
+The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, `maxTagPlaceholder`, with:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `DateRange \| null` (`$bindable`), `DateRange = [Date \| null, Date \| null]` | `null` | The start and the end. |
+| `placeholder` | `[string, string]` | by `picker` and `locale` | |
+| `inputLabels` | `[string, string]` | by `picker` and `locale` | The accessible names of the two inputs. |
+| `disabled` | `boolean \| [boolean, boolean]` | `false` | Both ends, or each. |
+| `allowEmpty` | `[boolean, boolean]` | `[false, false]` | An end that may stay empty. |
+| `separator` | `string \| Snippet` | an arrow | Between the inputs. |
+| `order` | `boolean` | `true` | The start is not after the end (R3). |
+| `id` | `{ start?: string; end?: string }` | generated | The ids of the inputs. |
+| `autofocus` | `boolean` | `false` | The start input takes the focus. |
+| `presets` | `{ label, value: [Date, Date] \| () => [Date, Date] }[]` | `[]` | Quick choices (R6). |
+| `disabledTime` | `(date: Date \| null, range: 'start' \| 'end') => DisabledTimes` | — | |
+| `onchange` | `(value: DateRange \| null, text: [string, string]) => void` | — | R5. |
+| `oncalendarchange` | `(value: DateRange, text: [string, string], info: { range }) => void` | — | R5. |
+| `onok` | `(value: DateRange) => void` | — | The range confirmed with OK. |
+| `onfocus`, `onblur` | `(event: FocusEvent, info: { range }) => void` | — | Once for the whole field and its panel. |
+
+The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`. Methods: `focus()` (the end that is asked),
+`blur()`.
 
 `TimeOptions`: `format`, `hourStep`, `minuteStep`, `secondStep`, `use12Hours`, `defaultOpenValue`, `hideDisabledOptions`,
 `showSecond`.
@@ -125,7 +143,8 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: 
   too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
   button does that, and leaving the panel without it changes nothing.
-- **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
+- **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it, and take a
+  typed date as F2 says.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden, so the field does not change size.
 - **F6.** A change of `value` from outside is shown at once; it calls nothing.
@@ -173,12 +192,24 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: 
 
 ### Range
 
-- **R1.** Two inputs with a separator; the active one is marked by a line under it; two months side by side (one on a narrow screen).
-- **R2.** After the first end is chosen the panel asks for the other; the dates between are shaded, and under the pointer the range
-  that would result.
-- **R3.** With `order` an end earlier than the start swaps them; `allowEmpty` lets one end stay empty; a disabled end is not asked.
-- **R4.** `disabledDate` gets `from`, the end already chosen. Leaving with one end and no `allowEmpty` restores the value.
-- **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end.
+- **R1.** Two inputs with a separator; the one that is asked is marked by a line under it. Two calendars side by side, the
+  first with the buttons back, the second with the buttons forward; one calendar on a screen up to 600px, and while a month or a
+  year is picked from a head (the choice lands in the calendar of that head). Opening on an end shows its date.
+- **R2.** After the first end is chosen the panel asks for the other, and the focus moves to its input. The chosen ends are
+  marked and the days between them shaded; under the pointer the range that would result is shaded.
+- **R3.** With `order` the rule applies once an end is done (a date chosen; with a time or `needConfirm`, OK, Enter or leaving):
+  an end kept from before, not chosen since the opening, that is now on the wrong side is dropped and asked again; two ends
+  chosen since the opening swap. With a time the moments are compared, and nothing moves while the day and the time of an end are
+  being chosen. A disabled end never moves: what would need that cannot be chosen. `allowEmpty` lets an end stay empty; a
+  disabled end is not asked.
+- **R4.** `disabledDate` gets `from`, the other end once it is chosen since the opening or is disabled. Leaving the field (Tab
+  past it, a press outside, the focus going away) takes what makes a complete range and does not wait for OK, such as one new end
+  of a range, and typed dates; else the value comes back.
+- **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen, with the ends as they stand.
+- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its dates cannot be chosen; the clear button
+  empties the ends that are not disabled.
+- **R7.** With a time and `needConfirm={false}` the panel stays on the end; the range is taken once both ends are chosen and in
+  order, and when the field is left.
 
 ## Keyboard and screen readers (D8, the WAI-ARIA "Date Picker Combobox" pattern)
 
@@ -199,7 +230,9 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: 
 - **A2.** A change of the shown month is said politely once.
 - **A3.** The header and clear buttons have names from the locale.
 - **A4.** Time columns are `listbox`es named "hour", "minute", "second"; arrows move, Enter takes.
-- **A5.** Range: each input is named; the dialog says which end is asked.
+- **A5.** Range: the root is a `group`; each input is named; the dialog says which end is asked. Choosing an end moves the focus
+  to the input of the other (Arrow Down returns to the grid); the choice that completes the range returns it to the input of that
+  end. Tab from the start input goes to the end input with the panel open, past the field it closes.
 - **A6.** Axe: no violations in every state; contrast of text 4.5:1 with `tokens-accessible.css` and in the dark theme; the marks
   of the selected, today and range cells stay visible in forced colors.
 - **A7.** Right-to-left mirrors the panel and swaps the arrows.

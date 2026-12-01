@@ -688,6 +688,8 @@
   --ads-picker-time-column-height: 262px;
   --ads-picker-time-item-height: 28px;
   --ads-picker-time-selected-bg: #e6f4ff;
+  --ads-picker-range-bg: #e6f4ff;
+  --ads-picker-range-hover-bg: #f0f8ff;
 }
 
 :root[data-theme='dark'] {
@@ -957,4 +959,6 @@
   --ads-picker-disabled-bg: rgba(255, 255, 255, 0.08);
   --ads-picker-selected-color: var(--ads-color-text-inverse);
   --ads-picker-time-selected-bg: #111a2c;
+  --ads-picker-range-bg: #111a2c;
+  --ads-picker-range-hover-bg: rgba(255, 255, 255, 0.06);
 }

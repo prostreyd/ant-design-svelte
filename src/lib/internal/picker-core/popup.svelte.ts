@@ -1,0 +1,148 @@
+/**
+ * What every picker field does with its panel (specs/date-picker.md, F1 to F4, the keyboard table): where the panel looks,
+ * the keys that leave it, the focus that goes to its grid and the moment the focus leaves the field and the panel together.
+ */
+/* eslint-disable svelte/prefer-svelte-reactivity -- a date is replaced here, never changed in place */
+import { untrack } from 'svelte';
+import { focusQuietly, tabbables } from '../overlay/focus.js';
+import type { PanelMode } from './grid.js';
+
+export interface PanelViewOptions {
+  open: () => boolean;
+  /** The panel the picker starts on. */
+  base: () => PanelMode;
+  /** The panel the owner holds, if it does. */
+  mode: () => PanelMode | undefined;
+  /** The period the owner holds, if it does. */
+  pickerValue: () => Date | undefined;
+  setPickerValue: (view: Date) => void;
+  /** The date an opening starts from, besides the period of the owner and today. */
+  start: () => Date | null;
+  onpanelchange: (view: Date, mode: PanelMode) => void;
+}
+
+/** The period, the panel and the cursor of a picker panel; every opening starts them again. */
+export function createPanelView(options: PanelViewOptions) {
+  let internalView = $state(new Date());
+  let internalMode = $state<PanelMode>('date');
+  let cursor = $state(new Date());
+  let today = $state(new Date());
+  const view = $derived(options.pickerValue() ?? internalView);
+  const mode = $derived(options.mode() ?? internalMode);
+
+  $effect.pre(() => {
+    if (!options.open()) return;
+    untrack(() => {
+      today = new Date();
+      const from = options.start() ?? options.pickerValue() ?? today;
+      cursor = from;
+      internalView = from;
+      internalMode = options.base();
+    });
+  });
+
+  return {
+    get view() {
+      return view;
+    },
+    get mode() {
+      return mode;
+    },
+    get cursor() {
+      return cursor;
+    },
+    set cursor(date: Date) {
+      cursor = date;
+    },
+    get today() {
+      return today;
+    },
+    setView(next: Date): void {
+      internalView = next;
+      if (options.pickerValue() !== undefined) options.setPickerValue(next);
+      options.onpanelchange(next, mode);
+    },
+    setMode(next: PanelMode): void {
+      internalMode = next;
+      options.onpanelchange(view, next);
+    }
+  };
+}
+
+export interface FieldFocusOptions {
+  root: () => HTMLElement | undefined;
+  panel: () => HTMLElement | null;
+  /** The focus came to the field or its panel from outside. */
+  onenter: (event: FocusEvent) => void;
+  /** The focus left both. */
+  onleave: (event: FocusEvent) => void;
+}
+
+/** Whether the focus is in the field or in its panel, which count as one. */
+export function createFieldFocus(options: FieldFocusOptions) {
+  let focused = false;
+  const inside = (node: Node | null) => Boolean(node && (options.root()?.contains(node) || options.panel()?.contains(node)));
+
+  function leave(event: FocusEvent): void {
+    focused = false;
+    options.onleave(event);
+  }
+
+  return {
+    handleFocusIn(event: FocusEvent): void {
+      if (focused) return;
+      focused = true;
+      options.onenter(event);
+    },
+    handleFocusOut(event: FocusEvent): void {
+      const next = event.relatedTarget as Node | null;
+      if (inside(next)) return;
+      if (next) {
+        leave(event);
+        return;
+      }
+      // Nothing takes the focus: the cell that held it may only have changed. Look again once the page is drawn.
+      setTimeout(() => {
+        if (focused && !inside(document.activeElement)) leave(event);
+      });
+    }
+  };
+}
+
+/**
+ * The keys of a panel: Escape closes it and returns to the field; Tab past either end of it closes it and goes on from the
+ * field (the panel stands at the end of the page, not after the field).
+ */
+export function panelKeydown(event: KeyboardEvent, panel: HTMLElement | null, close: () => void, field: HTMLElement): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    close();
+    focusQuietly(field);
+    return;
+  }
+  if (event.key !== 'Tab' || !panel) return;
+  const reached = tabbables(panel);
+  const edge = event.shiftKey ? reached[0] : reached[reached.length - 1];
+  if (event.target !== edge) return;
+  if (event.shiftKey) event.preventDefault();
+  close();
+  // Forward, the browser moves on from the field to the element after it.
+  focusQuietly(field);
+}
+
+/** Moves the focus into the grid once the panel is on the screen; `focus` asks the grid to take it. */
+export async function focusGrid(
+  open: () => boolean,
+  focus: () => Promise<void> | undefined,
+  panel: () => HTMLElement | null,
+  tick: () => Promise<void>
+): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await tick();
+    if (!open()) return;
+    await focus();
+    if (panel()?.contains(document.activeElement)) return;
+    // A panel that is not placed yet cannot take the focus: try again in the next frame.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+}

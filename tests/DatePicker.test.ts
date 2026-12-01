@@ -208,6 +208,19 @@ describe('DatePicker: the field and the panel', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('F2: a press outside takes a typed date, as leaving by the keyboard does', async () => {
+    const onchange = vi.fn();
+    const onblur = vi.fn();
+    render(DatePicker, { props: { ...named, onchange, onblur } });
+    const user = await open();
+    await user.type(field(), '2027-02-28');
+    await user.click(document.body);
+    await waitFor(() => expect(onblur).toHaveBeenCalledTimes(1));
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(day(onchange.mock.calls[0][0])).toBe('2027-02-28');
+    expect(field()).toHaveValue('2027-02-28');
+  });
+
   it('F4: a press outside closes the panel', async () => {
     render(DatePicker, { props: { ...named } });
     const user = await open();

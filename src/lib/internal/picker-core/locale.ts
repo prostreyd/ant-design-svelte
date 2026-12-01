@@ -8,6 +8,10 @@ export interface DatePickerTexts {
   placeholder: Record<PickerType, string>;
   /** The name of the panel for assistive technology, by what is chosen. */
   dialog: Record<PickerType, string>;
+  /** A range: the names of its two inputs, also their placeholders. */
+  range: Record<PickerType, [string, string]>;
+  /** A range: the name of the panel while the start, and while the end, is asked. */
+  rangeDialog: Record<PickerType, [string, string]>;
   today: string;
   /** The button of the present moment, where a time is chosen. */
   now: string;

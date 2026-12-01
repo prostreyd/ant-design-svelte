@@ -19,6 +19,8 @@
     nextIcon?: Snippet;
     superPrevIcon?: Snippet;
     superNextIcon?: Snippet;
+    /** Where two panels stand side by side: the buttons of one side are not shown. */
+    hide?: 'prev' | 'next';
     class?: string;
     style?: string;
   }
@@ -35,6 +37,7 @@
     nextIcon,
     superPrevIcon,
     superNextIcon,
+    hide = undefined,
     class: customClass,
     style: customStyle
   }: Props = $props();
@@ -70,7 +73,7 @@
   });
 </script>
 
-<div class={classList('ads-picker-header', customClass)} style={styleText(customStyle)}>
+<div class={classList('ads-picker-header', hide && `ads-picker-header-no-${hide}`, customClass)} style={styleText(customStyle)}>
   <button
     type="button"
     class="ads-picker-header-button ads-picker-header-super-prev"
@@ -158,6 +161,14 @@
 
   .ads-picker-header-button:hover:not(:disabled) {
     color: var(--ads-color-text);
+  }
+
+  /* Their place is kept, so the title stays in the middle. */
+  .ads-picker-header-no-prev .ads-picker-header-super-prev,
+  .ads-picker-header-no-prev .ads-picker-header-prev,
+  .ads-picker-header-no-next .ads-picker-header-super-next,
+  .ads-picker-header-no-next .ads-picker-header-next {
+    visibility: hidden;
   }
 
   .ads-picker-header-button:disabled {

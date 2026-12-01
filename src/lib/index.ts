@@ -325,6 +325,7 @@ export type {
   TwoToneColor
 } from './Icon/types.js';
 export { default as DatePicker } from './DatePicker/DatePicker.svelte';
+export { default as DateRangePicker } from './DatePicker/DateRangePicker.svelte';
 export type {
   CalendarData,
   DateCell,
@@ -343,6 +344,10 @@ export type {
   DatePickerTag,
   DatePickerTexts,
   DatePickerVariant,
+  DateRange,
+  DateRangePickerProps,
+  DateRangePreset,
+  RangeEnd,
   DisabledDateInfo,
   DisabledTimes,
   TimeOptions,

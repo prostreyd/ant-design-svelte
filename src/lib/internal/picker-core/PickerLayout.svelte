@@ -1,0 +1,177 @@
+<script lang="ts">
+  /*
+   * What a picker panel is made of (specs/date-picker.md, P7, P8): the quick choices beside, the calendars (and the time) of
+   * the owner, and the foot with the owner's text and buttons.
+   */
+  import type { Snippet } from 'svelte';
+  import { classList, styleText, type SemanticStyle } from '../semantic.js';
+  import type { PanelMode } from './grid.js';
+
+  interface Preset {
+    label: string | Snippet;
+    disabled: boolean;
+    onpick: () => void;
+  }
+
+  interface Props {
+    /** A panel that is closing takes no focus. */
+    inert: boolean;
+    presets: Preset[];
+    extraFooter?: string | Snippet<[mode: PanelMode]>;
+    mode: PanelMode;
+    /** The buttons of the foot. */
+    actions?: Snippet;
+    classNames?: Partial<Record<'popup' | 'footer', string>>;
+    styles?: Partial<Record<'popup' | 'footer', SemanticStyle>>;
+    children: Snippet;
+  }
+
+  let { inert, presets, extraFooter, mode, actions, classNames, styles, children }: Props = $props();
+</script>
+
+<div class={classList('ads-picker-popup', classNames?.popup)} style={styleText(styles?.popup)} {inert}>
+  {#if presets.length > 0}
+    <ul class="ads-picker-presets">
+      {#each presets as preset, index (index)}
+        <li>
+          <button type="button" class="ads-picker-preset" disabled={preset.disabled} onclick={preset.onpick}
+            >{#if typeof preset.label === 'string'}{preset.label}{:else}{@render preset.label()}{/if}</button
+          >
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  <div class="ads-picker-main">
+    <div class="ads-picker-body-row">{@render children()}</div>
+    {#if extraFooter !== undefined || actions}
+      <div class={classList('ads-picker-footer', classNames?.footer)} style={styleText(styles?.footer)}>
+        {#if extraFooter !== undefined}
+          <div class="ads-picker-extra">
+            {#if typeof extraFooter === 'string'}{extraFooter}{:else}{@render extraFooter(mode)}{/if}
+          </div>
+        {/if}
+        {#if actions}<div class="ads-picker-actions">{@render actions()}</div>{/if}
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .ads-picker-popup {
+    display: flex;
+    box-sizing: border-box;
+    border-radius: var(--ads-picker-popup-radius);
+    background: var(--ads-picker-popup-bg);
+    box-shadow: var(--ads-picker-popup-shadow);
+    color: var(--ads-color-text);
+    font-family: var(--ads-font-family);
+    font-size: var(--ads-font-size);
+    line-height: var(--ads-control-line-height);
+  }
+
+  .ads-picker-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .ads-picker-body-row {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .ads-picker-presets {
+    box-sizing: border-box;
+    width: var(--ads-picker-presets-width);
+    margin: 0;
+    padding: 8px;
+    border-inline-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
+    list-style: none;
+    overflow-y: auto;
+  }
+
+  .ads-picker-preset {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 4px 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--ads-radius-sm);
+    background: transparent;
+    color: var(--ads-color-text);
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ads-picker-preset:hover:not(:disabled) {
+    background: var(--ads-picker-cell-hover-bg);
+  }
+
+  .ads-picker-preset:disabled {
+    color: var(--ads-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ads-picker-preset:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 0;
+  }
+
+  /* As wide as the calendars and the time above it, whatever its text asks for. */
+  .ads-picker-footer {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
+    border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
+  }
+
+  .ads-picker-extra {
+    padding: 8px 12px;
+  }
+
+  .ads-picker-extra + .ads-picker-actions {
+    border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
+  }
+
+  .ads-picker-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--ads-picker-actions-height);
+    padding-inline: 12px;
+  }
+
+  /* The panel of a phone is no wider than the screen: the presets go above and the parts stand in a column. */
+  @media (max-width: 480px) {
+    .ads-picker-popup {
+      flex-direction: column;
+    }
+
+    .ads-picker-presets {
+      display: flex;
+      flex-wrap: wrap;
+      width: var(--ads-picker-panel-width);
+      border-inline-end: 0;
+      border-block-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
+    }
+
+    .ads-picker-preset {
+      width: auto;
+    }
+
+    .ads-picker-body-row {
+      flex-direction: column;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ads-picker-popup {
+      border: 1px solid CanvasText;
+    }
+  }
+</style>

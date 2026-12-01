@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { HTMLInputAttributes } from 'svelte/elements';
+import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 import type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 import type { DatePickerLocale, PickerType } from '../internal/picker-core/locale.js';
 import type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
@@ -76,24 +76,12 @@ export type DatePickerValueProps =
       onok?: (value: Date[]) => void;
     };
 
-export type DatePickerProps = Omit<
-  HTMLInputAttributes,
-  'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format' | 'multiple'
-> & DatePickerValueProps & {
-  /** `multiple`: show this many tags, the rest collapse into one; `'responsive'`: one row with as many as fit. */
-  maxTagCount?: number | 'responsive';
-  /** Content of the collapsed tag. */
-  maxTagPlaceholder?: string | Snippet<[omitted: Date[]]>;
-  /** A tag of `multiple`. */
-  tagRender?: Snippet<[tag: DatePickerTag]>;
-  /** `multiple`: the dates are kept in order. */
-  order?: boolean;
+/** What `DatePicker` and `DateRangePicker` share. */
+export interface PickerCommonProps {
   /** What is chosen. */
   picker?: PickerType;
   /** How the value is written; the default depends on `picker`. */
   format?: DateFormat;
-  /** Dates that cannot be chosen. */
-  disabledDate?: (date: Date, info: DisabledDateInfo) => boolean;
   /** The first date that can be chosen; the panel does not go before it. */
   minDate?: Date;
   /** The last date that can be chosen. */
@@ -102,20 +90,14 @@ export type DatePickerProps = Omit<
   needConfirm?: boolean;
   /** A time next to the date (`picker="date"` only). */
   showTime?: boolean | TimeOptions;
-  /** Hours, minutes and seconds that cannot be chosen, for the date given (`null`: none is chosen yet). */
-  disabledTime?: (date: Date | null) => DisabledTimes;
-  /** The "Today" button of a date picker. */
+  /** The "Today" button of a date picker, "Now" with a time. */
   showNow?: boolean;
   /** A column of week numbers on the panel of days (always with `picker="week"`). */
   showWeek?: boolean;
-  /** Quick choices beside the panel. */
-  presets?: DatePickerPreset[];
   /** The panel that is shown (controlled). */
   mode?: PanelMode;
   /** The period the panel shows. Use `bind:pickerValue`. */
   pickerValue?: Date;
-  placeholder?: string;
-  disabled?: boolean;
   /** The field cannot be typed in. */
   inputReadOnly?: boolean;
   /** A button that empties the value. */
@@ -146,10 +128,81 @@ export type DatePickerProps = Omit<
   onpanelchange?: (value: Date, mode: PanelMode) => void;
   /** The clear button emptied the value. */
   onclear?: () => void;
-  onfocus?: (event: FocusEvent) => void;
-  onblur?: (event: FocusEvent) => void;
   classNames?: DatePickerClassNames;
   styles?: DatePickerStyles;
   class?: string;
   style?: string;
-};
+}
+
+export type DatePickerProps = Omit<
+  HTMLInputAttributes,
+  'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format' | 'multiple'
+> &
+  DatePickerValueProps &
+  PickerCommonProps & {
+    /** `multiple`: show this many tags, the rest collapse into one; `'responsive'`: one row with as many as fit. */
+    maxTagCount?: number | 'responsive';
+    /** Content of the collapsed tag. */
+    maxTagPlaceholder?: string | Snippet<[omitted: Date[]]>;
+    /** A tag of `multiple`. */
+    tagRender?: Snippet<[tag: DatePickerTag]>;
+    /** `multiple`: the dates are kept in order. */
+    order?: boolean;
+    /** Dates that cannot be chosen. */
+    disabledDate?: (date: Date, info: DisabledDateInfo) => boolean;
+    /** Hours, minutes and seconds that cannot be chosen, for the date given (`null`: none is chosen yet). */
+    disabledTime?: (date: Date | null) => DisabledTimes;
+    /** Quick choices beside the panel. */
+    presets?: DatePickerPreset[];
+    placeholder?: string;
+    disabled?: boolean;
+    onfocus?: (event: FocusEvent) => void;
+    onblur?: (event: FocusEvent) => void;
+  };
+
+/** The start and the end of a range; an end that is not chosen is `null`. */
+export type DateRange = [Date | null, Date | null];
+
+/** Which end of a range. */
+export type RangeEnd = 'start' | 'end';
+
+export interface DateRangePreset {
+  label: string | Snippet;
+  value: [Date, Date] | (() => [Date, Date]);
+}
+
+export type DateRangePickerProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'class' | 'style' | 'prefix' | 'onchange' | 'onfocus' | 'onblur' | 'children' | 'id' | 'placeholder'
+> &
+  PickerCommonProps & {
+    /** The chosen start and end. Use `bind:value`. */
+    value?: DateRange | null;
+    /** The placeholders of the two inputs. */
+    placeholder?: [string, string];
+    /** The names of the two inputs for assistive technology (default: from the locale). */
+    inputLabels?: [string, string];
+    /** Both ends, or each of them. */
+    disabled?: boolean | [boolean, boolean];
+    /** An end that may stay empty. */
+    allowEmpty?: [boolean, boolean];
+    /** Between the two inputs. */
+    separator?: string | Snippet;
+    /** An end chosen before the start swaps the two. */
+    order?: boolean;
+    /** The ids of the two inputs. */
+    id?: { start?: string; end?: string };
+    autofocus?: boolean;
+    /** Dates that cannot be chosen; `from` is the other end, when it is chosen. */
+    disabledDate?: (date: Date, info: DisabledDateInfo & { from?: Date }) => boolean;
+    disabledTime?: (date: Date | null, range: RangeEnd) => DisabledTimes;
+    presets?: DateRangePreset[];
+    /** The user changed the range. */
+    onchange?: (value: DateRange | null, text: [string, string]) => void;
+    /** An end was chosen. */
+    oncalendarchange?: (value: DateRange, text: [string, string], info: { range: RangeEnd }) => void;
+    /** A range was confirmed with OK or Enter, with `needConfirm`. */
+    onok?: (value: DateRange) => void;
+    onfocus?: (event: FocusEvent, info: { range: RangeEnd }) => void;
+    onblur?: (event: FocusEvent, info: { range: RangeEnd }) => void;
+  };

@@ -4,12 +4,11 @@
    * the panel are shared parts (`internal/picker-core`); this component holds the value, what is typed, what is not confirmed
    * yet and where the panel looks.
    */
-  import { tick, untrack, type Snippet } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Button from '../Button/Button.svelte';
   import { getCompact, setCompact } from '../internal/compact/context.js';
   import Icon from '../internal/icons/Icon.svelte';
   import { resolveOption } from '../internal/options.js';
-  import { focusQuietly, tabbables } from '../internal/overlay/focus.js';
   import {
     format as formatDate,
     isBefore,
@@ -25,7 +24,9 @@
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerInput from '../internal/picker-core/PickerInput.svelte';
+  import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
+  import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
@@ -176,35 +177,16 @@
   // ---- The panel ----------------------------------------------------------------------------------------------
 
   const popupOpen = $derived(open && !disabled);
-  let internalView = $state(new Date());
-  const view = $derived(pickerValue ?? internalView);
-  let internalMode = $state<PanelMode>('date');
-  const panelMode = $derived(resolved.mode ?? internalMode);
-  let cursor = $state(new Date());
-  let today = $state(new Date());
-
   // Every opening starts from the value (or what the parent shows, or today) on the panel of the picker.
-  $effect.pre(() => {
-    if (!popupOpen) return;
-    untrack(() => {
-      today = new Date();
-      const start = chosen ?? pickerValue ?? today;
-      cursor = start;
-      internalView = start;
-      internalMode = baseMode(resolved.picker);
-    });
+  const panelView = createPanelView({
+    open: () => popupOpen,
+    base: () => baseMode(resolved.picker),
+    mode: () => resolved.mode,
+    pickerValue: () => pickerValue,
+    setPickerValue: (next) => (pickerValue = next),
+    start: () => chosen,
+    onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
-
-  function setView(next: Date): void {
-    internalView = next;
-    if (pickerValue !== undefined) pickerValue = next;
-    onpanelchange?.(next, panelMode);
-  }
-
-  function setMode(next: PanelMode): void {
-    internalMode = next;
-    onpanelchange?.(view, next);
-  }
 
   function setOpen(next: boolean): void {
     if (open === next) return;
@@ -256,7 +238,7 @@
   }
 
   /** What the panel shows as chosen: what waits for OK, else the values. */
-  const timeBase = $derived(chosen ?? timeOptions.defaultOpenValue ?? startOf(today, 'date'));
+  const timeBase = $derived(chosen ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
 
   /** A date chosen in the panel, typed, or taken from a preset: it waits for OK where one is asked. */
   function take(date: Date, toggle = false): void {
@@ -284,14 +266,14 @@
   }
 
   function chooseTime(time: Date): void {
-    cursor = time;
+    panelView.cursor = time;
     take(time);
   }
 
   /** "Today", or "Now" where a time is chosen. */
   function chooseNow(): void {
     const now = normalize(new Date());
-    setView(now);
+    panelView.setView(now);
     take(now);
   }
 
@@ -320,8 +302,8 @@
     setOpen(true);
     const date = typedDate();
     if (date) {
-      cursor = date;
-      setView(date);
+      panelView.cursor = date;
+      panelView.setView(date);
     }
   }
 
@@ -344,7 +326,7 @@
 
   function choosePreset(preset: DatePickerPreset): void {
     const date = presetDate(preset);
-    if (waits || timed || multiple) setView(date);
+    if (waits || timed || multiple) panelView.setView(date);
     take(date);
   }
 
@@ -354,19 +336,6 @@
   let input: HTMLInputElement | undefined = $state();
   let panelFrame: HTMLElement | null = $state(null);
   let panel: ReturnType<typeof PickerPanel> | undefined = $state();
-  let focused = false;
-
-  /** Moves the focus to the cursor of the grid once the panel is on the screen. */
-  async function focusGrid(): Promise<void> {
-    for (let attempt = 0; attempt < 6; attempt++) {
-      await tick();
-      if (!popupOpen) return;
-      await panel?.focus();
-      if (panelFrame?.contains(document.activeElement)) return;
-      // A panel that is not placed yet cannot take the focus: try again in the next frame.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    }
-  }
 
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }): void {
     onkeydown?.(event);
@@ -375,7 +344,12 @@
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setOpen(true);
-      void focusGrid();
+      void focusGrid(
+        () => popupOpen,
+        () => panel?.focus(),
+        () => panelFrame,
+        tick
+      );
       return;
     }
     if (event.key === 'Enter') {
@@ -406,31 +380,7 @@
     }
   }
 
-  function handlePanelKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      close();
-      input?.focus({ preventScroll: true });
-      return;
-    }
-    if (event.key !== 'Tab' || !panelFrame) return;
-    // The panel is at the end of the page: Tab out of it goes on from the field.
-    const reached = tabbables(panelFrame);
-    const edge = event.shiftKey ? reached[0] : reached[reached.length - 1];
-    if (event.target !== edge) return;
-    if (event.shiftKey) event.preventDefault();
-    close();
-    // Forward, the browser moves on from the field to the element after it.
-    focusQuietly(input as HTMLInputElement);
-  }
-
-  const inside = (node: Node | null) => Boolean(node && (root?.contains(node) || panelFrame?.contains(node)));
-
-  function handleFocusIn(event: FocusEvent): void {
-    if (focused) return;
-    focused = true;
-    onfocus?.(event);
-  }
+  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, close, input as HTMLInputElement);
 
   /** A typed date is taken when the field is left; a date that waits for OK is not. */
   function takeTyped(): void {
@@ -438,25 +388,24 @@
     if (typed) commit(withDate(values, typed));
   }
 
-  function leave(event: FocusEvent): void {
-    focused = false;
+  /**
+   * A press outside closes the panel before the focus has moved: what was typed is taken here, or the closing would drop it.
+   */
+  function dismiss(): void {
     takeTyped();
     close();
-    onblur?.(event);
   }
 
-  function handleFocusOut(event: FocusEvent): void {
-    const next = event.relatedTarget as Node | null;
-    if (inside(next)) return;
-    if (next) {
-      leave(event);
-      return;
+  const focusState = createFieldFocus({
+    root: () => root,
+    panel: () => panelFrame,
+    onenter: (event) => onfocus?.(event),
+    onleave: (event) => {
+      takeTyped();
+      close();
+      onblur?.(event);
     }
-    // Nothing takes the focus: the cell that held it may only have changed. Look again once the page is drawn.
-    setTimeout(() => {
-      if (focused && !inside(document.activeElement)) leave(event);
-    });
-  }
+  });
 
   function handleRootMouseDown(event: MouseEvent): void {
     if (disabled) return;
@@ -487,7 +436,6 @@
 
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const showPresent = $derived(showNow && resolved.picker === 'date');
-  const footer = $derived(showPresent || waits || extraFooter !== undefined);
   const invalid = $derived(resolved.status === 'error');
   // A field of several values says them as its description: its text holds only what is typed.
   const describedBy = $derived(
@@ -519,10 +467,6 @@
   });
 </script>
 
-{#snippet content(node: string | Snippet)}
-  {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
-{/snippet}
-
 {#snippet tagText(date: Date)}{write(date)}{/snippet}
 
 {#snippet customTag(date: Date, closable: boolean, onclose: () => void)}
@@ -540,6 +484,17 @@
 {/snippet}
 
 {#snippet removeIcon()}<Icon name="remove" />{/snippet}
+
+{#snippet actions()}
+  {#if showPresent}
+    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today))} onclick={chooseNow}
+      >{timed ? locale.texts.now : locale.texts.today}</Button
+    >
+  {/if}
+  {#if waits}
+    <Button type="primary" size="small" class="ads-picker-ok" disabled={!canConfirm} onclick={confirm}>{locale.texts.ok}</Button>
+  {/if}
+{/snippet}
 
 {#snippet field()}
   <PickerInput
@@ -587,8 +542,8 @@
     suffix: { class: classNames?.suffix, style: styleText(styles?.suffix) }
   }}
   onmousedown={handleRootMouseDown}
-  onfocusin={handleFocusIn}
-  onfocusout={handleFocusOut}
+  onfocusin={focusState.handleFocusIn}
+  onfocusout={focusState.handleFocusOut}
 >
   {#if multiple}
     <div
@@ -619,7 +574,7 @@
 </PickerField>
 
 <Popup
-  bind:open={() => popupOpen, (next) => !next && close()}
+  bind:open={() => popupOpen, dismiss}
   bind:panel={panelFrame}
   anchor={root ?? null}
   placement={resolved.placement}
@@ -629,87 +584,58 @@
   id={panelId}
   role="dialog"
   aria-label={locale.texts.dialog[resolved.picker]}
-  onfocusin={handleFocusIn}
-  onfocusout={handleFocusOut}
+  onfocusin={focusState.handleFocusIn}
+  onfocusout={focusState.handleFocusOut}
   onkeydown={handlePanelKeydown}
 >
-  <!-- A panel that is closing takes no focus. -->
-  <div class={classList('ads-picker-popup', classNames?.popup)} style={styleText(styles?.popup)} inert={!popupOpen}>
-    {#if presets.length > 0}
-      <ul class="ads-picker-presets">
-        {#each presets as preset, index (index)}
-          <li>
-            <button type="button" class="ads-picker-preset" disabled={!takes(presetDate(preset))} onclick={() => choosePreset(preset)}
-              >{@render content(preset.label)}</button
-            >
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    <div class="ads-picker-main">
-      <div class="ads-picker-body-row">
-      <PickerPanel
-        bind:this={panel}
-        picker={resolved.picker}
-        mode={panelMode}
-        {view}
-        {cursor}
+  <PickerLayout
+    inert={!popupOpen}
+    presets={presets.map((preset) => ({ label: preset.label, disabled: !takes(presetDate(preset)), onpick: () => choosePreset(preset) }))}
+    {extraFooter}
+    mode={panelView.mode}
+    actions={showPresent || waits ? actions : undefined}
+    {classNames}
+    {styles}
+  >
+    <PickerPanel
+      bind:this={panel}
+      picker={resolved.picker}
+      mode={panelView.mode}
+      view={panelView.view}
+      cursor={panelView.cursor}
+      {locale}
+      today={panelView.today}
+      showWeek={showWeek || resolved.picker === 'week'}
+      {minDate}
+      {maxDate}
+      {isSelected}
+      {isDisabled}
+      onview={panelView.setView}
+      onmode={panelView.setMode}
+      oncursor={(date) => (panelView.cursor = date)}
+      onpick={chooseDate}
+      {cellRender}
+      {prevIcon}
+      {nextIcon}
+      {superPrevIcon}
+      {superNextIcon}
+      {classNames}
+      {styles}
+    />
+    {#if timed}
+      <TimePanel
+        time={timeBase}
+        chosen={chosen !== null}
+        options={timeOptions}
+        pattern={timePattern}
+        disabledTimes={disabledTimes(chosen)}
         {locale}
-        {today}
-        showWeek={showWeek || resolved.picker === 'week'}
-        {minDate}
-        {maxDate}
-        {isSelected}
-        {isDisabled}
-        onview={setView}
-        onmode={setMode}
-        oncursor={(date) => (cursor = date)}
-        onpick={chooseDate}
-        {cellRender}
-        {prevIcon}
-        {nextIcon}
-        {superPrevIcon}
-        {superNextIcon}
-        {classNames}
-        {styles}
+        onchange={chooseTime}
+        class={classNames?.body}
+        style={styles?.body}
       />
-      {#if timed}
-        <TimePanel
-          time={timeBase}
-          chosen={chosen !== null}
-          options={timeOptions}
-          pattern={timePattern}
-          disabledTimes={disabledTimes(chosen)}
-          {locale}
-          onchange={chooseTime}
-          class={classNames?.body}
-          style={styles?.body}
-        />
-      {/if}
-      </div>
-      {#if footer}
-        <div class={classList('ads-picker-footer', classNames?.footer)} style={styleText(styles?.footer)}>
-          {#if extraFooter !== undefined}
-            <div class="ads-picker-extra">
-              {#if typeof extraFooter === 'string'}{extraFooter}{:else}{@render extraFooter(panelMode)}{/if}
-            </div>
-          {/if}
-          {#if showPresent || waits}
-            <div class="ads-picker-actions">
-              {#if showPresent}
-                <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(today))} onclick={chooseNow}
-                  >{timed ? locale.texts.now : locale.texts.today}</Button
-                >
-              {/if}
-              {#if waits}
-                <Button type="primary" size="small" class="ads-picker-ok" disabled={!canConfirm} onclick={confirm}>{locale.texts.ok}</Button>
-              {/if}
-            </div>
-          {/if}
-        </div>
-      {/if}
-    </div>
-  </div>
+    {/if}
+  </PickerLayout>
 </Popup>
 
 <style>
@@ -782,123 +708,5 @@
 
   .ads-picker-values-responsive .ads-picker-search-empty {
     flex: 1 1 auto;
-  }
-
-  .ads-picker-popup {
-    display: flex;
-    box-sizing: border-box;
-    border-radius: var(--ads-picker-popup-radius);
-    background: var(--ads-picker-popup-bg);
-    box-shadow: var(--ads-picker-popup-shadow);
-    color: var(--ads-color-text);
-    font-family: var(--ads-font-family);
-    font-size: var(--ads-font-size);
-    line-height: var(--ads-control-line-height);
-  }
-
-  .ads-picker-main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .ads-picker-presets {
-    box-sizing: border-box;
-    width: var(--ads-picker-presets-width);
-    margin: 0;
-    padding: 8px;
-    border-inline-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
-    list-style: none;
-    overflow-y: auto;
-  }
-
-  .ads-picker-preset {
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0;
-    padding: 4px 8px;
-    overflow: hidden;
-    border: 0;
-    border-radius: var(--ads-radius-sm);
-    background: transparent;
-    color: var(--ads-color-text);
-    font: inherit;
-    text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .ads-picker-preset:hover:not(:disabled) {
-    background: var(--ads-picker-cell-hover-bg);
-  }
-
-  .ads-picker-preset:disabled {
-    color: var(--ads-color-text-disabled);
-    cursor: not-allowed;
-  }
-
-  .ads-picker-preset:focus-visible {
-    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: 0;
-  }
-
-  .ads-picker-body-row {
-    display: flex;
-    align-items: stretch;
-  }
-
-  /* As wide as the calendar and the time above it, whatever its text asks for. */
-  .ads-picker-footer {
-    box-sizing: border-box;
-    width: 0;
-    min-width: 100%;
-    border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
-  }
-
-  .ads-picker-extra {
-    padding: 8px 12px;
-  }
-
-  .ads-picker-extra + .ads-picker-actions {
-    border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
-  }
-
-  .ads-picker-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: var(--ads-picker-actions-height);
-    padding-inline: 12px;
-  }
-
-  /* The panel of a phone is no wider than the screen: the presets go above the calendar. */
-  @media (max-width: 480px) {
-    .ads-picker-popup {
-      flex-direction: column;
-    }
-
-    .ads-picker-presets {
-      display: flex;
-      flex-wrap: wrap;
-      width: var(--ads-picker-panel-width);
-      border-inline-end: 0;
-      border-block-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
-    }
-
-    .ads-picker-preset {
-      width: auto;
-    }
-
-    .ads-picker-body-row {
-      flex-direction: column;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .ads-picker-popup {
-      border: 1px solid CanvasText;
-    }
   }
 </style>

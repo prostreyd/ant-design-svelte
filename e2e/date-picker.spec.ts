@@ -450,3 +450,194 @@ test.describe('a phone', () => {
     await expect(field).toHaveValue('2026-12-24');
   });
 });
+
+test.describe('the range (R1 to R5)', () => {
+  const inputs = (page: Page, id: string) => rootOf(page.getByTestId(id).locator('input').first()).locator('input');
+  const grids = (page: Page) => dialog(page).locator('[role="grid"]');
+  /** The cell of a date in its own month, not the grey one beside the other month. */
+  const own = (page: Page, name: string) => dialog(page).locator(`.ads-picker-cell-in-view[aria-label="${name}"]`);
+
+  test('R1: the field is as high as the others, with a line under the end that is asked', async ({ page }) => {
+    for (const [id, height] of [['range-large', 40], ['fortnight', 32], ['range-small', 24]] as const) {
+      expect((await box(page.getByTestId(id))).height).toBe(height);
+    }
+    const field = page.getByTestId('fortnight');
+    await field.scrollIntoViewIfNeeded();
+    const [start, end] = [inputs(page, 'fortnight').first(), inputs(page, 'fortnight').last()];
+    await start.click();
+    const line = (input: Locator) =>
+      input.evaluate((element) => {
+        const holder = element.parentElement as HTMLElement;
+        const style = getComputedStyle(holder, '::after');
+        return { content: style.content, height: style.height, bottom: holder.getBoundingClientRect().bottom - parseFloat(style.bottom) };
+      });
+    const frame = await box(field);
+    const underline = await line(start);
+    expect(underline.height).toBe('2px');
+    // It lies on the lower border of the field.
+    expect(underline.bottom).toBeCloseTo(frame.bottom, 0);
+    expect((await line(end)).content).toBe('none');
+    await end.click();
+    expect((await line(end)).height).toBe('2px');
+    expect((await line(start)).content).toBe('none');
+    expect(await box(field)).toEqual(frame);
+  });
+
+  test('R1: two months side by side, each 288px; on a phone one', async ({ page }) => {
+    const [start] = [inputs(page, 'stay').first()];
+    await start.click();
+    await expect(grids(page)).toHaveCount(2);
+    const panels = dialog(page).locator('.ads-picker-panel');
+    const [first, second] = [await box(panels.first()), await box(panels.last())];
+    expect([first.width, second.width]).toEqual([288, 288]);
+    expect(second.x).toBeCloseTo(first.right, 0);
+    expect(second.y).toBe(first.y);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 380, height: 800 });
+    await start.click();
+    await expect(grids(page)).toHaveCount(1);
+    const panel = await box(dialog(page));
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.right).toBeLessThanOrEqual(380);
+  });
+
+  test('R2, R5: the start, then the end, with the range shaded; the field and its neighbors do not move', async ({ page }) => {
+    const [start, end] = [inputs(page, 'stay').first(), inputs(page, 'stay').last()];
+    await start.scrollIntoViewIfNeeded();
+    const frame = await box(page.getByTestId('stay'));
+    await start.click();
+    await own(page, 'December 24, 2026').click();
+    await expect(end).toBeFocused();
+    await expect(dialog(page)).toHaveAttribute('aria-label', 'Choose end date');
+    await own(page, 'January 5, 2027').hover();
+    const band = (name: string) => own(page, name).evaluate((element) => getComputedStyle(element, '::before').content !== 'none');
+    await expect.poll(() => band('December 28, 2026')).toBe(true);
+    expect(await band('December 20, 2026')).toBe(false);
+    // The band leaves the chosen start without a gap.
+    expect(await band('December 24, 2026')).toBe(true);
+    await expect(page.getByTestId('stay-value')).toHaveText('none');
+    await own(page, 'January 5, 2027').click();
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-24 / 2027-1-5');
+    await expect(dialog(page)).toBeHidden();
+    await expect(end).toBeFocused();
+    await expect(start).toHaveValue('2026-12-24');
+    expect(await box(page.getByTestId('stay'))).toEqual(frame);
+    await start.click();
+    await expect.poll(() => band('December 28, 2026')).toBe(true);
+    expect(await band('December 20, 2026')).toBe(false);
+  });
+
+  test('A: the keyboard: down to the grid, across the months, and back to the input after each end', async ({ page }) => {
+    const [start, end] = [inputs(page, 'stay').first(), inputs(page, 'stay').last()];
+    await start.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedName(page)).toBe('December 15, 2026');
+    await page.keyboard.press('Enter');
+    await expect(end).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedName(page)).toBe('December 15, 2026');
+    for (let week = 0; week < 3; week++) await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedName(page)).toBe('January 5, 2027');
+    await expect(grids(page).last().locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-15 / 2027-1-5');
+    await expect(dialog(page)).toBeHidden();
+    await expect(end).toBeFocused();
+  });
+
+  test('A: Tab goes from the start to the end with the panel open, then past the field with it closed', async ({ page }) => {
+    const [start, end] = [inputs(page, 'fortnight').first(), inputs(page, 'fortnight').last()];
+    await start.click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(end).toBeFocused();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(start).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(dialog(page)).toBeHidden();
+    // The focus goes on in the field (its clear button) or past it, never into the panel.
+    expect(await page.evaluate(() => document.activeElement?.closest('.ads-popup'))).toBeNull();
+    await expect(start).not.toBeFocused();
+    await expect(end).not.toBeFocused();
+  });
+
+  test('R4: a press outside after one end restores the value', async ({ page }) => {
+    const start = inputs(page, 'stay').first();
+    await start.click();
+    await own(page, 'December 24, 2026').click();
+    await page.getByTestId('before').click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(start).toHaveValue('');
+    await expect(page.getByTestId('stay-value')).toHaveText('none');
+  });
+
+  test('F2: a press outside takes the typed ends', async ({ page }) => {
+    const [start, end] = [inputs(page, 'stay').first(), inputs(page, 'stay').last()];
+    await start.click();
+    await start.fill('2026-12-02');
+    await end.click();
+    await end.fill('2026-12-09');
+    await page.getByTestId('before').click();
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-2 / 2026-12-9');
+    await expect(dialog(page)).toBeHidden();
+  });
+
+  test('P7, T: with a time each end waits for OK, and the foot stays in the panel', async ({ page }) => {
+    const [start, end] = [inputs(page, 'shift').first(), inputs(page, 'shift').last()];
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await start.scrollIntoViewIfNeeded();
+    await start.click();
+    await expect(grids(page)).toHaveCount(2);
+    await expect(dialog(page).getByRole('listbox', { name: 'Hour' })).toBeVisible();
+    const ok = dialog(page).getByRole('button', { name: 'OK' });
+    const [panel, button] = [await box(dialog(page)), await box(ok)];
+    expect(button.right).toBeLessThanOrEqual(panel.right);
+    expect(panel.right).toBeLessThanOrEqual(1200);
+    await dialog(page).getByRole('listbox', { name: 'Hour' }).getByRole('option', { name: '08', exact: true }).click();
+    await ok.click();
+    await expect(end).toBeFocused();
+    await ok.click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(start).toHaveValue('2026-12-10 08:00:00');
+  });
+
+  test('P8: a quick choice beside two month panels gives both ends', async ({ page }) => {
+    const [start, end] = [inputs(page, 'season').first(), inputs(page, 'season').last()];
+    await start.scrollIntoViewIfNeeded();
+    await start.click();
+    await expect(grids(page)).toHaveCount(2);
+    await dialog(page).getByRole('button', { name: 'Winter' }).click();
+    await expect(start).toHaveValue('2026-12');
+    await expect(end).toHaveValue('2027-02');
+    await expect(dialog(page)).toBeHidden();
+  });
+
+  test('right to left: the second month stands on the left and the separator points back', async ({ page }) => {
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    const start = inputs(page, 'fortnight').first();
+    await start.scrollIntoViewIfNeeded();
+    await start.click();
+    const panels = dialog(page).locator('.ads-picker-panel');
+    expect((await box(panels.last())).x).toBeLessThan((await box(panels.first())).x);
+    expect((await box(start)).x).toBeGreaterThan((await box(inputs(page, 'fortnight').last())).x);
+    await expect(rootOf(start).locator('.ads-picker-separator')).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
+  });
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true });
+
+  test('R2: two taps make a range', async ({ page }) => {
+    await page.setViewportSize({ width: 380, height: 800 });
+    const input = page.getByTestId('stay').locator('input').first();
+    await input.scrollIntoViewIfNeeded();
+    await input.tap();
+    const own = (name: string) => dialog(page).locator(`.ads-picker-cell-in-view[aria-label="${name}"]`);
+    await own('December 8, 2026').tap();
+    await own('December 12, 2026').tap();
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-8 / 2026-12-12');
+    await expect(dialog(page)).toBeHidden();
+  });
+});
