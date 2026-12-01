@@ -147,6 +147,12 @@
     --_radius: var(--ads-input-radius-sm);
   }
 
+  /* With tags the field is as high as its rows: the padding keeps the height of the size for one row. */
+  .ads-picker-multiple {
+    --_pb: var(--ads-select-multiple-padding-block);
+    --_pi: var(--ads-select-multiple-padding-inline);
+  }
+
   .ads-picker-filled {
     --_border: transparent;
     --_border-hover: transparent;

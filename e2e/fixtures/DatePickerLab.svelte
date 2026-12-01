@@ -60,6 +60,19 @@
     </div>
   </section>
 
+  <section data-testid="many">
+    <div class="slot" style="width: 280px">
+      <DatePicker aria-label="Several" data-testid="several" multiple value={[new Date(2026, 11, 2)]} pickerValue={day} />
+    </div>
+    <output data-testid="under-several">under</output>
+    <div class="slot" style="width: 280px">
+      <DatePicker aria-label="One row" data-testid="row" multiple maxTagCount="responsive" value={Array.from({ length: 6 }, (_, index) => new Date(2026, 11, index + 1))} />
+    </div>
+    {#each ['large', 'small'] as const as size (size)}
+      <div class="slot" style="width: 280px"><DatePicker aria-label="Several {size}" data-testid="several-{size}" multiple {size} value={[new Date(2026, 11, 2)]} /></div>
+    {/each}
+  </section>
+
   <section>
     <SpaceCompact data-testid="compact">
       <Select aria-label="Kind" value="From" options={['From', 'Until']} style="width: 90px" />

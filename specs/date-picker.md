@@ -69,7 +69,7 @@ Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRend
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `value` | `Date \| null` (`$bindable`); with `multiple` `Date[]` | `null` (`[]`) | The chosen date or dates. |
+| `value` | `Date \| null` (`$bindable`); with `multiple` `Date[]` | `null` (`[]`) | The chosen date or dates. The types of `value`, `onchange` and `onok` follow `multiple`. |
 | `picker` | `'date' \| 'week' \| 'month' \| 'quarter' \| 'year'` | `'date'` | What is chosen. A week, month, quarter or year is given as its first day. |
 | `multiple` | `boolean` | `false` | Several values as tags. Not with `showTime`. |
 | `format` | see the value forms | by `picker` and `showTime` | How the value is written in the field; with an array the first writes and each reads. Defaults: `YYYY-MM-DD`, week `gggg-wo` (the year of the week, so the week of 1 January is not named after the year before), `YYYY-MM`, `YYYY-[Q]Q`, `YYYY`. |
@@ -166,7 +166,10 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, with: 
 - **M1.** Each value is a tag in the field (`internal/tags`); choosing a chosen date removes it; the panel stays open.
 - **M2.** `maxTagCount` (also `'responsive'`) and `maxTagPlaceholder` as in `Select`; the remove button of a tag and Backspace in
   the empty field remove a value.
-- **M3.** `needConfirm` is off unless asked for.
+- **M3.** `needConfirm` is off unless asked for; with it the tags show what waits for OK.
+- **M4.** The input holds only what is typed; Enter adds a typed date (and with `needConfirm` confirms). The field says the
+  chosen dates as its description. `showTime` is ignored.
+- **M5.** With `order` the dates are kept sorted, else in the order they were chosen.
 
 ### Range
 

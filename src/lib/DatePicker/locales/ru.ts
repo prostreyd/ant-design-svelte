@@ -13,6 +13,7 @@ const ru: DatePickerLocale = {
     minute: 'Минуты',
     second: 'Секунды',
     period: 'Половина дня',
+    remove: 'Удалить',
     ok: 'ОК',
     clear: 'Очистить',
     previousMonth: 'Предыдущий месяц',

@@ -13,6 +13,7 @@ const zhCn: DatePickerLocale = {
     minute: '分',
     second: '秒',
     period: '上午或下午',
+    remove: '删除',
     ok: '确定',
     clear: '清除',
     previousMonth: '上个月',

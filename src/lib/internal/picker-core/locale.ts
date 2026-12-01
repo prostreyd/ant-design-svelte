@@ -18,6 +18,8 @@ export interface DatePickerTexts {
   period: string;
   ok: string;
   clear: string;
+  /** The name of the remove button of a tag, before the date. */
+  remove: string;
   previousMonth: string;
   nextMonth: string;
   previousYear: string;

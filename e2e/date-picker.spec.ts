@@ -379,6 +379,60 @@ test.describe('a time (T1 to T4, A4)', () => {
   });
 });
 
+test.describe('several dates (M1, M2)', () => {
+  const tagsOf = (field: Locator) => rootOf(field).locator('.ads-picker-tag:not([data-ads-hidden]):not([data-ads-rest])');
+
+  for (const [testid, height] of [['several', 32], ['several-large', 40], ['several-small', 24]] as const) {
+    test(`a row of tags keeps the height of the size (${height}px)`, async ({ page }) => {
+      const field = page.getByTestId(testid);
+      expect((await box(rootOf(field))).height).toBe(height);
+      expect((await box(tagsOf(field).first())).height).toBe(height - 8);
+    });
+  }
+
+  test('the field grows only by wrapped rows; typing and opening do not change it', async ({ page }) => {
+    const field = page.getByTestId('several');
+    await field.scrollIntoViewIfNeeded();
+    const one = await box(rootOf(field));
+    await field.click();
+    expect((await box(rootOf(field))).height).toBe(one.height);
+    await field.pressSequentially('2026');
+    expect((await box(rootOf(field))).height).toBe(one.height);
+    await field.fill('');
+    for (const name of ['December 8, 2026', 'December 16, 2026', 'December 24, 2026']) await cell(page, name).click();
+    await expect(tagsOf(field)).toHaveCount(4);
+    const grown = await box(rootOf(field));
+    // Rows of 24px with 4px between them.
+    expect((grown.height - one.height) % 28).toBe(0);
+    expect(grown.height).toBeGreaterThan(one.height);
+    // The panel follows the field that grew.
+    await expect.poll(async () => (await box(dialog(page))).y).toBeCloseTo(grown.bottom + 4, 0);
+    await rootOf(field).getByRole('button', { name: 'Remove 2026-12-08' }).click();
+    await expect(tagsOf(field)).toHaveCount(3);
+    await expect(field).toBeFocused();
+    await expect(dialog(page)).toBeVisible();
+  });
+
+  test('responsive: one row that shows as many tags as fit, inside the field', async ({ page }) => {
+    const field = page.getByTestId('row');
+    await field.scrollIntoViewIfNeeded();
+    const root = rootOf(field);
+    expect((await box(root)).height).toBe(32);
+    const shown = await tagsOf(field).count();
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(6);
+    await expect(root.locator('[data-ads-rest]')).toHaveText(`+ ${6 - shown} ...`);
+    const end = (await box(root)).right;
+    for (const part of await root.locator('.ads-picker-tag:not([data-ads-hidden]), .ads-picker-search').all()) {
+      expect((await box(part)).right).toBeLessThanOrEqual(end);
+    }
+    await field.click();
+    await field.pressSequentially('2026-12-3');
+    await expect.poll(() => tagsOf(field).count()).toBeLessThanOrEqual(shown);
+    expect((await box(root)).height).toBe(32);
+  });
+});
+
 test.describe('a phone', () => {
   test.use({ hasTouch: true });
 

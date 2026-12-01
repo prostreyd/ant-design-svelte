@@ -340,6 +340,7 @@ export type {
   DatePickerSize,
   DatePickerStatus,
   DatePickerStyles,
+  DatePickerTag,
   DatePickerTexts,
   DatePickerVariant,
   DisabledDateInfo,

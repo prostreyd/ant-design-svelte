@@ -11,6 +11,7 @@ const en: DatePickerLocale = {
     minute: 'Minute',
     second: 'Second',
     period: 'AM or PM',
+    remove: 'Remove',
     ok: 'OK',
     clear: 'Clear',
     previousMonth: 'Previous month',

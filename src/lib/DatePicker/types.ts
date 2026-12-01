@@ -46,12 +46,48 @@ export type DatePickerSemanticName = 'root' | 'input' | 'prefix' | 'suffix' | 'p
 export type DatePickerClassNames = Partial<Record<DatePickerSemanticName, string>>;
 export type DatePickerStyles = Partial<Record<DatePickerSemanticName, SemanticStyle>>;
 
+/** What `tagRender` receives for one value of `multiple`. */
+export interface DatePickerTag {
+  value: Date;
+  /** The date as the field writes it. */
+  label: string;
+  closable: boolean;
+  /** Removes the value, as the remove button of the default tag does. */
+  onclose: () => void;
+}
+
+/** The value of a picker that holds one date, or of one that holds several (`multiple`). */
+export type DatePickerValueProps =
+  | {
+      multiple?: false;
+      /** The chosen date; a week, a month, a quarter or a year is its first day. Use `bind:value`. */
+      value?: Date | null;
+      /** The user changed the value. */
+      onchange?: (value: Date | null, text: string) => void;
+      /** A value was confirmed with OK or Enter, with `needConfirm`. */
+      onok?: (value: Date) => void;
+    }
+  | {
+      /** Several dates, each a tag in the field. */
+      multiple: true;
+      /** The chosen dates. Use `bind:value`. */
+      value?: Date[];
+      onchange?: (value: Date[], text: string[]) => void;
+      onok?: (value: Date[]) => void;
+    };
+
 export type DatePickerProps = Omit<
   HTMLInputAttributes,
   'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format' | 'multiple'
-> & {
-  /** The chosen date; a week, a month, a quarter or a year is its first day. Use `bind:value`. */
-  value?: Date | null;
+> & DatePickerValueProps & {
+  /** `multiple`: show this many tags, the rest collapse into one; `'responsive'`: one row with as many as fit. */
+  maxTagCount?: number | 'responsive';
+  /** Content of the collapsed tag. */
+  maxTagPlaceholder?: string | Snippet<[omitted: Date[]]>;
+  /** A tag of `multiple`. */
+  tagRender?: Snippet<[tag: DatePickerTag]>;
+  /** `multiple`: the dates are kept in order. */
+  order?: boolean;
   /** What is chosen. */
   picker?: PickerType;
   /** How the value is written; the default depends on `picker`. */
@@ -105,13 +141,9 @@ export type DatePickerProps = Omit<
   container?: PopupContainer;
   /** Names, texts and the first day of the week; English without it. */
   locale?: DatePickerLocale;
-  /** The user changed the value. */
-  onchange?: (value: Date | null, text: string) => void;
   onopenchange?: (open: boolean) => void;
   /** The panel moved to another period or another panel. */
   onpanelchange?: (value: Date, mode: PanelMode) => void;
-  /** A value was confirmed with OK or Enter, with `needConfirm`. */
-  onok?: (value: Date) => void;
   /** The clear button emptied the value. */
   onclear?: () => void;
   onfocus?: (event: FocusEvent) => void;
