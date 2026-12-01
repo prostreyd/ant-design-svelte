@@ -36,6 +36,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - `Menu`: a horizontal bar cut entries off, instead of moving them into the "…" item, when its list had padding at the sides or a
   `column-gap`, or when it stood inside an element scaled with `transform` (a zoomed preview, for example).
+- `Button`: in old Safari (15.4) a button kept a margin of 2px that the browser gives it. A margin set by a class or a selector of the
+  application works as before.
 
 ## [0.17.0] - 2026-11-30
 

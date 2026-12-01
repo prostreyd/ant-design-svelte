@@ -687,3 +687,17 @@ test.describe('Button default colors (tokens.css alone)', () => {
     expect(await computed(button, 'color')).toBe(color);
   });
 });
+
+test.describe('Button margin', () => {
+  // Old Safari gives a button a margin of its own (the floor smoke measures it); the library takes it away without taking the
+  // say of the application.
+  test('a button has no margin of its own, and a margin from a class or a selector of the application wins', async ({ page }) => {
+    await page.goto('/');
+    const button = page.getByTestId('default');
+    await expect(button).toHaveCSS('margin', '0px');
+    await page.addStyleTag({ content: 'button { margin-left: 3px } .mine { margin-top: 7px }' });
+    await button.evaluate((element) => element.classList.add('mine'));
+    await expect(button).toHaveCSS('margin-left', '3px');
+    await expect(button).toHaveCSS('margin-top', '7px');
+  });
+});

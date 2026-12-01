@@ -244,6 +244,14 @@
    * foreground colours on the page background use the `-text` tokens; both keep
    * WCAG AA contrast (4.5:1) in the light and dark themes.
    */
+  /*
+   * Old Safari gives a button a margin of its own, which would spread the controls of a `Space` and pull a compact block apart.
+   * Without specificity, so that a margin from a class or a selector of the application still wins.
+   */
+  :where(.ads-btn) {
+    margin: 0;
+  }
+
   .ads-btn {
     --_fg: var(--ads-color-text);
     --_fg-hover: var(--ads-color-primary-text-hover);
