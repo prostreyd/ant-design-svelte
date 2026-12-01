@@ -1,6 +1,7 @@
 // Helpers shared by the Select tests.
 import { screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
+import { vi } from 'vitest';
 
 export const OPTIONS = [
   { value: 'a', label: 'Alpha' },
@@ -37,3 +38,22 @@ export const parentOpen = () => screen.getByTestId('parent-open').textContent;
 export const text = (value: string) => createRawSnippet(() => ({ render: () => `<b>${value}</b>` }));
 /** The component's own classes; Svelte adds a generated scoping class that tests ignore. */
 export const appClasses = (element: Element | null) => [...(element?.classList ?? [])].filter((name) => name.startsWith('ads-'));
+
+/**
+ * jsdom has no layout: gives a row of tags (`maxTagCount="responsive"`) its widths. The functions are read at every
+ * measuring, so a test can change the sizes. Undone by `vi.restoreAllMocks()`.
+ */
+export function fakeTagWidths(sizes: { room: () => number; tag: () => number; rest: () => number; search?: () => number }): void {
+  const computedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+    const style = computedStyle(element, pseudo);
+    const set = (value: number) => Object.defineProperty(style, 'width', { configurable: true, value: `${value}px` });
+    if (element.matches('[data-ads-tag]')) set(sizes.tag());
+    else if (element.matches('[data-ads-rest]')) set(sizes.rest());
+    else if (element.matches('.ads-select-search')) set(sizes.search?.() ?? 0);
+    return style;
+  });
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+    return this.matches('.ads-select-content, .ads-select-selector') ? sizes.room() : 0;
+  });
+}

@@ -95,7 +95,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `filterSort` | `(a: SelectOption, b: SelectOption, info: { searchValue: string }) => number` | — | Orders the filtered options (React and Vue; the third argument is React 5.19.0). |
 | `optionFilterProp` | `string \| string[]` | `'label'` | Which fields of an option the text is matched against (React `string[]` since 6.1.0). Default is decision 8. |
 | `autoClearSearchValue` | `boolean` | `true` | `multiple`/`tags` only: clear the search text after a selection. |
-| `maxTagCount` | `number` | — | `multiple`/`tags`: show this many tags, the rest collapse into a `+ N ...` tag. `'responsive'` is decision 2. |
+| `maxTagCount` | `number \| 'responsive'` | — | `multiple`/`tags`: show this many tags, the rest collapse into a `+ N ...` tag. `'responsive'`: as many as fit in one row ("Responsive tags" below; reserved by decision 2, taken 2026-12-01). |
 | `maxTagPlaceholder` | `string \| Snippet<[omitted: SelectOption[]]>` | `+ N ...` | Content of the collapsed tag. |
 | `maxTagTextLength` | `number` | — | Longer tag text is cut with an ellipsis. |
 | `maxCount` | `number` | — | `multiple`/`tags`: at most this many values; the rest of the options become disabled while it is reached (React 5.13.0, Angular `nzMaxMultipleCount`). |
@@ -157,6 +157,25 @@ they throw a `RangeError` in development and tests and fall back to the default 
   search text removes the last tag (ours; common, not documented by Ant Design). A press on a remove
   button does not open the list (React documents that a custom close icon opens it unless the press is
   stopped: ours stops it).
+- **Responsive tags** (`maxTagCount="responsive"`, 2026-12-01; the row is the shared part `internal/tags`,
+  `specs/selection-tags.md`).
+  - **T1.** The tags, the `+ N ...` tag and the search field stand in one row; the field never grows in height.
+  - **T2.** The leading tags that fit next to the `+ N ...` tag (and the search field of a searchable field) are
+    shown. The others stay in the page, so that their width is known, invisible and out of the Tab order and the
+    accessibility tree. The `+ N ...` tag counts them and takes the content of `maxTagPlaceholder`, whose snippet
+    gets the hidden options.
+  - **T3.** When everything fits there is no `+ N ...` tag.
+  - **T4.** When not even one tag fits, only the `+ N ...` tag is shown; a field too narrow for it cuts it.
+  - **T5.** Typed search text takes room, so fewer tags are shown, and the field stays one row. A text that fills
+    the whole field squeezes the `+ N ...` tag out (React wraps such a text to a second row: ours does not, a
+    field that changes its height while it is typed in moves what is under it).
+  - **T6.** A change of the width of the field, of the selection or of the content of a tag gives the new row
+    without a frame in between.
+  - **T7.** Before the page is alive (the server render) all the tags stand in the one row, cut at its end.
+  - **T8.** `tagRender`, `maxTagTextLength` and `disabled` work with it; `Backspace` removes the last value also
+    when its tag is hidden (as with a number).
+  - **T9.** A single field ignores it. A searchable field still describes itself with the text of every selected
+    value; a field that does not search holds the shown tags as its own text (as with a number).
 - **Groups.** A group label is not an option: it is not focusable, not selectable, and is skipped by the
   arrow keys. While searching, a group with no matching option is hidden.
 - **Children markup.** `SelectOption` and `SelectOptGroup` register with the `Select` through a context
@@ -188,7 +207,8 @@ they throw a `RangeError` in development and tests and fall back to the default 
   the selected label, against the rule below).
 - **Layout.** The field never changes size when it opens, closes or selects. Single mode: a long label is
   cut with an ellipsis, it never widens the field. `multiple`/`tags`: the field grows in height as tags
-  wrap, never below the height of its size, and neighbours move only for that reason.
+  wrap, never below the height of its size, and neighbours move only for that reason. With
+  `maxTagCount="responsive"` it keeps one row (T1).
 - **Reactivity.** Changing `options`, `value`, `mode`, `size`, `disabled`, `loading` or a snippet
   re-renders correctly; changing `options` while the list is open keeps the active option when it still
   exists.
@@ -310,7 +330,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
   medium (the tag, its remove button and the press handling): decision 6.
 - **Отложено на v1.1 (name and contract reserved now, additive later):** see decisions 2 to 5:
   `virtual` (`boolean`, default `true`) with
-  `listItemHeight`; `maxTagCount="responsive"`; `labelInValue` (the value becomes
+  `listItemHeight`; `labelInValue` (the value becomes
   `{ value, label }`); `showSearch` as an object (the keys of React 6: `filterOption`, `filterSort`,
   `onSearch`, `searchValue`, `optionFilterProp`, `autoClearSearchValue`, `searchIcon`), which would
   accept the flat props as aliases; a locale mechanism for the built-in texts (`No data`, `Clear`,
@@ -352,7 +372,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | **API** | `placement` | 4 values | 4 values (3.3.0) | in a demo, not in the API table | 4 values |
 | **API** | arrow / suffix | `suffix` (6.7.0), old `showArrow`, `suffixIcon` | `showArrow`, `suffixIcon` | `nzShowArrow`, `nzSuffixIcon` | `suffix` (`null` hides) |
 | **API** | `variant` | 4 values (5.13.0, `underlined` 5.24.0) | `bordered` boolean | 4 values (20.0.0) | React |
-| **API** | tags overflow | `maxTagCount` number or `responsive`, `maxTagPlaceholder`, `maxTagTextLength` | `maxTagCount` number, `maxTagPlaceholder`, `maxTagTextLength` | `nzMaxTagCount`, `nzMaxTagPlaceholder` | number in v1.0; decision 2 |
+| **API** | tags overflow | `maxTagCount` number or `responsive`, `maxTagPlaceholder`, `maxTagTextLength` | the same | `nzMaxTagCount`, `nzMaxTagPlaceholder` | both forms (`responsive` since 2026-12-01; decision 2) |
 | **API** | `maxCount` | 5.13.0 | — | `nzMaxMultipleCount` | taken (cheap) |
 | **API** | `prefix` | 5.22.0 | — | `nzPrefix` | taken (cheap) |
 | **API** | virtual scroll | `virtual` (4.1.0), `listHeight` | `virtual` (3.0) | built in (`nzOptionHeightPx`) | v1.1 (decision 2) |
@@ -379,7 +399,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | `showSearch` | `boolean \| object` | `boolean` | `boolean` | `boolean` | the object form is reserved (decision 3) |
 | `filterOption` | `boolean \| function` | `boolean \| function` | function (+ `nzServerSearch`) | `boolean \| function` | none |
 | `optionFilterProp` | `string \| string[]` | `string` | — | `string \| string[]` | none |
-| `maxTagCount` | `number \| 'responsive'` | `number` | `number` | `number` | `'responsive'` reserved (decision 2) |
+| `maxTagCount` | `number \| 'responsive'` | `number \| 'responsive'` (types of 4.2.6; the row said `number` until 2026-12-01) | `number` | `number \| 'responsive'` | none (`'responsive'` since 2026-12-01) |
 | `maxTagPlaceholder` | `ReactNode \| function(omitted)` | `slot \| function` | `TemplateRef` | `string \| Snippet<[omitted]>` | none |
 | `tokenSeparators` | `string[] \| function(input)` | `string[]` | `string[]` | `string[]` | the function form is not taken (meaning not on the page) |
 | `popupMatchSelectWidth` | `boolean \| number` | `boolean \| number` | `boolean` | `boolean \| number` | none |
@@ -439,7 +459,8 @@ others (4 and 6 to 10) were proposals, accepted with "давай" the same day, 
    a snippet; options register through a context (the Checkbox group mechanism) and are ordered by their
    position in the markup (Behavior, "Children markup"); with `options` given, the children are ignored.
 2. **Expensive helpers: TAKEN, both to v1.1.** v1.0 has `listHeight` with a scrolling list and a numeric
-   `maxTagCount`. Reserved names: `virtual`, `listItemHeight`, `maxTagCount="responsive"`. A long list in
+   `maxTagCount`. Reserved names: `virtual`, `listItemHeight`, `maxTagCount="responsive"` (**built 2026-12-01**, before
+   DatePicker, "Responsive tags"). A long list in
    v1.0 renders all its options; the site page says so. When `virtual` arrives, the options that are not in the
    DOM need `aria-setsize` and `aria-posinset` (the WAI-ARIA listbox pattern).
 3. **Search props: TAKEN, flat props.** `showSearch: boolean` plus `filterOption`, `filterSort`,
@@ -647,7 +668,7 @@ text of the specification are marked **(addition)** and are in the tables above 
   `visibility`), so `clearBg` of the token table is not needed, and the 18px arrow reserve of the table is the
   `--ads-select-gap` between the text and the icons.
 - **Not a native form control.** A Select does not submit with a `<form>`; read `value`. The specification did not ask for it.
-- **Not done in this version, as agreed:** `virtual`, `listItemHeight`, `maxTagCount="responsive"`, `labelInValue`, the object
+- **Not done in this version, as agreed** (`maxTagCount="responsive"` followed on 2026-12-01): `virtual`, `listItemHeight`, `labelInValue`, the object
   form of `showSearch`, a locale mechanism, `selectOnTab`. The content of the list is not virtual, so a very long list renders
   all its options.
 - **Not verified:** the component has not been tried with a real screen reader (NVDA, VoiceOver, JAWS) or on a touch device;
@@ -717,3 +738,4 @@ Rule 6b of the rules for AI assistants: what this component uses besides its own
 | `internal/popup` | primitive | Places and shows the list panel: only the mechanism is needed, not a public component (criterion 2). |
 | helpers | helper | `clickable`, `env`, `options`, `semantic` from `src/lib/internal/`. |
 | `internal/icons` | primitive | The chevron, the search almond, the clear disc, the tick, the cross and the spinner are drawn by the shared `Icon` through the adapter `SelectIcon` (since 2026-11-18, `specs/icons.md`); the class names (`ads-select-icon`) are unchanged. |
+| `internal/tags` | part | The row of tags of `multiple`/`tags` (`SelectionTags`: the tags, the remove buttons, the `+ N ...` tag, `maxTagCount` as a number or `responsive`), moved out of `Select.svelte` on 2026-12-01 because DatePicker `multiple` shows the same row (`specs/selection-tags.md`). It measures with `internal/overflow`. The class names (`ads-select-tag*`) and the tokens (`--ads-select-tag-*`) are unchanged. |

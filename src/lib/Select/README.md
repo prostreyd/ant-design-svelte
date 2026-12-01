@@ -39,7 +39,8 @@ or `aria-labelledby`. The placeholder is not a name. The field fills its contain
 `options` take strings and numbers (both the value and the label), objects (`{ value, label, disabled, title, class }`,
 other keys pass through to the callbacks) and groups (an object with an `options` array). `fieldNames` maps the keys of
 your own data. `onchange` receives the value and the option object; for `multiple` and `tags` the value is an array and
-the option is an array of objects.
+the option is an array of objects. `maxTagCount` limits the tags: a number, or `'responsive'` for one row with as many
+tags as fit (the field then never grows in height).
 
 ```svelte
 <Select mode="multiple" bind:value={languages} options={['Svelte', 'Rust', 'Go']} aria-label="Languages" maxTagCount={2} />

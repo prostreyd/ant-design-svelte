@@ -13,9 +13,11 @@ const selectDir = 'src/lib/Select';
 const selectSource = read(`${selectDir}/Select.svelte`);
 const optionSource = read(`${selectDir}/SelectOption.svelte`);
 const groupSource = read(`${selectDir}/SelectOptGroup.svelte`);
+// The styles of the tags live in the shared row of tags (specs/selection-tags.md), which reads the tag tokens of Select.
 const allSources = readdirSync(join(root, selectDir))
   .filter((file) => file.endsWith('.svelte'))
   .map((file) => read(`${selectDir}/${file}`))
+  .concat(read('src/lib/internal/tags/SelectionTags.svelte'))
   .join('\n');
 const typesSource = read(`${selectDir}/types.ts`);
 const tokensCss = read('src/lib/tokens.css');

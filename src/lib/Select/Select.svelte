@@ -5,6 +5,7 @@
   import { clickable } from '../internal/clickable.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
+  import SelectionTags from '../internal/tags/SelectionTags.svelte';
   import { setSelectContext, type Registration } from './context.js';
   import {
     SELECT_MODES,
@@ -627,9 +628,8 @@
       : ariaDescribedby
   );
 
-  const limit = $derived(maxTagCount === undefined ? Infinity : Math.max(0, maxTagCount));
-  const shownEntries = $derived(selectedEntries.slice(0, limit));
-  const restEntries = $derived(selectedEntries.slice(limit));
+  // One row of tags that shows as many as fit (T1 to T9); the row itself is `internal/tags`.
+  const responsive = $derived(multi && maxTagCount === 'responsive');
 
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(selected.length > 0 && !disabled);
@@ -644,6 +644,8 @@
       `ads-select-${resolved.variant}`,
       resolved.status && `ads-select-status-${resolved.status}`,
       multi ? 'ads-select-multiple' : 'ads-select-single',
+      responsive && 'ads-select-responsive',
+      responsive && selected.length > 0 && 'ads-select-responsive-value',
       disabled && 'ads-select-disabled',
       popupOpen && 'ads-select-open',
       customClass,
@@ -702,66 +704,51 @@
   {/if}
 {/snippet}
 
-{#snippet tag(entry: SelectEntry)}
-  {@const closable = !disabled && !entry.disabled}
-  {#if tagRender}
-    <span class="ads-select-tag-slot"
-      >{@render tagRender({
-        value: entry.value,
-        label: entry.label ?? entry.text,
-        closable,
-        onclose: () => removeValue(entry.value)
-      })}</span
-    >
+{#snippet tagText(entry: SelectEntry)}
+  {#if labelRender || typeof entry.label === 'function'}
+    {@render itemContent(entry)}
   {:else}
-    <span
-      class={classList('ads-select-tag', !closable && 'ads-select-tag-disabled', classNames?.item)}
-      style={styleText(styles?.item)}
-    >
-      <span class="ads-select-tag-text" title={entry.title}>
-        {#if labelRender || typeof entry.label === 'function'}
-          {@render itemContent(entry)}
-        {:else}
-          {clipTagText(entry.text, maxTagTextLength)}
-        {/if}
-      </span>
-      {#if closable}
-        <button
-          type="button"
-          class="ads-select-tag-remove"
-          tabindex="-1"
-          aria-label={`Remove ${entry.text}`}
-          onclick={() => removeValue(entry.value)}
-        >
-          {@render icon(removeIcon, 'remove')}
-        </button>
-      {/if}
-    </span>
+    {clipTagText(entry.text, maxTagTextLength)}
   {/if}
+{/snippet}
+
+{#snippet customTag(entry: SelectEntry, closable: boolean, onclose: () => void)}
+  {@render tagRender!({ value: entry.value, label: entry.label ?? entry.text, closable, onclose })}
+{/snippet}
+
+{#snippet restText(omitted: SelectEntry[])}
+  {#if maxTagPlaceholder === undefined}
+    {`+ ${omitted.length} ...`}
+  {:else if typeof maxTagPlaceholder === 'string'}
+    {maxTagPlaceholder}
+  {:else}
+    {@render maxTagPlaceholder(omitted.map((entry) => entry.data))}
+  {/if}
+{/snippet}
+
+{#snippet tagRemoveIcon()}
+  {@render icon(removeIcon, 'remove')}
 {/snippet}
 
 <!-- What the field shows: the tags or the selected item, and the placeholder. -->
 {#snippet selection()}
   {#if multi}
-    {#each shownEntries as entry, index (index)}
-      {@render tag(entry)}
-    {/each}
-    {#if restEntries.length > 0}
-      <span
-        class={classList('ads-select-tag ads-select-tag-rest', classNames?.item)}
-        style={styleText(styles?.item)}
-      >
-        <span class="ads-select-tag-text">
-          {#if maxTagPlaceholder === undefined}
-            {`+ ${restEntries.length} ...`}
-          {:else if typeof maxTagPlaceholder === 'string'}
-            {maxTagPlaceholder}
-          {:else}
-            {@render maxTagPlaceholder(restEntries.map((entry) => entry.data))}
-          {/if}
-        </span>
-      </span>
-    {/if}
+    <SelectionTags
+      items={selectedEntries}
+      maxCount={maxTagCount}
+      keep=":scope > .ads-select-search"
+      name="ads-select-tag"
+      closable={(entry) => !disabled && !entry.disabled}
+      title={(entry) => entry.title}
+      removeLabel={(entry) => `Remove ${entry.text}`}
+      onremove={(entry) => removeValue(entry.value)}
+      text={tagText}
+      custom={tagRender ? customTag : undefined}
+      {restText}
+      removeIcon={tagRemoveIcon}
+      tagClass={classNames?.item}
+      tagStyle={styleText(styles?.item)}
+    />
   {:else if selectedEntries.length > 0}
     <span
       class={classList('ads-select-item', searchText !== '' && 'ads-select-item-hidden', classNames?.item)}
@@ -1321,69 +1308,28 @@
     -webkit-text-fill-color: currentColor;
   }
 
-  /* ---- Tags ---- */
+  /* ---- One row of tags (`maxTagCount="responsive"`) ---- */
 
-  .ads-select-tag,
-  .ads-select-tag-slot {
-    flex: none;
-    max-width: 100%;
-  }
-
-  .ads-select-tag {
-    display: inline-flex;
-    align-items: center;
-    box-sizing: border-box;
-    height: var(--_tag-h);
-    padding-inline: var(--ads-select-tag-padding-start) var(--ads-select-tag-padding-end);
-    border: var(--ads-input-border-width) solid var(--ads-select-tag-border);
-    border-radius: var(--ads-select-tag-radius);
-    background: var(--ads-select-tag-bg);
-    line-height: calc(var(--_tag-h) - 2 * var(--ads-input-border-width));
-    cursor: default;
-    user-select: none;
-  }
-
-  .ads-select-tag-rest {
-    padding-inline-end: var(--ads-select-tag-padding-start);
-  }
-
-  .ads-select-tag-text {
-    min-width: 0;
+  .ads-select-responsive .ads-select-content {
+    flex-wrap: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  .ads-select-tag-disabled {
-    color: var(--ads-select-tag-color-disabled);
-  }
-
-  .ads-select-tag-remove {
-    display: inline-flex;
+  /*
+   * The search field keeps the width of its text, so that the row can be measured; with a text longer than the room it is
+   * as wide as the row (less the box of the tag for the rest, when something is selected) and the input scrolls.
+   */
+  .ads-select-responsive .ads-select-search {
+    grid-template-columns: minmax(0, auto);
     flex: none;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    margin: 0;
-    margin-inline-start: var(--ads-select-tag-gap);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ads-input-icon-color);
-    font: inherit;
-    font-size: var(--ads-select-tag-remove-size);
-    line-height: 1;
-    cursor: pointer;
-    transition: color var(--ads-motion-duration) var(--ads-motion-ease);
+    overflow: hidden;
   }
 
-  .ads-select-tag-remove:hover {
-    color: var(--ads-input-icon-color-hover);
-  }
-
-  .ads-select-tag-remove:focus-visible {
-    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: 1px;
+  .ads-select-responsive-value .ads-select-search {
+    max-width: calc(
+      100% - 2 * var(--ads-select-tag-padding-start) - 2 * var(--ads-input-border-width) - var(--ads-select-tag-gap) -
+        (var(--ads-input-padding-inline) - var(--ads-select-multiple-padding-inline))
+    );
   }
 
   /* ---- Clear and suffix ---- */
@@ -1583,16 +1529,11 @@
     .ads-select-option-disabled {
       color: GrayText;
     }
-
-    .ads-select-tag-disabled {
-      color: GrayText;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ads-select,
-    .ads-select-clear,
-    .ads-select-tag-remove {
+    .ads-select-clear {
       transition: none;
     }
   }

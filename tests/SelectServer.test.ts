@@ -17,12 +17,23 @@ function renderOnServer(cases: Array<{ file: string; props: Record<string, unkno
 }
 
 describe('Select on the server', () => {
-  const [byProp, byMarkup, byOrder, searching] = renderOnServer([
+  const [byProp, byMarkup, byOrder, searching, row] = renderOnServer([
     { file: select, props: { 'aria-label': 'L', options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }], value: 'b' } },
     { file: markup, props: { 'aria-label': 'L', value: 'c' } },
     { file: markup, props: { 'aria-label': 'L', value: 'd', showMiddle: true } },
-    { file: select, props: { 'aria-label': 'L', options: ['x', 'y'], value: 'y', showSearch: true } }
+    { file: select, props: { 'aria-label': 'L', options: ['x', 'y'], value: 'y', showSearch: true } },
+    {
+      file: select,
+      props: { 'aria-label': 'L', mode: 'multiple', options: ['Ada', 'Grace', 'Linus'], value: ['Ada', 'Grace', 'Linus'], maxTagCount: 'responsive' }
+    }
   ]);
+
+  it('one row of tags: every tag is in the HTML and shown, the tag for the rest is in it hidden (T7)', () => {
+    expect(row.match(/data-ads-tag/g)).toHaveLength(3);
+    expect(row).toContain('ads-select-responsive');
+    expect(row.match(/data-ads-hidden/g)).toHaveLength(1);
+    expect(row).toMatch(/ads-selection-tag-hidden[^>]*data-ads-rest/);
+  });
 
   it('the label of the initial value is in the HTML, for options given as a prop', () => {
     expect(byProp).toContain('Beta');

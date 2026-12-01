@@ -15,6 +15,8 @@
     { label: 'Scientists', options: [{ value: 'grace', label: 'Grace' }, { value: 'barbara', label: 'Barbara', disabled: true }] }
   ];
   const many = Array.from({ length: 60 }, (_, index) => ({ value: index, label: `Option ${index}` }));
+  // Twelve names of different width: a row that counts past nine of them changes the width of its "+ N ..." tag.
+  const crew = [...people, 'Alan', 'Donald', 'Edsger', 'John'];
 
   let single = $state<SelectValue | undefined>();
   let multi = $state<SelectValue[]>(['Ada', 'Grace']);
@@ -27,12 +29,16 @@
   let markup = $state<SelectValue | undefined>('b');
   let showMiddle = $state(false);
   let reversed = $state(false);
+  let rowWidth = $state(420);
+  let rowValue = $state<SelectValue[]>(crew.slice(0, 5));
 
   const record = (name: string) => () => log.push(name);
 
   // Lets a test set the state of the page without going through the controls.
   (window as unknown as { __selectLab: unknown }).__selectLab = {
-    set(patch: { loading?: boolean; disabled?: boolean; single?: SelectValue | undefined; multi?: SelectValue[] }) {
+    set(patch: { loading?: boolean; disabled?: boolean; single?: SelectValue | undefined; multi?: SelectValue[]; rowWidth?: number; rowValue?: SelectValue[] }) {
+      if ('rowWidth' in patch) rowWidth = patch.rowWidth as number;
+      if ('rowValue' in patch) rowValue = patch.rowValue as SelectValue[];
       if ('loading' in patch) loading = patch.loading as boolean;
       if ('disabled' in patch) disabled = patch.disabled as boolean;
       if ('single' in patch) single = patch.single;
@@ -135,6 +141,16 @@
   <section dir="rtl" data-testid="rtl-section">
     <div class="slot" style="width: 240px">
       <Select aria-label="Right to left" data-testid="rtl" options={moods} placeholder="Pick a mood" prefix="P" allowClear value="happy" />
+    </div>
+  </section>
+
+  <section data-testid="responsive-section">
+    <div class="slot" style:width="{rowWidth}px">
+      <Select aria-label="One row" data-testid="responsive" mode="multiple" maxTagCount="responsive" options={crew} bind:value={rowValue} placeholder="Pick people" allowClear />
+    </div>
+    <output data-testid="row-value">{JSON.stringify(rowValue)}</output>
+    <div class="slot" style="width: 260px">
+      <Select aria-label="One row, no search" data-testid="responsive-plain" mode="multiple" showSearch={false} maxTagCount="responsive" options={crew} value={crew.slice(0, 6)} />
     </div>
   </section>
 

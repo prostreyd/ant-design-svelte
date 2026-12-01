@@ -528,6 +528,171 @@ test.describe('Select options written as markup in a real browser', () => {
 });
 
 
+test.describe('responsive tags', () => {
+  const names = ['Ada', 'Grace', 'Linus', 'Margaret', 'Dennis', 'Barbara', 'Ken', 'Radia', 'Alan', 'Donald', 'Edsger', 'John'];
+  type LabPatch = { rowWidth?: number; rowValue?: string[] };
+  const set = (page: Page, patch: LabPatch) =>
+    page.evaluate((p) => (window as unknown as { __selectLab: { set(p: unknown): void } }).__selectLab.set(p), patch);
+
+  /**
+   * The row as it is on the screen: how many tags are shown, the text of the tag for the rest, how many shown parts reach
+   * past the end of the row, whether one more tag would have fitted, and the height of the field.
+   */
+  const row = (field: Locator) =>
+    field.evaluate((combobox) => {
+      const root = combobox.closest('.ads-select') as HTMLElement;
+      const rest = root.querySelector<HTMLElement>('[data-ads-rest]')!;
+      const line = rest.parentElement!;
+      const end = line.getBoundingClientRect().right;
+      const tags = Array.from(line.querySelectorAll<HTMLElement>(':scope > [data-ads-tag]'));
+      const shown = tags.filter((tag) => !tag.hasAttribute('data-ads-hidden'));
+      const hidden = tags.filter((tag) => tag.hasAttribute('data-ads-hidden'));
+      const restShown = !rest.hasAttribute('data-ads-hidden');
+      const search = line.querySelector<HTMLElement>(':scope > .ads-select-search');
+      const parts = [...shown, ...(restShown ? [rest] : []), ...(search ? [search] : [])];
+      const outer = (element: Element) => {
+        const style = getComputedStyle(element);
+        return element.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+      };
+      const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+      const used = parts.reduce((sum, element) => sum + outer(element) + gap, -gap);
+      // With only one tag hidden, showing it would also take the tag for the rest away.
+      const more = hidden.length === 0 ? Infinity : outer(hidden[0]) + gap - (hidden.length === 1 ? outer(rest) + gap : 0);
+      return {
+        shown: shown.length,
+        rest: restShown ? rest.textContent!.trim() : null,
+        cut: parts.filter((element) => element.getBoundingClientRect().right > end + 0.5).length,
+        roomForOneMore: used + more <= line.getBoundingClientRect().width - 0.5,
+        visibleHidden: hidden.filter((tag) => getComputedStyle(tag).visibility !== 'hidden').length,
+        height: root.getBoundingClientRect().height
+      };
+    });
+
+  /** The state of a settled row of `total` values. */
+  const settled = async (field: Locator, total: number) => {
+    await expect
+      .poll(async () => {
+        const { shown, rest, cut, roomForOneMore, visibleHidden, height } = await row(field);
+        const counted = rest === (shown === total ? null : `+ ${total - shown} ...`);
+        return { counted, cut, roomForOneMore, visibleHidden, height };
+      })
+      .toEqual({ counted: true, cut: 0, roomForOneMore: false, visibleHidden: 0, height: 32 });
+    return (await row(field)).shown;
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { __errors: string[] }).__errors = seen;
+      window.addEventListener('error', (event) => seen.push(event.message));
+    });
+  });
+
+  const errors = (page: Page) => page.evaluate(() => (window as unknown as { __errors: string[] }).__errors);
+
+  test('one row at every width: nothing is cut, as many tags as fit are shown, the field keeps its height', async ({ page }) => {
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 600, rowValue: names });
+    const shown: number[] = [];
+    for (const width of [600, 480, 380, 300, 220, 150]) {
+      await set(page, { rowWidth: width });
+      shown.push(await settled(field, names.length));
+    }
+    // Narrower rows show fewer tags, and the last shows none.
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
+    expect(shown[0]).toBeGreaterThan(3);
+    expect(shown.at(-1)).toBeLessThan(2);
+    for (const width of [300, 600, 900]) {
+      await set(page, { rowWidth: width });
+      shown.push(await settled(field, names.length));
+    }
+    expect(shown.at(-1)).toBeGreaterThan(shown[0]);
+    // No "ResizeObserver loop" error, also where the text of the tag for the rest changes its width ("+ 9", "+ 10").
+    for (let width = 600; width >= 150; width -= 15) await set(page, { rowWidth: width });
+    await settled(field, names.length);
+    expect(await errors(page)).toEqual([]);
+  });
+
+  test('when everything fits there is no tag for the rest', async ({ page }) => {
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 600, rowValue: names.slice(0, 3) });
+    expect(await settled(field, 3)).toBe(3);
+  });
+
+  test('a field narrower than a tag shows only the tag for the rest, inside the field', async ({ page }) => {
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 110, rowValue: names.slice(0, 3) });
+    expect(await settled(field, 3)).toBe(0);
+  });
+
+  test('typed text takes room from the tags; the field stays one row and a long text scrolls in the input', async ({ page }) => {
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 420, rowValue: names });
+    const before = await settled(field, names.length);
+    await field.click();
+    await field.pressSequentially('abcdefghijklmnop');
+    const typed = await settled(field, names.length);
+    expect(typed).toBeLessThan(before);
+    await field.pressSequentially('qrstuvwxyz'.repeat(6));
+    await expect.poll(async () => (await row(field)).shown).toBe(0);
+    const state = await row(field);
+    expect(state).toMatchObject({ cut: 0, height: 32, visibleHidden: 0 });
+    expect(await field.evaluate((input: HTMLInputElement) => input.scrollWidth > input.clientWidth && input.selectionStart === input.value.length)).toBe(true);
+    await field.fill('');
+    expect(await settled(field, names.length)).toBe(before);
+    expect(await errors(page)).toEqual([]);
+  });
+
+  test('choosing and removing values updates the row; a hidden tag is neither seen nor reached', async ({ page }) => {
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 300, rowValue: names.slice(0, 2) });
+    await settled(field, 2);
+    await field.click();
+    for (const name of ['Linus', 'Margaret', 'Dennis', 'Barbara']) await optionsOf(page).filter({ hasText: name }).click();
+    await settled(field, 6);
+    await page.keyboard.press('Escape');
+    const root = rootOf(field);
+    await expect(root.getByRole('button', { name: 'Remove Ada' })).toBeVisible();
+    await expect(root.getByRole('button', { name: 'Remove Barbara' })).toHaveCount(0);
+    // The first tag goes, and the next one takes its place in the row.
+    await root.getByRole('button', { name: 'Remove Ada' }).click();
+    await settled(field, 5);
+    await expect(page.getByTestId('row-value')).toHaveText(JSON.stringify(['Grace', 'Linus', 'Margaret', 'Dennis', 'Barbara']));
+    await expect(root.getByRole('button', { name: 'Remove Grace' })).toBeVisible();
+    expect(await errors(page)).toEqual([]);
+  });
+
+  test('a field that does not search holds only the shown tags and the rest as its text', async ({ page }) => {
+    const field = page.getByTestId('responsive-plain');
+    const shown = await settled(field, 6);
+    expect(shown).toBeGreaterThan(0);
+    const text = await field.evaluate((element: HTMLElement) => element.innerText);
+    expect(text).toContain('Ada');
+    expect(text).toContain(`+ ${6 - shown} ...`);
+    expect(text).not.toContain('Barbara');
+  });
+
+  test('right-to-left: the row runs from the right and is cut nowhere', async ({ page }) => {
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    const field = page.getByTestId('responsive');
+    await set(page, { rowWidth: 300, rowValue: names });
+    await expect
+      .poll(() =>
+        field.evaluate((combobox) => {
+          const line = combobox.closest('.ads-select')!.querySelector('[data-ads-rest]')!.parentElement!;
+          const box = line.getBoundingClientRect();
+          const seen = Array.from(line.querySelectorAll<HTMLElement>(':scope > :is([data-ads-tag], [data-ads-rest]):not([data-ads-hidden])'));
+          return {
+            shown: seen.length > 1,
+            cut: seen.filter((element) => element.getBoundingClientRect().left < box.left - 0.5).length,
+            fromTheRight: Math.abs(seen[0].getBoundingClientRect().right - box.right) < 1
+          };
+        })
+      )
+      .toEqual({ shown: true, cut: 0, fromTheRight: true });
+  });
+});
+
 test.describe('Select on a touch screen', () => {
   test.use({ hasTouch: true });
 

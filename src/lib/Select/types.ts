@@ -165,8 +165,11 @@ export type SelectProps = Omit<
   optionFilterProp?: string | string[];
   /** `multiple` and `tags`: clear the search text after a selection. */
   autoClearSearchValue?: boolean;
-  /** `multiple` and `tags`: show this many tags, the rest collapse into one. */
-  maxTagCount?: number;
+  /**
+   * `multiple` and `tags`: show this many tags, the rest collapse into one. `'responsive'`: one row with as many tags as
+   * fit.
+   */
+  maxTagCount?: number | 'responsive';
   /** Content of the collapsed tag. */
   maxTagPlaceholder?: string | Snippet<[omitted: SelectOptionItem[]]>;
   /** Tag text longer than this is cut with an ellipsis. */
