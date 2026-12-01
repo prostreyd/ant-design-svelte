@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab and the Typography lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab and the Space lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -1633,6 +1633,45 @@ async function dropdownPage(context) {
   await page.close();
 }
 
+async function spacePage(context) {
+  const page = await newPage(context, base + '/#space');
+  await page.waitForSelector(idOf('mixed'));
+  await settle(page);
+
+  await check('space: the gaps of the three sizes are 8, 16 and 24px', async () => {
+    const gaps = await page.evaluate(() =>
+      ['small', 'medium', 'large'].map((size) => {
+        const buttons = document.querySelectorAll('[data-testid="gap-' + size + '"] .ads-btn');
+        return Math.round(buttons[1].getBoundingClientRect().left - buttons[0].getBoundingClientRect().right);
+      })
+    );
+    return [gaps.join(' ') === '8 16 24', gaps.join(' ')];
+  });
+
+  await check('space compact: only the outer corners are round, and neighbors share a border, also through a wrapper', async () => {
+    const found = await page.evaluate(() =>
+      ['mixed', 'wrapped'].map((block) => {
+        const parts = Array.from(document.querySelectorAll('[data-testid="' + block + '"] .ads-btn, [data-testid="' + block + '"] .ads-input, [data-testid="' + block + '"] .ads-select, [data-testid="' + block + '"] .ads-space-addon'));
+        const corners = parts.map((part) => {
+          const style = getComputedStyle(part);
+          return parseFloat(style.borderTopLeftRadius) + '/' + parseFloat(style.borderTopRightRadius);
+        });
+        const apart = parts.filter((part, index) => {
+          if (index === 0 || part.matches('.ads-input-search-button')) return false;
+          return Math.abs(part.getBoundingClientRect().left - (parts[index - 1].getBoundingClientRect().right - 1)) > 0.5;
+        }).length;
+        const last = corners.length - 1;
+        const outer = corners[0] === '6/0' && corners[last] === '0/6' && corners.slice(1, last).every((value) => value === '0/0');
+        return { ok: outer && apart === 0, detail: block + ': ' + corners.join(' ') + ', apart ' + apart };
+      })
+    );
+    return [found.every((block) => block.ok), found.map((block) => block.detail).join('; ')];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-space.png`) });
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await playwright[engine].launch();
@@ -1660,6 +1699,7 @@ async function dropdownPage(context) {
     await overlayPage(context);
     await modalPage(context);
     await formPage(context);
+    await spacePage(context);
   } catch (error) {
     record('run', false, `threw: ${String(error && error.message ? error.message : error).split('\n')[0]}`);
   }
