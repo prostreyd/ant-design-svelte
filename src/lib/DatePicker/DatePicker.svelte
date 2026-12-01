@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="Multiple extends boolean = false">
   /*
    * A field for a date, a week, a month, a quarter or a year, with a calendar in a panel (specs/date-picker.md). The field and
    * the panel are shared parts (`internal/picker-core`); this component holds the value, what is typed, what is not confirmed
@@ -33,7 +33,7 @@
   import { classList, styleText } from '../internal/semantic.js';
   import SelectionTags from '../internal/tags/SelectionTags.svelte';
   import en from './locales/en.js';
-  import type { DatePickerPreset, DatePickerProps } from './types.js';
+  import type { DatePickerPreset, DatePickerProps, DatePickerValue } from './types.js';
 
   const PICKERS = ['date', 'week', 'month', 'quarter', 'year'] as const;
   const SIZES = ['large', 'medium', 'middle', 'small', 'default'] as const;
@@ -45,7 +45,7 @@
 
   let {
     value = $bindable(),
-    multiple = false,
+    multiple = undefined,
     maxTagCount = undefined,
     maxTagPlaceholder = undefined,
     tagRender = undefined,
@@ -99,7 +99,7 @@
     'aria-invalid': ariaInvalid = undefined,
     'aria-describedby': ariaDescribedby = undefined,
     ...rest
-  }: DatePickerProps = $props();
+  }: DatePickerProps<Multiple> = $props();
 
   const uid = $props.id();
   const panelId = `${uid}-panel`;
@@ -142,7 +142,7 @@
   }
 
   /** The values: with `multiple` the dates of the array, else the one date or none. */
-  const values = $derived<Date[]>([value].flat().filter(isValidDate));
+  const values = $derived<Date[]>(([value].flat() as Array<Date | null | undefined>).filter(isValidDate));
   /** The text that is typed and not taken yet. */
   let draft = $state<string | null>(null);
   /** The dates that are chosen and not confirmed yet (`needConfirm`). */
@@ -217,11 +217,11 @@
     pending = null;
     if (dates.length === values.length && dates.every((date, index) => date.getTime() === values[index].getTime())) return;
     if (multiple) {
-      value = dates;
+      value = dates as DatePickerValue<Multiple>;
       (onchange as ((value: Date[], text: string[]) => void) | undefined)?.(dates, dates.map(write));
     } else {
       const date = dates[0] ?? null;
-      value = date;
+      value = date as DatePickerValue<Multiple>;
       (onchange as ((value: Date | null, text: string) => void) | undefined)?.(date, date ? write(date) : '');
     }
   }
@@ -578,6 +578,7 @@
   bind:panel={panelFrame}
   anchor={root ?? null}
   placement={resolved.placement}
+  adjustAlign
   {container}
   layer="dropdown"
   preventBlur

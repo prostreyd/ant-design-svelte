@@ -217,6 +217,21 @@ describe('DateRangePicker: the panel', () => {
     expect(query.removeEventListener).toHaveBeenCalled();
   });
 
+  it.each([
+    ['nothing beside the calendars', {}, '(max-width: 600px)'],
+    ['quick choices', { presets: [{ label: 'x', value: [new Date(2026, 0, 1), new Date(2026, 0, 2)] }] }, '(max-width: 720px)'],
+    ['a time', { showTime: true }, '(max-width: 768px)'],
+    ['both', { showTime: true, presets: [{ label: 'x', value: [new Date(2026, 0, 1), new Date(2026, 0, 2)] }] }, '(max-width: 888px)']
+  ])('R1: the width under which one calendar is shown allows for %s', (_, props, wanted) => {
+    const asked: string[] = [];
+    vi.stubGlobal('matchMedia', (query: string) => {
+      asked.push(query);
+      return { matches: false };
+    });
+    render(DateRangePicker, { props: props as never });
+    expect(asked).toEqual([wanted]);
+  });
+
   it('R1: opening on the end shows its month second', async () => {
     render(DateRangePicker, { props: { value: [date('2026-10-05'), date('2027-03-08')] } });
     await openAt(end);

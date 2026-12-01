@@ -56,25 +56,20 @@ export interface DatePickerTag {
   onclose: () => void;
 }
 
-/** The value of a picker that holds one date, or of one that holds several (`multiple`). */
-export type DatePickerValueProps =
-  | {
-      multiple?: false;
-      /** The chosen date; a week, a month, a quarter or a year is its first day. Use `bind:value`. */
-      value?: Date | null;
-      /** The user changed the value. */
-      onchange?: (value: Date | null, text: string) => void;
-      /** A value was confirmed with OK or Enter, with `needConfirm`. */
-      onok?: (value: Date) => void;
-    }
-  | {
-      /** Several dates, each a tag in the field. */
-      multiple: true;
-      /** The chosen dates. Use `bind:value`. */
-      value?: Date[];
-      onchange?: (value: Date[], text: string[]) => void;
-      onok?: (value: Date[]) => void;
-    };
+/** The value of a picker: one date or none, or with `multiple` the list of dates. */
+export type DatePickerValue<Multiple extends boolean = false> = Multiple extends true ? Date[] : Date | null;
+
+/** The props whose types follow `multiple`. */
+export interface DatePickerValueProps<Multiple extends boolean = false> {
+  /** Several dates, each a tag in the field. */
+  multiple?: Multiple;
+  /** The chosen date or dates; a week, a month, a quarter or a year is its first day. Use `bind:value`. */
+  value?: DatePickerValue<Multiple>;
+  /** The user changed the value. */
+  onchange?: (value: DatePickerValue<Multiple>, text: Multiple extends true ? string[] : string) => void;
+  /** A value was confirmed with OK or Enter, with `needConfirm`. */
+  onok?: (value: Multiple extends true ? Date[] : Date) => void;
+}
 
 /** What `DatePicker` and `DateRangePicker` share. */
 export interface PickerCommonProps {
@@ -134,11 +129,12 @@ export interface PickerCommonProps {
   style?: string;
 }
 
-export type DatePickerProps = Omit<
+/** `DatePickerProps` are those of one date, `DatePickerProps<true>` those of several. */
+export type DatePickerProps<Multiple extends boolean = false> = Omit<
   HTMLInputAttributes,
   'value' | 'size' | 'prefix' | 'class' | 'style' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'children' | 'min' | 'max' | 'disabled' | 'placeholder' | 'format' | 'multiple'
 > &
-  DatePickerValueProps &
+  DatePickerValueProps<Multiple> &
   PickerCommonProps & {
     /** `multiple`: show this many tags, the rest collapse into one; `'responsive'`: one row with as many as fit. */
     maxTagCount?: number | 'responsive';

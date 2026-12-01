@@ -294,7 +294,11 @@ describe('DatePicker with a time', () => {
   it('A4: each column is one Tab stop; a disabled number takes no choice; other keys are left alone', async () => {
     render(DatePicker, { props: { ...named, disabledTime: () => ({ disabledHours: () => [0] }) } });
     const user = await open();
-    for (const name of ['Hour', 'Minute', 'Second']) expect(items(name).filter((item) => item.tabIndex === 0)).toHaveLength(1);
+    for (const name of ['Hour', 'Minute', 'Second']) {
+      expect(items(name).filter((item) => item.tabIndex === 0)).toHaveLength(1);
+      // The box that scrolls is not a stop of its own (Firefox makes it one otherwise).
+      expect(screen.getByRole('listbox', { name })).toHaveAttribute('tabindex', '-1');
+    }
     option('Hour', '00').focus();
     await user.keyboard('{Enter}');
     expect(field()).toHaveValue('');

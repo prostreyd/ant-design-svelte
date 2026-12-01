@@ -343,6 +343,7 @@ export type {
   DatePickerStyles,
   DatePickerTag,
   DatePickerTexts,
+  DatePickerValue,
   DatePickerVariant,
   DateRange,
   DateRangePickerProps,

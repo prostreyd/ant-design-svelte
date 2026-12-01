@@ -109,7 +109,8 @@
   <div class="ads-picker-time-columns">
     {#each lists as { column, items } (column)}
       {@const tab = tabValue(column, items)}
-      <ul class="ads-picker-time-column" role="listbox" aria-label={locale.texts[column]} data-ads-column={column}>
+      <!-- Out of the Tab order: Firefox would stop on a box that scrolls, before the number that takes the focus in it. -->
+      <ul class="ads-picker-time-column" role="listbox" tabindex="-1" aria-label={locale.texts[column]} data-ads-column={column}>
         {#each items as item (item.value)}
           {@const selected = chosen && valueOf(column, time) === item.value}
           <li

@@ -347,6 +347,25 @@ test.describe('a time (T1 to T4, A4)', () => {
     await expect(field).toHaveValue('2026-12-24 07:45 pm');
   });
 
+  test('A4: Tab stops once in every column, on the chosen number', async ({ page }) => {
+    await page.getByTestId('moment').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedName(page)).toBe('December 15, 2026');
+    const stops: string[] = [];
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press('Tab');
+      stops.push(
+        await page.evaluate(() => {
+          const element = document.activeElement as HTMLElement;
+          return `${element.closest('[role="listbox"]')?.getAttribute('aria-label') ?? ''} ${element.getAttribute('role') ?? element.tagName} ${element.textContent?.trim()}`;
+        })
+      );
+    }
+    expect(stops.slice(0, 3)).toEqual(['Hour option 14', 'Minute option 30', 'Second option 45']);
+    // After the columns the foot.
+    expect(stops[3]).toMatch(/BUTTON Now/);
+  });
+
   test('A4: the arrows walk a column and cross to the next, the focused number stays in view', async ({ page }) => {
     await page.getByTestId('moment').click();
     const hours = column(page, 'Hour');
@@ -499,6 +518,31 @@ test.describe('the range (R1 to R5)', () => {
     const panel = await box(dialog(page));
     expect(panel.x).toBeGreaterThanOrEqual(0);
     expect(panel.right).toBeLessThanOrEqual(380);
+  });
+
+  test('F7, R1: at the side of the window the panel stays inside it, with one calendar where two have no room', async ({ page }) => {
+    const field = page.getByTestId('fortnight');
+    const start = inputs(page, 'fortnight').first();
+    for (const width of [640, 800, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      await field.evaluate((element) => ((element.parentElement as HTMLElement).style.marginInlineStart = 'calc(100vw - 360px)'));
+      await start.scrollIntoViewIfNeeded();
+      await start.click();
+      await expect(grids(page)).toHaveCount(2);
+      const panel = await box(dialog(page));
+      expect(panel.x, `${width}`).toBeGreaterThanOrEqual(0);
+      expect(panel.right, `${width}`).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden();
+    }
+    // With quick choices the room for two calendars ends earlier.
+    await page.setViewportSize({ width: 700, height: 800 });
+    const season = inputs(page, 'season').first();
+    await season.scrollIntoViewIfNeeded();
+    await season.click();
+    await expect(grids(page)).toHaveCount(1);
+    const panel = await box(dialog(page));
+    expect(panel.right).toBeLessThanOrEqual(700);
   });
 
   test('R2, R5: the start, then the end, with the range shaded; the field and its neighbors do not move', async ({ page }) => {

@@ -42,8 +42,12 @@
   const FORMATS: Record<PickerType, string> = { date: 'YYYY-MM-DD', week: 'gggg-wo', month: 'YYYY-MM', quarter: 'YYYY-[Q]Q', year: 'YYYY' };
   const ENDS = ['start', 'end'] as const;
   const EMPTY: DateRange = [null, null];
-  /** Under this width there is room for one calendar. */
-  const NARROW = '(max-width: 600px)';
+  /**
+   * Under these widths of the window there is room for one calendar only: two calendars of 288px with a margin, and what
+   * stands beside them (the column of quick choices, the columns of a time).
+   */
+  const TWO_CALENDARS = 600;
+  const BESIDE = { presets: 120, time: 168 };
 
   type End = 0 | 1;
 
@@ -200,9 +204,12 @@
   const popupOpen = $derived(open && !allOff);
 
   let narrow = $state(false);
+  const narrowQuery = $derived(
+    `(max-width: ${TWO_CALENDARS + (presets.length > 0 ? BESIDE.presets : 0) + (timed ? BESIDE.time : 0)}px)`
+  );
   $effect(() => {
     if (typeof matchMedia === 'undefined') return;
-    const query = matchMedia(NARROW);
+    const query = matchMedia(narrowQuery);
     const update = () => (narrow = query.matches);
     update();
     query.addEventListener?.('change', update);
@@ -719,6 +726,7 @@
   bind:panel={panelFrame}
   anchor={root ?? null}
   placement={resolved.placement}
+  adjustAlign
   {container}
   layer="dropdown"
   preventBlur
