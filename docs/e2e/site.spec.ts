@@ -1079,6 +1079,35 @@ test.describe('Select page', () => {
     await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: /^Select/ })).toBeVisible();
   });
 
+  test('the responsive tags example: one row that follows the width of the field, on a desktop and a phone', async ({ page }) => {
+    const demo = demoOf(page, 'Responsive tags');
+    const fields = demo.locator('.ads-select');
+    const heights = () => fields.evaluateAll((all) => all.map((field) => field.getBoundingClientRect().height));
+    const shown = (name: string) => demo.getByRole('combobox', { name }).locator('xpath=ancestor::div[contains(@class, "ads-select-content")]').locator('[data-ads-tag]:not([data-ads-hidden])');
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 800 }]) {
+      await page.setViewportSize(viewport);
+      await open(page, 'components/select/');
+      await expect.poll(heights, `${viewport.width}px`).toEqual([32, 32]);
+      // Eight names do not fit: the rest of them wait in the last tag, and nothing leaves the screen.
+      await expect(demo.locator('[data-ads-rest]:not([data-ads-hidden])')).toHaveCount(2);
+      const right = await demo.locator('.demo-pre').evaluate((box) => box.getBoundingClientRect().right);
+      for (const field of await fields.all()) expect((await field.boundingBox())!.x + (await field.boundingBox())!.width).toBeLessThanOrEqual(right + 0.5);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The box that can be resized by hand: wider, more tags; narrower, none.
+    const box = demo.locator('.resizable');
+    await box.evaluate((element: HTMLElement) => (element.style.width = '140px'));
+    await expect(shown('Team')).toHaveCount(0);
+    await expect.poll(heights).toEqual([32, 32]);
+    // As wide as the demo allows: tags come back.
+    await box.evaluate((element: HTMLElement) => (element.style.width = '600px'));
+    await expect.poll(() => shown('Team').count()).toBeGreaterThan(0);
+    await expect.poll(heights).toEqual([32, 32]);
+    // The two fields have a state of their own.
+    await demo.getByRole('button', { name: 'Clear' }).first().click({ force: true });
+    await expect(shown('Reviewers').first()).toBeAttached();
+  });
+
   test('the basic example: opening, choosing an option and the callback', async ({ page }) => {
     await open(page, 'components/select/');
     const demo = demoOf(page, 'Basic');
