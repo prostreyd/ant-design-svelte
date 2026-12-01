@@ -229,6 +229,67 @@ test.describe('Select in forced colors', () => {
   });
 });
 
+test.describe('DatePicker in forced colors', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.goto('/#date-picker');
+    await expect(page.getByTestId('basic')).toBeVisible();
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  const dialog = (page: Page) => page.locator('.ads-popup:not([hidden]) [role="dialog"]');
+  const inner = (page: Page, name: string) => dialog(page).locator(`.ads-picker-cell-in-view[aria-label="${name}"] .ads-picker-cell-inner`);
+  const canvasOf = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  test('the focused field draws an outline, and the panel has a border', async ({ page }) => {
+    const root = page.getByTestId('basic').locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " ads-picker ")][1]');
+    const canvas = await canvasOf(page);
+    expect(await computed(root, 'outline-style')).toBe('none');
+    await page.getByTestId('basic').click();
+    expect(await computed(root, 'outline-style')).toBe('solid');
+    expect(await computed(root, 'outline-color')).not.toBe(canvas);
+    const popup = dialog(page).locator('.ads-picker-popup');
+    expect(await computed(popup, 'border-top-width')).toBe('1px');
+    expect(await computed(popup, 'border-top-color')).not.toBe(canvas);
+  });
+
+  test('a chosen day is filled, today is outlined and a day past a limit is gray', async ({ page }) => {
+    await page.getByTestId('limits').click();
+    const plain = inner(page, 'December 12, 2026');
+    await inner(page, 'December 14, 2026').click();
+    await page.getByTestId('limits').click();
+    const chosen = inner(page, 'December 14, 2026');
+    const canvas = await canvasOf(page);
+    expect(await computed(chosen, 'background-color')).not.toBe(canvas);
+    expect(await computed(chosen, 'color')).not.toBe(await computed(plain, 'color'));
+    const disabled = dialog(page).locator('.ads-picker-cell-in-view[aria-label="December 5, 2026"]');
+    expect(await computed(disabled, 'color')).not.toBe(await computed(plain, 'color'));
+  });
+
+  test('a range: the ends are filled, the days between are underlined and the end that is asked is marked', async ({ page }) => {
+    const start = page.getByTestId('fortnight').locator('input').first();
+    await start.scrollIntoViewIfNeeded();
+    await start.click();
+    const canvas = await canvasOf(page);
+    expect(await computed(inner(page, 'December 10, 2026'), 'background-color')).not.toBe(canvas);
+    expect(await computed(inner(page, 'December 20, 2026'), 'background-color')).not.toBe(canvas);
+    expect(await computed(inner(page, 'December 15, 2026'), 'border-bottom-width')).toBe('2px');
+    expect(await computed(inner(page, 'December 15, 2026'), 'border-bottom-color')).not.toBe(canvas);
+    expect(await computed(inner(page, 'December 25, 2026'), 'border-bottom-width')).not.toBe('2px');
+    const underline = await start.evaluate((input) => getComputedStyle(input.parentElement as HTMLElement, '::after').backgroundColor);
+    expect(underline).not.toBe(canvas);
+  });
+
+  test('a chosen time takes the system highlight', async ({ page }) => {
+    await page.getByTestId('moment').click();
+    const hours = dialog(page).getByRole('listbox', { name: 'Hour' });
+    const chosen = hours.getByRole('option', { selected: true });
+    const plain = hours.getByRole('option', { selected: false }).first();
+    expect(await computed(chosen, 'background-color')).not.toBe(await computed(plain, 'background-color'));
+  });
+});
+
 test.describe('Forced colors: Tooltip (specs/tooltip.md)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#tooltip');

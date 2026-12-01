@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab and the Space lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab, the Space lab and the DatePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -1672,6 +1672,102 @@ async function spacePage(context) {
   await page.close();
 }
 
+async function datePickerPage(context) {
+  const page = await newPage(context, base + '/#date-picker');
+  await page.waitForSelector(idOf('basic'));
+  await settle(page);
+  const DIALOG = `${PANEL} [role="dialog"]`;
+  const cell = (name) => `${DIALOG} .ads-picker-cell-in-view[aria-label="${name}"]`;
+  const rootOf = (id) => rectOf(page, idOf(id), '.ads-picker');
+  const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
+  const closed = async () => (await rectOf(page, DIALOG)) === null;
+  const focused = () => page.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.getAttribute('data-testid'))) || '');
+
+  await check('date picker: the field is 32px high; the panel opens 4px below it with cells of 36px; a choice fills the field', async () => {
+    const field = await rootOf('basic');
+    await page.click(idOf('basic'));
+    await page.waitForTimeout(600);
+    const panel = await rectOf(page, DIALOG);
+    const day = await rectOf(page, cell('December 24, 2026'));
+    await page.click(cell('December 24, 2026'));
+    await page.waitForTimeout(600);
+    const value = await textOf(page, idOf('value'));
+    const gone = await closed();
+    return [
+      near(field.height, 32, 0.5) && panel !== null && near(panel.y - field.bottom, 4, 1) && near(day.width, 36, 1) && value === '2026-12-24' && gone,
+      `field ${field.height}, gap ${panel && panel.y - field.bottom}, cell ${day && day.width}, value ${value}, closed ${gone}`
+    ];
+  });
+
+  await check('date picker: Arrow Down enters the calendar, the arrows walk it, Enter chooses and the focus returns', async () => {
+    await page.focus(idOf('basic'));
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(200);
+    const inGrid = await focused();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(600);
+    const back = await focused();
+    const value = await textOf(page, idOf('value'));
+    return [inGrid === 'December 25, 2026' && back === 'Day' && value === '2026-12-25' && (await closed()), `grid ${inGrid}, back ${back}, value ${value}`];
+  });
+
+  await check('date picker: a range takes two ends on two calendars side by side', async () => {
+    const start = '[data-testid="stay"] input';
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), idOf('stay'));
+    await page.click(start);
+    await page.waitForTimeout(600);
+    const calendars = await page.evaluate(
+      (sel) => Array.from(document.querySelectorAll(`${sel} [role="grid"]`)).map((grid) => Math.round(grid.getBoundingClientRect().left)),
+      DIALOG
+    );
+    await page.click(cell('December 28, 2026'));
+    await page.waitForTimeout(200);
+    await page.click(cell('January 5, 2027'));
+    await page.waitForTimeout(600);
+    const value = await textOf(page, idOf('stay-value'));
+    return [
+      calendars.length === 2 && calendars[1] > calendars[0] + 250 && value === '2026-12-28 / 2027-1-5' && (await closed()),
+      `calendars at ${calendars.join(' ')}, value ${value}`
+    ];
+  });
+
+  await check('date picker: the columns of a time show the chosen numbers at their tops, and OK stays in the window', async () => {
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), idOf('moment'));
+    await page.click(idOf('moment'));
+    await page.waitForTimeout(700);
+    const tops = await page.evaluate(
+      (sel) =>
+        Array.from(document.querySelectorAll(`${sel} [role="listbox"]`)).map((list) => {
+          const chosen = list.querySelector('[aria-selected="true"]');
+          return chosen ? Math.round(chosen.getBoundingClientRect().top - list.getBoundingClientRect().top) : null;
+        }),
+      DIALOG
+    );
+    const ok = await rectOf(page, `${DIALOG} .ads-picker-ok`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    return [tops.length === 3 && tops.every((top) => top !== null && top >= 0 && top <= 6) && ok !== null && ok.bottom <= VIEWPORT.height, `tops ${tops.join(' ')}, ok ${ok && ok.bottom}`];
+  });
+
+  await check('date picker: in a compact block only the outer corners are round and the borders are shared', async () => {
+    const found = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-testid="compact"] .ads-select, [data-testid="compact"] .ads-picker, [data-testid="compact"] .ads-btn')).map((part) => {
+        const style = getComputedStyle(part);
+        const box = part.getBoundingClientRect();
+        return { corners: parseFloat(style.borderTopLeftRadius) + '/' + parseFloat(style.borderTopRightRadius), left: box.left, right: box.right };
+      })
+    );
+    const corners = found.map((part) => part.corners).join(' ');
+    const shared = found.length === 3 && near(found[1].left, found[0].right - 1, 0.5) && near(found[2].left, found[1].right - 1, 0.5);
+    return [corners === '6/0 0/0 0/6' && shared, `${corners}, shared ${shared}`];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-date-picker.png`) });
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await playwright[engine].launch();
@@ -1700,6 +1796,7 @@ async function spacePage(context) {
     await modalPage(context);
     await formPage(context);
     await spacePage(context);
+    await datePickerPage(context);
   } catch (error) {
     record('run', false, `threw: ${String(error && error.message ? error.message : error).split('\n')[0]}`);
   }
