@@ -179,6 +179,25 @@ export function parse(text: string, patterns: readonly string[], data?: Calendar
   return null;
 }
 
+/** A day on which no time zone changes its clock, so that no time of day is refused for the day it is read on. */
+const ANY_DAY = '2001-01-15';
+/** The tokens of a pattern that name a part of a date; text in brackets is not a token. */
+const DATE_TOKEN = /[YMDdQWwGgXx]/;
+
+/**
+ * Reads a time of day by the patterns, in order. The date of the answer means nothing, unless the pattern itself names one.
+ */
+export function parseTime(text: string, patterns: readonly string[], data?: CalendarData): Date | null {
+  const typed = text.trim();
+  if (!typed) return null;
+  for (const pattern of patterns) {
+    const dated = DATE_TOKEN.test(pattern.replace(/\[[^\]]*\]/g, ''));
+    const read = dated ? parse(typed, [pattern], data) : parse(`${ANY_DAY} ${typed}`, [`YYYY-MM-DD ${pattern}`], data);
+    if (read) return read;
+  }
+  return null;
+}
+
 /** The first day of the week that the pattern writes as `text`, looked for in the years the text may name. */
 function parseWeek(text: string, pattern: string, data?: CalendarData): Date | null {
   const year = Number(/\d{4}/.exec(text)?.[0]);

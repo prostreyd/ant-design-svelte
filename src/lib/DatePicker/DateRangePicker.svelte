@@ -3,10 +3,10 @@
    * A field for a start and an end (specs/date-picker.md, R1 to R5): two inputs and two calendars side by side. The ends are
    * chosen one after the other; the value changes once, when the range is complete.
    */
-  import { tick, type Snippet } from 'svelte';
+  import { tick } from 'svelte';
+  import type { HTMLInputAttributes } from 'svelte/elements';
   import Button from '../Button/Button.svelte';
   import { getCompact, setCompact } from '../internal/compact/context.js';
-  import Icon from '../internal/icons/Icon.svelte';
   import { resolveOption } from '../internal/options.js';
   import {
     addDate,
@@ -23,11 +23,11 @@
   import { baseMode, PANEL_MODES, shownPeriod, type PanelMode } from '../internal/picker-core/grid.js';
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
-  import PickerInput from '../internal/picker-core/PickerInput.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
+  import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
   import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
@@ -377,6 +377,32 @@
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
+  function inputOf(end: End): HTMLInputAttributes {
+    return {
+      autocomplete: 'off',
+      size: 12,
+      id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
+      class: classNames?.input,
+      style: styleText(styles?.input),
+      type: 'text',
+      role: 'combobox',
+      'aria-label': names[end],
+      'aria-haspopup': 'dialog',
+      'aria-expanded': popupOpen && range.active === end,
+      'aria-controls': popupOpen && range.active === end ? panelId : undefined,
+      'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      value: shownTexts[end],
+      placeholder: placeholders[end],
+      disabled: off[end],
+      readonly: inputReadOnly,
+      autofocus: autofocus && end === 0,
+      oninput: (event) => range.type(end, event.currentTarget.value),
+      onkeydown: (event) => range.keydown(end, event),
+      onfocus: () => range.activate(end),
+      onblur: () => range.takeTyped(end)
+    };
+  }
+
   /** What the inputs show: what is typed, else what is chosen. */
   const shownTexts = $derived<[string, string]>([
     range.drafts[0] ?? write(range.shown[0]),
@@ -457,39 +483,6 @@
   });
 </script>
 
-{#snippet content(node: string | Snippet)}
-  {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
-{/snippet}
-
-{#snippet endInput(end: End)}
-  <span class={classList('ads-picker-end', popupOpen && range.active === end && 'ads-picker-end-active')}>
-    <PickerInput
-      autocomplete="off"
-      size={12}
-      bind:element={() => inputs[end], (element) => (inputs[end] = element)}
-      id={id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`}
-      class={classNames?.input}
-      style={styleText(styles?.input)}
-      type="text"
-      role="combobox"
-      aria-label={names[end]}
-      aria-haspopup="dialog"
-      aria-expanded={popupOpen && range.active === end}
-      aria-controls={popupOpen && range.active === end ? panelId : undefined}
-      aria-invalid={resolved.status === 'error' ? 'true' : undefined}
-      value={shownTexts[end]}
-      placeholder={placeholders[end]}
-      disabled={off[end]}
-      readonly={inputReadOnly}
-      autofocus={autofocus && end === 0}
-      oninput={(event) => range.type(end, event.currentTarget.value)}
-      onkeydown={(event) => range.keydown(end, event)}
-      onfocus={() => range.activate(end)}
-      onblur={() => range.takeTyped(end)}
-    />
-  </span>
-{/snippet}
-
 {#snippet actions()}
   {#if showPresent}
     <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today), range.active)} onclick={chooseNow}
@@ -527,11 +520,13 @@
   onfocusin={focusState.handleFocusIn}
   onfocusout={focusState.handleFocusOut}
 >
-  {@render endInput(0)}
-  <span class="ads-picker-separator" aria-hidden="true"
-    >{#if separator === undefined}<Icon name="to" />{:else}{@render content(separator)}{/if}</span
-  >
-  {@render endInput(1)}
+  <RangeInputs
+    marked={popupOpen ? range.active : null}
+    {separator}
+    input={inputOf}
+    element={(end) => inputs[end]}
+    onelement={(end, element) => (inputs[end] = element)}
+  />
 </PickerField>
 
 <Popup
@@ -611,42 +606,3 @@
     {/if}
   </PickerLayout>
 </Popup>
-
-<style>
-  /* The two inputs share the room; a line under one marks the end that is asked (R1). */
-  .ads-picker-end {
-    position: relative;
-    display: flex;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .ads-picker-end-active::after {
-    position: absolute;
-    inset-inline: 0;
-    /* On the lower border of the field, whatever its size. */
-    bottom: calc(-1 * var(--_pb) - var(--ads-input-border-width));
-    height: 2px;
-    background: var(--ads-color-primary);
-    content: '';
-  }
-
-  .ads-picker-separator {
-    display: flex;
-    flex: none;
-    align-items: center;
-    margin-inline: 8px;
-    color: var(--ads-picker-icon-color);
-    font-size: var(--ads-font-size-lg);
-  }
-
-  :global([dir='rtl']) .ads-picker-separator {
-    transform: scaleX(-1);
-  }
-
-  @media (forced-colors: active) {
-    .ads-picker-end-active::after {
-      background: Highlight;
-    }
-  }
-</style>

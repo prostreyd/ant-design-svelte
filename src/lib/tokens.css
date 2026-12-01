@@ -690,6 +690,9 @@
   --ads-picker-time-selected-bg: #e6f4ff;
   --ads-picker-range-bg: #e6f4ff;
   --ads-picker-range-hover-bg: #f0f8ff;
+
+  /* TimePicker: the columns of the public React demo, eight numbers high (measured 2026-12-01). */
+  --ads-time-picker-column-height: 224px;
 }
 
 :root[data-theme='dark'] {

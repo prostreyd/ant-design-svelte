@@ -10,8 +10,8 @@ export interface SinglePickerOptions {
   open: () => boolean;
   setOpen: (open: boolean) => void;
   disabled: () => boolean;
-  /** The field cannot be typed in. */
-  readOnly: () => boolean;
+  /** The field cannot be typed in: Backspace removes none of several dates. */
+  readOnly?: () => boolean;
   /** Several dates are chosen one after another. */
   multiple: () => boolean;
   /** The values the owner holds. */
@@ -171,7 +171,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
       } else if (!options.open()) options.setOpen(true);
       return;
     }
-    if (event.key === 'Backspace' && options.multiple() && !draft && !options.readOnly() && chosenDates.length > 0) {
+    if (event.key === 'Backspace' && options.multiple() && !draft && !options.readOnly?.() && chosenDates.length > 0) {
       remove(chosenDates[chosenDates.length - 1]);
       return;
     }

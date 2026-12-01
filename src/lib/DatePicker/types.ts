@@ -17,7 +17,13 @@ import type { PopupContainer } from '../internal/popup/types.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
 export type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
-export type { DatePickerLocale, DatePickerPatterns, DatePickerTexts, PickerType } from '../internal/picker-core/locale.js';
+export type {
+  DatePickerLocale,
+  DatePickerPatterns,
+  DatePickerTexts,
+  DatePickerTimeTexts,
+  PickerType
+} from '../internal/picker-core/locale.js';
 export type { CalendarData } from '../internal/picker-core/adapter.js';
 export type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
 export type { DateRange, RangeEnd } from '../internal/picker-core/types.js';

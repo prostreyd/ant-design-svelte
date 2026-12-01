@@ -33,6 +33,12 @@ const ru: DatePickerLocale = {
     chooseMonth: 'Выбрать месяц',
     chooseYear: 'Выбрать год',
     chooseDecade: 'Выбрать десятилетие',
+    time: {
+      placeholder: 'Выберите время',
+      dialog: 'Выбор времени',
+      range: ['Время начала', 'Время окончания'],
+      rangeDialog: ['Выбор времени начала', 'Выбор времени окончания']
+    },
     week: 'Неделя'
   },
   patterns: {

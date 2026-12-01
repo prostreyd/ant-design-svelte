@@ -360,9 +360,6 @@ export function createRangePicker(options: RangePickerOptions) {
     get active() {
       return active;
     },
-    set active(end: End) {
-      active = end;
-    },
     get drafts() {
       return drafts;
     },
@@ -373,6 +370,7 @@ export function createRangePicker(options: RangePickerOptions) {
       return canConfirm;
     },
     reachable,
+    typed,
     fixedOther,
     misfits,
     activate,

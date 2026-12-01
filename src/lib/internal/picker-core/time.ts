@@ -2,7 +2,9 @@
  * The columns of a time panel (specs/date-picker.md, T1 to T3). Pure functions: which columns a format asks for, the numbers
  * in them, which are disabled, and the time that a choice gives.
  */
+import { isProduction } from '../env.js';
 import { partsOf, withTime } from './adapter.js';
+import type { RangeEnd } from './types.js';
 
 export interface TimeOptions {
   /** The pattern of the time; it decides the columns. */
@@ -28,6 +30,19 @@ export interface DisabledTimes {
 
 export type TimeColumn = 'hour' | 'minute' | 'second' | 'period';
 
+/** What `cellRender` of a time picker is told about a number. */
+export interface TimeCell {
+  column: TimeColumn;
+  /** The hour (0 to 23), the minute, the second, or 0 for the morning and 12 for the afternoon. */
+  value: number;
+  /** The text the number has without a content of its own; it stays the name of the option. */
+  text: string;
+  selected: boolean;
+  disabled: boolean;
+  /** The end of a range the column shows. */
+  range?: RangeEnd;
+}
+
 export interface TimeItem {
   /** The hour (0 to 23), the minute, the second, or 0 for the morning and 12 for the afternoon. */
   value: number;
@@ -42,6 +57,12 @@ export function timeFormat(options: TimeOptions): string {
   return `${clock}${options.showSecond === false ? '' : ':ss'}${options.use12Hours ? ' a' : ''}`;
 }
 
+/** The seconds of the day of a time, to compare times that stand on different days. */
+export function timeOfDay(time: Date): number {
+  const { hour, minute, second } = partsOf(time);
+  return hour * 3600 + minute * 60 + second;
+}
+
 /** The columns a pattern asks for; text in brackets is not a token. */
 export function columnsOf(format: string, options: TimeOptions): TimeColumn[] {
   const tokens = format.replace(/\[[^\]]*\]/g, '');
@@ -52,6 +73,28 @@ export function columnsOf(format: string, options: TimeOptions): TimeColumn[] {
   if (options.use12Hours || /h/.test(tokens) || /[aA]/.test(tokens)) columns.push('period');
   return columns;
 }
+
+/** The patterns already warned about. */
+const warned = new Set<string>();
+
+/**
+ * The patterns of a time picker (specs/time-picker.md, T1): the pattern of the columns is the first that is a text; one that
+ * names no hour, minute or second gives the default columns, with a warning while developing.
+ */
+export function columnPattern(component: string, formats: ReadonlyArray<unknown>, options: TimeOptions): string {
+  const written = formats.find((format) => typeof format === 'string');
+  const fallback = timeFormatOfPicker(options.use12Hours);
+  if (written === undefined) return fallback;
+  if (columnsOf(written, options).some((column) => column !== 'period')) return written;
+  if (!isProduction() && !warned.has(`${component} ${written}`)) {
+    warned.add(`${component} ${written}`);
+    console.warn(`${component} format "${written}" names no hour, minute or second: the columns are those of "${fallback}".`);
+  }
+  return fallback;
+}
+
+/** The default pattern of a time picker: with 12 hours the hour has no leading zero. */
+export const timeFormatOfPicker = (use12Hours: boolean | undefined): string => (use12Hours ? 'h:mm:ss a' : 'HH:mm:ss');
 
 export const isTwelveHours = (columns: readonly TimeColumn[]): boolean => columns.includes('period');
 

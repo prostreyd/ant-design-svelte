@@ -1,13 +1,27 @@
 <script lang="ts">
   /*
-   * The columns of hours, minutes and seconds beside a calendar (specs/date-picker.md, T1, T2, A4). Each column is a listbox
-   * with one Tab stop: the arrows move in it and between the columns, Enter takes.
+   * The columns of hours, minutes and seconds: beside a calendar (specs/date-picker.md, T1, T2, A4) or alone as the panel of a
+   * time picker (specs/time-picker.md, T1 to T10). Each column is a listbox with one Tab stop: the arrows move in it and
+   * between the columns, Enter takes.
    */
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
   import { format, partsOf, withTime } from './adapter.js';
   import type { DatePickerLocale } from './locale.js';
-  import { applyTime, columnsOf, itemsOf, valueOf, type DisabledTimes, type TimeColumn, type TimeOptions } from './time.js';
+  import {
+    applyTime,
+    columnsOf,
+    itemsOf,
+    valueOf,
+    type DisabledTimes,
+    type TimeCell,
+    type TimeColumn,
+    type TimeOptions
+  } from './time.js';
+  import type { RangeEnd } from './types.js';
+
+  /** A column that the user scrolls has come to rest when nothing moved it for this long. */
+  const REST = 150;
 
   interface Props {
     /** The time shown; a time not chosen yet marks nothing. */
@@ -19,11 +33,43 @@
     disabledTimes: DisabledTimes;
     locale: DatePickerLocale;
     onchange: (time: Date) => void;
+    /** `false`: the columns stand alone, without the time written over them. */
+    head?: boolean;
+    /** The content of a number. */
+    cellRender?: Snippet<[cell: TimeCell]>;
+    /** The end of a range the columns show. */
+    range?: RangeEnd;
+    /** Enter on the chosen number. */
+    onconfirm?: () => void;
+    /**
+     * The number a column comes to rest on, after the user scrolled it, is chosen. The owner turns it off when its panel
+     * closes: a column still moving then chooses nothing.
+     */
+    changeOnScroll?: boolean;
     class?: string;
     style?: SemanticStyle;
+    itemClass?: string;
+    itemStyle?: SemanticStyle;
   }
 
-  let { time, chosen, options, pattern, disabledTimes, locale, onchange, class: customClass, style }: Props = $props();
+  let {
+    time,
+    chosen,
+    options,
+    pattern,
+    disabledTimes,
+    locale,
+    onchange,
+    head = true,
+    cellRender = undefined,
+    range = undefined,
+    onconfirm = undefined,
+    changeOnScroll = false,
+    class: customClass,
+    style,
+    itemClass = undefined,
+    itemStyle = undefined
+  }: Props = $props();
 
   const columns = $derived(columnsOf(pattern, options));
   /** Morning and afternoon as the language writes them at the hour shown (some languages have more than two words). */
@@ -52,6 +98,8 @@
 
   /** Puts the number of the time at the top of its column. */
   function scrollToTime(): void {
+    // What the component scrolls chooses nothing.
+    stopScrolling();
     for (const column of columns) {
       const list = listOf(column);
       const item = list?.querySelector<HTMLElement>(`[data-ads-value="${valueOf(column, time)}"]`);
@@ -75,19 +123,110 @@
     listOf(column)?.querySelector<HTMLElement>(`[data-ads-value="${value}"]`)?.focus();
   }
 
+  /** Moves the focus to the first column, on the number the Tab key reaches. */
+  export async function focus(): Promise<void> {
+    await tick();
+    root?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus({ preventScroll: true });
+  }
+
   function choose(column: TimeColumn, value: number, disabled: boolean): void {
     if (disabled) return;
     moved = { ...moved, [column]: value };
     onchange(applyTime(time, column, value));
   }
 
+  // ---- A column the user scrolls (changeOnScroll) ------------------------------------------------------------
+
+  /** The columns the user is scrolling: where each started, and the wait for it to rest. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- timers; nothing is drawn from it
+  const scrolling = new Map<TimeColumn, { from: number; timer?: ReturnType<typeof setTimeout> }>();
+  /** A finger or a button of the mouse is down: the column cannot have come to rest. */
+  let held = false;
+
+  function stopScrolling(): void {
+    for (const { timer } of scrolling.values()) clearTimeout(timer);
+    scrolling.clear();
+  }
+
+  function waitForRest(column: TimeColumn): void {
+    const state = scrolling.get(column);
+    if (!state) return;
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => void rest(column), REST);
+  }
+
+  /** The user starts, or goes on, to scroll a column. */
+  function userScrolls(column: TimeColumn): void {
+    const list = listOf(column);
+    if (!changeOnScroll || !list) return;
+    if (!scrolling.has(column)) scrolling.set(column, { from: list.scrollTop });
+    waitForRest(column);
+  }
+
+  function hold(column: TimeColumn): void {
+    if (!changeOnScroll) return;
+    held = true;
+    userScrolls(column);
+  }
+
+  function release(): void {
+    if (!held) return;
+    held = false;
+    for (const column of scrolling.keys()) waitForRest(column);
+  }
+
+  /** Chooses the number at the top of a column that rests, or the nearest one that can be chosen. */
+  async function rest(column: TimeColumn): Promise<void> {
+    const state = scrolling.get(column);
+    const list = listOf(column);
+    // A held column waits for the release, which starts the wait again.
+    if (!state || !list || held) return;
+    scrolling.delete(column);
+    if (list.scrollTop === state.from) return;
+    // The list is on the screen, so its column is one of these.
+    const { items } = lists.find((each) => each.column === column) as (typeof lists)[number];
+    const elements = Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'));
+    const distance = (index: number) => Math.abs(elements[index].offsetTop - list.scrollTop);
+    const top = elements.reduce((best, _, index) => (distance(index) < distance(best) ? index : best), 0);
+    const nearest = items
+      .map((item, index) => ({ item, away: Math.abs(index - top), after: index >= top }))
+      .filter(({ item }) => !item.disabled)
+      .sort((a, b) => a.away - b.away || Number(b.after) - Number(a.after))[0];
+    if (!nearest) return;
+    choose(column, nearest.item.value, false);
+    await tick();
+    // The same number again changes no time: the column is still put back on it.
+    scrollToTime();
+  }
+
+  $effect(() => {
+    if (!changeOnScroll) return;
+    const events = ['pointerup', 'touchend', 'touchcancel'] as const;
+    for (const name of events) window.addEventListener(name, release);
+    return () => {
+      for (const name of events) window.removeEventListener(name, release);
+      held = false;
+      stopScrolling();
+    };
+  });
+
+  // ---- The keyboard -------------------------------------------------------------------------------------------
+
   function handleKeydown(event: KeyboardEvent, column: TimeColumn): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      userScrolls(column);
+      return;
+    }
+    // The focus that moves scrolls the column by itself: that chooses nothing.
+    stopScrolling();
     const { items } = lists.find((list) => list.column === column) as (typeof lists)[number];
     const at = items.findIndex((item) => String(item.value) === (event.target as HTMLElement).dataset.adsValue);
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      choose(column, items[at].value, items[at].disabled);
+      const item = items[at];
+      if (event.key === 'Enter' && onconfirm && chosen && valueOf(column, time) === item.value) onconfirm();
+      else choose(column, item.value, item.disabled);
       return;
     }
     const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: items.length - 1 }[event.key];
@@ -107,26 +246,53 @@
   }
 </script>
 
-<div class={classList('ads-picker-time', customClass)} style={styleText(style)} bind:this={root}>
-  <div class="ads-picker-time-title" aria-hidden="true">{title}</div>
+<div class={classList('ads-picker-time', !head && 'ads-picker-time-alone', customClass)} style={styleText(style)} bind:this={root}>
+  {#if head}<div class="ads-picker-time-title" aria-hidden="true">{title}</div>{/if}
   <div class="ads-picker-time-columns">
     {#each lists as { column, items } (column)}
       {@const tab = tabValue(column, items)}
       <!-- Out of the Tab order: Firefox would stop on a box that scrolls, before the number that takes the focus in it. -->
-      <ul class="ads-picker-time-column" role="listbox" tabindex="-1" aria-label={locale.texts[column]} data-ads-column={column}>
+      <ul
+        class="ads-picker-time-column"
+        role="listbox"
+        tabindex="-1"
+        aria-label={locale.texts[column]}
+        data-ads-column={column}
+        onwheel={() => userScrolls(column)}
+        ontouchstart={() => hold(column)}
+        onpointerdown={(event) => {
+          // A press on the column itself and not on a number: its scrollbar.
+          if (event.target === event.currentTarget) hold(column);
+        }}
+        onscroll={() => waitForRest(column)}
+      >
         {#each items as item (item.value)}
           {@const selected = chosen && valueOf(column, time) === item.value}
           <li
-            class={classList('ads-picker-time-item', selected && 'ads-picker-time-item-selected', item.disabled && 'ads-picker-time-item-disabled')}
+            class={classList(
+              'ads-picker-time-item',
+              selected && 'ads-picker-time-item-selected',
+              item.disabled && 'ads-picker-time-item-disabled',
+              itemClass
+            )}
+            style={styleText(itemStyle)}
             role="option"
             tabindex={item.value === tab ? 0 : -1}
+            aria-label={cellRender ? item.text : undefined}
             aria-selected={selected}
             aria-disabled={item.disabled ? 'true' : undefined}
             data-ads-value={item.value}
             onclick={() => choose(column, item.value, item.disabled)}
             onkeydown={(event) => handleKeydown(event, column)}
           >
-            {item.text}
+            {#if cellRender}{@render cellRender({
+                column,
+                value: item.value,
+                text: item.text,
+                selected,
+                disabled: item.disabled,
+                range
+              })}{:else}{item.text}{/if}
           </li>
         {/each}
       </ul>
@@ -221,6 +387,25 @@
     .ads-picker-time-columns {
       justify-content: center;
     }
+  }
+
+  /*
+   * Alone, as the panel of a time picker: no line beside it, a little room above, a height of its own, and the columns share
+   * the width of a panel whose buttons are wider than they are.
+   */
+  .ads-picker-time.ads-picker-time-alone {
+    flex: 1 1 auto;
+    padding-block-start: 4px;
+    border: 0;
+  }
+
+  .ads-picker-time-alone .ads-picker-time-column {
+    flex: 1 0 var(--ads-picker-time-column-width);
+    height: var(--ads-time-picker-column-height);
+  }
+
+  .ads-picker-time-alone .ads-picker-time-column::after {
+    height: calc(var(--ads-time-picker-column-height) - var(--ads-picker-time-item-height));
   }
 
   @media (forced-colors: active) {

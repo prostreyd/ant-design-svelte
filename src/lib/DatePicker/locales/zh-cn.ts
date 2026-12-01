@@ -33,7 +33,13 @@ const zhCn: DatePickerLocale = {
     chooseMonth: '选择月份',
     chooseYear: '选择年份',
     chooseDecade: '选择年代',
-    week: '周'
+    week: '周',
+    time: {
+      placeholder: '请选择时间',
+      dialog: '选择时间',
+      range: ['开始时间', '结束时间'],
+      rangeDialog: ['选择开始时间', '选择结束时间']
+    }
   },
   patterns: {
     monthButton: 'M月',

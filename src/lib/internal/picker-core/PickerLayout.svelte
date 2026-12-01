@@ -1,11 +1,10 @@
-<script lang="ts">
+<script lang="ts" generics="Mode">
   /*
    * What a picker panel is made of (specs/date-picker.md, P7, P8): the quick choices beside, the calendars (and the time) of
    * the owner, and the foot with the owner's text and buttons.
    */
   import type { Snippet } from 'svelte';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
-  import type { PanelMode } from './grid.js';
 
   interface Preset {
     label: string | Snippet;
@@ -17,8 +16,9 @@
     /** A panel that is closing takes no focus. */
     inert: boolean;
     presets: Preset[];
-    extraFooter?: string | Snippet<[mode: PanelMode]>;
-    mode: PanelMode;
+    extraFooter?: string | Snippet<[mode: Mode]>;
+    /** What `extraFooter` is told: the panel shown. */
+    mode: Mode;
     /** The buttons of the foot. */
     actions?: Snippet;
     classNames?: Partial<Record<'popup' | 'footer', string>>;
@@ -121,15 +121,20 @@
     outline-offset: 0;
   }
 
-  /* As wide as the calendars and the time above it, whatever its text asks for. */
   .ads-picker-footer {
     box-sizing: border-box;
-    width: 0;
     min-width: 100%;
     border-block-start: var(--ads-border-width) solid var(--ads-color-border-secondary);
   }
 
+  /*
+   * As wide as what is above it and its buttons, whatever its text asks for: the buttons of a narrow panel (the columns of a
+   * time) widen it.
+   */
   .ads-picker-extra {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
     padding: 8px 12px;
   }
 

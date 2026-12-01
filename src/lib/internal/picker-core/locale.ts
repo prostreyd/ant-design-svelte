@@ -3,6 +3,18 @@ import type { CalendarData } from './adapter.js';
 
 export type PickerType = 'date' | 'week' | 'month' | 'quarter' | 'year';
 
+/** The texts of a time picker (specs/time-picker.md, L1). */
+export interface DatePickerTimeTexts {
+  /** The placeholder of the field. */
+  placeholder: string;
+  /** The name of the panel for assistive technology. */
+  dialog: string;
+  /** A range: the names of its two inputs, also their placeholders. */
+  range: [string, string];
+  /** A range: the name of the panel while the start, and while the end, is asked. */
+  rangeDialog: [string, string];
+}
+
 export interface DatePickerTexts {
   /** The placeholder of the field, by what is chosen. */
   placeholder: Record<PickerType, string>;
@@ -37,6 +49,8 @@ export interface DatePickerTexts {
   chooseDecade: string;
   /** The head of the column of week numbers. */
   week: string;
+  /** The texts of `TimePicker` and `TimeRangePicker`; without them English. */
+  time?: DatePickerTimeTexts;
 }
 
 /** How the panels write dates, as `dayjs` patterns. The values of the fields have their own `format`. */
