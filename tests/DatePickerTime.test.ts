@@ -347,3 +347,42 @@ describe('DatePicker with a time', () => {
     expect(selected('Hour')).toEqual(['21']);
   });
 });
+
+describe('T5: with needConfirm={false}, what is refused is never taken', () => {
+  const morning = () => ({ disabledHours: () => [0, 1, 2, 3, 4, 5, 6, 7, 8] });
+
+  it('a day whose carried time is refused is shown and waits for a time that is allowed', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, needConfirm: false, disabledTime: morning, onchange } });
+    const user = await open();
+    // The day comes with midnight, which is refused.
+    await user.click(cell('December 18, 2026'));
+    expect(field()).toHaveValue('2026-12-18 00:00:00');
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(option('Hour', '10'));
+    expect(onchange.mock.calls.map(([value]) => at(value))).toEqual(['2026-12-18 10:00:00.000']);
+  });
+
+  it('leaving without an allowed time brings the value back', async () => {
+    const onchange = vi.fn();
+    const value = new Date(2026, 11, 20, 12, 0, 0);
+    render(DatePicker, { props: { ...named, value, needConfirm: false, disabledTime: () => ({ disabledSeconds: () => [0] }), onchange } });
+    const user = await open();
+    await user.click(cell('December 18, 2026'));
+    await user.click(document.body);
+    await waitFor(() => expect(field()).toHaveValue('2026-12-20 12:00:00'));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('a time chosen first does not take a day that is refused', async () => {
+    const onchange = vi.fn();
+    const today = (value: Date) => value.getDate() === 15;
+    render(DatePicker, { props: { ...named, needConfirm: false, disabledDate: today, onchange } });
+    const user = await open();
+    await user.click(option('Hour', '10'));
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await waitFor(() => expect(field()).toHaveValue(''));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+});

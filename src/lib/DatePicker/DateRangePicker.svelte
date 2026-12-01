@@ -175,9 +175,9 @@
 
   /**
    * Whether the date can be chosen for an end, as the cell or the value that stands for `type`; `from` is the end it has to go
-   * with (the one chosen since the opening, unless another is given).
+   * with.
    */
-  function allowed(date: Date, type: PanelMode | 'week', end: End, from = fixedOther(end) ?? undefined): boolean {
+  function allowed(date: Date, type: PanelMode | 'week', end: End, from: Date | undefined): boolean {
     if (minDate && isBefore(date, minDate, type, calendar)) return false;
     if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
     const other = (1 - end) as End;
@@ -195,7 +195,7 @@
 
   /** Whether a date and a time can be the value of an end: a disabled other end cannot move out of their way. */
   function takes(date: Date, end: End): boolean {
-    if (!allowed(date, resolved.picker, end)) return false;
+    if (!allowed(date, resolved.picker, end, fixedOther(end) ?? undefined)) return false;
     if (!timed) return true;
     const other = (1 - end) as End;
     if (off[other] && reversed(end === 0 ? [date, shown[other]] : [shown[other], date])) return false;
@@ -303,13 +303,30 @@
     (range[0] !== null || range[1] !== null) && range.every((date, end) => date !== null || allowEmpty[end] || off[end]);
 
   /**
-   * Whether an end kept from before cannot go with the other one: `disabledDate`, told that one as `from`, refuses it.
+   * Whether an end of a range can stand where it is: within the limits, let through by `disabledDate` (told `from`, when one is
+   * given) and with its time. A disabled end and an empty one always can.
    */
-  function misfits(range: DateRange, end: End): boolean {
+  function fits(range: DateRange, end: End, from?: Date | null): boolean {
     const date = range[end];
-    const from = range[1 - end];
-    if (touched[end] || off[end] || !date || !from) return false;
-    return Boolean(disabledDate?.(normalize(date), { type: resolved.picker, from }));
+    if (off[end] || !date) return true;
+    if (!allowed(normalize(date), resolved.picker, end, from ?? undefined)) return false;
+    return !timed || isTimeAllowed(date, disabledTimes(date, end));
+  }
+
+  /** The end that was chosen last: `disabledDate` judges it beside the other one. */
+  let latest: End = 0;
+
+  /** The ends that cannot stand in this range: it is shown, and not taken while there are any (T5). */
+  function refused(range: DateRange): End[] {
+    const other = (1 - latest) as End;
+    return [...(fits(range, latest, range[other]) ? [] : [latest]), ...(fits(range, other) ? [] : [other])];
+  }
+
+  /** Whether an end kept from before cannot go with the one chosen now, whichever of the two `disabledDate` is asked about. */
+  function misfits(range: DateRange, end: End): boolean {
+    const other = (1 - end) as End;
+    if (touched[end] || off[end] || !range[end] || !range[other]) return false;
+    return !fits(range, end, range[other]) || !fits(range, other, range[end]);
   }
 
   /**
@@ -354,17 +371,29 @@
     next[end] = date;
     drafts[end] = null;
     touched[end] = true;
+    latest = end;
     picking = done ? resolve(next) : next;
     oncalendarchange?.(picking, writeBoth(picking), { range: ENDS[end] });
     return picking;
   }
 
-  /** After an end: the other is asked when it was not chosen since the opening, else the range is taken. */
-  function advance(range: DateRange, end: End): void {
-    const other = (1 - end) as End;
-    // Else both ends are set, or the other is disabled: the range is whole.
-    if (!off[other] && !touched[other]) activate(other, true);
-    else finish(range, end);
+  /**
+   * After an end is done: an end that cannot stand (its time, or its place after a swap) is emptied and asked again, the other
+   * one is asked when it was not chosen since the opening, else the range is taken. `confirmed`: by OK.
+   */
+  function advance(range: DateRange, end: End, confirmed = false): void {
+    const wrong = refused(range);
+    if (wrong.length > 0) {
+      for (const each of wrong) touched[each] = false;
+      picking = [wrong.includes(0) ? null : range[0], wrong.includes(1) ? null : range[1]];
+    }
+    const next = ([(1 - end) as End, end] as const).find((each) => !off[each] && !touched[each]);
+    if (next !== undefined) {
+      activate(next, true);
+      return;
+    }
+    if (confirmed) onok?.(range);
+    finish(range, end);
   }
 
   /** Takes the range, closes the panel and leaves the focus in the input of the end chosen last. */
@@ -381,7 +410,7 @@
     const range = put(date, end, done);
     if (done) advance(range, end);
     // With a time and no OK the panel stays on the end (T4); the range is taken once both are chosen and in order.
-    else if (!waits && touched[0] && touched[1] && !reversed(range)) commit(range);
+    else if (!waits && touched[0] && touched[1] && !reversed(range) && refused(range).length === 0) commit(range);
   }
 
   function chooseDate(date: Date): void {
@@ -418,15 +447,10 @@
     if (!canConfirm) return;
     const end = active;
     touched[end] = true;
+    latest = end;
     const range = resolve(picking as DateRange);
     picking = range;
-    const other = (1 - end) as End;
-    if (!off[other] && !touched[other]) {
-      activate(other, true);
-      return;
-    }
-    onok?.(range);
-    finish(range, end);
+    advance(range, end, true);
   }
 
   function presetRange(preset: DateRangePreset): [Date, Date] {
@@ -437,13 +461,10 @@
   /** A quick choice is off when its two dates cannot be chosen together; a disabled end keeps its value. */
   function presetOff(preset: DateRangePreset): boolean {
     const dates = presetRange(preset);
-    const range: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];
-    return ([0, 1] as const).some((end) => {
-      const date = range[end];
-      if (off[end] || !date) return false;
-      if (!allowed(date, resolved.picker, end, range[1 - end] ?? undefined)) return true;
-      return timed && !isTimeAllowed(date, disabledTimes(date, end));
-    });
+    const given: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];
+    // It is judged as it would be taken: in order, the end after the start.
+    const range: DateRange = !off[0] && !off[1] && reversed(given) ? [given[1], given[0]] : given;
+    return !fits(range, 0) || !fits(range, 1, range[0]);
   }
 
   /** A quick choice gives both ends; a disabled end keeps its value. */
@@ -497,7 +518,7 @@
     takeTyped(1);
     if (!picking || waits) return;
     const range = resolve(picking);
-    if (complete(range)) commit(range);
+    if (complete(range) && refused(range).length === 0) commit(range);
   }
 
   /**
@@ -671,7 +692,7 @@
   const isDisabled = $derived.by(() => {
     const week = resolved.picker === 'week';
     const end = active;
-    return (date: Date, type: PanelMode) => !allowed(date, week && type === 'date' ? 'week' : type, end);
+    return (date: Date, type: PanelMode) => !allowed(date, week && type === 'date' ? 'week' : type, end, fixedOther(end) ?? undefined);
   });
 </script>
 

@@ -617,6 +617,26 @@ test.describe('the range (R1 to R5)', () => {
     await expect(page.getByTestId('stay-value')).toHaveText('none');
   });
 
+  test('R3, R4: no wrong range stays after the focus leaves: ends out of order swap, one kept from before comes back', async ({ page }) => {
+    const [start, end] = [inputs(page, 'stay').first(), inputs(page, 'stay').last()];
+    await start.click();
+    await start.fill('2026-12-20');
+    await end.click();
+    await end.fill('2026-12-10');
+    await page.getByTestId('before').click();
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-10 / 2026-12-20');
+    await expect(start).toHaveValue('2026-12-10');
+    await expect(end).toHaveValue('2026-12-20');
+    // Now a range is there: an end typed before its start is not kept.
+    await end.click();
+    await end.fill('2026-12-05');
+    await page.getByTestId('before').click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(start).toHaveValue('2026-12-10');
+    await expect(end).toHaveValue('2026-12-20');
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-10 / 2026-12-20');
+  });
+
   test('F2: a press outside takes the typed ends', async ({ page }) => {
     const [start, end] = [inputs(page, 'stay').first(), inputs(page, 'stay').last()];
     await start.click();

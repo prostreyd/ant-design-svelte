@@ -505,6 +505,158 @@ describe('DateRangePicker: choosing', () => {
     expect(button('Night')).toBeDisabled();
   });
 
+  const hour = (value: number) => screen.getByRole('listbox', { name: 'Hour' }).querySelector(`[data-ads-value="${value}"]`)!;
+  const morning = () => ({ disabledHours: () => [0, 1, 2, 3, 4, 5, 6, 7, 8] });
+
+  it('T5: no OK: days whose carried times are refused are not taken, and leaving brings the value back', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, disabledTime: morning, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(end());
+    await user.click(cell('December 28, 2026'));
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue(''));
+    expect(end()).toHaveValue('');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('T5: no OK: a time chosen first does not take today when today is refused', async () => {
+    const onchange = vi.fn();
+    const value: [Date, Date] = [new Date(2026, 11, 10, 9), new Date(2026, 11, 20, 9)];
+    const today = (day: Date) => day.getDate() === 1;
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, disabledDate: today, allowEmpty: [true, true], onchange } });
+    const user = await openAt();
+    await user.click(hour(10));
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue(''));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(value).toHaveLength(2);
+  });
+
+  it('T5: an end chosen and not confirmed with a refused time is asked again on OK of the other', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, disabledTime: morning, onchange } });
+    const user = await openAt();
+    // The start gets midnight and is not confirmed.
+    await user.click(cell('December 24, 2026'));
+    await user.click(end());
+    await user.click(cell('December 28, 2026'));
+    await user.click(hour(10));
+    await user.click(button('OK'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(start()).toHaveFocus();
+    expect(start()).toHaveValue('');
+    await user.click(cell('December 25, 2026'));
+    await user.click(hour(11));
+    await user.click(button('OK'));
+    expect(onchange.mock.calls[0][1]).toEqual(['2026-12-25 11:00:00', '2026-12-28 10:00:00']);
+  });
+
+  it('T5: the same for an end: chosen with a refused time and not confirmed, it is asked again on OK of the start', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, disabledTime: morning, onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 28, 2026'));
+    await user.click(start());
+    await user.click(cell('December 24, 2026'));
+    await user.click(hour(10));
+    await user.click(button('OK'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(end()).toHaveFocus();
+    expect([start().value, end().value]).toEqual(['2026-12-24 10:00:00', '']);
+  });
+
+  it('R6, R3: a preset written the other way round is judged and taken in order', async () => {
+    const onchange = vi.fn();
+    const presets = [{ label: 'Back', value: [date('2026-12-20'), date('2026-12-18')] as [Date, Date] }];
+    render(DateRangePicker, { props: { presets, disabledDate: week, onchange } });
+    const user = await openAt();
+    await user.click(button('Back'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-18', '2026-12-20']);
+  });
+
+  it('T5, R3: a swap that puts a time where its end refuses it asks that end again', async () => {
+    const onchange = vi.fn();
+    // The start is in the morning, the end in the evening.
+    const halves = (_: Date | null, which: string) => ({ disabledHours: () => Array.from({ length: 12 }, (_, h) => (which === 'start' ? h + 12 : h)) });
+    render(DateRangePicker, { props: { showTime: true, disabledTime: halves, onchange } });
+    const user = await openAt();
+    await user.click(cell('December 24, 2026'));
+    await user.click(hour(9));
+    await user.click(button('OK'));
+    // An end on an earlier day, in the evening: swapped, both times would stand at the wrong end.
+    await user.click(cell('December 20, 2026'));
+    await user.click(hour(18));
+    await user.click(button('OK'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(start()).toHaveValue('');
+    expect(end()).toHaveValue('');
+    expect(dialog()).toBeVisible();
+  });
+
+  it('R7, T5: Enter on a typed end that swaps into a refused place takes nothing', async () => {
+    const onchange = vi.fn();
+    const halves = (_: Date | null, which: string) => ({ disabledHours: () => Array.from({ length: 12 }, (_, h) => (which === 'start' ? h + 12 : h)) });
+    render(DateRangePicker, { props: { showTime: true, needConfirm: false, disabledTime: halves, onchange } });
+    const user = await openAt();
+    await user.type(start(), '2026-12-24 09:00:00{Enter}');
+    await user.type(end(), '2026-12-20 18:00:00{Enter}');
+    expect(onchange).not.toHaveBeenCalled();
+    expect(dialog()).toBeVisible();
+  });
+
+  it('R4: an end kept from before outside the limits is dropped when the other is chosen', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-02'), date('2026-12-20')], minDate: date('2026-12-08'), onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 24, 2026'));
+    expect(start()).toHaveValue('');
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue('2026-12-02'));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R4: a limit that looks forward only from the other end holds for an end kept from before too', async () => {
+    const onchange = vi.fn();
+    const forward = (day: Date, { from }: { from?: Date }) => from !== undefined && day.getTime() - from.getTime() > 6 * 86_400_000;
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], disabledDate: forward, onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 28, 2026'));
+    expect(start()).toHaveValue('');
+    await user.click(document.body);
+    await waitFor(() => expect(start()).toHaveValue('2026-12-10'));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R3: a typed end before a start chosen now: the two swap when the field is left', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.type(start(), '2026-12-20');
+    await user.click(end());
+    await user.type(end(), '2026-12-10');
+    await user.click(document.body);
+    await waitFor(() => expect(onchange).toHaveBeenCalledTimes(1));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-10', '2026-12-20']);
+    expect([start().value, end().value]).toEqual(['2026-12-10', '2026-12-20']);
+  });
+
+  it.each([
+    ['end', end, '2026-12-05'],
+    ['start', start, '2026-12-28']
+  ])('R3, R4: a typed %s on the wrong side of the date from before is not kept: leaving brings the range back', async (_, input, text) => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], onchange } });
+    const user = await openAt(input);
+    await user.clear(input());
+    await user.type(input(), text);
+    await user.click(document.body);
+    await waitFor(() => expect([start().value, end().value]).toEqual(['2026-12-10', '2026-12-14']));
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it('R3: a disabled end is not asked and fixes the order; the value keeps it', async () => {
     const onchange = vi.fn();
     render(DateRangePicker, { props: { value: two, disabled: [false, true], onchange } });

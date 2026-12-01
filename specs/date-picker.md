@@ -179,7 +179,10 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   time of `defaultOpenValue`, else the start of the day. A value with a time has no milliseconds.
 - **T4.** With a time the value waits for OK (`needConfirm` is on unless set); with `needConfirm={false}` every choice is taken
   and the panel stays open. "Now" fills the present moment.
-- **T5.** A value or a typed text whose time is disabled is not taken; OK and "Now" are disabled for such a time.
+- **T5.** A value or a typed text whose time is disabled is not taken; OK and "Now" are disabled for such a time. With
+  `needConfirm={false}` a refused moment can be reached (a day brings the time chosen so far, a time its day): it is shown, not
+  taken, and leaving the field brings the value back. In a range an end that cannot stand when the other one is done (its time,
+  its day, or its place after a swap) is emptied and asked again.
 
 ### Several dates (`multiple`)
 

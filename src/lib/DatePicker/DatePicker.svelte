@@ -244,7 +244,9 @@
   function take(date: Date, toggle = false): void {
     draft = null;
     const next = withDate(chosenDates, date, toggle);
-    if (waits) {
+    // With a time a refused moment can be reached: a day brings the time chosen so far, a time brings its day. It is shown and
+    // waits, and is not taken (T5).
+    if (waits || (timed && !takes(date))) {
       pending = next;
       return;
     }
