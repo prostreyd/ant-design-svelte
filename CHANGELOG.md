@@ -9,6 +9,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- Internal, no change for users: the measuring that moves the entries of a horizontal `Menu` into the "…" item when they do not fit is now a
+  shared part, `internal/overflow`, which the next components that collapse a row will use.
+
+### Fixed
+
+- `Menu`: a horizontal bar cut entries off, instead of moving them into the "…" item, when its list had padding at the sides or a
+  `column-gap`, or when it stood inside an element scaled with `transform` (a zoomed preview, for example).
+
 ## [0.17.0] - 2026-11-30
 
 ### Added
