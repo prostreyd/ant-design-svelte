@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Select`: `maxTagCount="responsive"` keeps the tags of `multiple` and `tags` in one row with as many as fit; the rest collapse into one tag,
+  and typed text takes room from the tags.
+
 ### Changed
 
 - Internal, no change for users: the measuring that moves the entries of a horizontal `Menu` into the "…" item when they do not fit is now a
