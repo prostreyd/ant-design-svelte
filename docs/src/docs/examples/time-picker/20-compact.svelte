@@ -1,0 +1,30 @@
+<script lang="ts">
+  import { Button, Select, SpaceCompact, TimePicker } from 'svelte-ant-design';
+
+  let kind = $state('Departure');
+</script>
+
+<div class="stack">
+  <div class="field">
+    <SpaceCompact block>
+      <Select aria-label="Kind of time" bind:value={kind} options={['Departure', 'Arrival']} style="width: 140px" />
+      <TimePicker aria-label="Time of the trip" />
+      <Button type="primary">Search</Button>
+    </SpaceCompact>
+  </div>
+</div>
+
+<style>
+  .stack {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+  }
+
+  .field {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    width: min(420px, 100%);
+  }
+</style>

@@ -16,6 +16,7 @@ import { demos as modalDemos } from '../src/docs/data/modal.ts';
 import { demos as radioDemos } from '../src/docs/data/radio.ts';
 import { demos as selectDemos } from '../src/docs/data/select.ts';
 import { demos as datePickerDemos } from '../src/docs/data/date-picker.ts';
+import { demos as timePickerDemos } from '../src/docs/data/time-picker.ts';
 import { demos as spaceDemos } from '../src/docs/data/space.ts';
 import { demos as spinDemos } from '../src/docs/data/spin.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
@@ -241,6 +242,7 @@ const EXAMPLES = [
   ['switch', switchDemos],
   ['select', selectDemos],
   ['date-picker', datePickerDemos],
+  ['time-picker', timePickerDemos],
   ['form', formDemos],
   ['tooltip', tooltipDemos],
   ['spin', spinDemos],
@@ -418,7 +420,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
     const PLANNED = ['Table', 'Drawer'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
@@ -571,6 +573,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Switch');
     await expect(now).toContainText('Select');
     await expect(now).toContainText('DatePicker');
+    await expect(now).toContainText('TimePicker');
     await expect(now).toContainText('Form');
     await expect(now).toContainText('Tooltip');
     await expect(now).toContainText('Typography');
@@ -579,7 +582,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Modal');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, DatePicker, Form, Tooltip, Spin, Modal, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -592,11 +595,12 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(10)).toContainText('classNames');
     await expect(now.locator('.chips').nth(11)).toContainText('showSearch');
     await expect(now.locator('.chips').nth(12)).toContainText('showTime');
-    await expect(now.locator('.chips').nth(13)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(14)).toContainText('placement');
-    await expect(now.locator('.chips').nth(15)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(16)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(17)).toContainText('stack');
+    await expect(now.locator('.chips').nth(13)).toContainText('changeOnScroll');
+    await expect(now.locator('.chips').nth(14)).toContainText('dependencies');
+    await expect(now.locator('.chips').nth(15)).toContainText('placement');
+    await expect(now.locator('.chips').nth(16)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(17)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(18)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -1234,6 +1238,110 @@ test.describe('DatePicker page', () => {
     await page.keyboard.press('Escape');
     await language.getByRole('combobox', { name: '日期' }).click();
     await expect(panel(page).getByRole('button', { name: '今天' })).toBeVisible();
+  });
+});
+
+test.describe('TimePicker page', () => {
+  /** The example section with the given title. */
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  const panel = (page: Page) => page.locator('.ads-popup:not([hidden]) [role="dialog"]');
+  const option = (page: Page, column: string, text: string) =>
+    panel(page).getByRole('listbox', { name: column, exact: true }).getByRole('option', { name: text, exact: true });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    // A loop over every example with several browser commands each: WebKit needs about three times the default time.
+    test.slow();
+    await open(page, 'components/time-picker/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(timePickerDemos.length);
+    for (let i = 0; i < timePickerDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre .ads-time-picker').first()).toBeAttached();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/time-picker/${String(i + 1).padStart(2, '0')}-${timePickerDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('the API tables, the methods and the tokens are on the page', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    await expect(page.getByRole('table', { name: 'API', exact: true }).getByRole('rowheader', { name: 'changeOnScroll', exact: true })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'TimeRangePicker' }).getByRole('rowheader', { name: 'allowEmpty' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Methods' }).getByRole('rowheader', { name: 'focus' })).toBeVisible();
+    await expect(page.getByRole('table', { name: /tokens/i }).getByRole('rowheader', { name: '--ads-time-picker-column-height' })).toBeVisible();
+  });
+
+  for (const [label, viewport] of [['a desktop', { width: 1280, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
+    test(`on ${label} no field sticks out of its example`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, 'components/time-picker/');
+      const wide = await page.locator('.demo-pre').evaluateAll((boxes) =>
+        boxes.flatMap((box) => {
+          const end = box.getBoundingClientRect().right;
+          return Array.from(box.querySelectorAll('.ads-picker, .ads-space-compact'))
+            .filter((item) => item.getBoundingClientRect().right > end + 0.5)
+            .map((item) => `${box.closest('section')?.id}: ${item.className}`);
+        })
+      );
+      expect(wide).toEqual([]);
+    });
+  }
+
+  test('the inputs of the pickers keep the look the library gives them', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const inputs = page.locator('.demo-pre input.ads-picker-input');
+    expect(await inputs.count()).toBeGreaterThan(20);
+    const framed = await inputs.evaluateAll((all) =>
+      all.filter((input) => getComputedStyle(input).borderTopWidth !== '0px' || getComputedStyle(input).paddingLeft !== '0px').map((input) => input.closest('section')?.id)
+    );
+    expect(framed).toEqual([]);
+  });
+
+  test('a time chosen in one example changes only that one', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const basic = demoOf(page, 'Basic').locator('.demo-pre');
+    await basic.getByRole('combobox').click();
+    await option(page, 'Hour', '07').click();
+    await panel(page).getByRole('button', { name: 'OK' }).click();
+    await expect(basic.getByRole('status')).toHaveText('Value: 07:00:00');
+    for (const field of await demoOf(page, 'Steps').locator('.demo-pre').getByRole('combobox').all()) await expect(field).toHaveValue('');
+    await expect(demoOf(page, 'OK and Now').locator('.demo-pre').getByRole('status')).toHaveText('Value: nothing');
+    await expect(demoOf(page, 'Change on scroll').locator('.demo-pre').getByRole('status')).toHaveText('Value: nothing');
+  });
+
+  test('the column the wheel brought to rest chooses in the example of changeOnScroll', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const demo = demoOf(page, 'Change on scroll').locator('.demo-pre');
+    await demo.getByRole('combobox', { name: 'Scrolled', exact: true }).click();
+    await panel(page).getByRole('listbox', { name: 'Hour' }).hover();
+    await page.mouse.wheel(0, 150);
+    await expect(demo.getByRole('status')).not.toHaveText('Value: nothing');
+    await expect(demo.getByRole('combobox', { name: 'Scrolled and confirmed' })).toHaveValue('');
+  });
+
+  test('a range chosen in its example shows both ends, and the other ranges stay empty', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const range = demoOf(page, 'Range').locator('.demo-pre');
+    const [start, end] = [range.getByRole('combobox').first(), range.getByRole('combobox').last()];
+    await start.click();
+    await option(page, 'Hour', '09').click();
+    await panel(page).getByRole('button', { name: 'OK' }).click();
+    await expect(end).toBeFocused();
+    await option(page, 'Hour', '17').click();
+    await panel(page).getByRole('button', { name: 'OK' }).click();
+    await expect(range.getByRole('status').first()).toHaveText('09:00 – 17:00');
+    await expect(range.getByRole('status').last()).toContainText('Last end chosen, end:');
+    for (const field of await demoOf(page, 'Quick choices of a range').locator('.demo-pre').getByRole('combobox').all()) await expect(field).toHaveValue('');
+  });
+
+  test('the language example speaks Russian and Chinese', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const language = demoOf(page, 'Language').locator('.demo-pre');
+    await expect(language.getByRole('combobox', { name: 'Время начала' })).toBeVisible();
+    await expect(language.getByRole('combobox', { name: 'Время', exact: true })).toHaveValue('9:05 утра');
+    await language.getByRole('combobox', { name: '时间' }).click();
+    await expect(panel(page).getByRole('button', { name: '此刻' })).toBeVisible();
   });
 });
 

@@ -23,6 +23,7 @@ export const WIREFRAMES = [
   'Dropdown',
   'Space',
   'DatePicker',
+  'TimePicker',
   'Table',
   'Drawer'
 ] as const;

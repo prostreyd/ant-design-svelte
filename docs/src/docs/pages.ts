@@ -48,6 +48,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/space/', section: 'components', title: 'spc.title', description: 'seo.space' },
   { path: '/components/spin/', section: 'components', title: 'spn.title', description: 'seo.spin' },
   { path: '/components/switch/', section: 'components', title: 'sw.title', description: 'seo.switch' },
+  { path: '/components/time-picker/', section: 'components', title: 'tp.title', description: 'seo.timepicker' },
   { path: '/components/tooltip/', section: 'components', title: 'tt.title', description: 'seo.tooltip' },
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
 ];
@@ -104,6 +105,7 @@ export const componentGroups: ComponentGroup[] = [
       { name: 'Switch', note: 'n.switch', phase: 'now', path: '/components/switch/' },
       { name: 'Select', note: 'n.select', phase: 'now', path: '/components/select/' },
       { name: 'DatePicker', note: 'n.datepicker', phase: 'now', path: '/components/date-picker/' },
+      { name: 'TimePicker', note: 'n.timepicker', phase: 'now', path: '/components/time-picker/' },
       { name: 'Form', note: 'n.form', phase: 'now', path: '/components/form/' }
     ]
   },

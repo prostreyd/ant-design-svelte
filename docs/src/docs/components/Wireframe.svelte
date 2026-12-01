@@ -52,6 +52,10 @@
     <rect x="20" y="6" width="120" height="20" rx="5" /><rect x="28" y="12" width="9" height="9" rx="2" /><path d="M46 16h44" />
     <path d="M30 40h4M47 40h4M64 40h4M81 40h4M98 40h4M115 40h4M132 40h4M30 52h4M47 52h4M64 52h4M81 52h4M98 52h4M115 52h4M132 52h4M30 64h4M47 64h4M64 64h4" />
     <circle class="acc" cx="83" cy="52" r="4" />
+  {:else if name === 'TimePicker'}
+    <rect x="20" y="6" width="120" height="20" rx="5" /><circle cx="32" cy="16" r="5" /><path d="M32 13v3h3M46 16h44" />
+    <rect x="44" y="32" width="72" height="40" rx="6" /><path d="M68 32v40M92 32v40M52 46h8M76 46h8M100 46h8M52 58h8M76 58h8M100 58h8" />
+    <path class="acc" d="M52 40h8M76 40h8M100 40h8" />
   {:else if name === 'Form'}
     <path d="M16 14h30M16 38h30" /><rect x="58" y="6" width="86" height="16" rx="4" /><rect x="58" y="30" width="86" height="16" rx="4" />
     <rect class="fl" x="58" y="54" width="40" height="16" rx="4" />
