@@ -70,7 +70,8 @@ const ENHANCEMENTS = [
   [/^@media \(forced-colors/, 'forced colors (Windows High Contrast): an engine without it never applies the block (Firefox before 89, Safari)'],
   [/^forced-color-adjust:/, 'it only occurs inside the forced-colors block above'],
   [/^color-scheme:/, 'dark native controls: Firefox before 96 keeps the light ones in the dark theme'],
-  [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16']
+  [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16'],
+  [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one']
 ];
 
 /**

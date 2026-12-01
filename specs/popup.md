@@ -327,6 +327,11 @@ three on 2026-11-13; they are the allowlist `ENHANCEMENTS` of `scripts/floor/smo
 decision about the floor and goes through this document. Not run: a real Safari 15.4 on
 macOS or iOS, touch, and Chrome 89 itself.
 
+**A fourth enhancement (the maintainer, 2026-12-01).** `scrollbar-width`: the time columns of `DatePicker` have a thin scrollbar,
+as the React demo has. Chromium 90 and WebKit 15.4 do not know the property (Chrome has it since 121) and show their ordinary
+scrollbar; nothing else changes. The same run found that WebKit 15.4 gives a button a margin of its own, which was fixed in
+`Button`: it was no enhancement.
+
 **Since 2026-11-29** the CI runs `npm run test:floor` on every pushed branch (job `floor` of `.github/workflows/ci.yml`),
 and a release waits for it. A local run is for reproducing a red job or for a change of the smoke.
 
