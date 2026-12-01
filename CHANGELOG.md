@@ -9,6 +9,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `TimePicker`: a time of day, chosen in columns of hours, minutes and seconds or typed. `format` (the pattern decides the
+  columns), `use12Hours`, the three steps, `disabledTime`, `hideDisabledOptions`, `defaultOpenValue`, `needConfirm`, `showNow`,
+  `changeOnScroll`, `cellRender`, `extraFooter`, controlled `open`, sizes, variants and status like `DatePicker`; the keyboard
+  moves through the columns; in a `SpaceCompact` the field joins its neighbors. Token `--ads-time-picker-column-height`.
+- `TimeRangePicker`: a start and an end, compared by the time of day, with `order`, `allowEmpty`, disabled ends and `presets`.
+- The locales of `svelte-ant-design/locales/*` serve the time pickers; a locale gains optional texts `texts.time`.
+
+### Changed
+
+- Internal, no change for users: what a picker does with its value, the logic of two ends and the two inputs of a range moved
+  out of `DatePicker` and `DateRangePicker` into the shared part `internal/picker-core`, which the time pickers use.
+
+### Fixed
+
+- `DatePicker` and `DateRangePicker` with a time: the column of AM and PM was named, in Russian and Chinese, with the words for
+  night and day whatever the hour; it now names the hour shown.
+- `DatePicker` and `DateRangePicker`: a typed AM or PM in another letter case than the pattern (`PM` with `a`) was thrown away.
+- `DatePicker` and `DateRangePicker` with a time: a panel opened again could keep the keyboard focus of a column on a number the
+  arrows had left, not on the chosen one.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

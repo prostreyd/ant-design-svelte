@@ -18,7 +18,7 @@ Ant Design.
 
 ## Status
 
-Version `0.18.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.18.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -73,6 +73,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Space](https://prostreyd.github.io/ant-design-svelte/components/space/),
 [Spin](https://prostreyd.github.io/ant-design-svelte/components/spin/),
 [Switch](https://prostreyd.github.io/ant-design-svelte/components/switch/),
+[TimePicker](https://prostreyd.github.io/ant-design-svelte/components/time-picker/),
 [Tooltip](https://prostreyd.github.io/ant-design-svelte/components/tooltip/),
 [Typography](https://prostreyd.github.io/ant-design-svelte/components/typography/),
 [Message](https://prostreyd.github.io/ant-design-svelte/components/message/),
@@ -92,6 +93,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Space/README.md`](./src/lib/Space/README.md),
 [`src/lib/Spin/README.md`](./src/lib/Spin/README.md),
 [`src/lib/Switch/README.md`](./src/lib/Switch/README.md),
+[`src/lib/TimePicker/README.md`](./src/lib/TimePicker/README.md),
 [`src/lib/Tooltip/README.md`](./src/lib/Tooltip/README.md),
 [`src/lib/Typography/README.md`](./src/lib/Typography/README.md),
 [`src/lib/Message/README.md`](./src/lib/Message/README.md),
