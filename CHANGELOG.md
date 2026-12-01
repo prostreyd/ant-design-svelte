@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
 
 - `DatePicker`: a date, a week, a month, a quarter or a year, chosen in a calendar or typed. With `showTime` also the time, with `multiple`
@@ -20,8 +22,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - Languages of the pickers: `en` (built in), and `ru` and `zh-cn` from the new package entry `svelte-ant-design/locales/*`.
 - The package now depends on `dayjs`, used for dates inside the pickers only.
 - `Space` (with `SpaceItem`): equal gaps between elements, in a row or a column, with `size`, `align`, `wrap` and a `separator`.
-- `SpaceCompact` and `SpaceAddon`: `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea` and `Select` joined into one block, with a cell of text
-  in it. The block gives its controls their corners, their overlap and, if set, their size. Tokens `--ads-space-*`.
+- `SpaceCompact` and `SpaceAddon`: `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `Select`, `DatePicker` and `DateRangePicker`
+  joined into one block, with a cell of text in it. The block gives its controls their corners, their overlap and, if set, their size. Tokens `--ads-space-*`.
 - `Select`: `maxTagCount="responsive"` keeps the tags of `multiple` and `tags` in one row with as many as fit; the rest collapse into one tag,
   and typed text takes room from the tags.
 
