@@ -5,7 +5,7 @@
    */
   import { tick } from 'svelte';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
-  import { format } from './adapter.js';
+  import { format, partsOf, withTime } from './adapter.js';
   import type { DatePickerLocale } from './locale.js';
   import { applyTime, columnsOf, itemsOf, valueOf, type DisabledTimes, type TimeColumn, type TimeOptions } from './time.js';
 
@@ -26,11 +26,14 @@
   let { time, chosen, options, pattern, disabledTimes, locale, onchange, class: customClass, style }: Props = $props();
 
   const columns = $derived(columnsOf(pattern, options));
-  /** Morning and afternoon as the language writes them. */
-  const periodNames = $derived.by((): [string, string] => [
-    format(new Date(2001, 0, 1, 1), 'A', locale.calendar),
-    format(new Date(2001, 0, 1, 13), 'A', locale.calendar)
-  ]);
+  /** Morning and afternoon as the language writes them at the hour shown (some languages have more than two words). */
+  const periodNames = $derived.by((): [string, string] => {
+    const hour = partsOf(time).hour % 12;
+    return [
+      format(withTime(time, { hour }), 'A', locale.calendar),
+      format(withTime(time, { hour: hour + 12 }), 'A', locale.calendar)
+    ];
+  });
   const lists = $derived(
     columns.map((column) => ({ column, items: itemsOf(column, time, columns, options, disabledTimes, periodNames) }))
   );

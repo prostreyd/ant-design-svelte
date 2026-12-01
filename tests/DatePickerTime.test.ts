@@ -386,3 +386,27 @@ describe('T5: with needConfirm={false}, what is refused is never taken', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 });
+
+describe('AM and PM (specs/time-picker.md, L2 and F2)', () => {
+  const morning = new Date(2026, 11, 15, 9, 5);
+
+  it('the column names the halves of the day as the language writes the hour shown', async () => {
+    render(DatePicker, { props: { ...named, value: morning, locale: ru, showTime: { format: 'h:mm a', use12Hours: true } } });
+    await open();
+    // 9:05 is a morning hour in Russian, 21:05 an evening one; 01:00 and 13:00 are named otherwise.
+    expect(texts('Половина дня')).toEqual([format(morning, 'A', ru.calendar), format(new Date(2026, 11, 15, 21, 5), 'A', ru.calendar)]);
+    expect(texts('Половина дня')).toEqual(['утра', 'вечера']);
+  });
+
+  it.each([
+    ['h:mm a', '1:05 PM'],
+    ['h:mm A', '1:05 pm'],
+    ['h:mm a', '1:05 Pm']
+  ])('a typed half of the day is read in any letter case (%s, "%s")', async (time, typed) => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { 'aria-label': 'Start', showTime: true, format: `YYYY-MM-DD ${time}`, needConfirm: false, onchange } });
+    const user = userEvent.setup();
+    await user.type(field(), `2026-12-15 ${typed}{Enter}`);
+    expect(at(onchange.mock.lastCall?.[0])).toBe('2026-12-15 13:05:00.000');
+  });
+});

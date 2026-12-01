@@ -169,9 +169,12 @@ export function parse(text: string, patterns: readonly string[], data?: Calendar
     const numbered = numberMonth(typed, pattern, data);
     if (!numbered) continue;
     const [value, form] = numbered;
-    const read = dayjs(value, form, name);
-    // The comparison is the strictness: it also refuses a day that its month does not have.
-    if (read.isValid() && read.locale(name).format(form).toLocaleLowerCase() === value.toLocaleLowerCase()) return read.toDate();
+    // `dayjs` reads AM and PM in the letter case of the pattern only: the other cases are tried as well.
+    for (const written of new Set([value, value.toLocaleLowerCase(), value.toLocaleUpperCase()])) {
+      const read = dayjs(written, form, name);
+      // The comparison is the strictness: it also refuses a day that its month does not have.
+      if (read.isValid() && read.locale(name).format(form).toLocaleLowerCase() === value.toLocaleLowerCase()) return read.toDate();
+    }
   }
   return null;
 }
