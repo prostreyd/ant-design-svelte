@@ -148,7 +148,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden, so the field does not change size.
 - **F6.** A change of `value` from outside is shown at once; it calls nothing.
-- **F7.** The panel follows the field (the popup primitive): flips at the window edge, stays with a scrolling parent.
+- **F7.** The panel follows the field (the popup primitive): flips at the window edge, takes the other alignment or moves in
+  when it would stick out at a side, and stays with a scrolling parent.
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the fields of `Input` and `Select` (one browser test compares
   them); in a `SpaceCompact` it is joined (`specs/space.md`, C10); the panel is not.
 
@@ -193,8 +194,9 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 ### Range
 
 - **R1.** Two inputs with a separator; the one that is asked is marked by a line under it. Two calendars side by side, the
-  first with the buttons back, the second with the buttons forward; one calendar on a screen up to 600px, and while a month or a
-  year is picked from a head (the choice lands in the calendar of that head). Opening on an end shows its date.
+  first with the buttons back, the second with the buttons forward; one calendar on a window too narrow for two (600px; 720px
+  with presets, 168px more with a time), and while a month or a year is picked from a head (the choice lands in the calendar of
+  that head). Opening on an end shows its date.
 - **R2.** After the first end is chosen the panel asks for the other, and the focus moves to its input. The chosen ends are
   marked and the days between them shaded; under the pointer the range that would result is shaded.
 - **R3.** With `order` the rule applies once an end is done (a date chosen; with a time or `needConfirm`, OK, Enter or leaving):
@@ -236,6 +238,12 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **A6.** Axe: no violations in every state; contrast of text 4.5:1 with `tokens-accessible.css` and in the dark theme; the marks
   of the selected, today and range cells stay visible in forced colors.
 - **A7.** Right-to-left mirrors the panel and swaps the arrows.
+
+Orca with Firefox (2026-12-01, `screen-reader/date-picker.spec.ts`) says the field, the cells with their full dates and
+"not selected" or "grayed", the new month, the group of a range with the input of the end asked, and the time columns. It does
+not say the value of an editable combo box when it takes the focus (a plain one on a bare page neither), that a focused cell
+became selected, or the name of the panel's dialog (the end of a range is told by the input that takes the focus). Found by it
+and fixed: Firefox made every time column a Tab stop of its own, besides its chosen number.
 
 ## Language (D6)
 
@@ -283,6 +291,10 @@ The first demo of each page.
   (Angular only).
 - **D8 (2026-12-01).** The keyboard and roles above, which go further than the three libraries.
 - **D9 (2026-12-01).** Orca: **needed** (a control with a calendar).
+- **Settled while building (2026-12-01), to confirm with the owner.** R2: choosing an end moves the focus to the input of the
+  other one. R3: an end kept from before that would break the order is dropped and asked again; only two ends chosen since the
+  opening swap, and with a time not before the end is done. R1: with presets or a time one calendar is shown on wider windows
+  than 600px, so that the panel fits. The package types: `DatePickerProps<true>` are the props of several dates.
 
 ## Dependencies
 
