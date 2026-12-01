@@ -12,6 +12,7 @@
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { normalizeSize } from './field.js';
+  import { setCompact } from '../internal/compact/context.js';
   import Input from './Input.svelte';
 
   type InputOTPProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'onchange' | 'oninput'> & {
@@ -68,6 +69,9 @@
     style: customStyle,
     ...rest
   }: InputOTPProps = $props();
+
+  // The cells are not part of a compact block around them (specs/space.md, C10).
+  setCompact(undefined);
 
   let cells: Array<ReturnType<typeof Input> | undefined> = $state([]);
   // Whether an IME composition is open in a cell: its text is taken when the composition ends.

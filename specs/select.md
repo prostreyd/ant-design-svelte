@@ -737,5 +737,6 @@ Rule 6b of the rules for AI assistants: what this component uses besides its own
 |---|---|---|
 | `internal/popup` | primitive | Places and shows the list panel: only the mechanism is needed, not a public component (criterion 2). |
 | helpers | helper | `clickable`, `env`, `options`, `semantic` from `src/lib/internal/`. |
+| `internal/compact` | primitive | In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). Its prefix, suffix and list are cut off from it (C9). |
 | `internal/icons` | primitive | The chevron, the search almond, the clear disc, the tick, the cross and the spinner are drawn by the shared `Icon` through the adapter `SelectIcon` (since 2026-11-18, `specs/icons.md`); the class names (`ads-select-icon`) are unchanged. |
 | `internal/tags` | part | The row of tags of `multiple`/`tags` (`SelectionTags`: the tags, the remove buttons, the `+ N ...` tag, `maxTagCount` as a number or `responsive`), moved out of `Select.svelte` on 2026-12-01 because DatePicker `multiple` shows the same row (`specs/selection-tags.md`). It measures with `internal/overflow`. The class names (`ads-select-tag*`) and the tokens (`--ads-select-tag-*`) are unchanged. |

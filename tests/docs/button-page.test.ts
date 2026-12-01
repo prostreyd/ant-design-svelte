@@ -27,7 +27,13 @@ function declaredProps(): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: ButtonProps = \$props\(\);/.exec(buttonSource)?.[1];
   expect(body, '$props() destructuring not found in Button.svelte').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()]));
+  return withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()])), buttonSource);
+}
+
+/** A size that is not named comes from a compact block around the component, or is the fallback written here. */
+function withBlockFallback(defaults: Map<string, string>, source: string): Map<string, string> {
+  for (const match of source.matchAll(/(\w+) \?\? compact\?\.size \?\? ('\w+')/g)) defaults.set(match[1], match[2]);
+  return defaults;
 }
 
 describe('Button page: API table', () => {

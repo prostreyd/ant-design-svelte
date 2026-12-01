@@ -7,6 +7,7 @@
     InputSearchStyles
   } from './types.js';
   import Button from '../Button/Button.svelte';
+  import { getCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { normalizeSize } from './field.js';
@@ -34,7 +35,7 @@
     loading = false,
     onsearch,
     searchIcon = undefined,
-    size = 'medium',
+    size = undefined,
     disabled = false,
     suffix = undefined,
     addonAfter = undefined,
@@ -49,6 +50,10 @@
 
   let inner: ReturnType<typeof Input> | undefined = $state();
 
+  // In a compact block the whole search field lies on its neighbor, not its field or its button: they are told not to.
+  const compact = getCompact();
+  const ownMargins = compact ? '--ads-compact-mi: 0px; --ads-compact-mb: 0px' : undefined;
+
   const hasButton = $derived(Boolean(enterButton));
 
   // The search button and an addon after the field are the same place: both together is a mistake.
@@ -58,7 +63,8 @@
     }
   });
 
-  const buttonSize = $derived(normalizeSize(size));
+  // Without a size the field and the button take the one of a compact block around them, or their default.
+  const buttonSize = $derived(size === undefined ? undefined : normalizeSize(size));
 
   function search(event: Event, source: 'input' | 'clear'): void {
     if (loading || disabled) return;
@@ -122,7 +128,13 @@
 {/snippet}
 
 <span
-  class={classList('ads-input-search', hasButton && 'ads-input-search-with-button', customClass, classNames?.root)}
+  class={classList(
+    'ads-input-search',
+    hasButton && 'ads-input-search-with-button',
+    compact && 'ads-input-search-compact',
+    customClass,
+    classNames?.root
+  )}
   style={styleText(customStyle, styles?.root)}
 >
   <Input
@@ -133,6 +145,7 @@
     {size}
     {disabled}
     class={hasButton ? 'ads-input-has-addon-after' : undefined}
+    style={ownMargins}
     addonAfter={hasButton ? undefined : addonAfter}
     suffix={hasButton ? suffix : affix}
     onpressenter={handlePressEnter}
@@ -162,7 +175,7 @@
       size: buttonSize,
       disabled,
       class: classList('ads-input-search-button', classNames?.button),
-      style: styleText('border-start-start-radius: 0; border-end-start-radius: 0', styles?.button),
+      style: styleText('border-start-start-radius: 0; border-end-start-radius: 0', ownMargins, styles?.button),
       'aria-busy': loading || undefined,
       onclick: (event: MouseEvent) => search(event, 'input')
     }}
@@ -190,6 +203,11 @@
     width: 100%;
     min-width: 0;
     vertical-align: top;
+  }
+
+  .ads-input-search-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
   }
 
   .ads-input-search-label {

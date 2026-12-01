@@ -53,8 +53,10 @@ function declaredDefaults(source: string, type: string): Map<string, string> {
 const ownProps = members(/export type SelectProps = [\s\S]*?\n> & \{([\s\S]*?)\n\};/.exec(typesSource)?.[1], 2);
 const optionProps = members(/export interface SelectOptionProps \{([\s\S]*?)\n\}/.exec(typesSource)?.[1], 2);
 const groupProps = members(/export interface SelectOptGroupProps \{([\s\S]*?)\n\}/.exec(typesSource)?.[1], 2);
+// A size that is not named comes from a compact block around the component, or is the fallback written in the source.
+const blockFallback = new Map([...selectSource.matchAll(/(\w+) \?\? compact\?\.size \?\? ('\w+')/g)].map((m) => [m[1], m[2]]));
 const defaultOf = (defaults: Map<string, string>, name: string) => {
-  const declared = defaults.get(name);
+  const declared = blockFallback.get(name) ?? defaults.get(name);
   return declared === undefined || declared === 'undefined' ? '—' : declared;
 };
 

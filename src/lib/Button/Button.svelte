@@ -13,6 +13,7 @@
     ButtonType
   } from './types.js';
   import type { Snippet } from 'svelte';
+  import { getCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
   import { resolveOption } from '../internal/options.js';
 
@@ -63,7 +64,7 @@
 
   let {
     type = 'default',
-    size = 'medium',
+    size = undefined,
     shape = 'default',
     disabled = false,
     loading = false,
@@ -95,11 +96,14 @@
   const BUTTON_HTML_TYPES = ['button', 'submit', 'reset'] as const;
   const BUTTON_ICON_PLACEMENTS = ['start', 'end'] as const;
 
+  // In a compact block (specs/space.md): joined with its neighbors, and of the size of the block unless it names one.
+  const compact = getCompact();
+
   // One derived object, so every option is validated on each render, whichever element is used.
   // Values outside the contract throw in development and fall back to the default in production.
   const resolved = $derived({
     type: resolveOption('Button', 'type', type, BUTTON_TYPES, 'default'),
-    size: resolveOption('Button', 'size', size, BUTTON_SIZES, 'medium'),
+    size: resolveOption('Button', 'size', size ?? compact?.size ?? 'medium', BUTTON_SIZES, 'medium'),
     shape: resolveOption('Button', 'shape', shape, BUTTON_SHAPES, 'default'),
     htmlType: resolveOption('Button', 'htmlType', htmlType, BUTTON_HTML_TYPES, 'button'),
     iconPlacement: resolveOption(
@@ -163,6 +167,8 @@
     if (isLoading) list.push('ads-btn-loading');
     // The disabled look belongs to `disabled` alone: a loading button keeps the colors of its type.
     if (disabled) list.push('ads-btn-disabled');
+    if (compact) list.push('ads-btn-compact');
+    if (compact?.vertical) list.push('ads-btn-compact-vertical');
     if (customClass) list.push(customClass);
     return list.join(' ');
   });
@@ -397,6 +403,27 @@
     border-color: var(--_border-active);
   }
 
+  /* In a compact block the corners and the overlap come from the block; a circle stays a circle. */
+  .ads-btn-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
+    border-start-start-radius: var(--ads-compact-ss, var(--ads-radius-md));
+    border-start-end-radius: var(--ads-compact-se, var(--ads-radius-md));
+    border-end-start-radius: var(--ads-compact-es, var(--ads-radius-md));
+    border-end-end-radius: var(--ads-compact-ee, var(--ads-radius-md));
+  }
+
+  /* The border of the button in use lies over its neighbors' (C4). */
+  .ads-btn-compact:hover {
+    position: relative;
+    z-index: 2;
+  }
+
+  .ads-btn-compact:focus {
+    position: relative;
+    z-index: 3;
+  }
+
   .ads-btn-circle {
     min-width: var(--ads-control-height);
     padding: 0;
@@ -413,6 +440,24 @@
 
   .ads-btn-round {
     border-radius: var(--ads-control-height);
+  }
+
+  .ads-btn-compact.ads-btn-round {
+    border-start-start-radius: var(--ads-compact-ss, var(--ads-control-height));
+    border-start-end-radius: var(--ads-compact-se, var(--ads-control-height));
+    border-end-start-radius: var(--ads-compact-es, var(--ads-control-height));
+    border-end-end-radius: var(--ads-compact-ee, var(--ads-control-height));
+  }
+
+  /* Two solid buttons side by side stay told apart by a line between them (C11). */
+  .ads-btn-compact.ads-btn-primary:not(.ads-btn-compact-vertical)
+    + :global(.ads-btn-compact.ads-btn-primary:not(.ads-btn-ghost):not(:disabled)) {
+    border-inline-start-color: var(--ads-space-compact-divider);
+  }
+
+  .ads-btn-compact-vertical.ads-btn-primary
+    + :global(.ads-btn-compact-vertical.ads-btn-primary:not(.ads-btn-ghost):not(:disabled)) {
+    border-block-start-color: var(--ads-space-compact-divider);
   }
 
   .ads-btn-block {

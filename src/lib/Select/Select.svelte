@@ -3,6 +3,7 @@
   import type { HTMLAttributes } from 'svelte/elements';
   import Popup from '../internal/popup/Popup.svelte';
   import { clickable } from '../internal/clickable.js';
+  import { getCompact, setCompact } from '../internal/compact/context.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import SelectionTags from '../internal/tags/SelectionTags.svelte';
@@ -42,7 +43,7 @@
     placeholder = undefined,
     disabled = false,
     loading = false,
-    size = 'medium',
+    size = undefined,
     variant = 'outlined',
     status = undefined,
     prefix = undefined,
@@ -102,6 +103,9 @@
   }: SelectProps = $props();
 
   const uid = $props.id();
+  // In a compact block (specs/space.md) the field is joined; what is written beside it or in its list is not.
+  const compact = getCompact();
+  setCompact(undefined);
   const comboboxId = $derived(id ?? `${uid}-combobox`);
   const listId = `${uid}-listbox`;
   const valueId = `${uid}-value`;
@@ -111,7 +115,7 @@
   // back to the default in a production build.
   const resolved = $derived({
     mode: resolveOption('Select', 'mode', mode, SELECT_MODES, 'default'),
-    size: normalizeSize(resolveOption('Select', 'size', size, SELECT_SIZES, 'medium')),
+    size: normalizeSize(resolveOption('Select', 'size', size ?? compact?.size ?? 'medium', SELECT_SIZES, 'medium')),
     variant: resolveOption('Select', 'variant', variant, SELECT_VARIANTS, 'outlined'),
     status: resolveStatus(status),
     placement: resolveOption('Select', 'placement', placement, SELECT_PLACEMENTS, 'bottomLeft')
@@ -648,6 +652,7 @@
       responsive && selected.length > 0 && 'ads-select-responsive-value',
       disabled && 'ads-select-disabled',
       popupOpen && 'ads-select-open',
+      compact && 'ads-select-compact',
       customClass,
       classNames?.root
     )
@@ -1019,6 +1024,32 @@
       border-color var(--ads-motion-duration) var(--ads-motion-ease),
       background-color var(--ads-motion-duration) var(--ads-motion-ease),
       box-shadow var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
+  .ads-select-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
+    border-start-start-radius: var(--ads-compact-ss, var(--_radius));
+    border-start-end-radius: var(--ads-compact-se, var(--_radius));
+    border-end-start-radius: var(--ads-compact-es, var(--_radius));
+    border-end-end-radius: var(--ads-compact-ee, var(--_radius));
+  }
+
+  /* A field with a status lies over a plain neighbor, so that its border is whole. */
+  .ads-select-compact.ads-select-status-error,
+  .ads-select-compact.ads-select-status-warning {
+    z-index: 1;
+  }
+
+  /* The border of the field in use lies over its neighbors' (C4). */
+  .ads-select-compact:hover {
+    z-index: 2;
+  }
+
+  .ads-select-compact:focus-within,
+  .ads-select-compact.ads-select-open {
+    z-index: 3;
   }
 
   .ads-select-large {

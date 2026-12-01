@@ -59,7 +59,13 @@ function componentOwnProps(source: string, name: string): string[] {
 function declaredDefaults(source: string, name: string): Map<string, string> {
   const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${name}Props = \\$props\\(\\);`).exec(source)?.[1];
   expect(body, `$props() destructuring of ${name} not found`).toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
+}
+
+/** A size that is not named comes from a compact block around the component, or is the fallback written here. */
+function withBlockFallback(defaults: Map<string, string>, source: string): Map<string, string> {
+  for (const match of source.matchAll(/(\w+) \?\? compact\?\.size \?\? ('\w+')/g)) defaults.set(match[1], match[2]);
+  return defaults;
 }
 
 /** The values of a union alias of types.ts, following the aliases it refers to (`InputSemanticName | 'button'`). */

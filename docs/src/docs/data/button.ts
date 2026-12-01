@@ -19,7 +19,7 @@ export const demos: DemoMeta[] = [
 export interface ApiRow { name: string; description: L10n; type: string; default: string }
 export const apiRows: ApiRow[] = [
   { name: "type", description: { en: "Visual style of the button.", ru: "Визуальный стиль кнопки.", zh: "按钮的视觉样式。" }, type: "'primary' | 'default' | 'dashed' | 'text' | 'link'", default: "'default'" },
-  { name: "size", description: { en: "Size. middle is a compatibility alias of medium.", ru: "Размер. middle — совместимый алиас medium.", zh: "尺寸。middle 为 medium 的兼容别名。" }, type: "'large' | 'medium' | 'middle' | 'small'", default: "'medium'" },
+  { name: "size", description: { en: "Size. middle is a compatibility alias of medium. In a <code>SpaceCompact</code> a button without a size takes the one of the block.", ru: "Размер. middle — совместимый алиас medium. В <code>SpaceCompact</code> кнопка без своего размера берёт размер блока.", zh: "尺寸。middle 为 medium 的兼容别名。在 <code>SpaceCompact</code> 中，未指定尺寸的按钮采用区块尺寸。" }, type: "'large' | 'medium' | 'middle' | 'small'", default: "'medium'" },
   { name: "shape", description: { en: "Shape of the button.", ru: "Форма кнопки.", zh: "按钮形状。" }, type: "'default' | 'circle' | 'round'", default: "'default'" },
   { name: "disabled", description: { en: "Prevents activation. A link is rendered without href.", ru: "Запрещает активацию. Ссылка рендерится без href.", zh: "禁止触发。链接将不渲染 href。" }, type: "boolean", default: "false" },
   { name: "loading", description: { en: "A spinner at once or after a delay in milliseconds. The button keeps focus.", ru: "Спиннер сразу или после задержки в миллисекундах. Кнопка остаётся в фокусе.", zh: "立即或在延迟（毫秒）后显示加载图标，按钮保持焦点。" }, type: "boolean | { delay: number }", default: "false" },

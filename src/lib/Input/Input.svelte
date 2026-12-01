@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { InputFocusOptions, InputProps } from './types.js';
+  import { getCompact, setCompact } from '../internal/compact/context.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import {
@@ -21,7 +22,7 @@
     type = 'text',
     disabled = false,
     readonly = false,
-    size = 'medium',
+    size = undefined,
     variant = 'outlined',
     status = undefined,
     prefix = undefined,
@@ -49,6 +50,9 @@
   }: InputProps = $props();
 
   const countId = $props.id();
+  // In a compact block (specs/space.md) the field is joined; what is written beside the text (prefix, suffix, addons) is not.
+  const compact = getCompact();
+  setCompact(undefined);
 
   let input: HTMLInputElement | undefined = $state();
   // Whether an IME composition is open: the edits are reported as they come, but the text is not cut,
@@ -61,7 +65,7 @@
   // Every option is validated on each render: a value outside the contract throws while developing and
   // falls back to the default in a production build.
   const resolved = $derived({
-    size: normalizeSize(resolveOption('Input', 'size', size, INPUT_SIZES, 'medium')),
+    size: normalizeSize(resolveOption('Input', 'size', size ?? compact?.size ?? 'medium', INPUT_SIZES, 'medium')),
     variant: resolveOption('Input', 'variant', variant, INPUT_VARIANTS, 'outlined'),
     status: resolveStatus('Input', status)
   });
@@ -85,7 +89,8 @@
       disabled && 'ads-input-disabled',
       readonly && 'ads-input-readonly',
       addonBefore && 'ads-input-has-addon-before',
-      addonAfter && 'ads-input-has-addon-after'
+      addonAfter && 'ads-input-has-addon-after',
+      compact && 'ads-input-compact'
     )
   );
   const rootClass = $derived(classList(customClass, classNames?.root));
@@ -422,6 +427,34 @@
     width: auto;
   }
 
+  /* In a compact block the corners and the overlap come from the block; the rules of the addons and of `underlined` still win. */
+  .ads-input-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
+    border-start-start-radius: var(--ads-compact-ss, var(--_radius));
+    border-start-end-radius: var(--ads-compact-se, var(--_radius));
+    border-end-start-radius: var(--ads-compact-es, var(--_radius));
+    border-end-end-radius: var(--ads-compact-ee, var(--_radius));
+  }
+
+  /* A field with a status lies over a plain neighbor, so that its border is whole. */
+  .ads-input-compact.ads-input-status-error,
+  .ads-input-compact.ads-input-status-warning {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The border of the field in use lies over its neighbors' (C4). */
+  .ads-input-compact:hover {
+    position: relative;
+    z-index: 2;
+  }
+
+  .ads-input-compact:focus-within {
+    position: relative;
+    z-index: 3;
+  }
+
   .ads-input.ads-input-has-addon-before {
     border-start-start-radius: 0;
     border-end-start-radius: 0;
@@ -455,6 +488,22 @@
     border-inline-start: 0;
     border-start-end-radius: var(--_radius);
     border-end-end-radius: var(--_radius);
+  }
+
+  /* The field between its addons is not the part that lies on a neighbor: the group around it is. */
+  .ads-input-group > .ads-input.ads-input-compact {
+    margin: 0;
+    z-index: auto;
+  }
+
+  .ads-input-compact > .ads-input-addon-before {
+    border-start-start-radius: var(--ads-compact-ss, var(--_radius));
+    border-end-start-radius: var(--ads-compact-es, var(--_radius));
+  }
+
+  .ads-input-compact > .ads-input-addon-after {
+    border-start-end-radius: var(--ads-compact-se, var(--_radius));
+    border-end-end-radius: var(--ads-compact-ee, var(--_radius));
   }
 
   .ads-input-input {

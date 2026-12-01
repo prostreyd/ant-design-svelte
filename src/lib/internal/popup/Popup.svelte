@@ -2,6 +2,7 @@
   import { untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import { waitForLeave } from '../anim/leave.js';
+  import { setCompact } from '../compact/context.js';
   import { resolveOption } from '../options.js';
   import { portal, resolveContainer } from '../portal/portal.svelte.js';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
@@ -86,6 +87,9 @@
   };
 
   const uid = $props.id();
+
+  // What a control opens is not part of a compact block around the control (specs/space.md, C9).
+  setCompact(undefined);
 
   let {
     open = $bindable(false),

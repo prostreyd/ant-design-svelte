@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { InputFocusOptions, InputTextAreaProps } from './types.js';
+  import { getCompact } from '../internal/compact/context.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import {
@@ -20,7 +21,7 @@
     value = $bindable(''),
     disabled = false,
     readonly = false,
-    size = 'medium',
+    size = undefined,
     variant = 'outlined',
     status = undefined,
     allowClear = false,
@@ -46,6 +47,8 @@
   }: InputTextAreaProps = $props();
 
   const countId = $props.id();
+  // In a compact block (specs/space.md) the field is joined with its neighbors.
+  const compact = getCompact();
 
   let area: HTMLTextAreaElement | undefined = $state();
   // The height and the scrolling that `autoSize` worked out; written into the style of the textarea.
@@ -56,7 +59,7 @@
   const text = $derived(value ?? '');
 
   const resolved = $derived({
-    size: normalizeSize(resolveOption('InputTextArea', 'size', size, INPUT_SIZES, 'medium')),
+    size: normalizeSize(resolveOption('InputTextArea', 'size', size ?? compact?.size ?? 'medium', INPUT_SIZES, 'medium')),
     variant: resolveOption('InputTextArea', 'variant', variant, INPUT_VARIANTS, 'outlined'),
     status: resolveStatus('InputTextArea', status)
   });
@@ -79,6 +82,7 @@
       resolved.status && `ads-input-status-${resolved.status}`,
       disabled && 'ads-input-disabled',
       readonly && 'ads-input-readonly',
+      compact && 'ads-input-compact',
       customClass,
       classNames?.root
     )
@@ -421,6 +425,34 @@
     outline-offset: 0;
   }
   /* shared-field-styles:end */
+
+  /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
+  .ads-input-compact {
+    margin-inline-end: var(--ads-compact-mi, 0px);
+    margin-block-end: var(--ads-compact-mb, 0px);
+    border-start-start-radius: var(--ads-compact-ss, var(--_radius));
+    border-start-end-radius: var(--ads-compact-se, var(--_radius));
+    border-end-start-radius: var(--ads-compact-es, var(--_radius));
+    border-end-end-radius: var(--ads-compact-ee, var(--_radius));
+  }
+
+  /* A field with a status lies over a plain neighbor, so that its border is whole. */
+  .ads-input-compact.ads-input-status-error,
+  .ads-input-compact.ads-input-status-warning {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The border of the field in use lies over its neighbors' (C4). */
+  .ads-input-compact:hover {
+    position: relative;
+    z-index: 2;
+  }
+
+  .ads-input-compact:focus-within {
+    position: relative;
+    z-index: 3;
+  }
 
   .ads-input-multiline {
     flex-direction: column;

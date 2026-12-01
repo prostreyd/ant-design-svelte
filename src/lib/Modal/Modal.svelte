@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import Button from '../Button/Button.svelte';
   import { waitForLeave } from '../internal/anim/leave.js';
+  import { setCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
   import Icon from '../internal/icons/Icon.svelte';
   import { tabbables } from '../internal/overlay/focus.js';
@@ -14,6 +15,9 @@
   import type { ModalProps, ModalText } from './types.js';
 
   const uid = $props.id();
+
+  // A modal opened from a compact block is not part of it (specs/space.md, C9).
+  setCompact(undefined);
 
   let {
     open = $bindable(false),
