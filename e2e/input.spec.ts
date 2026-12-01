@@ -237,13 +237,16 @@ test.describe('Input visual states', () => {
     expect(await computed(boxOf(field), 'border-top-right-radius')).toBe('0px');
   });
 
-  test('prefers-reduced-motion: transitions are off; without it they run', async ({ page }) => {
-    const box = boxOf(page.getByTestId('in-rest'));
-    expect(await computed(box, 'transition-duration')).toBe('0s');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const duration = await resolveToken(page, 'transition-duration', '--ads-motion-duration');
-    expect(await computed(box, 'transition-duration')).toBe(`${duration}, ${duration}, ${duration}`);
-  });
+  // The text area is a component of its own, with styles of its own: both are read.
+  for (const [what, id] of [['a field', 'in-rest'], ['a text area', 'ta-plain']]) {
+    test(`prefers-reduced-motion: the transitions of ${what} are off; without it they run`, async ({ page }) => {
+      const box = boxOf(page.getByTestId(id));
+      expect(await computed(box, 'transition-duration')).toBe('0s');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const duration = await resolveToken(page, 'transition-duration', '--ads-motion-duration');
+      expect(await computed(box, 'transition-duration')).toBe(`${duration}, ${duration}, ${duration}`);
+    });
+  }
 
   test('right-to-left: the prefix and the before addon are at the inline start, the suffix and the after addon at the end', async ({ page }) => {
     const field = page.getByTestId('in-affixes');

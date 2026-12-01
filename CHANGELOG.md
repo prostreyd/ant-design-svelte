@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `InputTextArea`: with `prefers-reduced-motion: reduce` its border, background and shadow still faded; they now change at once, as
+  in `Input`.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added
