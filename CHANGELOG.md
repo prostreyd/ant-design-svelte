@@ -36,6 +36,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - `Menu`: a horizontal bar cut entries off, instead of moving them into the "…" item, when its list had padding at the sides or a
   `column-gap`, or when it stood inside an element scaled with `transform` (a zoomed preview, for example).
+- Panels (`Select`, `Tooltip`, `Dropdown`, the popups of `Menu`): one that was opened again could be drawn for a moment past the edge
+  of the window, before it moved to its place.
 - `Button`: in old Safari (15.4) a button kept a margin of 2px that the browser gives it. A margin set by a class or a selector of the
   application works as before.
 

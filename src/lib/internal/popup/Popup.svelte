@@ -356,6 +356,9 @@
   // Place the panel whenever something that decides its place changes.
   $effect(() => {
     if (!shown || !panel) return;
+    // A panel that is shown again is still `hidden` here: it would measure nothing and stand at the wrong place until the next
+    // frame. The attribute is taken off now, as the markup is about to do.
+    panel.hidden = false;
     update();
   });
 

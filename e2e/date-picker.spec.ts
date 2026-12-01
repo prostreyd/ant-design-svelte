@@ -523,15 +523,32 @@ test.describe('the range (R1 to R5)', () => {
   test('F7, R1: at the side of the window the panel stays inside it, with one calendar where two have no room', async ({ page }) => {
     const field = page.getByTestId('fortnight');
     const start = inputs(page, 'fortnight').first();
-    for (const width of [640, 800, 1000]) {
+    // The first opening, then openings of a panel that is there already: it must not be drawn at the wrong place for a frame.
+    for (const width of [640, 800, 1000, 800]) {
       await page.setViewportSize({ width, height: 800 });
       await field.evaluate((element) => ((element.parentElement as HTMLElement).style.marginInlineStart = 'calc(100vw - 360px)'));
       await start.scrollIntoViewIfNeeded();
+      // Where the panel stands in every frame from the press on.
+      await page.evaluate(() => {
+        const seen: Array<[number, number]> = [];
+        (window as unknown as { __places: Array<[number, number]> }).__places = seen;
+        let frames = 0;
+        const look = () => {
+          const panel = document.querySelector('.ads-popup:not([hidden]) [role="dialog"]');
+          if (panel) {
+            const r = panel.getBoundingClientRect();
+            seen.push([Math.round(r.left), Math.round(r.right)]);
+          }
+          if (++frames < 30) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
       await start.click();
       await expect(grids(page)).toHaveCount(2);
-      const panel = await box(dialog(page));
-      expect(panel.x, `${width}`).toBeGreaterThanOrEqual(0);
-      expect(panel.right, `${width}`).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+      const places = () => page.evaluate(() => (window as unknown as { __places: Array<[number, number]> }).__places);
+      await expect.poll(async () => (await places()).length, `${width}`).toBeGreaterThan(5);
+      const room = await page.evaluate(() => document.documentElement.clientWidth);
+      expect((await places()).filter(([left, right]) => left < 0 || right > room), `${width}`).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(dialog(page)).toBeHidden();
     }

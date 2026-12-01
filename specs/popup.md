@@ -362,6 +362,11 @@ What the implementation settled, and what it changed in this document:
 - **Motion.** The panel plays an enter and a leave animation and hides when the leave one ends (or after one
   second if it never ends); with `prefers-reduced-motion` there is none and it hides at once.
 
+- **A panel shown again (2026-12-01).** The effect that places the panel runs before the markup takes `hidden` off a panel that
+  is shown again, so the first placement measured a panel of no size and the panel stood unadjusted for a frame or two (seen
+  by the CI as a range panel past the edge of the window). The placement takes the attribute off before it measures; a browser
+  test records every frame of repeated openings.
+
 Still open or not handled:
 
 - The mobile virtual keyboard: `visualViewport` is listened to, but the flip uses the layout viewport
