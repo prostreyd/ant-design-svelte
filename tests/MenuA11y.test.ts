@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Menu from '../src/lib/Menu/Menu.svelte';
 import MenuHarness from './fixtures/MenuHarness.svelte';
 import MenuMarkupHarness from './fixtures/MenuMarkupHarness.svelte';
-import { byKey, hoverIn, items as sample, rootList } from './menuHelpers';
+import { byKey, fakeBarWidths, hoverIn, items as sample, rootList } from './menuHelpers';
 import type { MenuItems } from '../src/lib/Menu/types';
 
 afterEach(() => {
@@ -70,10 +70,7 @@ describe('Menu: axe', () => {
 
   it('has no violations with the "…" item shown', async () => {
     vi.stubGlobal('ResizeObserver', undefined);
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const width = this.matches('li[data-ads-top]') ? 100 : this.matches('li[data-ads-more]') ? 40 : 0;
-      return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 0, width, height: 0, toJSON: () => ({}) } as DOMRect;
-    });
+    fakeBarWidths(() => 100, () => 40);
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: function (this: HTMLElement) { return this.classList.contains('ads-menu-root') ? 250 : 0; } });
     render(Menu, { props: { items, mode: 'horizontal', 'aria-label': 'Bar' } });
     await tick();

@@ -29,6 +29,30 @@ const near = (actual: number, expected: number, tolerance = 1) => expect(Math.ab
 const state = (page: Page) => page.getByTestId('state').or(page.locator('#state'));
 const rootOf = (page: Page) => page.locator('ul#menu');
 
+/**
+ * The bar as it is on the screen: whether entries wait in the "…" item, how many shown ones reach past the content box of
+ * the list, and whether the first hidden entry would still have fitted before the end of it.
+ */
+const barState = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector('ul#menu') as HTMLElement;
+    const box = root.getBoundingClientRect();
+    const scale = box.width / root.offsetWidth;
+    const style = getComputedStyle(root);
+    const content = root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const gapText = style.columnGap;
+    const gap = (parseFloat(gapText) || 0) * (gapText.endsWith('%') ? content / 100 : 1);
+    const end = box.right - parseFloat(style.paddingRight) * scale;
+    const shown = Array.from(root.querySelectorAll<HTMLElement>(':scope > li:not([data-ads-hidden])'));
+    const waiting = root.querySelector<HTMLElement>(':scope > li[data-ads-hidden]:not([data-ads-more])');
+    const free = end - shown[shown.length - 1].getBoundingClientRect().right;
+    return {
+      collapsed: waiting !== null,
+      cut: shown.filter((entry) => entry.getBoundingClientRect().right > end + 0.5).length,
+      roomForOneMore: waiting !== null && free >= waiting.getBoundingClientRect().width + gap * scale + 0.5
+    };
+  });
+
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 });
   await page.goto('/#menu');
@@ -226,6 +250,24 @@ test.describe('overflow of a bar', () => {
     await expect(more).toHaveAttribute('data-ads-hidden', '');
     await expect(page.locator('ul#menu > li[data-ads-hidden]:not([data-ads-more])')).toHaveCount(0);
   });
+
+  // What an application can put around the bar or on its list (specs/overflow.md, O3). A gap and a transform change the size of
+  // nothing the bar watches, so the width is changed after the style, which makes it measure.
+  for (const { name, style } of [
+    { name: 'padding at the sides of the list', style: '#menu { padding-inline: 60px !important }' },
+    { name: 'a column gap of the list', style: '#menu { column-gap: 24px !important }' },
+    { name: 'a column gap in percent', style: '#menu { column-gap: 4% !important }' },
+    { name: 'a scaled ancestor', style: '#box { transform: scale(0.5); transform-origin: top left }' }
+  ]) {
+    test(`${name}: nothing is cut, and as many entries are shown as fit`, async ({ page }) => {
+      await lab(page, { mode: 'horizontal', boxWidth: 900, extraItems: 4 });
+      await page.addStyleTag({ content: style });
+      for (const width of [880, 700, 560, 420]) {
+        await lab(page, { boxWidth: width });
+        await expect.poll(() => barState(page), `at ${width}px`).toEqual({ collapsed: true, cut: 0, roomForOneMore: false });
+      }
+    });
+  }
 
   test('the "…" item opens a popup with the hidden entries; choosing one selects it', async ({ page }) => {
     await lab(page, { mode: 'horizontal', boxWidth: 300 });

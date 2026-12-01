@@ -1,4 +1,5 @@
 // Helpers shared by the Menu tests.
+import { vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/svelte';
 import type { MenuItems } from '../src/lib/Menu/types';
 
@@ -50,3 +51,20 @@ export const pointerDown = (target: Element) => target.dispatchEvent(new Event('
 /** The pointer entered the element (`mouseenter` does not bubble). */
 export const hoverIn = (target: Element) => fireEvent.mouseEnter(target);
 export const hoverOut = (target: Element) => fireEvent.mouseLeave(target);
+
+/**
+ * jsdom has no layout: gives the entries of a horizontal bar and its "…" item a width in their computed style, which is what
+ * the measuring reads. A computed style is read-only, so the values are laid over it. jsdom does not apply the styles of
+ * the component and gives a list a padding of its own, which the Menu takes away. Undone by `vi.restoreAllMocks()`.
+ */
+export function fakeBarWidths(entryWidth: (position: number) => number, moreWidth: () => number): void {
+  const computedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+    const style = computedStyle(element, pseudo);
+    const set = (name: string, value: string) => Object.defineProperty(style, name, { configurable: true, value });
+    if (element.matches('ul.ads-menu-root')) set('paddingLeft', '0px');
+    else if (element.matches('li[data-ads-top]')) set('width', `${entryWidth(Number(element.getAttribute('data-ads-top')))}px`);
+    else if (element.matches('li[data-ads-more]')) set('width', `${moreWidth()}px`);
+    return style;
+  });
+}

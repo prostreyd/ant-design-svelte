@@ -5,7 +5,7 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MenuItems } from '../src/lib/Menu/types';
 import MenuHarness from './fixtures/MenuHarness.svelte';
-import { byKey, hoverIn, hoverOut, items, keydown, open, popupLists, rootList, selected, touchDown } from './menuHelpers';
+import { byKey, fakeBarWidths, hoverIn, hoverOut, items, keydown, open, popupLists, rootList, selected, touchDown } from './menuHelpers';
 
 let widths: number[] = [];
 let moreWidth = 40;
@@ -40,12 +40,7 @@ beforeEach(() => {
   containerWidth = 1000;
   FakeResizeObserver.instances = [];
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    let width = 0;
-    if (this.matches('li[data-ads-top]')) width = widths[Number(this.getAttribute('data-ads-top'))] ?? 100;
-    else if (this.matches('li[data-ads-more]')) width = moreWidth;
-    return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 0, width, height: 0, toJSON: () => ({}) } as DOMRect;
-  });
+  fakeBarWidths((position) => widths[position] ?? 100, () => moreWidth);
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
     configurable: true,
     get(this: HTMLElement) {

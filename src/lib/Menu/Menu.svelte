@@ -8,6 +8,7 @@
   import { isProduction } from '../internal/env.js';
   import { getMenuHost, setMenuHost, type HostedMenu } from '../internal/menuHost.js';
   import { resolveOption } from '../internal/options.js';
+  import { watchOverflow } from '../internal/overflow/overflow.js';
   import { classList, type SemanticStyle } from '../internal/semantic.js';
   import {
     OVERFLOW_KEY,
@@ -203,34 +204,8 @@
   /** How many top-level nodes of a horizontal bar fit; `null`: all of them. */
   let visibleCount = $state<number | null>(null);
 
-  function outerWidth(element: HTMLElement): number {
-    const style = getComputedStyle(element);
-    return element.getBoundingClientRect().width + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
-  }
-
-  function measure(): void {
-    // Called only for a bar: the effect below stops the observer when the mode changes.
-    const root = rootElement as HTMLElement;
-    const entries = Array.from(root.querySelectorAll<HTMLElement>(':scope > li[data-ads-top]'));
-    const widths = entries.map(outerWidth);
-    const available = root.clientWidth;
-    if (widths.reduce((sum, width) => sum + width, 0) <= available) {
-      visibleCount = null;
-      return;
-    }
-    const more = root.querySelector<HTMLElement>(':scope > li[data-ads-more]');
-    let used = outerWidth(more as HTMLElement);
-    let count = 0;
-    for (const width of widths) {
-      if (used + width > available) break;
-      used += width;
-      count++;
-    }
-    visibleCount = count;
-  }
-
   // Measured on every change of the bar's size or of the size of one of its entries (also the hidden ones, which keep their
-  // width). The measuring runs inside the observer callback, so the bar is drawn once, in its final shape.
+  // width), so the bar is drawn once, in its final shape.
   $effect(() => {
     void nodes;
     const root = rootElement as HTMLElement;
@@ -238,12 +213,11 @@
       visibleCount = null;
       return;
     }
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measure());
-    observer.observe(root);
-    for (const entry of root.querySelectorAll(':scope > li')) observer.observe(entry);
-    return () => observer.disconnect();
+    return watchOverflow(root, {
+      items: ':scope > li[data-ads-top]',
+      rest: ':scope > li[data-ads-more]',
+      onchange: (count) => (visibleCount = count)
+    });
   });
 
   // ---- What can take focus ---------------------------------------------------------------------------------
