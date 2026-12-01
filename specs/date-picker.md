@@ -297,6 +297,14 @@ The first demo of each page.
   (Angular only).
 - **D8 (2026-12-01).** The keyboard and roles above, which go further than the three libraries.
 - **D9 (2026-12-01).** Orca: **needed** (a control with a calendar).
+- **D10 (the maintainer, 2026-12-01). Postponed to v1.1: what Orca does not say.** Until then the README and the page of the
+  site say so.
+  1. The value of the field when it takes the focus (it does not for a plain input with `role="combobox"` either). A way to
+     try: `aria-describedby` with the text of the value, as the searchable `Select` has; the risk: other screen readers may say
+     the value twice.
+  2. A date of `multiple` chosen or removed: Orca does not say that the focused cell became selected. A way to try: a short
+     polite announcement, with its text in the locale.
+  3. The name of the dialog of the panel (the end of a range is told by the input that takes the focus).
 - **Settled while building (2026-12-01), to confirm with the owner.** R2: choosing an end moves the focus to the input of the
   other one. R3: an end kept from before that would break the order is dropped and asked again; only two ends chosen since the
   opening swap, and with a time not before the end is done. R1: with presets or a time one calendar is shown on wider windows

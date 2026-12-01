@@ -289,6 +289,10 @@ theme is set separately. The disabled colors are exempt (WCAG).
   (`{ root?, icon?, content? }`); v1.0 has the plain string / style for `button` (open point 9). A locale
   mechanism for the built-in texts (`Clear`, `Show password`, `Search`, `Character n of m`): reserved, the
   `label` options below are the v1.0 way.
+- **Отложено на v1.1 (the maintainer, 2026-12-01): a test that sometimes fails.** `e2e/input.spec.ts`, "Input contrast, dark
+  theme: the placeholder reaches 4.5:1 on every variant, at rest and on hover". It failed once in the CI of `main`
+  (2026-12-01, Chromium, commit `18abc9f`): `ta-plain 2.19` at rest; the retry passed. Transitions are off in this test; the
+  cause is not known. If it fails again and stops a release, it is analysed then.
 - **Не берём (Vue-only):** `bordered` (Vue 4.5.0; deprecated in React; `variant="borderless"` is the same look);
   the `Input.Group` `compact` prop (deprecated in React, removed in NG-ZORRO 22; the compact grouping belongs
   to a future `Space.Compact`); `iconRender` as a "slot" name (it is a snippet prop).
