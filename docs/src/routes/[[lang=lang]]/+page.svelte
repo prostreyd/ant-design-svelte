@@ -37,6 +37,7 @@
     Radio: ['value', 'options', 'optionType', 'buttonStyle', 'size', 'orientation', 'block', 'classNames'],
     Switch: ['checked', 'onchange', 'size', 'loading', 'disabled', 'classNames', 'styles'],
     Select: ['value', 'mode', 'options', 'showSearch', 'allowClear', 'maxTagCount', 'classNames'],
+    DatePicker: ['picker', 'showTime', 'multiple', 'presets', 'disabledDate', 'locale', 'DateRangePicker'],
     Menu: ['items', 'mode', 'theme', 'selectedKeys', 'openKeys', 'inlineCollapsed', 'multiple', 'classNames'],
     Dropdown: ['menu', 'trigger', 'placement', 'arrow', 'popupRender', 'open', 'classNames'],
     Form: ['name', 'rules', 'layout', 'labelCol', 'validateTrigger', 'hasFeedback', 'dependencies', 'scrollToFirstError'],

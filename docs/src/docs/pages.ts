@@ -33,6 +33,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/', section: 'components', title: 'c.overview', description: 'seo.components' },
   { path: '/components/button/', section: 'components', title: 'b.title', description: 'seo.button' },
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
+  { path: '/components/date-picker/', section: 'components', title: 'dp.title', description: 'seo.datepicker' },
   { path: '/components/dropdown/', section: 'components', title: 'dd.title', description: 'seo.dropdown' },
   { path: '/components/form/', section: 'components', title: 'fm.title', description: 'seo.form' },
   { path: '/components/grid/', section: 'components', title: 'gr.title', description: 'seo.grid' },
@@ -102,7 +103,7 @@ export const componentGroups: ComponentGroup[] = [
       { name: 'Radio', note: 'n.radio', phase: 'now', path: '/components/radio/' },
       { name: 'Switch', note: 'n.switch', phase: 'now', path: '/components/switch/' },
       { name: 'Select', note: 'n.select', phase: 'now', path: '/components/select/' },
-      { name: 'DatePicker', note: 'n.datepicker', phase: 'later' },
+      { name: 'DatePicker', note: 'n.datepicker', phase: 'now', path: '/components/date-picker/' },
       { name: 'Form', note: 'n.form', phase: 'now', path: '/components/form/' }
     ]
   },
