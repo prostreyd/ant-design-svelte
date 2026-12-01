@@ -95,6 +95,18 @@ describe('a change in the library', () => {
     expect(runsLibrary(plan(['src/lib/Switch/README.md']))).toBe(false);
   });
 
+  it('a component of two words: its tests and its page are named with a hyphen, its block of tests with its name', () => {
+    put('src/lib/DatePicker/DatePicker.svelte');
+    put('e2e/date-picker.spec.ts');
+    put('e2e/date-picker-ime.chromium.spec.ts');
+    put('docs/src/routes/[[lang=lang]]/components/date-picker/+page.svelte');
+    const changed = plan(['src/lib/DatePicker/DatePicker.svelte']);
+    expect(changed.lib.specs).toEqual(['e2e/date-picker-ime.chromium.spec.ts', 'e2e/date-picker.spec.ts', 'e2e/forced-colors.spec.ts']);
+    expect(changed.docs.filters).toEqual(['DatePicker page|components/date-picker/ has no']);
+    expect(plan(['docs/src/docs/examples/date-picker/01-basic.svelte']).docs.filters).toEqual(['DatePicker page|components/date-picker/ has no']);
+    rmSync(join(root, 'src/lib/DatePicker'), { recursive: true });
+  });
+
   it('a component without a page of its own on the site gets no filter, and a deleted file counts by its folder', () => {
     put('src/lib/Rating/Rating.svelte');
     expect(plan(['src/lib/Rating/Rating.svelte']).docs.filters).toEqual([]);

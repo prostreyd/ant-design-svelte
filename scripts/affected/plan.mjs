@@ -68,6 +68,9 @@ export function reachedBy(graph, changed) {
   return seen;
 }
 
+/** The name of a component as its page and its browser tests write it: `DatePicker` is `date-picker`. */
+export const slugOf = (folder) => folder.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
 /** The folders of `src/lib` that hold a component (not the internal helpers). */
 export function componentFolders(root) {
   const lib = join(root, 'src/lib');
@@ -159,7 +162,7 @@ export function planFor(changedFiles, options = {}) {
 
   const slugs = componentSlugs(root);
   const folders = componentFolders(root);
-  const nameOf = (slug) => folders.find((folder) => folder.toLowerCase() === slug) ?? slug.charAt(0).toUpperCase() + slug.slice(1);
+  const nameOf = (slug) => folders.find((folder) => slugOf(folder) === slug) ?? slug.charAt(0).toUpperCase() + slug.slice(1);
 
   for (const file of files) {
     const rule = RULES.find(([pattern]) => pattern.test(file));
@@ -224,14 +227,14 @@ export function planFor(changedFiles, options = {}) {
       const [, , folder] = file.split('/');
       if (file.startsWith('src/lib/internal/popup/')) prefixes.add('popup');
       else if (folders.includes(folder)) {
-        prefixes.add(folder.toLowerCase());
+        prefixes.add(slugOf(folder));
         components.add(folder);
       }
     }
     for (const prefix of prefixes) for (const spec of available) if (spec.startsWith(`e2e/${prefix}`)) specs.add(spec);
     if (components.size > 0 && available.includes('e2e/forced-colors.spec.ts')) specs.add('e2e/forced-colors.spec.ts');
     for (const name of components) {
-      const slug = name.toLowerCase();
+      const slug = slugOf(name);
       if (slugs.includes(slug)) filters.add(componentPageFilter(name, slug));
     }
   }
