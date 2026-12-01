@@ -24,6 +24,8 @@ export interface OverflowOptions {
   items: string;
   /** The item for the rest: a selector inside the container. It is in the page also while everything fits. */
   rest: string;
+  /** What stands in the row besides the items and is always shown, such as a search field: a selector (O9). */
+  keep?: string;
   /** Told the number of leading items that fit (`null`: all of them) after every measuring. */
   onchange: (count: number | null) => void;
 }
@@ -53,9 +55,13 @@ function outerWidth(element: Element): number {
  *
  * Returns the function that stops the watching.
  */
-export function watchOverflow(container: HTMLElement, { items, rest, onchange }: OverflowOptions): () => void {
+export function watchOverflow(container: HTMLElement, { items, rest, keep, onchange }: OverflowOptions): () => void {
   const entries = () => Array.from(container.querySelectorAll(items));
   const more = () => container.querySelector(rest) as Element;
+  const kept = () => (keep === undefined ? [] : Array.from(container.querySelectorAll(keep)));
+  let observer: ResizeObserver | undefined;
+  let told: number | null | undefined;
+  let frame = 0;
   const measure = () => {
     const style = getComputedStyle(container);
     // The room is the content box: `clientWidth` has the padding in it. Where there is no layout (a row that is not
@@ -64,12 +70,28 @@ export function watchOverflow(container: HTMLElement, { items, rest, onchange }:
     // A gap in percent stays in percent in the computed style: it is a part of the room.
     const columnGap = style.getPropertyValue('column-gap');
     const gap = columnGap.endsWith('%') ? (px(columnGap) * room) / 100 : px(columnGap);
-    onchange(fitCount(entries().map(outerWidth), room, outerWidth(more()), gap));
+    // What is kept in the row takes its width and one gap from the room of the items.
+    const taken = kept().reduce((sum, element) => sum + outerWidth(element) + gap, 0);
+    const count = fitCount(entries().map(outerWidth), Math.max(0, room - taken), outerWidth(more()), gap);
+    // The text of the item for the rest may follow the count. It is unwatched while the owner draws and watched again in
+    // the next frame, so that its new size is never a change inside the delivery of the observer (O10).
+    if (observer && count !== told) {
+      const element = more();
+      observer.unobserve(element);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => observer?.observe(element));
+    }
+    told = count;
+    onchange(count);
   };
   measure();
   if (typeof ResizeObserver === 'undefined') return () => {};
   // The measuring runs inside the observer callback, so the owner draws the row once, in its final shape.
-  const observer = new ResizeObserver(measure);
-  for (const element of [container, ...entries(), more()]) observer.observe(element);
-  return () => observer.disconnect();
+  observer = new ResizeObserver(measure);
+  for (const element of [container, ...entries(), ...kept(), more()]) observer.observe(element);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer?.disconnect();
+    observer = undefined;
+  };
 }

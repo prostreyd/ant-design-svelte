@@ -13,6 +13,9 @@ class FakeResizeObserver {
   observe(element: Element) {
     this.observed.push(element);
   }
+  unobserve(element: Element) {
+    this.observed = this.observed.filter((watched) => watched !== element);
+  }
   disconnect() {
     this.disconnected = true;
   }
@@ -242,6 +245,113 @@ describe('watchOverflow', () => {
     const stop = watchOverflow(container, { ...selectors, onchange });
     expect(onchange.mock.calls).toEqual([[1]]);
     expect(() => stop()).not.toThrow();
+  });
+
+  /** A row with a search field of `width` after the item for the rest. */
+  function withKept(room: number, width: number) {
+    const parts = row([100, 100, 100], 40, room);
+    const search = document.createElement('li');
+    search.dataset.search = '';
+    setWidth(search, width);
+    parts.container.append(search);
+    return { ...parts, search };
+  }
+
+  const measuredWithKept = ({ container }: ReturnType<typeof withKept>) => {
+    const onchange = vi.fn();
+    watchOverflow(container, { ...selectors, keep: ':scope > li[data-search]', onchange });
+    return onchange.mock.calls[0][0] as number | null;
+  };
+
+  it('O9: what is kept in the row takes its width from the room of the items', () => {
+    // The three items need 300; with the 30 of the search field, 330.
+    expect(measuredWithKept(withKept(330, 30))).toBeNull();
+    // 40 of the rest and two items are 240: with the 30 kept they need 270.
+    expect(measuredWithKept(withKept(270, 30))).toBe(2);
+    expect(measuredWithKept(withKept(269, 30))).toBe(1);
+  });
+
+  it('O9: one gap stands before what is kept', () => {
+    const gapped = (room: number) => {
+      const parts = withKept(room, 30);
+      parts.container.style.setProperty('column-gap', '10px');
+      return parts;
+    };
+    // Three items, two gaps, then a gap and the search field: 360.
+    expect(measuredWithKept(gapped(360))).toBeNull();
+    expect(measuredWithKept(gapped(359))).toBe(2);
+  });
+
+  it('O9: with more kept than there is room, no item fits and the room does not become negative', () => {
+    expect(measuredWithKept(withKept(50, 80))).toBe(0);
+    // Without a layout nothing has a width: everything fits, also with something kept.
+    const parts = row([0, 0], 0, 0);
+    const kept = document.createElement('li');
+    kept.dataset.search = '';
+    kept.style.marginLeft = '5px';
+    parts.container.append(kept);
+    expect(measuredWithKept({ ...parts, search: kept })).toBeNull();
+  });
+
+  it('O9: what is kept is watched too; a selector that finds nothing takes nothing', () => {
+    const parts = withKept(300, 30);
+    watchOverflow(parts.container, { ...selectors, keep: ':scope > li[data-search]', onchange: () => {} });
+    expect(FakeResizeObserver.instances[0].observed).toContain(parts.search);
+    const onchange = vi.fn();
+    watchOverflow(row([100, 100, 100], 40, 300).container, { ...selectors, keep: ':scope > li[data-search]', onchange });
+    expect(onchange).toHaveBeenLastCalledWith(null);
+  });
+
+  describe('O10: the item for the rest while the count changes', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] }));
+    afterEach(() => vi.useRealTimers());
+
+    function watched() {
+      const parts = row([100, 100, 100], 40, 300);
+      const during: boolean[] = [];
+      const stop = watchOverflow(parts.container, {
+        ...selectors,
+        onchange: () => during.push(FakeResizeObserver.instances[0]?.observed.includes(parts.more) ?? false)
+      });
+      const observer = FakeResizeObserver.instances[0];
+      return { ...parts, during, observer, stop, watchesRest: () => observer.observed.includes(parts.more) };
+    }
+
+    it('is unwatched while the owner draws a new count and watched again in the next frame', () => {
+      const { resize, observer, during, watchesRest } = watched();
+      resize(150);
+      observer.callback();
+      expect(during.at(-1)).toBe(false);
+      expect(watchesRest()).toBe(false);
+      vi.advanceTimersToNextFrame();
+      expect(watchesRest()).toBe(true);
+    });
+
+    it('stays watched while the count does not change', () => {
+      const { observer, during, watchesRest } = watched();
+      observer.callback();
+      expect(during).toHaveLength(2);
+      expect(watchesRest()).toBe(true);
+    });
+
+    it('two changes before the frame watch it once', () => {
+      const { resize, observer, more } = watched();
+      resize(150);
+      observer.callback();
+      resize(250);
+      observer.callback();
+      vi.advanceTimersToNextFrame();
+      expect(observer.observed.filter((element) => element === more)).toHaveLength(1);
+    });
+
+    it('is not watched again after the watching stopped', () => {
+      const { resize, observer, stop, watchesRest } = watched();
+      resize(150);
+      observer.callback();
+      stop();
+      vi.advanceTimersToNextFrame();
+      expect(watchesRest()).toBe(false);
+    });
   });
 
   it('O7: the function returned stops the watching', () => {

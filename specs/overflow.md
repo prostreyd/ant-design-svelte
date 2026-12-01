@@ -19,8 +19,9 @@ still known, and draws the item that stands for them ("…" in a menu). It does 
 | Owner | Items | The item for the rest | State |
 | --- | --- | --- | --- |
 | `Menu` (a horizontal bar) | the top-level entries | the "…" item | uses it |
-| `DatePicker` (`multiple`, `maxTagCount="responsive"`) | the tags of the chosen dates | the "+ N" tag | planned (`specs/date-picker.md`) |
-| `Select` (`maxTagCount="responsive"`), `Tabs` | tags, tabs | "+ N", "…" | reserved |
+| `DatePicker` (`multiple`, `maxTagCount="responsive"`), through `internal/tags` | the tags of the chosen dates | the "+ N ..." tag | planned (`specs/date-picker.md`) |
+| `Select` (`maxTagCount="responsive"`), through `internal/tags` | tags | "+ N ..." | uses it (2026-12-01) |
+| `Tabs` | tabs | "…" | reserved |
 
 ## Requirements
 
@@ -45,6 +46,12 @@ still known, and draws the item that stands for them ("…" in a menu). It does 
 - **O7.** The function returned stops the watching. The set of items is the one found when the watching starts: the owner starts again
   when its items change.
 - **O8.** Nothing touches the DOM on import, and the server does not call it.
+- **O9.** `keep` (optional, 2026-12-01) is a selector of what stands in the row besides the items and is always shown (the
+  search field of a `Select` with tags): its width and one gap are taken from the room, and it is watched like an item.
+- **O10.** The item for the rest may change its text with the count ("+ 9", then "+ 10"). When the count changes, the item
+  for the rest is unwatched while the owner draws, and watched again in the next frame, which measures once more. So the
+  change of its size never happens inside the delivery of the observer (no "ResizeObserver loop" error), and the row
+  settles: a wider text can only lead to a smaller count, and a smaller count to a text at least as wide.
 
 ## Limits
 
