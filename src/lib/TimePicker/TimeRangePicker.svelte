@@ -370,7 +370,8 @@
       {locale}
       onchange={choose}
       onconfirm={needConfirm && range.canConfirm ? range.confirm : undefined}
-      changeOnScroll={changeOnScroll && popupOpen}
+      open={popupOpen}
+      {changeOnScroll}
       {cellRender}
       class={classNames?.body}
       style={styles?.body}

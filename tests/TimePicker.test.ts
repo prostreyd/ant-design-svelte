@@ -361,7 +361,7 @@ describe('TimePicker: the field', () => {
   it('class, style and the parts of classNames and styles', async () => {
     const parts = ['root', 'input', 'prefix', 'suffix', 'popup', 'body', 'cell', 'footer'] as const;
     const classNames = Object.fromEntries(parts.map((part) => [part, `my-${part}`]));
-    const styles = Object.fromEntries(parts.map((part) => [part, 'color: red']));
+    const styles = Object.fromEntries(parts.map((part) => [part, { color: 'red' }]));
     render(TimePicker, { props: { ...named, prefix: 'At', class: 'mine', style: 'width: 99px', classNames, styles } });
     await open();
     expect(root()).toHaveClass('mine', 'my-root');
@@ -826,7 +826,8 @@ describe('TimePicker: the language (L1, L2)', () => {
   });
 
   it('L1: a locale without the texts of a time falls back to English for them', async () => {
-    const { time: _, ...texts } = ru.texts;
+    const texts = { ...ru.texts };
+    delete texts.time;
     render(TimePicker, { props: { ...named, locale: { ...ru, texts } } });
     expect(field()).toHaveAttribute('placeholder', 'Select time');
     await open();

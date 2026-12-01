@@ -154,6 +154,7 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
   150ms, the number at its top is chosen, as a press would (`needConfirm` applies), and the column is put on it; a disabled
   number gives way to the nearest one that can be chosen. A held finger or scrollbar chooses nothing until released.
   Scrolling done by the component, and a panel that closes while a column moves, choose nothing.
+- **T11.** A panel opened again starts its columns from the time, not from where the arrows left the focus.
 
 ### Range
 
@@ -188,6 +189,11 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **A4.** Axe: no violations in every state; contrast 4.5:1 with `tokens-accessible.css` and in the dark theme; the chosen and
   disabled numbers stay visible in forced colors.
 - **A5.** Right-to-left mirrors the panel and swaps the side arrows.
+
+Orca with Firefox (2026-12-02, `screen-reader/time-picker.spec.ts`) says the field, the name of the dialog, the columns with
+their numbers and "not selected", the value of the field after a time is confirmed, and the group of a range with the input of
+the end asked. It does not say that an option is disabled (`aria-disabled`; on a plain listbox it does not either), and for the
+Enter that chooses a number it says only the key.
 
 ## Language
 
@@ -250,6 +256,7 @@ The first demo of each page unless said.
 - The AM and PM column of `DatePicker showTime` was named at 01:00 and 13:00: in Russian and Chinese those are the words for
   night and day whatever the hour. It now names the hour shown (L2).
 - A typed AM or PM in another letter case than the pattern was thrown away (F2).
+- A time column opened again kept its Tab stop where the arrows had left it, not on the chosen number (T11).
 
 ## Dependencies
 

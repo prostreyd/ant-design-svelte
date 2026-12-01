@@ -387,6 +387,20 @@ describe('T5: with needConfirm={false}, what is refused is never taken', () => {
   });
 });
 
+describe('the columns of a panel opened again', () => {
+  it('start from the time, not from where the focus was', async () => {
+    render(DatePicker, { props: { ...named, value: new Date(2026, 11, 15, 9, 20, 30) } });
+    const user = await open();
+    option('Hour', '09').focus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Hour', '11')).toHaveAttribute('tabindex', '0');
+    await user.keyboard('{Escape}');
+    await user.click(field());
+    await waitFor(() => expect(option('Hour', '09')).toHaveAttribute('tabindex', '0'));
+    expect(option('Hour', '11')).toHaveAttribute('tabindex', '-1');
+  });
+});
+
 describe('AM and PM (specs/time-picker.md, L2 and F2)', () => {
   const morning = new Date(2026, 11, 15, 9, 5);
 

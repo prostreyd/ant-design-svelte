@@ -168,6 +168,14 @@ describe('TimePicker: the keyboard', () => {
     expect(document.activeElement).toBe(field());
   });
 
+  it('a panel opened again starts from the time, not from where the arrows were', async () => {
+    render(TimePicker, { props: { ...named, value: at('09:20:30') } });
+    const user = await enterColumns();
+    await user.keyboard('{ArrowDown}{ArrowDown}{Escape}');
+    await enterColumns(user);
+    expect(focused()).toBe('Hour 09');
+  });
+
   it('Enter in a closed field opens the panel; Tab from the input closes it', async () => {
     render(TimePicker, { props: named });
     field().focus();
@@ -218,7 +226,7 @@ describe('axe (A4)', () => {
     ['closed', {}],
     ['with a value', { value: at('09:00') }],
     ['disabled', { disabled: true }],
-    ['with an error', { status: 'error' }]
+    ['with an error', { status: 'error' as const }]
   ])('finds nothing in the field %s', async (_, props) => {
     render(TimePicker, { props: { ...named, ...props } });
     await check();

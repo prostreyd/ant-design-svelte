@@ -116,8 +116,9 @@ describe('TimeRangePicker: the field', () => {
   });
 
   it('L1: a locale without the texts of a time falls back to English', () => {
-    const { time: _, ...locale } = ru.texts;
-    render(TimeRangePicker, { props: { locale: { ...ru, texts: locale } } });
+    const texts = { ...ru.texts };
+    delete texts.time;
+    render(TimeRangePicker, { props: { locale: { ...ru, texts } } });
     expect(start()).toHaveAttribute('placeholder', 'Start time');
   });
 
@@ -128,7 +129,7 @@ describe('TimeRangePicker: the field', () => {
   });
 
   it('classNames and styles reach the columns and their numbers', async () => {
-    render(TimeRangePicker, { props: { classNames: { body: 'my-body', cell: 'my-cell', popup: 'my-popup' }, styles: { cell: 'color: red' } } });
+    render(TimeRangePicker, { props: { classNames: { body: 'my-body', cell: 'my-cell', popup: 'my-popup' }, styles: { cell: { color: 'red' } } } });
     await openAt();
     expect(document.querySelector('.my-body')).toHaveClass('ads-picker-time');
     expect(document.querySelector('.my-popup')).not.toBeNull();

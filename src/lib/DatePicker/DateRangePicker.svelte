@@ -600,6 +600,7 @@
         disabledTimes={disabledTimes(range.shown[range.active], range.active)}
         {locale}
         onchange={chooseTime}
+        open={popupOpen}
         class={classNames?.body}
         style={styles?.body}
       />

@@ -42,9 +42,11 @@
     /** Enter on the chosen number. */
     onconfirm?: () => void;
     /**
-     * The number a column comes to rest on, after the user scrolled it, is chosen. The owner turns it off when its panel
-     * closes: a column still moving then chooses nothing.
+     * Whether the panel is shown. A closed one forgets where the focus was in its columns, and a column still moving in it
+     * chooses nothing.
      */
+    open: boolean;
+    /** The number a column comes to rest on, after the user scrolled it, is chosen. */
     changeOnScroll?: boolean;
     class?: string;
     style?: SemanticStyle;
@@ -60,6 +62,7 @@
     disabledTimes,
     locale,
     onchange,
+    open,
     head = true,
     cellRender = undefined,
     range = undefined,
@@ -88,6 +91,11 @@
   /** The number each column keeps for the Tab key once the arrows moved in it. */
   let moved = $state<Partial<Record<TimeColumn, number>>>({});
   let root: HTMLDivElement | undefined = $state();
+
+  // The next opening starts from the time again.
+  $effect(() => {
+    if (!open) moved = {};
+  });
 
   function tabValue(column: TimeColumn, items: Array<{ value: number }>): number | undefined {
     const wanted = moved[column] ?? valueOf(column, time);
@@ -158,13 +166,13 @@
   /** The user starts, or goes on, to scroll a column. */
   function userScrolls(column: TimeColumn): void {
     const list = listOf(column);
-    if (!changeOnScroll || !list) return;
+    if (!changeOnScroll || !open || !list) return;
     if (!scrolling.has(column)) scrolling.set(column, { from: list.scrollTop });
     waitForRest(column);
   }
 
   function hold(column: TimeColumn): void {
-    if (!changeOnScroll) return;
+    if (!changeOnScroll || !open) return;
     held = true;
     userScrolls(column);
   }
@@ -200,7 +208,7 @@
   }
 
   $effect(() => {
-    if (!changeOnScroll) return;
+    if (!changeOnScroll || !open) return;
     const events = ['pointerup', 'touchend', 'touchcancel'] as const;
     for (const name of events) window.addEventListener(name, release);
     return () => {
