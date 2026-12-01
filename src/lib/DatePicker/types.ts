@@ -3,6 +3,16 @@ import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 import type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 import type { DatePickerLocale, PickerType } from '../internal/picker-core/locale.js';
 import type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
+import type {
+  DateRange,
+  PickerAllowClear,
+  PickerFormat,
+  PickerPlacement,
+  PickerSize,
+  PickerStatus,
+  PickerVariant,
+  RangeEnd
+} from '../internal/picker-core/types.js';
 import type { PopupContainer } from '../internal/popup/types.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
@@ -10,25 +20,19 @@ export type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 export type { DatePickerLocale, DatePickerPatterns, DatePickerTexts, PickerType } from '../internal/picker-core/locale.js';
 export type { CalendarData } from '../internal/picker-core/adapter.js';
 export type { DisabledTimes, TimeOptions } from '../internal/picker-core/time.js';
+export type { DateRange, RangeEnd } from '../internal/picker-core/types.js';
 
 /** `middle` and `default` are aliases of `medium`. */
-export type DatePickerSize = 'large' | 'medium' | 'middle' | 'small' | 'default';
-export type DatePickerVariant = 'outlined' | 'filled' | 'borderless' | 'underlined';
-export type DatePickerStatus = 'error' | 'warning';
+export type DatePickerSize = PickerSize;
+export type DatePickerVariant = PickerVariant;
+export type DatePickerStatus = PickerStatus;
 /** The side of the field the panel prefers; it flips at the edge of the screen. */
-export type DatePickerPlacement = 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight';
+export type DatePickerPlacement = PickerPlacement;
 
 /** How a value is written in the field: a pattern, patterns (the first writes, each reads), or a function. */
-export type DateFormat = string | string[] | ((date: Date) => string);
+export type DateFormat = PickerFormat;
 
-export interface DatePickerAllowClear {
-  /** Replaces the clear icon. */
-  clearIcon?: string | Snippet;
-  /** Accessible name of the clear button (default: the `clear` text of the locale). */
-  label?: string;
-  /** `tabindex` of the clear button; `-1` removes it from the Tab order. */
-  tabIndex?: number;
-}
+export type DatePickerAllowClear = PickerAllowClear;
 
 /** A quick choice beside the panel. */
 export interface DatePickerPreset {
@@ -155,12 +159,6 @@ export type DatePickerProps<Multiple extends boolean = false> = Omit<
     onfocus?: (event: FocusEvent) => void;
     onblur?: (event: FocusEvent) => void;
   };
-
-/** The start and the end of a range; an end that is not chosen is `null`. */
-export type DateRange = [Date | null, Date | null];
-
-/** Which end of a range. */
-export type RangeEnd = 'start' | 'end';
 
 export interface DateRangePreset {
   label: string | Snippet;

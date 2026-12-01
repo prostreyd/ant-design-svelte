@@ -4,7 +4,7 @@
    * the panel are shared parts (`internal/picker-core`); this component holds the value, what is typed, what is not confirmed
    * yet and where the panel looks.
    */
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import Button from '../Button/Button.svelte';
   import { getCompact, setCompact } from '../internal/compact/context.js';
   import Icon from '../internal/icons/Icon.svelte';
@@ -27,6 +27,7 @@
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
   import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
@@ -143,16 +144,6 @@
 
   /** The values: with `multiple` the dates of the array, else the one date or none. */
   const values = $derived<Date[]>(([value].flat() as Array<Date | null | undefined>).filter(isValidDate));
-  /** The text that is typed and not taken yet. */
-  let draft = $state<string | null>(null);
-  /** The dates that are chosen and not confirmed yet (`needConfirm`). */
-  let pending = $state<Date[] | null>(null);
-  /** What the field and the panel show as chosen: what waits for OK, else the values. */
-  const chosenDates = $derived(pending ?? values);
-  /** The one chosen date, with `multiple` the last of them. */
-  const chosen = $derived<Date | null>(chosenDates[chosenDates.length - 1] ?? null);
-  // The tags show several values; the input then holds only what is typed.
-  const shownText = $derived(draft ?? (!multiple && chosen ? write(chosen) : ''));
 
   /**
    * A value is the first moment of what is chosen: a day, the first day of a week, a month, a quarter or a year. With a time
@@ -174,48 +165,21 @@
 
   const sameDate = (a: Date, b: Date) => isSame(a, b, unit, calendar);
 
-  // ---- The panel ----------------------------------------------------------------------------------------------
-
-  const popupOpen = $derived(open && !disabled);
-  // Every opening starts from the value (or what the parent shows, or today) on the panel of the picker.
-  const panelView = createPanelView({
-    open: () => popupOpen,
-    base: () => baseMode(resolved.picker),
-    mode: () => resolved.mode,
-    pickerValue: () => pickerValue,
-    setPickerValue: (next) => (pickerValue = next),
-    start: () => chosen,
-    onpanelchange: (view, panel) => onpanelchange?.(view, panel)
-  });
-
-  function setOpen(next: boolean): void {
-    if (open === next) return;
-    open = next;
-    onopenchange?.(next);
-  }
-
-  /** Closes the panel and drops what was not taken. */
-  function close(): void {
-    draft = null;
-    pending = null;
-    setOpen(false);
-  }
-
-  // A panel closed by the parent drops the same things.
-  $effect(() => {
-    if (popupOpen) return;
-    untrack(() => {
-      pending = null;
-    });
-  });
-
   // ---- Changing the value -------------------------------------------------------------------------------------
 
-  /** Takes the dates as the values; tells the owner when they are others. */
-  function commit(dates: Date[]): void {
-    draft = null;
-    pending = null;
-    if (dates.length === values.length && dates.every((date, index) => date.getTime() === values[index].getTime())) return;
+  /**
+   * The values with one date more: a single value is replaced; several keep the new one in order, and a date chosen again
+   * on the calendar (`toggle`) is removed.
+   */
+  function withDate(dates: Date[], date: Date, toggle: boolean): Date[] {
+    if (!multiple) return [date];
+    if (dates.some((each) => sameDate(each, date))) return toggle ? dates.filter((each) => !sameDate(each, date)) : dates;
+    const next = [...dates, date];
+    return order ? next.sort((a, b) => a.getTime() - b.getTime()) : next;
+  }
+
+  /** Hands other values to the owner. */
+  function change(dates: Date[]): void {
     if (multiple) {
       value = dates as DatePickerValue<Multiple>;
       (onchange as ((value: Date[], text: string[]) => void) | undefined)?.(dates, dates.map(write));
@@ -226,100 +190,88 @@
     }
   }
 
-  /**
-   * The values with one date more: a single value is replaced; several keep the new one in order, and a date chosen again
-   * on the calendar (`toggle`) is removed.
-   */
-  function withDate(dates: Date[], date: Date, toggle = false): Date[] {
-    if (!multiple) return [date];
-    if (dates.some((each) => sameDate(each, date))) return toggle ? dates.filter((each) => !sameDate(each, date)) : dates;
-    const next = [...dates, date];
-    return order ? next.sort((a, b) => a.getTime() - b.getTime()) : next;
+  const popupOpen = $derived(open && !disabled);
+
+  function setOpen(next: boolean): void {
+    if (open === next) return;
+    open = next;
+    onopenchange?.(next);
   }
 
-  /** What the panel shows as chosen: what waits for OK, else the values. */
-  const timeBase = $derived(chosen ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
+  let root: HTMLDivElement | undefined = $state();
+  let input: HTMLInputElement | undefined = $state();
+  let panelFrame: HTMLElement | null = $state(null);
+  let panel: ReturnType<typeof PickerPanel> | undefined = $state();
 
-  /** A date chosen in the panel, typed, or taken from a preset: it waits for OK where one is asked. */
-  function take(date: Date, toggle = false): void {
-    draft = null;
-    const next = withDate(chosenDates, date, toggle);
-    // With a time a refused moment can be reached: a day brings the time chosen so far, a time brings its day. It is shown and
-    // waits, and is not taken (T5).
-    if (waits || (timed && !takes(date))) {
-      pending = next;
-      return;
-    }
-    commit(next);
-    // With a time or with several dates the panel stays: they are chosen one after another.
-    if (timed || multiple) return;
-    close();
-    input?.focus({ preventScroll: true });
-  }
+  const single = createSinglePicker({
+    open: () => popupOpen,
+    setOpen,
+    disabled: () => disabled,
+    readOnly: () => inputReadOnly,
+    multiple: () => Boolean(multiple),
+    values: () => values,
+    waits: () => waits,
+    timed: () => timed,
+    takes,
+    read: (text) => {
+      const read = parse(text, patterns, calendar);
+      return read && normalize(read);
+    },
+    write,
+    add: withDate,
+    change,
+    confirmed: (dates) => (onok as ((value: Date | Date[]) => void) | undefined)?.(multiple ? dates : dates[0]),
+    cleared: () => onclear?.(),
+    show: (date) => {
+      panelView.cursor = date;
+      panelView.setView(date);
+    },
+    field: () => input,
+    focusPanel: () =>
+      void focusGrid(
+        () => popupOpen,
+        () => panel?.focus(),
+        () => panelFrame,
+        tick
+      )
+  });
+
+  // ---- The panel ----------------------------------------------------------------------------------------------
+
+  // Every opening starts from the value (or what the parent shows, or today) on the panel of the picker.
+  const panelView = createPanelView({
+    open: () => popupOpen,
+    base: () => baseMode(resolved.picker),
+    mode: () => resolved.mode,
+    pickerValue: () => pickerValue,
+    setPickerValue: (next) => (pickerValue = next),
+    start: () => single.chosen,
+    onpanelchange: (view, panel) => onpanelchange?.(view, panel)
+  });
+
+  /** What the panel starts from: what is chosen, else the default time, else today. */
+  const timeBase = $derived(single.chosen ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
 
   /** A date chosen on the calendar keeps the time chosen so far. */
   function chooseDate(date: Date): void {
     if (!timed) {
-      take(normalize(date), true);
+      single.take(normalize(date), true);
       return;
     }
     const { hour, minute, second } = partsOf(timeBase);
-    take(withTime(date, { hour, minute, second }));
+    single.take(withTime(date, { hour, minute, second }));
   }
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;
-    take(time);
+    single.take(time);
   }
 
   /** "Today", or "Now" where a time is chosen. */
   function chooseNow(): void {
     const now = normalize(new Date());
     panelView.setView(now);
-    take(now);
-  }
-
-  const canConfirm = $derived(pending !== null && pending.every(takes));
-
-  /** Takes what is chosen and not confirmed: the OK button. */
-  function confirm(): void {
-    if (!canConfirm) return;
-    const dates = pending as Date[];
-    commit(dates);
-    (onok as ((value: Date | Date[]) => void) | undefined)?.(multiple ? dates : dates[0]);
-    close();
-    input?.focus({ preventScroll: true });
-  }
-
-  /** The date the typed text reads as, when it can be chosen. */
-  function typedDate(): Date | null {
-    if (draft === null) return null;
-    const read = parse(draft, patterns, calendar);
-    return read && takes(normalize(read)) ? normalize(read) : null;
-  }
-
-  function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    oninput?.(event);
-    draft = event.currentTarget.value;
-    setOpen(true);
-    const date = typedDate();
-    if (date) {
-      panelView.cursor = date;
-      panelView.setView(date);
-    }
-  }
-
-  function clear(): void {
-    commit([]);
-    onclear?.();
-    input?.focus({ preventScroll: true });
-  }
-
-  /** The remove button of a tag, and Backspace in the empty field. */
-  function removeDate(date: Date): void {
-    const without = (dates: Date[]) => dates.filter((each) => each !== date);
-    if (pending) pending = without(pending);
-    else commit(without(values));
+    single.take(now);
   }
 
   function presetDate(preset: DatePickerPreset): Date {
@@ -329,100 +281,32 @@
   function choosePreset(preset: DatePickerPreset): void {
     const date = presetDate(preset);
     if (waits || timed || multiple) panelView.setView(date);
-    take(date);
+    single.take(date);
   }
 
   // ---- The keyboard and the focus -----------------------------------------------------------------------------
 
-  let root: HTMLDivElement | undefined = $state();
-  let input: HTMLInputElement | undefined = $state();
-  let panelFrame: HTMLElement | null = $state(null);
-  let panel: ReturnType<typeof PickerPanel> | undefined = $state();
+  function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
+    oninput?.(event);
+    single.type(event.currentTarget.value);
+  }
 
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }): void {
     onkeydown?.(event);
-    // A composing key belongs to the input method (an Enter that picks a character takes nothing).
-    if (event.defaultPrevented || event.isComposing || disabled) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setOpen(true);
-      void focusGrid(
-        () => popupOpen,
-        () => panel?.focus(),
-        () => panelFrame,
-        tick
-      );
-      return;
-    }
-    if (event.key === 'Enter') {
-      const typed = typedDate();
-      if (typed) {
-        event.preventDefault();
-        take(typed);
-        if (waits) confirm();
-      } else if (pending) {
-        event.preventDefault();
-        confirm();
-      } else if (!popupOpen) setOpen(true);
-      return;
-    }
-    if (event.key === 'Backspace' && multiple && !draft && !inputReadOnly && chosenDates.length > 0) {
-      removeDate(chosenDates[chosenDates.length - 1]);
-      return;
-    }
-    // Tab leaves the field for the element after it: the panel closes, and nothing in it takes the focus on the way.
-    if (event.key === 'Tab') {
-      takeTyped();
-      close();
-      return;
-    }
-    if (event.key === 'Escape' && popupOpen) {
-      event.preventDefault();
-      close();
-    }
+    single.keydown(event);
   }
 
-  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, close, input as HTMLInputElement);
-
-  /** A typed date is taken when the field is left; a date that waits for OK is not. */
-  function takeTyped(): void {
-    const typed = waits ? null : typedDate();
-    if (typed) commit(withDate(values, typed));
-  }
-
-  /**
-   * A press outside closes the panel before the focus has moved: what was typed is taken here, or the closing would drop it.
-   */
-  function dismiss(): void {
-    takeTyped();
-    close();
-  }
+  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, single.close, input as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,
     panel: () => panelFrame,
     onenter: (event) => onfocus?.(event),
     onleave: (event) => {
-      takeTyped();
-      close();
+      single.leave();
       onblur?.(event);
     }
   });
-
-  function handleRootMouseDown(event: MouseEvent): void {
-    if (disabled) return;
-    // A press on a button of the field (clear, the removal of a tag) leaves the focus where it is.
-    if ((event.target as Element).closest('button')) {
-      event.preventDefault();
-      return;
-    }
-    // A press on the frame leaves the focus in the input, as one on the input does.
-    if (event.target !== input) {
-      event.preventDefault();
-      input?.focus({ preventScroll: true });
-    }
-    setOpen(true);
-  }
 
   /** Moves focus to the field. */
   export function focus(options?: FocusOptions): void {
@@ -441,7 +325,7 @@
   const invalid = $derived(resolved.status === 'error');
   // A field of several values says them as its description: its text holds only what is typed.
   const describedBy = $derived(
-    [ariaDescribedby, multiple && chosenDates.length > 0 ? `${uid}-values` : undefined].filter(Boolean).join(' ') || undefined
+    [ariaDescribedby, multiple && single.chosenDates.length > 0 ? `${uid}-values` : undefined].filter(Boolean).join(' ') || undefined
   );
 
   const rootClass = $derived(
@@ -460,7 +344,7 @@
   );
 
   const isSelected = $derived.by(() => {
-    const marked = chosenDates;
+    const marked = single.chosenDates;
     return (date: Date, by: DateUnit) => marked.some((each) => isSame(date, each, by, calendar));
   });
   const isDisabled = $derived.by(() => {
@@ -494,7 +378,7 @@
     >
   {/if}
   {#if waits}
-    <Button type="primary" size="small" class="ads-picker-ok" disabled={!canConfirm} onclick={confirm}>{locale.texts.ok}</Button>
+    <Button type="primary" size="small" class="ads-picker-ok" disabled={!single.canConfirm} onclick={single.confirm}>{locale.texts.ok}</Button>
   {/if}
 {/snippet}
 
@@ -514,8 +398,8 @@
     aria-controls={popupOpen ? panelId : undefined}
     aria-invalid={invalid ? 'true' : ariaInvalid}
     aria-describedby={describedBy}
-    value={shownText}
-    placeholder={multiple && chosenDates.length > 0 ? undefined : (placeholder ?? locale.texts.placeholder[resolved.picker])}
+    value={single.text}
+    placeholder={multiple && single.chosenDates.length > 0 ? undefined : (placeholder ?? locale.texts.placeholder[resolved.picker])}
     {disabled}
     readonly={inputReadOnly}
     oninput={handleInput}
@@ -537,13 +421,13 @@
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,
-        onclear: clear
+        onclear: single.clear
       }}
   parts={{
     prefix: { class: classNames?.prefix, style: styleText(styles?.prefix) },
     suffix: { class: classNames?.suffix, style: styleText(styles?.suffix) }
   }}
-  onmousedown={handleRootMouseDown}
+  onmousedown={single.press}
   onfocusin={focusState.handleFocusIn}
   onfocusout={focusState.handleFocusOut}
 >
@@ -552,23 +436,23 @@
       class={classList('ads-picker-values', `ads-picker-values-${sizeName}`, maxTagCount === 'responsive' && 'ads-picker-values-responsive')}
     >
       <SelectionTags
-        items={chosenDates}
+        items={single.chosenDates}
         maxCount={maxTagCount}
         keep=":scope > .ads-picker-search"
         name="ads-picker-tag"
         closable={() => !disabled && !inputReadOnly}
         title={write}
         removeLabel={(date) => `${locale.texts.remove} ${write(date)}`}
-        onremove={removeDate}
+        onremove={single.remove}
         text={tagText}
         custom={tagRender ? customTag : undefined}
         {restText}
         {removeIcon}
       />
-      <span class={classList('ads-picker-search', chosenDates.length === 0 && 'ads-picker-search-empty')} data-value={draft ?? ''}>
+      <span class={classList('ads-picker-search', single.chosenDates.length === 0 && 'ads-picker-search-empty')} data-value={single.draft ?? ''}>
         {@render field()}
       </span>
-      <span hidden id="{uid}-values">{chosenDates.map(write).join(', ')}</span>
+      <span hidden id="{uid}-values">{single.chosenDates.map(write).join(', ')}</span>
     </div>
   {:else}
     {@render field()}
@@ -576,7 +460,7 @@
 </PickerField>
 
 <Popup
-  bind:open={() => popupOpen, dismiss}
+  bind:open={() => popupOpen, single.leave}
   bind:panel={panelFrame}
   anchor={root ?? null}
   placement={resolved.placement}
@@ -628,10 +512,10 @@
     {#if timed}
       <TimePanel
         time={timeBase}
-        chosen={chosen !== null}
+        chosen={single.chosen !== null}
         options={timeOptions}
         pattern={timePattern}
-        disabledTimes={disabledTimes(chosen)}
+        disabledTimes={disabledTimes(single.chosen)}
         {locale}
         onchange={chooseTime}
         class={classNames?.body}

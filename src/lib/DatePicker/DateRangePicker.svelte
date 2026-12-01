@@ -27,6 +27,7 @@
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
@@ -41,15 +42,12 @@
   const PLACEMENTS = ['bottomLeft', 'bottomRight', 'topLeft', 'topRight'] as const;
   const FORMATS: Record<PickerType, string> = { date: 'YYYY-MM-DD', week: 'gggg-wo', month: 'YYYY-MM', quarter: 'YYYY-[Q]Q', year: 'YYYY' };
   const ENDS = ['start', 'end'] as const;
-  const EMPTY: DateRange = [null, null];
   /**
    * Under these widths of the window there is room for one calendar only: two calendars of 288px with a margin, and what
    * stands beside them (the column of quick choices, the columns of a time).
    */
   const TWO_CALENDARS = 600;
   const BESIDE = { presets: 120, time: 168 };
-
-  type End = 0 | 1;
 
   let {
     value = $bindable(null),
@@ -147,31 +145,14 @@
   const off = $derived<[boolean, boolean]>(Array.isArray(disabled) ? disabled : [disabled, disabled]);
   const allOff = $derived(off[0] && off[1]);
   const values = $derived<DateRange>(
-    value ? [isValidDate(value[0]) ? value[0] : null, isValidDate(value[1]) ? value[1] : null] : EMPTY
+    value ? [isValidDate(value[0]) ? value[0] : null, isValidDate(value[1]) ? value[1] : null] : EMPTY_RANGE
   );
 
-  /** The ends as they are being chosen, before the range is taken. */
-  let picking = $state<DateRange | null>(null);
-  /** The ends chosen since the panel opened: the other one is asked before the range is taken. */
-  let touched = $state<[boolean, boolean]>([false, false]);
-  /** What is typed in each input and not taken yet. */
-  let drafts = $state<[string | null, string | null]>([null, null]);
-  /** The end that is asked. */
-  let active = $state<End>(0);
   /** The date under the pointer. */
   let hover = $state<Date | null>(null);
 
-  const shown = $derived<DateRange>(picking ?? values);
-  const shownTexts = $derived<[string, string]>([drafts[0] ?? write(shown[0]), drafts[1] ?? write(shown[1])]);
-
   const normalize = (date: Date) => (timed ? withTime(date, {}) : startOf(date, unit, calendar));
   const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
-
-  /** The other end that this one has to agree with: chosen now, or disabled and so fixed. */
-  function fixedOther(end: End): Date | null {
-    const other = (1 - end) as End;
-    return touched[other] || off[other] ? shown[other] : null;
-  }
 
   /**
    * Whether the date can be chosen for an end, as the cell or the value that stands for `type`; `from` is the end it has to go
@@ -182,7 +163,7 @@
     if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
     const other = (1 - end) as End;
     // A disabled end cannot move, so the order is kept by the choice.
-    const fixed = off[other] ? shown[other] : null;
+    const fixed = off[other] ? range.shown[other] : null;
     if (order && fixed && (end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar))) return false;
     return !disabledDate?.(date, { type, from });
   }
@@ -195,16 +176,83 @@
 
   /** Whether a date and a time can be the value of an end: a disabled other end cannot move out of their way. */
   function takes(date: Date, end: End): boolean {
-    if (!allowed(date, resolved.picker, end, fixedOther(end) ?? undefined)) return false;
+    if (!allowed(date, resolved.picker, end, range.fixedOther(end) ?? undefined)) return false;
     if (!timed) return true;
     const other = (1 - end) as End;
-    if (off[other] && reversed(end === 0 ? [date, shown[other]] : [shown[other], date])) return false;
+    if (off[other] && reversed(end === 0 ? [date, range.shown[other]] : [range.shown[other], date])) return false;
     return isTimeAllowed(date, disabledTimes(date, end));
   }
 
-  // ---- The panel ----------------------------------------------------------------------------------------------
+  /** Whether a date can stand at an end: within the limits, let through by `disabledDate` and with its time. */
+  const stands = (date: Date, end: End, from: Date | undefined) =>
+    allowed(normalize(date), resolved.picker, end, from) && (!timed || isTimeAllowed(date, disabledTimes(date, end)));
+
+  // ---- Choosing -----------------------------------------------------------------------------------------------
 
   const popupOpen = $derived(open && !allOff);
+
+  function setOpen(next: boolean): void {
+    if (open === next) return;
+    open = next;
+    onopenchange?.(next);
+  }
+
+  let root: HTMLDivElement | undefined = $state();
+  let panelFrame: HTMLElement | null = $state(null);
+  const inputs: Array<HTMLInputElement | undefined> = $state([]);
+  const panels: Array<ReturnType<typeof PickerPanel> | undefined> = $state([]);
+
+  const focusHolder = async () => {
+    await tick();
+    await panels[holder]?.focus();
+  };
+
+  const range = createRangePicker({
+    open: () => popupOpen,
+    setOpen,
+    values: () => values,
+    off: () => off,
+    allowEmpty: () => allowEmpty,
+    waits: () => waits,
+    timed: () => timed,
+    reversed,
+    takes,
+    stands,
+    read: (text) => {
+      const read = parse(text, patterns, calendar);
+      return read && normalize(read);
+    },
+    change: (next, ends) => {
+      value = next;
+      onchange?.(next, writeBoth(ends));
+    },
+    calendarChange: (next, end) => oncalendarchange?.(next, writeBoth(next), { range: ENDS[end] }),
+    confirmed: (next) => onok?.(next),
+    cleared: () => onclear?.(),
+    show: (date, end) => {
+      panelView.cursor = date;
+      panelView.setView(end === 1 && two ? step(base, date, -1) : date);
+    },
+    presetShown: (start) => panelView.setView(start),
+    asked: (date, end) => {
+      if (date && popupOpen && !views.some((view) => showsAt(date, view))) panelView.setView(viewFor(end) as Date);
+      if (date) panelView.cursor = date;
+    },
+    dropped: () => {
+      hover = null;
+      opener = 0;
+    },
+    input: (end) => inputs[end],
+    focusPanel: () =>
+      void focusGrid(
+        () => popupOpen,
+        () => panels[holder]?.focus(),
+        () => panelFrame,
+        tick
+      )
+  });
+
+  // ---- The panel ----------------------------------------------------------------------------------------------
 
   let narrow = $state(false);
   const narrowQuery = $derived(
@@ -225,9 +273,9 @@
 
   /** Where an opening, or the change of the end asked, puts the first calendar: the end asked stands in the second. */
   function viewFor(end: End): Date | null {
-    const date = shown[end] ?? shown[(1 - end) as End];
+    const date = range.shown[end] ?? range.shown[(1 - end) as End];
     if (!date) return null;
-    return end === 1 && !narrow && shown[1] ? step(base, date, -1) : date;
+    return end === 1 && !narrow && range.shown[1] ? step(base, date, -1) : date;
   }
 
   const panelView = createPanelView({
@@ -236,7 +284,7 @@
     mode: () => resolved.mode,
     pickerValue: () => pickerValue,
     setPickerValue: (next) => (pickerValue = next),
-    start: () => viewFor(active),
+    start: () => viewFor(range.active),
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
@@ -269,188 +317,31 @@
     panelView.setMode(next);
   }
 
-  function setOpen(next: boolean): void {
-    if (open === next) return;
-    open = next;
-    onopenchange?.(next);
-  }
-
-  function reset(): void {
-    picking = null;
-    touched = [false, false];
-    drafts = [null, null];
-    hover = null;
-    opener = 0;
-  }
-
-  function close(): void {
-    reset();
-    setOpen(false);
-  }
-
-  // A panel closed by the parent drops the same things.
+  // A panel closed by the parent drops the mark under the pointer.
   $effect(() => {
-    if (popupOpen) return;
-    picking = null;
-    touched = [false, false];
-    hover = null;
+    if (!popupOpen) hover = null;
   });
-
-  // ---- Choosing -----------------------------------------------------------------------------------------------
-
-  /** A range that can be taken: both ends, or an end that may stay empty; not two empty ones. */
-  const complete = (range: DateRange) =>
-    (range[0] !== null || range[1] !== null) && range.every((date, end) => date !== null || allowEmpty[end] || off[end]);
-
-  /**
-   * Whether an end of a range can stand where it is: within the limits, let through by `disabledDate` (told `from`, when one is
-   * given) and with its time. A disabled end and an empty one always can.
-   */
-  function fits(range: DateRange, end: End, from?: Date | null): boolean {
-    const date = range[end];
-    if (off[end] || !date) return true;
-    if (!allowed(normalize(date), resolved.picker, end, from ?? undefined)) return false;
-    return !timed || isTimeAllowed(date, disabledTimes(date, end));
-  }
-
-  /** The end that was chosen last: `disabledDate` judges it beside the other one. */
-  let latest: End = 0;
-
-  /** The ends that cannot stand in this range: it is shown, and not taken while there are any (T5). */
-  function refused(range: DateRange): End[] {
-    const other = (1 - latest) as End;
-    return [...(fits(range, latest, range[other]) ? [] : [latest]), ...(fits(range, other) ? [] : [other])];
-  }
-
-  /** Whether an end kept from before cannot go with the one chosen now, whichever of the two `disabledDate` is asked about. */
-  function misfits(range: DateRange, end: End): boolean {
-    const other = (1 - end) as End;
-    if (touched[end] || off[end] || !range[end] || !range[other]) return false;
-    return !fits(range, end, range[other]) || !fits(range, other, range[end]);
-  }
-
-  /**
-   * What is applied once an end is done (R3, R4): an end kept from before that breaks the order, or that `disabledDate` refuses
-   * beside the new one, is dropped and asked again; two ends chosen now swap. A disabled end stays, and the one that breaks
-   * its order is dropped.
-   */
-  function resolve(range: DateRange): DateRange {
-    if (misfits(range, 0)) return [null, range[1]];
-    if (misfits(range, 1)) return [range[0], null];
-    if (!reversed(range)) return range;
-    if (off[0] || (!touched[1] && !off[1])) return [range[0], null];
-    if (off[1] || !touched[0]) return [null, range[1]];
-    return [range[1], range[0]];
-  }
-
-  function commit(range: DateRange | null): void {
-    picking = null;
-    drafts = [null, null];
-    const next = range ?? EMPTY;
-    if (next.every((date, end) => date?.getTime() === values[end]?.getTime())) return;
-    value = range;
-    onchange?.(range, writeBoth(next));
-  }
-
-  const inputs: Array<HTMLInputElement | undefined> = $state([]);
-
-  function activate(end: End, move = false): void {
-    active = end;
-    const date = shown[end] ?? shown[(1 - end) as End];
-    if (date && popupOpen && !views.some((view) => showsAt(date, view))) panelView.setView(viewFor(end) as Date);
-    if (date) panelView.cursor = date;
-    if (move) inputs[end]?.focus({ preventScroll: true });
-  }
-
-  /**
-   * Puts a date into an end; the range it gives. With `done` the end is finished and the order rule applies; else more of it
-   * may follow (the hour after the day), and nothing else moves yet.
-   */
-  function put(date: Date, end: End, done: boolean): DateRange {
-    const next: DateRange = [shown[0], shown[1]];
-    next[end] = date;
-    drafts[end] = null;
-    touched[end] = true;
-    latest = end;
-    picking = done ? resolve(next) : next;
-    oncalendarchange?.(picking, writeBoth(picking), { range: ENDS[end] });
-    return picking;
-  }
-
-  /**
-   * After an end is done: an end that cannot stand (its time, or its place after a swap) is emptied and asked again, the other
-   * one is asked when it was not chosen since the opening, else the range is taken. `confirmed`: by OK.
-   */
-  function advance(range: DateRange, end: End, confirmed = false): void {
-    const wrong = refused(range);
-    if (wrong.length > 0) {
-      for (const each of wrong) touched[each] = false;
-      picking = [wrong.includes(0) ? null : range[0], wrong.includes(1) ? null : range[1]];
-    }
-    const next = ([(1 - end) as End, end] as const).find((each) => !off[each] && !touched[each]);
-    if (next !== undefined) {
-      activate(next, true);
-      return;
-    }
-    if (confirmed) onok?.(range);
-    finish(range, end);
-  }
-
-  /** Takes the range, closes the panel and leaves the focus in the input of the end chosen last. */
-  function finish(range: DateRange, end: End): void {
-    commit(range);
-    close();
-    inputs[end]?.focus({ preventScroll: true });
-  }
-
-  /** A date or a time chosen in the panel. */
-  function take(date: Date): void {
-    const end = active;
-    const done = !waits && !timed;
-    const range = put(date, end, done);
-    if (done) advance(range, end);
-    // With a time and no OK the panel stays on the end (T4); the range is taken once both are chosen and in order.
-    else if (!waits && touched[0] && touched[1] && !reversed(range) && refused(range).length === 0) commit(range);
-  }
 
   function chooseDate(date: Date): void {
     if (!timed) {
-      take(normalize(date));
+      range.take(normalize(date));
       return;
     }
     const { hour, minute, second } = partsOf(timeBase);
-    take(withTime(date, { hour, minute, second }));
+    range.take(withTime(date, { hour, minute, second }));
   }
 
-  const timeBase = $derived(shown[active] ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
+  const timeBase = $derived(range.shown[range.active] ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;
-    take(time);
+    range.take(time);
   }
 
   function chooseNow(): void {
     const now = normalize(new Date());
     panelView.setView(now);
-    take(now);
-  }
-
-  const canConfirm = $derived.by(() => {
-    const date = picking?.[active];
-    if (date) return takes(date, active);
-    // An end that may stay empty can be confirmed empty once the other is chosen.
-    return picking !== null && allowEmpty[active] && complete(picking);
-  });
-
-  /** The OK button: takes the end asked, then the other or the range. */
-  function confirm(): void {
-    if (!canConfirm) return;
-    const end = active;
-    touched[end] = true;
-    latest = end;
-    const range = resolve(picking as DateRange);
-    picking = range;
-    advance(range, end, true);
+    range.take(now);
   }
 
   function presetRange(preset: DateRangePreset): [Date, Date] {
@@ -458,161 +349,24 @@
     return [normalize(start), normalize(end)];
   }
 
-  /** A quick choice is off when its two dates cannot be chosen together; a disabled end keeps its value. */
-  function presetOff(preset: DateRangePreset): boolean {
-    const dates = presetRange(preset);
-    const given: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];
-    // It is judged as it would be taken: in order, the end after the start.
-    const range: DateRange = !off[0] && !off[1] && reversed(given) ? [given[1], given[0]] : given;
-    return !fits(range, 0) || !fits(range, 1, range[0]);
-  }
-
-  /** A quick choice gives both ends; a disabled end keeps its value. */
-  function choosePreset(preset: DateRangePreset): void {
-    const dates = presetRange(preset);
-    touched = [true, true];
-    const range = resolve([off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]]);
-    picking = range;
-    drafts = [null, null];
-    panelView.setView(dates[0]);
-    oncalendarchange?.(range, writeBoth(range), { range: ENDS[active] });
-    if (!waits) finish(range, off[active] ? ((1 - active) as End) : active);
-  }
-
-  function clear(): void {
-    const kept: DateRange = [off[0] ? values[0] : null, off[1] ? values[1] : null];
-    reset();
-    commit(kept[0] || kept[1] ? kept : null);
-    onclear?.();
-    inputs[off[0] ? 1 : 0]?.focus({ preventScroll: true });
-  }
-
-  /** The date the text typed in an input reads as, when it can be chosen for that end. */
-  function typedDate(end: End): Date | null {
-    const draft = drafts[end];
-    if (draft === null) return null;
-    const read = parse(draft, patterns, calendar);
-    return read && takes(normalize(read), end) ? normalize(read) : null;
-  }
-
-  function handleInput(end: End, event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    drafts[end] = event.currentTarget.value;
-    setOpen(true);
-    const date = typedDate(end);
-    if (date) {
-      panelView.cursor = date;
-      panelView.setView(end === 1 && two ? step(base, date, -1) : date);
-    }
-  }
-
-  /** A typed date goes into its end without asking for the other: the field is being left. */
-  function takeTyped(end: End): void {
-    const typed = waits ? null : typedDate(end);
-    if (typed) put(typed, end, !timed);
-    drafts[end] = null;
-  }
-
-  /** What was chosen is taken when it makes a range and does not wait for OK (R4). */
-  function settle(): void {
-    takeTyped(0);
-    takeTyped(1);
-    if (!picking || waits) return;
-    const range = resolve(picking);
-    if (complete(range) && refused(range).length === 0) commit(range);
-  }
-
-  /**
-   * A press outside closes the panel before the focus has moved: the range is settled here, or the closing would drop it.
-   */
-  function dismiss(): void {
-    settle();
-    close();
-  }
-
   // ---- The keyboard and the focus -----------------------------------------------------------------------------
 
-  let root: HTMLDivElement | undefined = $state();
-  let panelFrame: HTMLElement | null = $state(null);
-  const panels: Array<ReturnType<typeof PickerPanel> | undefined> = $state([]);
-
-  const focusHolder = async () => {
-    await tick();
-    await panels[holder]?.focus();
-  };
-
-  function handleKeydown(end: End, event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || off[end]) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setOpen(true);
-      void focusGrid(
-        () => popupOpen,
-        () => panels[holder]?.focus(),
-        () => panelFrame,
-        tick
-      );
-      return;
-    }
-    if (event.key === 'Enter') {
-      const typed = typedDate(end);
-      if (typed) {
-        event.preventDefault();
-        active = end;
-        // Enter says that this end is done.
-        const range = put(typed, end, !waits);
-        if (waits) confirm();
-        else advance(range, end);
-      } else if (picking && waits) {
-        event.preventDefault();
-        confirm();
-      } else if (!popupOpen) setOpen(true);
-      return;
-    }
-    if (event.key === 'Tab') {
-      // Between the two inputs the panel stays; past the field it closes.
-      const leaves = event.shiftKey ? end === 0 || off[0] : end === 1 || off[1];
-      if (!leaves) return;
-      settle();
-      close();
-      return;
-    }
-    if (event.key === 'Escape' && popupOpen) {
-      event.preventDefault();
-      close();
-    }
-  }
-
   const handlePanelKeydown = (event: KeyboardEvent) =>
-    panelKeydown(event, panelFrame, close, inputs[active] as HTMLInputElement);
+    panelKeydown(event, panelFrame, range.close, inputs[range.active] as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,
     panel: () => panelFrame,
     onenter: (event) => onfocus?.(event, { range: ENDS[event.target === inputs[1] ? 1 : 0] }),
     onleave: (event) => {
-      settle();
-      close();
-      onblur?.(event, { range: ENDS[active] });
+      range.leave();
+      onblur?.(event, { range: ENDS[range.active] });
     }
   });
 
-  function handleRootMouseDown(event: MouseEvent): void {
-    if (allOff) return;
-    const target = event.target as Element;
-    if (target.closest('button')) {
-      event.preventDefault();
-      return;
-    }
-    if (!inputs.includes(target as HTMLInputElement)) {
-      event.preventDefault();
-      inputs[off[active] ? 1 - active : active]?.focus({ preventScroll: true });
-    } else if (off[inputs.indexOf(target as HTMLInputElement)]) return;
-    setOpen(true);
-  }
-
   /** Moves focus to an input: the one that is asked. */
   export function focus(options?: FocusOptions): void {
-    inputs[off[active] ? 1 - active : active]?.focus(options);
+    inputs[range.reachable()]?.focus(options);
   }
 
   /** Removes focus from the field. */
@@ -623,6 +377,11 @@
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
+  /** What the inputs show: what is typed, else what is chosen. */
+  const shownTexts = $derived<[string, string]>([
+    range.drafts[0] ?? write(range.shown[0]),
+    range.drafts[1] ?? write(range.shown[1])
+  ]);
   const names = $derived(inputLabels ?? locale.texts.range[resolved.picker]);
   const placeholders = $derived(placeholder ?? locale.texts.range[resolved.picker]);
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
@@ -644,17 +403,18 @@
 
   /** The chosen ends and, under the pointer, the range that the next choice would give. */
   const marks = $derived.by(() => {
-    const [start, end] = shown;
+    const [start, end] = range.shown;
+    const active = range.active;
     let preview: DateRange | null = null;
-    const other = shown[(1 - active) as End];
+    const other = range.shown[(1 - active) as End];
     if (hover && other && !off[active]) {
       const next: DateRange = active === 0 ? [hover, other] : [other, hover];
       const kept = (1 - active) as End;
       // Out of order the two would swap, if the other end was chosen now; one kept from before would be dropped, as one that
       // `disabledDate` refuses beside this date.
-      if (misfits(next, kept)) preview = null;
+      if (range.misfits(next, kept)) preview = null;
       else if (!isBefore(next[1] as Date, next[0] as Date, unit, calendar)) preview = next;
-      else if (order && touched[kept]) preview = [next[1], next[0]];
+      else if (order && range.touched[kept]) preview = [next[1], next[0]];
     }
     return { start, end, preview };
   });
@@ -691,8 +451,9 @@
 
   const isDisabled = $derived.by(() => {
     const week = resolved.picker === 'week';
-    const end = active;
-    return (date: Date, type: PanelMode) => !allowed(date, week && type === 'date' ? 'week' : type, end, fixedOther(end) ?? undefined);
+    const end = range.active;
+    return (date: Date, type: PanelMode) =>
+      !allowed(date, week && type === 'date' ? 'week' : type, end, range.fixedOther(end) ?? undefined);
   });
 </script>
 
@@ -701,7 +462,7 @@
 {/snippet}
 
 {#snippet endInput(end: End)}
-  <span class={classList('ads-picker-end', popupOpen && active === end && 'ads-picker-end-active')}>
+  <span class={classList('ads-picker-end', popupOpen && range.active === end && 'ads-picker-end-active')}>
     <PickerInput
       autocomplete="off"
       size={12}
@@ -713,30 +474,30 @@
       role="combobox"
       aria-label={names[end]}
       aria-haspopup="dialog"
-      aria-expanded={popupOpen && active === end}
-      aria-controls={popupOpen && active === end ? panelId : undefined}
+      aria-expanded={popupOpen && range.active === end}
+      aria-controls={popupOpen && range.active === end ? panelId : undefined}
       aria-invalid={resolved.status === 'error' ? 'true' : undefined}
       value={shownTexts[end]}
       placeholder={placeholders[end]}
       disabled={off[end]}
       readonly={inputReadOnly}
       autofocus={autofocus && end === 0}
-      oninput={(event) => handleInput(end, event)}
-      onkeydown={(event) => handleKeydown(end, event)}
-      onfocus={() => activate(end)}
-      onblur={() => takeTyped(end)}
+      oninput={(event) => range.type(end, event.currentTarget.value)}
+      onkeydown={(event) => range.keydown(end, event)}
+      onfocus={() => range.activate(end)}
+      onblur={() => range.takeTyped(end)}
     />
   </span>
 {/snippet}
 
 {#snippet actions()}
   {#if showPresent}
-    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today), active)} onclick={chooseNow}
+    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today), range.active)} onclick={chooseNow}
       >{locale.texts.now}</Button
     >
   {/if}
   {#if waits}
-    <Button type="primary" size="small" class="ads-picker-ok" disabled={!canConfirm} onclick={confirm}>{locale.texts.ok}</Button>
+    <Button type="primary" size="small" class="ads-picker-ok" disabled={!range.canConfirm} onclick={range.confirm}>{locale.texts.ok}</Button>
   {/if}
 {/snippet}
 
@@ -756,13 +517,13 @@
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,
-        onclear: clear
+        onclear: range.clear
       }}
   parts={{
     prefix: { class: classNames?.prefix, style: styleText(styles?.prefix) },
     suffix: { class: classNames?.suffix, style: styleText(styles?.suffix) }
   }}
-  onmousedown={handleRootMouseDown}
+  onmousedown={range.press}
   onfocusin={focusState.handleFocusIn}
   onfocusout={focusState.handleFocusOut}
 >
@@ -774,7 +535,7 @@
 </PickerField>
 
 <Popup
-  bind:open={() => popupOpen, dismiss}
+  bind:open={() => popupOpen, range.leave}
   bind:panel={panelFrame}
   anchor={root ?? null}
   placement={resolved.placement}
@@ -784,14 +545,18 @@
   preventBlur
   id={panelId}
   role="dialog"
-  aria-label={locale.texts.rangeDialog[resolved.picker][active]}
+  aria-label={locale.texts.rangeDialog[resolved.picker][range.active]}
   onfocusin={focusState.handleFocusIn}
   onfocusout={focusState.handleFocusOut}
   onkeydown={handlePanelKeydown}
 >
   <PickerLayout
     inert={!popupOpen}
-    presets={presets.map((preset) => ({ label: preset.label, disabled: presetOff(preset), onpick: () => choosePreset(preset) }))}
+    presets={presets.map((preset) => ({
+      label: preset.label,
+      disabled: range.presetOff(presetRange(preset)),
+      onpick: () => range.choosePreset(presetRange(preset))
+    }))}
     {extraFooter}
     mode={panelView.mode}
     actions={showPresent || waits ? actions : undefined}
@@ -834,10 +599,10 @@
     {#if timed}
       <TimePanel
         time={timeBase}
-        chosen={shown[active] !== null}
+        chosen={range.shown[range.active] !== null}
         options={timeOptions}
         pattern={timePattern}
-        disabledTimes={disabledTimes(shown[active], active)}
+        disabledTimes={disabledTimes(range.shown[range.active], range.active)}
         {locale}
         onchange={chooseTime}
         class={classNames?.body}

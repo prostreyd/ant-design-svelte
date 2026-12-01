@@ -1,0 +1,233 @@
+/**
+ * What a picker of one field does with its value (specs/date-picker.md, F1 to F6, T5, M): what is typed, what waits for OK,
+ * what is taken and what is refused, the keys of the input and the leaving of the field. `DatePicker` (also with `multiple`)
+ * and `TimePicker` use it; each says what a value is and draws its own panel.
+ */
+import { untrack } from 'svelte';
+
+export interface SinglePickerOptions {
+  /** Whether the panel is shown. */
+  open: () => boolean;
+  setOpen: (open: boolean) => void;
+  disabled: () => boolean;
+  /** The field cannot be typed in. */
+  readOnly: () => boolean;
+  /** Several dates are chosen one after another. */
+  multiple: () => boolean;
+  /** The values the owner holds. */
+  values: () => Date[];
+  /** Whether a choice waits for OK. */
+  waits: () => boolean;
+  /**
+   * Whether a value is chosen in steps (a day and its time, the columns of a time): the panel stays, and a refused moment that
+   * the steps reach is shown and waits.
+   */
+  timed: () => boolean;
+  /** Whether the date can be the value. */
+  takes: (date: Date) => boolean;
+  /** The date a typed text names, as it would be taken; `null` when it names none. */
+  read: (text: string) => Date | null;
+  /** How the field writes a value. */
+  write: (date: Date) => string;
+  /** The values with one date more; `toggle`: a date chosen again is removed. */
+  add: (dates: Date[], date: Date, toggle: boolean) => Date[];
+  /** Hands other values to the owner. */
+  change: (dates: Date[]) => void;
+  /** What waited was confirmed. */
+  confirmed: (dates: Date[]) => void;
+  /** The clear button emptied the value. */
+  cleared: () => void;
+  /** A typed text names a date that can be taken: the panel moves to it. */
+  show?: (date: Date) => void;
+  field: () => HTMLInputElement | undefined;
+  /** Moves the focus into the panel. */
+  focusPanel: () => void;
+}
+
+export function createSinglePicker(options: SinglePickerOptions) {
+  /** The text that is typed and not taken yet. */
+  let draft = $state<string | null>(null);
+  /** The dates that are chosen and not confirmed yet (`needConfirm`). */
+  let pending = $state<Date[] | null>(null);
+  /** What the field and the panel show as chosen: what waits for OK, else the values. */
+  const chosenDates = $derived(pending ?? options.values());
+  /** The one chosen date, with `multiple` the last of them. */
+  const chosen = $derived<Date | null>(chosenDates[chosenDates.length - 1] ?? null);
+  // The tags show several values; the input then holds only what is typed.
+  const text = $derived(draft ?? (!options.multiple() && chosen ? options.write(chosen) : ''));
+  const canConfirm = $derived(pending !== null && pending.every(options.takes));
+
+  const focusField = () => options.field()?.focus({ preventScroll: true });
+
+  /** Closes the panel and drops what was not taken. */
+  function close(): void {
+    draft = null;
+    pending = null;
+    options.setOpen(false);
+  }
+
+  // A panel closed by the parent drops the same things.
+  $effect(() => {
+    if (options.open()) return;
+    untrack(() => {
+      pending = null;
+    });
+  });
+
+  /** Takes the dates as the values; tells the owner when they are others. */
+  function commit(dates: Date[]): void {
+    draft = null;
+    pending = null;
+    const values = options.values();
+    if (dates.length === values.length && dates.every((date, index) => date.getTime() === values[index].getTime())) return;
+    options.change(dates);
+  }
+
+  /** A date chosen in the panel, typed, or taken from a preset: it waits for OK where one is asked. */
+  function take(date: Date, toggle = false): void {
+    draft = null;
+    const next = options.add(chosenDates, date, toggle);
+    // Chosen in steps a refused moment can be reached: a day brings the time chosen so far, a time brings its day. It is shown
+    // and waits, and is not taken (specs/date-picker.md, T5).
+    if (options.waits() || (options.timed() && !options.takes(date))) {
+      pending = next;
+      return;
+    }
+    commit(next);
+    // With a time or with several dates the panel stays: they are chosen one after another.
+    if (options.timed() || options.multiple()) return;
+    close();
+    focusField();
+  }
+
+  /** Takes what is chosen and not confirmed: the OK button. */
+  function confirm(): void {
+    if (!canConfirm) return;
+    const dates = pending as Date[];
+    commit(dates);
+    options.confirmed(dates);
+    close();
+    focusField();
+  }
+
+  /** The date the typed text names, when it can be chosen. */
+  function typed(): Date | null {
+    if (draft === null) return null;
+    const date = options.read(draft);
+    return date && options.takes(date) ? date : null;
+  }
+
+  function type(value: string): void {
+    draft = value;
+    options.setOpen(true);
+    const date = typed();
+    if (date) options.show?.(date);
+  }
+
+  function clear(): void {
+    commit([]);
+    options.cleared();
+    focusField();
+  }
+
+  /** The remove button of a tag, and Backspace in the empty field. */
+  function remove(date: Date): void {
+    const without = (dates: Date[]) => dates.filter((each) => each !== date);
+    if (pending) pending = without(pending);
+    else commit(without(options.values()));
+  }
+
+  /** A typed date is taken when the field is left; a date that waits for OK is not. */
+  function takeTyped(): void {
+    const date = options.waits() ? null : typed();
+    if (date) commit(options.add(options.values(), date, false));
+  }
+
+  /** The field is left, or a press outside closes the panel: what was typed is taken here, or the closing would drop it. */
+  function leave(): void {
+    takeTyped();
+    close();
+  }
+
+  /** The keys of the input. */
+  function keydown(event: KeyboardEvent): void {
+    // A composing key belongs to the input method (an Enter that picks a character takes nothing).
+    if (event.defaultPrevented || event.isComposing || options.disabled()) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      options.setOpen(true);
+      options.focusPanel();
+      return;
+    }
+    if (event.key === 'Enter') {
+      const date = typed();
+      if (date) {
+        event.preventDefault();
+        take(date);
+        if (options.waits()) confirm();
+      } else if (pending) {
+        event.preventDefault();
+        confirm();
+      } else if (!options.open()) options.setOpen(true);
+      return;
+    }
+    if (event.key === 'Backspace' && options.multiple() && !draft && !options.readOnly() && chosenDates.length > 0) {
+      remove(chosenDates[chosenDates.length - 1]);
+      return;
+    }
+    // Tab leaves the field for the element after it: the panel closes, and nothing in it takes the focus on the way.
+    if (event.key === 'Tab') {
+      leave();
+      return;
+    }
+    if (event.key === 'Escape' && options.open()) {
+      event.preventDefault();
+      close();
+    }
+  }
+
+  /** A press on the field: it opens the panel and leaves the focus in the input. */
+  function press(event: MouseEvent): void {
+    if (options.disabled()) return;
+    // A press on a button of the field (clear, the removal of a tag) leaves the focus where it is.
+    if ((event.target as Element).closest('button')) {
+      event.preventDefault();
+      return;
+    }
+    // A press on the frame leaves the focus in the input, as one on the input does.
+    if (event.target !== options.field()) {
+      event.preventDefault();
+      focusField();
+    }
+    options.setOpen(true);
+  }
+
+  return {
+    /** What the input shows. */
+    get text() {
+      return text;
+    },
+    get draft() {
+      return draft;
+    },
+    get chosenDates() {
+      return chosenDates;
+    },
+    get chosen() {
+      return chosen;
+    },
+    get canConfirm() {
+      return canConfirm;
+    },
+    typed,
+    type,
+    take,
+    confirm,
+    clear,
+    remove,
+    close,
+    leave,
+    keydown,
+    press
+  };
+}
