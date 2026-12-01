@@ -4,13 +4,14 @@
 // Svelte 5 + TypeScript + Vite project in a temporary folder, and checks what the tests of the repository cannot:
 //
 //  1. Types. `svelte-check` of the consumer: the entries that the `exports` map names resolve (`.`, `./icons`, `./icons/<Name>`,
-//     the stylesheets) and the types are real: a file of deliberately wrong calls must give exactly the errors that are expected,
+//     `./locales/<name>`, the stylesheets) and the types are real: a file of deliberately wrong calls must give exactly the errors that are expected,
 //     and nothing else, and without that file there are no errors.
 //  2. Build. `vite build` passes, and tree shaking works on the installed package: a drawing that the app uses is in the bundle and
 //     one that it does not use is not.
 //  3. Server render. The app is rendered on the server by Vite (the loader of SvelteKit) from the installed package on the Node
 //     that runs this script and, with `--node22`, on Node 22 (what CI runs; Node 22 and 24 differ in how they find the named
-//     exports of a CommonJS dependency, which broke the icons once). Every icon has to be drawn.
+//     exports of a CommonJS dependency, which broke the icons once). Every icon has to be drawn, and a DatePicker has to speak
+//     the locale it was given (`dayjs` and its locale files are CommonJS).
 //
 // Run it before a release that changes `exports`, adds an entry point or a dependency, or changes how the library imports a package.
 // It needs the network (the install) and takes one to two minutes. Nothing of the repository is changed except `dist/`.
@@ -21,10 +22,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The keys of the `exports` map that the consumer app below imports. A key that is not here fails the check: add its check first. */
-export const COVERED_EXPORTS = ['.', './icons', './icons/*', './tokens.css', './tokens-accessible.css'];
+export const COVERED_EXPORTS = ['.', './icons', './icons/*', './locales/*', './tokens.css', './tokens-accessible.css'];
 
 /** How many type errors `Bad.svelte` is written to give: one for each of its lines. */
-export const EXPECTED_BAD_ERRORS = 4;
+export const EXPECTED_BAD_ERRORS = 6;
 
 /** The keys of an `exports` map that no check covers. */
 export function uncoveredExports(exportsMap, covered = COVERED_EXPORTS) {
@@ -54,6 +55,9 @@ export function firstPath(source) {
   return found ? found[1].slice(0, 48) : null;
 }
 
+/** Whether the server render of the app shows the placeholders of the two locales it gives its pickers. */
+export const speaksTheLocale = (html) => html.includes('Выберите дату') && html.includes('开始日期');
+
 /** What a server render drew. */
 export function ssrSummary(html) {
   return {
@@ -66,9 +70,15 @@ export function ssrSummary(html) {
 export const APP_SOURCE = `<script lang="ts">
   import 'svelte-ant-design/tokens.css';
   import 'svelte-ant-design/tokens-accessible.css';
-  import { Button, createFromIconfontCN, getTwoToneColor, Icon, setTwoToneColor, type IconDefinition, type IconProps } from 'svelte-ant-design';
+  import { Button, createFromIconfontCN, DatePicker, DateRangePicker, getTwoToneColor, Icon, setTwoToneColor, type DatePickerLocale, type IconDefinition, type IconProps } from 'svelte-ant-design';
   import { HeartTwoTone, LoadingOutlined, StarOutlined } from 'svelte-ant-design/icons';
   import StarFilled from 'svelte-ant-design/icons/StarFilled';
+  import ru from 'svelte-ant-design/locales/ru';
+  import zh from 'svelte-ant-design/locales/zh-cn';
+
+  const languages: DatePickerLocale[] = [ru, zh];
+  let day = $state<Date | null>(null);
+  let days = $state<Date[]>([]);
 
   const mine: IconDefinition = { name: 'flag', theme: 'filled', icon: { tag: 'svg', attrs: { viewBox: '0 0 24 24' }, children: [{ tag: 'path', attrs: { d: 'M5 2h2v20H5z' } }] } };
   setTwoToneColor('#eb2f96');
@@ -85,9 +95,13 @@ export const APP_SOURCE = `<script lang="ts">
 <Icon icon={mine} {...props} />
 <Font type="icon-x" />
 <span>{pair.join(',')}</span>
+<DatePicker locale={languages[0]} bind:value={day} onchange={(value) => (day = value)} />
+<DatePicker multiple bind:value={days} onchange={(value) => (days = value)} />
+<DateRangePicker locale={zh} />
 `;
 
 export const BAD_SOURCE = `<script lang="ts">
+  import { DatePicker } from 'svelte-ant-design';
   import { StarOutlined } from 'svelte-ant-design/icons';
 </script>
 
@@ -96,6 +110,8 @@ export const BAD_SOURCE = `<script lang="ts">
 <StarOutlined rotate="fast" />
 <StarOutlined twoToneColor={5} />
 <StarOutlined icon={undefined as never} nonsense={1} />
+<DatePicker value="2026-01-01" />
+<DatePicker locale="ru" />
 `;
 
 const SSR = `import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -247,6 +263,7 @@ function main() {
       }
       const summary = ssrSummary(JSON.parse(line.slice('SSR-HTML:'.length)));
       record(summary.icons >= 6 && summary.paths >= 6 && summary.images >= 4, `server render on ${node.label}: every icon is drawn`, `${summary.icons} icons, ${summary.paths} paths, ${summary.images} images`);
+      record(speaksTheLocale(JSON.parse(line.slice('SSR-HTML:'.length))), `server render on ${node.label}: the pickers speak the Russian and the Chinese locale`);
     }
   } finally {
     if (keep) console.log(`The project is kept in ${project}`);

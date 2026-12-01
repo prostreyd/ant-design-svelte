@@ -11,6 +11,7 @@ import {
   EXPECTED_BAD_ERRORS,
   firstPath,
   parseSvelteCheck,
+  speaksTheLocale,
   ssrSummary,
   uncoveredExports
 } from '../scripts/check-consumer.mjs';
@@ -28,16 +29,18 @@ describe('check:consumer: the entries it imports', () => {
     expect(uncoveredExports({ '.': {}, './new': {} })).toEqual(['./new']);
   });
 
-  it('the app imports the main entry, the icons entry, one icon by its path and both stylesheets', () => {
+  it('the app imports the main entry, the icons entry, one icon by its path, two locales and both stylesheets', () => {
     expect(APP_SOURCE).toContain("from 'svelte-ant-design';");
     expect(APP_SOURCE).toContain("from 'svelte-ant-design/icons';");
     expect(APP_SOURCE).toContain("from 'svelte-ant-design/icons/StarFilled';");
+    expect(APP_SOURCE).toContain("from 'svelte-ant-design/locales/ru';");
+    expect(APP_SOURCE).toContain("from 'svelte-ant-design/locales/zh-cn';");
     expect(APP_SOURCE).toContain("import 'svelte-ant-design/tokens.css';");
     expect(APP_SOURCE).toContain("import 'svelte-ant-design/tokens-accessible.css';");
   });
 
   it('the file of wrong calls has one wrong line for each error that is expected', () => {
-    const lines = BAD_SOURCE.split('\n').filter((line) => line.startsWith('<StarOutlined '));
+    const lines = BAD_SOURCE.split('\n').filter((line) => /^<(StarOutlined|DatePicker) /.test(line));
     expect(lines).toHaveLength(EXPECTED_BAD_ERRORS);
   });
 
@@ -68,6 +71,12 @@ describe('check:consumer: what it reads', () => {
     expect(firstPath(star)).toHaveLength(48);
     expect(firstPath(star)).not.toBe(firstPath(other));
     expect(firstPath('var x = 1;')).toBeNull();
+  });
+
+  it('a server render speaks the locales when it shows a placeholder of each', () => {
+    expect(speaksTheLocale('<input placeholder="Выберите дату"><input placeholder="开始日期">')).toBe(true);
+    expect(speaksTheLocale('<input placeholder="Select date"><input placeholder="开始日期">')).toBe(false);
+    expect(speaksTheLocale('<input placeholder="Выберите дату">')).toBe(false);
   });
 
   it('a server render is counted by icons, images and paths', () => {
