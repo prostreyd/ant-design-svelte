@@ -167,6 +167,8 @@ the screen yet is waited for, up to six frames.
   them (including their submenus, which open to the right). The measuring does not flicker (Vue changelog) and
   follows the container (a `ResizeObserver`), so the menu must be allowed to shrink in a flex row (`min-width: 0`;
   the React FAQ says the same). Items that are hidden are out of the tab order and the accessibility tree.
+  The room is the content box of the root list: its side padding and its `column-gap` are taken into account, and a
+  `transform` of an ancestor (a scaled preview) changes nothing (fixed 2026-11-30, `specs/overflow.md`, O3).
   The "…" popup opens at the "…" item with its right edges aligned (`bottomRight`), not left-aligned as a submenu of a
   bar does: it stands at the far end of the bar.
 - **Disabled.** A disabled item or submenu cannot be chosen or opened, is skipped by the arrow keys (measured on the
@@ -472,14 +474,11 @@ built, so the analysis is done after the fact, against `origin/main` at `f1c68ba
 - **Primitive `anim`: not available as a module, and not needed.** The Menu animates with CSS only: the height of an inline
   submenu (`grid-template-rows` from `0fr` to `1fr`) and the width of a collapsed menu (`width` as a length). There is no
   JavaScript animation to share.
-- **Primitive `overflow`: not in `main`.** The plan lists it for the horizontal Menu, Tabs and the tags of Select. The measuring
-  (a `ResizeObserver` on the bar and on each entry, the number of entries that fit, the hidden entries kept in the row so that
-  their width is known, the "…" item) is written inside `Menu.svelte`. Nothing was copied: no other component measures like this
-  (`Select` does not). Rule 6b says to stop and ask when a primitive is missing and not to create one silently in a branch;
-  this was not asked in time, so it is recorded here and was raised with the maintainer. **Decision (the maintainer, 2026-11-17):
-  A.** The measuring stays in `Menu.svelte`, and it is extracted to `internal/overflow` **before Tabs is written**, which is the
-  second consumer (rule 6b, "extract before the second consumer"); the Dependencies section of Tabs must say so. B (extract now)
-  was offered and not taken. Neither changes a public API.
+- **Primitive `overflow`: used.** `internal/overflow/overflow.ts` (`specs/overflow.md`) does the measuring of a horizontal bar: it
+  counts the entries that fit next to the "…" item and watches the sizes; the Menu keeps the hidden entries in the row and draws
+  the "…" item. **History:** it was written inside `Menu.svelte`; on 2026-11-17 the maintainer chose to extract it before the second
+  user (A; B, extract at once, was not taken), which was expected to be Tabs. DatePicker came first, and on 2026-11-30 the
+  maintainer chose to extract it in a branch of its own before DatePicker. The move changes no behavior.
 - **Shared without copies:** `internal/semantic.ts` (`classList`, `styleText`), `internal/options.ts` (`resolveOption`),
   `internal/env.ts` (`isProduction`), and the tokens `--ads-motion-*` and `--ads-focus-*`.
 - **What later components take from the Menu:** Dropdown takes the public `Menu` as a whole (**decision of the maintainer,
@@ -718,7 +717,8 @@ real pointer and keyboard, layout rule, motion frames, right-to-left, forced col
   change made by the parent), snippets for `label`, `icon`, `extra`, `expandIcon`, `overflowedIndicator`, `popupRender`.
 - Behavior: the three modes, selection (single, multiple, `selectable` false, derived parent state, unknown keys), opening
   (hover with delays and the bridge, click, touch, one popup per level), closing (item, Escape, outside, Tab), the collapsed menu and
-  its tips and popups, horizontal overflow (fit, resize, nested submenus in the "…" popup, no flicker), disabled, danger,
+  its tips and popups, horizontal overflow (fit, resize, nested submenus in the "…" popup, no flicker, padding and column gap
+  of the list, a scaled ancestor), disabled, danger,
   group, divider, changing items while open, duplicate keys, empty items, long labels, a tall popup, server rendering, right-to-left.
 - Markup components (D1): `MenuItem`, `MenuSubMenu`, `MenuItemGroup`, `MenuDivider` give the same tree, keyboard order and
   roles as `items`; the order follows the markup after `{#each}` and `{#if}` insert, remove or move one; nested submenus and
@@ -747,7 +747,7 @@ Taken on 2026-11-16, one by one:
 
 Taken on 2026-11-17, after the page was built: all 14 examples take a whole row (see "Страница на сайте").
 
-Taken on 2026-11-17, after the merge with `main` 0.9.0: the `overflow` primitive stays inside the Menu until Tabs (option A of "Dependencies").
+Taken on 2026-11-17, after the merge with `main` 0.9.0: the `overflow` primitive stays inside the Menu until Tabs (option A of "Dependencies"). Done on 2026-11-30, before DatePicker (`specs/overflow.md`).
 
 Taken while implementing (2026-11-17), each recorded in "Implementation notes": the "…" popup is right-aligned; the inline
 root has `width: 100%`; `onselect` only on a change; the popup offset is 8px with no padding on the list (measured); a bar
