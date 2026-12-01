@@ -123,7 +123,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
 - **F2.** Typing a time that reads by `format` and is allowed marks it in the columns; Enter takes it; leaving the field takes it
   too, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
-  any letter case.
+  any letter case. A typed text is kept when the focus goes to the columns, also in a range with `needConfirm`; the date of a
+  text read by a pattern of a time alone is not used (T4).
 - **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. Without
   it every choice is taken at once and the panel stays open.
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
@@ -137,8 +138,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 
 - **T1.** One column for each part the pattern names: hour, minute, second; with `use12Hours`, `h`, `a` or `A` also AM and PM.
   A pattern that names no hour, minute or second warns once and gives the default columns.
-- **T2.** Columns 56px wide and 224px high, numbers 28px (as the React demo), without a head over them. The chosen number
-  stands at the top of its column; the last number can stand there too. A scrollbar covers no number.
+- **T2.** Columns 56px wide and 224px high with 4px above them, numbers 28px (as the React demo), without a head over them.
+  The chosen number stands at the top of its column; the last number can stand there too. A scrollbar covers no number.
 - **T3.** The panel is wide enough for "Now" and "OK" in every shipped locale, also with one column; the columns share the width.
 - **T4.** A chosen time keeps the date of the value; with no value it takes the date of `defaultOpenValue`, else today. A value
   with a chosen time has no milliseconds.
@@ -149,9 +150,10 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **T7.** "Now" fills the present moment; with `needConfirm` it waits for OK.
 - **T8.** `cellRender` draws the content of a number; the option keeps its text as its name.
 - **T9.** A column scrolls by wheel and by touch before and after a choice, and a scrolling column does not scroll the page.
-- **T10.** `changeOnScroll`: when a column the user scrolled comes to rest, the number at its top is
-  chosen, as a press would (`needConfirm` applies); a disabled number is skipped. Scrolling done by the component chooses
-  nothing.
+- **T10.** `changeOnScroll`: when a column the user scrolled (wheel, finger, scrollbar, Page Up and Down) comes to rest for
+  150ms, the number at its top is chosen, as a press would (`needConfirm` applies), and the column is put on it; a disabled
+  number gives way to the nearest one that can be chosen. A held finger or scrollbar chooses nothing until released.
+  Scrolling done by the component, and a panel that closes while a column moves, choose nothing.
 
 ### Range
 
@@ -174,7 +176,7 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 | Arrow Up | the caret | the number before |
 | Arrow Left, Right | the caret | the column beside (mirrored in right-to-left) |
 | Home, End | the caret | the first, the last number |
-| Enter | takes the typed or waiting time | chooses the number; on a chosen one confirms |
+| Enter | takes the typed or waiting time | chooses the number; on the chosen one, when something waits for OK, confirms |
 | Space | types | chooses the number |
 | Escape | closes the panel and restores the text | closes, the focus returns to the input |
 | Tab | to the next element; the panel closes | through the columns (one stop each) and the footer |
@@ -243,18 +245,24 @@ The first demo of each page unless said.
 - **Differences from React, on purpose:** the focus alone does not open the panel (F1); `TimeRangePicker` shows "Now" like our
   `DateRangePicker` with a time (the React demo shows OK only).
 
+## Found while building (fixed here, in what DatePicker shares)
+
+- The AM and PM column of `DatePicker showTime` was named at 01:00 and 13:00: in Russian and Chinese those are the words for
+  night and day whatever the hour. It now names the hour shown (L2).
+- A typed AM or PM in another letter case than the pattern was thrown away (F2).
+
 ## Dependencies
 
 | What | How | State |
 | --- | --- | --- |
 | `Button` | whole component (OK, Now), as in DatePicker | there; not in the plan of TimePicker, approved (D7) |
-| `picker-core` | `internal/picker-core`: the adapter, the time columns, the field, its input, the layout, the panel focus, the value and the range logic | there; the value and range logic moved in (D5) |
+| `picker-core` | `internal/picker-core`: the adapter, the time columns, the field, its input, the two inputs of a range, the layout, the panel focus, the value and the range logic, the English texts | there; the value and range logic moved in (D5), then the two inputs of a range (`RangeInputs`) and the English locale |
 | `popup` (with `portal` and `anim`) | `internal/popup` | there |
 | `overlay` | `internal/overlay`, used by the panel keys of `picker-core` | there |
 | Compact | `internal/compact` | there |
 | Icons | `internal/icons` (the clock, the range arrow) | there |
 | helpers | `options`, `semantic` | there |
-| The locales | the data move to `internal/picker-core`; `DatePicker/locales/*` re-export them, the package entry `./locales/*` does not change | to do |
+| The locales | the English data stand in `internal/picker-core` and `DatePicker/locales/en` re-exports them; `ru` and `zh-cn` stay where they are; the package entry `./locales/*` does not change | done |
 | `dayjs` | through the adapter only | there |
 
 `overflow`, which the plan lists, is not needed: TimePicker has no tags. TimePicker and DatePicker do not render each other.

@@ -1,0 +1,381 @@
+<script lang="ts">
+  /*
+   * A field for a start and an end time (specs/time-picker.md, R1 to R7): two inputs and one set of columns for the end that
+   * is asked. What happens to the ends is shared with DateRangePicker (`internal/picker-core`); this component says what a
+   * time is, what may be chosen and compares the ends by the time of day.
+   */
+  import { tick, untrack } from 'svelte';
+  import type { HTMLInputAttributes } from 'svelte/elements';
+  import Button from '../Button/Button.svelte';
+  import { getCompact, setCompact } from '../internal/compact/context.js';
+  import { resolveOption } from '../internal/options.js';
+  import { format as formatDate, isValidDate, parseTime, partsOf, startOf, withTime } from '../internal/picker-core/adapter.js';
+  import en, { timeTexts } from '../internal/picker-core/locales/en.js';
+  import PickerField from '../internal/picker-core/PickerField.svelte';
+  import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
+  import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
+  import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
+  import { columnPattern, isTimeAllowed, timeFormatOfPicker, timeOfDay, type TimeOptions } from '../internal/picker-core/time.js';
+  import TimePanel from '../internal/picker-core/TimePanel.svelte';
+  import type { DateRange } from '../internal/picker-core/types.js';
+  import Popup from '../internal/popup/Popup.svelte';
+  import { classList, styleText } from '../internal/semantic.js';
+  import type { TimeRangePickerProps, TimeRangePreset } from './types.js';
+
+  const SIZES = ['large', 'medium', 'middle', 'small', 'default'] as const;
+  const VARIANTS = ['outlined', 'filled', 'borderless', 'underlined'] as const;
+  const STATUSES = ['error', 'warning'] as const;
+  const PLACEMENTS = ['bottomLeft', 'bottomRight', 'topLeft', 'topRight'] as const;
+  const ENDS = ['start', 'end'] as const;
+
+  let {
+    value = $bindable(),
+    format = undefined,
+    use12Hours = false,
+    hourStep = 1,
+    minuteStep = 1,
+    secondStep = 1,
+    disabledTime = undefined,
+    hideDisabledOptions = false,
+    defaultOpenValue = undefined,
+    needConfirm = true,
+    showNow = true,
+    changeOnScroll = false,
+    cellRender = undefined,
+    extraFooter = undefined,
+    presets = [],
+    placeholder = undefined,
+    inputLabels = undefined,
+    disabled = false,
+    allowEmpty = [false, false],
+    separator = undefined,
+    order = true,
+    inputReadOnly = false,
+    allowClear = true,
+    size = undefined,
+    variant = 'outlined',
+    status = undefined,
+    prefix = undefined,
+    suffix = undefined,
+    open = $bindable(false),
+    placement = 'bottomLeft',
+    container = undefined,
+    locale = en,
+    onchange,
+    oncalendarchange,
+    onok,
+    onopenchange,
+    onclear,
+    onfocus,
+    onblur,
+    classNames = undefined,
+    styles = undefined,
+    class: customClass = undefined,
+    style: customStyle = undefined,
+    id = undefined,
+    autofocus = false,
+    ...rest
+  }: TimeRangePickerProps = $props();
+
+  const uid = $props.id();
+  const panelId = `${uid}-panel`;
+  // In a compact block (specs/space.md) the field is joined; what is beside its text or in its panel is not.
+  const compact = getCompact();
+  setCompact(undefined);
+
+  const resolved = $derived({
+    size: resolveOption('TimeRangePicker', 'size', size ?? compact?.size ?? 'medium', SIZES, 'medium'),
+    variant: resolveOption('TimeRangePicker', 'variant', variant, VARIANTS, 'outlined'),
+    status: status === undefined ? undefined : resolveOption('TimeRangePicker', 'status', status, STATUSES, 'error'),
+    placement: resolveOption('TimeRangePicker', 'placement', placement, PLACEMENTS, 'bottomLeft')
+  });
+  const sizeName = $derived(resolved.size === 'large' || resolved.size === 'small' ? resolved.size : 'medium');
+  const calendar = $derived(locale.calendar);
+  const texts = $derived(locale.texts.time ?? timeTexts);
+
+  // ---- The value and its text --------------------------------------------------------------------------------
+
+  const formats = $derived(format === undefined ? [timeFormatOfPicker(use12Hours)] : [format].flat());
+  const patterns = $derived(formats.filter((entry) => typeof entry === 'string'));
+  const options = $derived<TimeOptions>({ hourStep, minuteStep, secondStep, use12Hours, hideDisabledOptions });
+  const pattern = $derived(columnPattern('TimeRangePicker', formats, options));
+
+  function write(date: Date | null): string {
+    if (!date) return '';
+    const [first] = formats;
+    return typeof first === 'function' ? first(date) : formatDate(date, first, calendar);
+  }
+
+  const writeBoth = (ends: DateRange): [string, string] => [write(ends[0]), write(ends[1])];
+
+  const off = $derived<[boolean, boolean]>(Array.isArray(disabled) ? disabled : [disabled, disabled]);
+  const allOff = $derived(off[0] && off[1]);
+  const values = $derived<DateRange>(
+    value ? [isValidDate(value[0]) ? value[0] : null, isValidDate(value[1]) ? value[1] : null] : EMPTY_RANGE
+  );
+  /** A chosen time has no milliseconds. */
+  const normalize = (date: Date) => withTime(date, {});
+  const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
+  const allowed = (date: Date, end: End) => isTimeAllowed(date, disabledTimes(date, end));
+
+  /** Whether the range ends before it starts by the time of day, and the order matters (R2). */
+  const reversed = ([start, end]: DateRange) => Boolean(order && start && end && timeOfDay(end) < timeOfDay(start));
+
+  /** A disabled end cannot move out of the way of the other. */
+  function takes(date: Date, end: End): boolean {
+    const other = (1 - end) as End;
+    if (off[other] && reversed(end === 0 ? [date, range.shown[other]] : [range.shown[other], date])) return false;
+    return allowed(date, end);
+  }
+
+  const popupOpen = $derived(open && !allOff);
+
+  function setOpen(next: boolean): void {
+    if (open === next) return;
+    open = next;
+    onopenchange?.(next);
+  }
+
+  /** The moment of the opening: what "Now" is judged at, and the day of a first choice. */
+  let opened = $state(new Date());
+  $effect.pre(() => {
+    if (popupOpen) untrack(() => (opened = new Date()));
+  });
+
+  /** What the columns of an end start from: its time, else the default time, else the start of today. */
+  const baseOf = (end: End) => range.shown[end] ?? defaultOpenValue ?? startOf(opened, 'date');
+
+  let root: HTMLDivElement | undefined = $state();
+  let panelFrame: HTMLElement | null = $state(null);
+  const inputs: Array<HTMLInputElement | undefined> = $state([]);
+  let panel: ReturnType<typeof TimePanel> | undefined = $state();
+
+  const range = createRangePicker({
+    open: () => popupOpen,
+    setOpen,
+    values: () => values,
+    off: () => off,
+    allowEmpty: () => allowEmpty,
+    waits: () => needConfirm,
+    timed: () => true,
+    reversed,
+    takes,
+    stands: allowed,
+    read: (text, end) => {
+      const read = parseTime(text, patterns, calendar);
+      if (!read) return null;
+      const { hour, minute, second } = partsOf(read);
+      return withTime(baseOf(end), { hour, minute, second });
+    },
+    change: (next, ends) => {
+      value = next;
+      onchange?.(next, writeBoth(ends));
+    },
+    calendarChange: (next, end) => oncalendarchange?.(next, writeBoth(next), { range: ENDS[end] }),
+    confirmed: (next) => onok?.(next),
+    cleared: () => onclear?.(),
+    input: (end) => inputs[end],
+    focusPanel: () =>
+      void focusGrid(
+        () => popupOpen,
+        () => panel?.focus(),
+        () => panelFrame,
+        tick
+      )
+  });
+
+  /** A typed time marks its numbers before it is taken. */
+  const typed = $derived(range.typed(range.active));
+  const shown = $derived(typed ?? range.shown[range.active]);
+
+  const choose = (time: Date) => range.take(time);
+
+  function presetRange(preset: TimeRangePreset): [Date, Date] {
+    const [start, end] = typeof preset.value === 'function' ? preset.value() : preset.value;
+    return [normalize(start), normalize(end)];
+  }
+
+  // ---- The keyboard and the focus -----------------------------------------------------------------------------
+
+  const handlePanelKeydown = (event: KeyboardEvent) =>
+    panelKeydown(event, panelFrame, range.close, inputs[range.active] as HTMLInputElement);
+
+  const focusState = createFieldFocus({
+    root: () => root,
+    panel: () => panelFrame,
+    onenter: (event) => onfocus?.(event, { range: ENDS[event.target === inputs[1] ? 1 : 0] }),
+    onleave: (event) => {
+      range.leave();
+      onblur?.(event, { range: ENDS[range.active] });
+    }
+  });
+
+  /** Moves focus to an input: the one that is asked. */
+  export function focus(options?: FocusOptions): void {
+    inputs[range.reachable()]?.focus(options);
+  }
+
+  /** Removes focus from the field. */
+  export function blur(): void {
+    inputs[0]?.blur();
+    inputs[1]?.blur();
+  }
+
+  // ---- What is drawn ------------------------------------------------------------------------------------------
+
+  /** What the inputs show: what is typed, else what is chosen. */
+  const shownTexts = $derived<[string, string]>([
+    range.drafts[0] ?? write(range.shown[0]),
+    range.drafts[1] ?? write(range.shown[1])
+  ]);
+  const names = $derived(inputLabels ?? texts.range);
+  const placeholders = $derived(placeholder ?? texts.range);
+  const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
+
+  const rootClass = $derived(
+    classList(
+      'ads-picker ads-picker-range ads-time-picker',
+      `ads-picker-${sizeName}`,
+      `ads-picker-${resolved.variant}`,
+      resolved.status && `ads-picker-status-${resolved.status}`,
+      allOff && 'ads-picker-disabled',
+      popupOpen && 'ads-picker-open',
+      compact && 'ads-picker-compact',
+      customClass,
+      classNames?.root
+    )
+  );
+
+  function inputOf(end: End): HTMLInputAttributes {
+    return {
+      autocomplete: 'off',
+      size: 10,
+      id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
+      class: classNames?.input,
+      style: styleText(styles?.input),
+      type: 'text',
+      role: 'combobox',
+      'aria-label': names[end],
+      'aria-haspopup': 'dialog',
+      'aria-expanded': popupOpen && range.active === end,
+      'aria-controls': popupOpen && range.active === end ? panelId : undefined,
+      'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      value: shownTexts[end],
+      placeholder: placeholders[end],
+      disabled: off[end],
+      readonly: inputReadOnly,
+      autofocus: autofocus && end === 0,
+      oninput: (event) => range.type(end, event.currentTarget.value),
+      onkeydown: (event) => range.keydown(end, event),
+      onfocus: () => range.activate(end),
+      // A focus that goes to the columns keeps what is typed: they show it, and a choice there goes on from it (F2).
+      onblur: (event) => {
+        if (!panelFrame?.contains(event.relatedTarget as Node | null)) range.takeTyped(end);
+      }
+    };
+  }
+</script>
+
+{#snippet actions()}
+  {#if showNow}
+    <Button
+      type="link"
+      size="small"
+      class="ads-picker-today"
+      disabled={!takes(normalize(opened), range.active)}
+      onclick={() => choose(normalize(new Date()))}>{locale.texts.now}</Button
+    >
+  {/if}
+  {#if needConfirm}
+    <Button type="primary" size="small" class="ads-picker-ok" disabled={!range.canConfirm} onclick={range.confirm}
+      >{locale.texts.ok}</Button
+    >
+  {/if}
+{/snippet}
+
+<PickerField
+  {...rest}
+  role="group"
+  bind:element={root}
+  class={rootClass}
+  style={styleText(customStyle, styles?.root)}
+  {prefix}
+  {suffix}
+  suffixName="clock"
+  clear={allowClear === false
+    ? undefined
+    : {
+        visible: !inputReadOnly && !allOff && values.some((date, end) => date !== null && !off[end]),
+        label: clearConfig?.label ?? locale.texts.clear,
+        icon: clearConfig?.clearIcon,
+        tabIndex: clearConfig?.tabIndex,
+        onclear: range.clear
+      }}
+  parts={{
+    prefix: { class: classNames?.prefix, style: styleText(styles?.prefix) },
+    suffix: { class: classNames?.suffix, style: styleText(styles?.suffix) }
+  }}
+  onmousedown={range.press}
+  onfocusin={focusState.handleFocusIn}
+  onfocusout={focusState.handleFocusOut}
+>
+  <RangeInputs
+    marked={popupOpen ? range.active : null}
+    {separator}
+    input={inputOf}
+    element={(end) => inputs[end]}
+    onelement={(end, element) => (inputs[end] = element)}
+  />
+</PickerField>
+
+<Popup
+  bind:open={() => popupOpen, range.leave}
+  bind:panel={panelFrame}
+  anchor={root ?? null}
+  placement={resolved.placement}
+  adjustAlign
+  {container}
+  layer="dropdown"
+  preventBlur
+  id={panelId}
+  role="dialog"
+  aria-label={texts.rangeDialog[range.active]}
+  onfocusin={focusState.handleFocusIn}
+  onfocusout={focusState.handleFocusOut}
+  onkeydown={handlePanelKeydown}
+>
+  <PickerLayout
+    inert={!popupOpen}
+    presets={presets.map((preset) => ({
+      label: preset.label,
+      disabled: range.presetOff(presetRange(preset)),
+      onpick: () => range.choosePreset(presetRange(preset))
+    }))}
+    {extraFooter}
+    mode={undefined}
+    actions={showNow || needConfirm ? actions : undefined}
+    {classNames}
+    {styles}
+  >
+    <TimePanel
+      bind:this={panel}
+      head={false}
+      range={ENDS[range.active]}
+      time={shown ?? baseOf(range.active)}
+      chosen={shown !== null}
+      {options}
+      {pattern}
+      disabledTimes={disabledTimes(shown, range.active)}
+      {locale}
+      onchange={choose}
+      onconfirm={needConfirm && range.canConfirm ? range.confirm : undefined}
+      changeOnScroll={changeOnScroll && popupOpen}
+      {cellRender}
+      class={classNames?.body}
+      style={styles?.body}
+      itemClass={classNames?.cell}
+      itemStyle={styles?.cell}
+    />
+  </PickerLayout>
+</Popup>

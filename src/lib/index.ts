@@ -343,6 +343,7 @@ export type {
   DatePickerStyles,
   DatePickerTag,
   DatePickerTexts,
+  DatePickerTimeTexts,
   DatePickerValue,
   DatePickerVariant,
   DateRange,
@@ -355,6 +356,23 @@ export type {
   PanelMode,
   PickerType
 } from './DatePicker/types.js';
+export { default as TimePicker } from './TimePicker/TimePicker.svelte';
+export { default as TimeRangePicker } from './TimePicker/TimeRangePicker.svelte';
+export type {
+  TimeCell,
+  TimeFormat,
+  TimePickerAllowClear,
+  TimePickerClassNames,
+  TimePickerPlacement,
+  TimePickerProps,
+  TimePickerSemanticName,
+  TimePickerSize,
+  TimePickerStatus,
+  TimePickerStyles,
+  TimePickerVariant,
+  TimeRangePickerProps,
+  TimeRangePreset
+} from './TimePicker/types.js';
 export { default as Space } from './Space/Space.svelte';
 export { default as SpaceItem } from './Space/SpaceItem.svelte';
 export { default as SpaceCompact } from './Space/SpaceCompact.svelte';

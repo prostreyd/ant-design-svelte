@@ -40,6 +40,7 @@ export const DEPENDENCIES = [
   { from: 'Form', to: 'Tooltip', why: 'the tooltip of a label is the Tooltip the user sees elsewhere, set with the same props' },
   { from: 'Input', to: 'Button', why: 'InputSearch draws the same button the user sees for `enterButton`' },
   { from: 'Modal', to: 'Button', why: 'the OK and Cancel buttons are the same element the user sees elsewhere, set with the same props (`okButtonProps`)' },
+  { from: 'TimePicker', to: 'Button', why: 'the Now and OK buttons of the panel are the same element the user sees elsewhere' },
   { from: 'Typography', to: 'Icon', why: 'the copy, check, edit and enter marks are the ready icons of the Icon family, the same drawings the user sees elsewhere' },
   { from: 'Typography', to: 'Input', why: 'the edit field is the InputTextArea the user sees elsewhere, set with the same props (`autoSize`, `maxLength`)' },
   { from: 'Typography', to: 'Tooltip', why: 'the tips of the copy and edit buttons and of a cut text are the Tooltip the user sees elsewhere, set with the same props' }
