@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab, the Space lab and the DatePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab and the TimePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -1769,6 +1769,87 @@ async function datePickerPage(context) {
   await page.close();
 }
 
+async function timePickerPage(context) {
+  const page = await newPage(context, base + '/#time-picker');
+  await page.waitForSelector(idOf('basic'));
+  await settle(page);
+  const DIALOG = `${PANEL} [role="dialog"]`;
+  const column = (name) => `${DIALOG} [role="listbox"][aria-label="${name}"]`;
+  const option = (name, text) => `${column(name)} [data-ads-value="${Number(text)}"]`;
+  const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
+  const closed = async () => (await rectOf(page, DIALOG)) === null;
+  const focused = () => page.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('data-testid') || document.activeElement.textContent.trim())) || '');
+
+  await check('time picker: the field is 32px high; the panel opens 4px below it with columns of 56 by 224px; OK takes a choice', async () => {
+    const field = await rectOf(page, idOf('basic'), '.ads-picker');
+    await page.click(idOf('basic'));
+    await page.waitForTimeout(600);
+    const panel = await rectOf(page, DIALOG);
+    const hours = await rectOf(page, column('Hour'));
+    await page.click(option('Hour', '03'));
+    await page.click(`${DIALOG} .ads-picker-ok`);
+    await page.waitForTimeout(600);
+    const value = await textOf(page, idOf('value'));
+    const gone = await closed();
+    return [
+      near(field.height, 32, 0.5) && panel !== null && near(panel.y - field.bottom, 4, 1) && near(hours.width, 56, 1) && near(hours.height, 224, 1) && value === '03:00:00' && gone,
+      `field ${field.height}, gap ${panel && panel.y - field.bottom}, column ${hours && hours.width}x${hours && hours.height}, value ${value}, closed ${gone}`
+    ];
+  });
+
+  await check('time picker: Arrow Down enters the columns, Enter twice chooses and the focus returns', async () => {
+    await page.focus(idOf('basic'));
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(200);
+    const inColumn = await focused();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(600);
+    const back = await focused();
+    const value = await textOf(page, idOf('value'));
+    return [inColumn === '04' && back === 'basic' && value === '04:00:00' && (await closed()), `column ${inColumn}, back ${back}, value ${value}`];
+  });
+
+  await check('time picker: a column the user scrolled chooses the number at its top (changeOnScroll)', async () => {
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), idOf('scroll'));
+    await page.click(idOf('scroll'));
+    await page.waitForTimeout(600);
+    // The wheel of the old drivers differs: the event and the scroll are made by hand.
+    await page.evaluate((sel) => {
+      const list = document.querySelector(sel);
+      list.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      list.scrollTop = 5 * 28 + 3;
+    }, column('Hour'));
+    await page.waitForTimeout(700);
+    const value = await textOf(page, idOf('scroll-value'));
+    const top = await page.evaluate((sel) => Math.round(document.querySelector(sel).scrollTop), column('Hour'));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    return [value === '05:00:00' && near(top, 140, 1), `value ${value}, scrollTop ${top}`];
+  });
+
+  await check('time picker: a range takes the start, then the end', async () => {
+    const start = '[data-testid="shift"] input';
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), idOf('shift'));
+    await page.click(start);
+    await page.waitForTimeout(600);
+    await page.click(option('Hour', '02'));
+    await page.click(`${DIALOG} .ads-picker-ok`);
+    await page.waitForTimeout(300);
+    await page.click(option('Hour', '06'));
+    await page.click(`${DIALOG} .ads-picker-ok`);
+    await page.waitForTimeout(600);
+    const value = await textOf(page, idOf('shift-value'));
+    return [value === '02:00:00 / 06:00:00' && (await closed()), `value ${value}`];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-time-picker.png`) });
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await playwright[engine].launch();
@@ -1798,6 +1879,7 @@ async function datePickerPage(context) {
     await formPage(context);
     await spacePage(context);
     await datePickerPage(context);
+    await timePickerPage(context);
   } catch (error) {
     record('run', false, `threw: ${String(error && error.message ? error.message : error).split('\n')[0]}`);
   }

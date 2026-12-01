@@ -229,6 +229,52 @@ test.describe('Select in forced colors', () => {
   });
 });
 
+test.describe('TimePicker in forced colors (specs/time-picker.md, A4)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.goto('/#time-picker');
+    await expect(page.getByTestId('basic')).toBeVisible();
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  const dialog = (page: Page) => page.locator('.ads-popup:not([hidden]) [role="dialog"]');
+  const canvasOf = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  test('the focused field draws an outline, and the panel has a border', async ({ page }) => {
+    const root = page.getByTestId('basic').locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " ads-picker ")][1]');
+    const canvas = await canvasOf(page);
+    expect(await computed(root, 'outline-style')).toBe('none');
+    await page.getByTestId('basic').click();
+    expect(await computed(root, 'outline-style')).toBe('solid');
+    expect(await computed(root, 'outline-color')).not.toBe(canvas);
+    const popup = dialog(page).locator('.ads-picker-popup');
+    expect(await computed(popup, 'border-top-width')).toBe('1px');
+    expect(await computed(popup, 'border-top-color')).not.toBe(canvas);
+  });
+
+  test('a chosen number takes the system highlight and a disabled one is gray', async ({ page }) => {
+    await page.getByTestId('limits').click();
+    const hours = dialog(page).getByRole('listbox', { name: 'Hour' });
+    await hours.getByRole('option', { name: '05', exact: true }).click();
+    const canvas = await canvasOf(page);
+    const chosen = hours.getByRole('option', { name: '05', exact: true });
+    const plain = hours.getByRole('option', { name: '07', exact: true });
+    const off = hours.getByRole('option', { name: '01', exact: true });
+    expect(await computed(chosen, 'background-color')).not.toBe(canvas);
+    expect(await computed(chosen, 'color')).not.toBe(await computed(plain, 'color'));
+    expect(await computed(off, 'color')).not.toBe(await computed(plain, 'color'));
+  });
+
+  test('the end of a range that is asked has its line', async ({ page }) => {
+    const start = page.getByTestId('range-medium').locator('input').first();
+    await start.scrollIntoViewIfNeeded();
+    await start.click();
+    const canvas = await canvasOf(page);
+    expect(await start.evaluate((input) => getComputedStyle(input.parentElement as HTMLElement, '::after').backgroundColor)).not.toBe(canvas);
+  });
+});
+
 test.describe('DatePicker in forced colors', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
