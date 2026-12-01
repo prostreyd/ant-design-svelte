@@ -1190,6 +1190,29 @@ test.describe('DatePicker page', () => {
     for (const field of await contract.getByRole('combobox').all()) await expect(field).toHaveValue('');
   });
 
+  test('the seven days of the short trip hold, also when one end of a chosen range is changed', async ({ page }) => {
+    await open(page, 'components/date-picker/');
+    const trip = demoOf(page, 'The ends of a range').locator('.demo-pre').getByRole('group', { name: 'Short trip' });
+    const [start, end] = [trip.getByRole('combobox').first(), trip.getByRole('combobox').last()];
+    const cellOf = (number: number) => day(page, number);
+    await start.click();
+    await cellOf(10).click();
+    // Seven days with both ends: the sixth day after the start is the last one.
+    await expect(cellOf(16)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(cellOf(17)).toHaveAttribute('aria-disabled', 'true');
+    await cellOf(14).click();
+    await expect(end).toHaveValue(/-14$/);
+    // A new end far from the start kept from before: the start is asked again, and leaving brings the old range back.
+    await end.click();
+    await cellOf(28).click();
+    await expect(start).toBeFocused();
+    await expect(start).toHaveValue('');
+    await expect(cellOf(21)).toHaveAttribute('aria-disabled', 'true');
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(start).toHaveValue(/-10$/);
+    await expect(end).toHaveValue(/-14$/);
+  });
+
   test('the several dates of one unit are not the ones of another', async ({ page }) => {
     await open(page, 'components/date-picker/');
     const many = demoOf(page, 'Several dates').locator('.demo-pre');

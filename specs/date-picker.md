@@ -201,15 +201,16 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   marked and the days between them shaded; under the pointer the range that would result is shaded.
 - **R3.** With `order` the rule applies once an end is done (a date chosen; with a time or `needConfirm`, OK, Enter or leaving):
   an end kept from before, not chosen since the opening, that is now on the wrong side is dropped and asked again; two ends
-  chosen since the opening swap. With a time the moments are compared, and nothing moves while the day and the time of an end are
+  chosen since the opening swap. An end kept from before is dropped in the same way, with or without `order`, when
+  `disabledDate`, told the new end as `from`, refuses it (a limit on the length of a range holds for both of its ends). With a time the moments are compared, and nothing moves while the day and the time of an end are
   being chosen. A disabled end never moves: what would need that cannot be chosen. `allowEmpty` lets an end stay empty; a
   disabled end is not asked.
 - **R4.** `disabledDate` gets `from`, the other end once it is chosen since the opening or is disabled. Leaving the field (Tab
   past it, a press outside, the focus going away) takes what makes a complete range and does not wait for OK, such as one new end
   of a range, and typed dates; else the value comes back.
 - **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen, with the ends as they stand.
-- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its dates cannot be chosen; the clear button
-  empties the ends that are not disabled.
+- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its two dates cannot be chosen together,
+  judged by each other and not by what was chosen before; the clear button empties the ends that are not disabled.
 - **R7.** With a time and `needConfirm={false}` the panel stays on the end; the range is taken once both ends are chosen and in
   order, and when the field is left.
 

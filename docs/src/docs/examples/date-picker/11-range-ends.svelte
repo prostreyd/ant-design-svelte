@@ -3,9 +3,10 @@
 
   const booked: [Date, Date] = [new Date(2026, 0, 12), new Date(2026, 0, 16)];
   const dayLength = 24 * 60 * 60 * 1000;
-  // Once one end is chosen, the other has to be within a week of it.
+  // Seven days at most, counting both ends: once one end is chosen, the other is six days from it or nearer. The days are
+  // rounded, because a day on which the clocks change is not 24 hours long.
   const withinWeek = (date: Date, { from }: { from?: Date }) =>
-    from !== undefined && Math.abs(date.getTime() - from.getTime()) >= 7 * dayLength;
+    from !== undefined && Math.round(Math.abs(date.getTime() - from.getTime()) / dayLength) > 6;
 
   let changed = $state('');
 </script>

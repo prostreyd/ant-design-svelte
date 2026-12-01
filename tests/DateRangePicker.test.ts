@@ -421,6 +421,90 @@ describe('DateRangePicker: choosing', () => {
     expect(cell('December 28, 2026')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  /** Both ends within seven days of each other, as in the example of the site. */
+  const week = (value: Date, { from }: { from?: Date }) => from !== undefined && Math.abs(value.getTime() - from.getTime()) >= 7 * 86_400_000;
+
+  it.each([
+    ['end', end, 'December 28, 2026'],
+    ['start', start, 'December 1, 2026']
+  ])('R4: a new %s too far for disabledDate from the end kept from before: that one is dropped, not taken with it', async (_, input, name) => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], disabledDate: week, onchange } });
+    const user = await openAt(input);
+    await user.click(cell(name));
+    const other = input === end ? start : end;
+    expect(other()).toHaveValue('');
+    expect(other()).toHaveFocus();
+    await user.click(document.body);
+    await waitFor(() => expect(other()).toHaveValue(input === end ? '2026-12-10' : '2026-12-14'));
+    expect(input()).toHaveValue(input === end ? '2026-12-14' : '2026-12-10');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('R4: a new end near enough keeps the one from before, and leaving takes both', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], disabledDate: week, onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 16, 2026'));
+    expect(start()).toHaveValue('2026-12-10');
+    await user.click(document.body);
+    await waitFor(() => expect(days(onchange.mock.calls[0]?.[0])).toEqual(['2026-12-10', '2026-12-16']));
+  });
+
+  it('R4: with needConfirm the end kept from before is dropped on OK when it is too far', async () => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], disabledDate: week, needConfirm: true, onchange } });
+    const user = await openAt(end);
+    await user.click(cell('December 28, 2026'));
+    expect(start()).toHaveValue('2026-12-10');
+    await user.click(button('OK'));
+    expect(start()).toHaveValue('');
+    expect(start()).toHaveFocus();
+    expect(cell('December 20, 2026')).toHaveAttribute('aria-disabled', 'true');
+    await user.click(cell('December 24, 2026'));
+    await user.click(button('OK'));
+    expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-24', '2026-12-28']);
+  });
+
+  it('R2: no band is shown to an end from before that would be dropped as too far', async () => {
+    render(DateRangePicker, { props: { value: [date('2026-12-10'), date('2026-12-14')], disabledDate: week } });
+    await openAt(end);
+    await fireEvent.pointerEnter(cell('December 28, 2026'));
+    expect(classed('hover-end')).toEqual([]);
+    await fireEvent.pointerEnter(cell('December 15, 2026'));
+    expect(classed('hover-end')).toEqual(['December 15, 2026']);
+  });
+
+  it('R6: a preset whose ends disabledDate refuses together is off', () => {
+    const presets = [
+      { label: 'Long', value: [date('2026-12-01'), date('2026-12-30')] as [Date, Date] },
+      { label: 'Short', value: [date('2026-12-01'), date('2026-12-03')] as [Date, Date] }
+    ];
+    render(DateRangePicker, { props: { disabledDate: week, presets, open: true } });
+    expect(button('Long')).toBeDisabled();
+    expect(button('Short')).toBeEnabled();
+  });
+
+  it('R6: a preset is judged by its own two dates, not by the end chosen so far', async () => {
+    const presets = [{ label: 'Early', value: [date('2026-12-01'), date('2026-12-03')] as [Date, Date] }];
+    render(DateRangePicker, { props: { disabledDate: week, presets } });
+    const user = await openAt();
+    await user.click(cell('December 20, 2026'));
+    expect(button('Early')).toBeEnabled();
+  });
+
+  it('R6: beside a disabled end that is empty, a preset is judged with no end to go with', () => {
+    const presets = [{ label: 'Any', value: [date('2026-12-01'), date('2026-12-30')] as [Date, Date] }];
+    render(DateRangePicker, { props: { value: [null, null], disabled: [true, false], disabledDate: week, presets, open: true } });
+    expect(button('Any')).toBeEnabled();
+  });
+
+  it('R6: a preset with a time that disabledTime refuses is off', () => {
+    const presets = [{ label: 'Night', value: [new Date(2026, 11, 1, 3), new Date(2026, 11, 2, 12)] as [Date, Date] }];
+    render(DateRangePicker, { props: { showTime: true, presets, disabledTime: () => ({ disabledHours: () => [3] }), open: true } });
+    expect(button('Night')).toBeDisabled();
+  });
+
   it('R3: a disabled end is not asked and fixes the order; the value keeps it', async () => {
     const onchange = vi.fn();
     render(DateRangePicker, { props: { value: two, disabled: [false, true], onchange } });

@@ -173,15 +173,18 @@
     return touched[other] || off[other] ? shown[other] : null;
   }
 
-  /** Whether the date can be chosen for an end, as the cell or the value that stands for `type`. */
-  function allowed(date: Date, type: PanelMode | 'week', end: End): boolean {
+  /**
+   * Whether the date can be chosen for an end, as the cell or the value that stands for `type`; `from` is the end it has to go
+   * with (the one chosen since the opening, unless another is given).
+   */
+  function allowed(date: Date, type: PanelMode | 'week', end: End, from = fixedOther(end) ?? undefined): boolean {
     if (minDate && isBefore(date, minDate, type, calendar)) return false;
     if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
     const other = (1 - end) as End;
     // A disabled end cannot move, so the order is kept by the choice.
     const fixed = off[other] ? shown[other] : null;
     if (order && fixed && (end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar))) return false;
-    return !disabledDate?.(date, { type, from: fixedOther(end) ?? undefined });
+    return !disabledDate?.(date, { type, from });
   }
 
   /** Whether the range ends before it starts and the order matters. With a time the moments are compared. */
@@ -300,10 +303,23 @@
     (range[0] !== null || range[1] !== null) && range.every((date, end) => date !== null || allowEmpty[end] || off[end]);
 
   /**
-   * The order rule, applied once an end is done (R3): an end kept from before that breaks the order is dropped and asked
-   * again; two ends chosen now swap. A disabled end stays, and the one that breaks it is dropped.
+   * Whether an end kept from before cannot go with the other one: `disabledDate`, told that one as `from`, refuses it.
+   */
+  function misfits(range: DateRange, end: End): boolean {
+    const date = range[end];
+    const from = range[1 - end];
+    if (touched[end] || off[end] || !date || !from) return false;
+    return Boolean(disabledDate?.(normalize(date), { type: resolved.picker, from }));
+  }
+
+  /**
+   * What is applied once an end is done (R3, R4): an end kept from before that breaks the order, or that `disabledDate` refuses
+   * beside the new one, is dropped and asked again; two ends chosen now swap. A disabled end stays, and the one that breaks
+   * its order is dropped.
    */
   function resolve(range: DateRange): DateRange {
+    if (misfits(range, 0)) return [null, range[1]];
+    if (misfits(range, 1)) return [range[0], null];
     if (!reversed(range)) return range;
     if (off[0] || (!touched[1] && !off[1])) return [range[0], null];
     if (off[1] || !touched[0]) return [null, range[1]];
@@ -416,6 +432,18 @@
   function presetRange(preset: DateRangePreset): [Date, Date] {
     const [start, end] = typeof preset.value === 'function' ? preset.value() : preset.value;
     return [normalize(start), normalize(end)];
+  }
+
+  /** A quick choice is off when its two dates cannot be chosen together; a disabled end keeps its value. */
+  function presetOff(preset: DateRangePreset): boolean {
+    const dates = presetRange(preset);
+    const range: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];
+    return ([0, 1] as const).some((end) => {
+      const date = range[end];
+      if (off[end] || !date) return false;
+      if (!allowed(date, resolved.picker, end, range[1 - end] ?? undefined)) return true;
+      return timed && !isTimeAllowed(date, disabledTimes(date, end));
+    });
   }
 
   /** A quick choice gives both ends; a disabled end keeps its value. */
@@ -600,9 +628,12 @@
     const other = shown[(1 - active) as End];
     if (hover && other && !off[active]) {
       const next: DateRange = active === 0 ? [hover, other] : [other, hover];
-      // Out of order the two would swap, if the other end was chosen now; one kept from before would be dropped.
-      if (!isBefore(next[1] as Date, next[0] as Date, unit, calendar)) preview = next;
-      else if (order && touched[(1 - active) as End]) preview = [next[1], next[0]];
+      const kept = (1 - active) as End;
+      // Out of order the two would swap, if the other end was chosen now; one kept from before would be dropped, as one that
+      // `disabledDate` refuses beside this date.
+      if (misfits(next, kept)) preview = null;
+      else if (!isBefore(next[1] as Date, next[0] as Date, unit, calendar)) preview = next;
+      else if (order && touched[kept]) preview = [next[1], next[0]];
     }
     return { start, end, preview };
   });
@@ -739,14 +770,7 @@
 >
   <PickerLayout
     inert={!popupOpen}
-    presets={presets.map((preset) => {
-      const [start, end] = presetRange(preset);
-      return {
-        label: preset.label,
-        disabled: !((off[0] || allowed(start, resolved.picker, 0)) && (off[1] || allowed(end, resolved.picker, 1))),
-        onpick: () => choosePreset(preset)
-      };
-    })}
+    presets={presets.map((preset) => ({ label: preset.label, disabled: presetOff(preset), onpick: () => choosePreset(preset) }))}
     {extraFooter}
     mode={panelView.mode}
     actions={showPresent || waits ? actions : undefined}
