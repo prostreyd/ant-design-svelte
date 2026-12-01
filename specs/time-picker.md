@@ -245,6 +245,11 @@ The first demo of each page unless said.
   behaviour, in the first commits of this branch.
 - **D6 (the maintainer, 2026-12-01).** Orca: **needed** (a control with a panel).
 - **D7 (the maintainer, 2026-12-01).** The scope, the differences from React and the new dependency on `Button`.
+- **Settled while building (2026-12-02), to confirm with the owner.** F2: a typed time is kept in a range when the focus goes
+  to the columns (`DateRangePicker` with `needConfirm` drops it). T10: the rest of 150ms, the nearest allowed number, Page Up
+  and Down, a press that wins over a scroll. T11: a panel opened again starts its columns from the time, also in
+  `DatePicker`. T2: 4px above the columns. Besides the modules of D5, one part with markup is shared (`RangeInputs`), and of
+  the locales only the English data moved.
 - **Reserved for v1.1:** `previewValue`; milliseconds (a column, `millisecondStep`, `disabledMilliseconds`); a mask format;
   `panelRender` and custom footer buttons; `presets` of the single `TimePicker`; a locale provider and a public adapter (shared
   with DatePicker).
