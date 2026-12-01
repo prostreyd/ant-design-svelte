@@ -1,0 +1,286 @@
+# TimePicker specification
+
+Status: **approved 2026-12-01, implementation in `feat/time-picker`**, in the stages of "Order of the work".
+
+**Source.** No component source of Ant Design (React, Vue, Angular) was read. Used: the documentation text of the three
+libraries (`time-picker` of ant-design, ant-design-vue and NG-ZORRO, read 2026-12-01), their changelogs and issue trackers
+(text with code removed), and the observation of the public demos below. API inspired by Ant Design (MIT); the implementation
+is original for Svelte.
+
+## What it is
+
+A field for a time of day, with columns of hours, minutes and seconds in a panel. `TimeRangePicker` is for a start and an end.
+
+| Ant Design | Ours |
+| --- | --- |
+| `TimePicker` | `TimePicker` |
+| `TimePicker.RangePicker` (React), `TimeRangePicker` (Vue) | `TimeRangePicker` (the name is reserved in `specs/date-picker.md`) |
+
+## Differences React / Vue / Angular
+
+| Level | React (6.7) | Vue (4.2) | Angular (22) | Ours |
+| --- | --- | --- | --- | --- |
+| Presence | `TimePicker`, `RangePicker` | `a-time-picker`, `a-time-range-picker` | `nz-time-picker`, no range | both |
+| Value | `Dayjs` | `Dayjs`, or a string with `valueFormat` | `Date` | `Date` (D1) |
+| Columns | by `format`, `use12Hours`, three steps | the same | the same | the same |
+| Limits | `disabledTime` (one function), `hideDisabledOptions` | the same | three functions, `nzHideDisabledOptions` | React |
+| Confirm | `needConfirm` | OK button | `nzNeedConfirm` (21.1) | `needConfirm` |
+| Now | `showNow` | `showNow` | a Now button, `nzNowText` | `showNow` |
+| Scroll chooses | `changeOnScroll` (5.14) | no | no | `changeOnScroll` (D4) |
+| Preview on hover | `previewValue` (6.0, on by default) | no | no | v1.1 |
+| Cells | `cellRender` (5.4) | not documented | no | `cellRender` |
+| Footer | `renderExtraFooter` | the same (slot) | `nzAddOn` | `extraFooter` |
+| Starting time | not documented | not documented | `nzDefaultOpenValue` | `defaultOpenValue` |
+| Range | `order`, `disabledTime(now, type)`, the range props of DatePicker | the same | — | the React set |
+| Look | `variant`, `size`, `status`, `prefix`, `suffix` | `bordered`, `suffixIcon` | `nzVariant`, `nzSize`, `nzStatus`, `nzPrefix`, `nzSuffixIcon` | React |
+| Methods | `focus`, `blur` | the same | the same | the same |
+| Keyboard | see the demos below | see below | see below | the pattern of our DatePicker (D3) |
+
+## Value forms per prop (CLAUDE.md section 5, item 4)
+
+| Prop | React | Vue | Angular | Our type | Narrowing |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `Dayjs` | `Dayjs`, string | `Date` | `Date \| null` | the string: `valueFormat` is not taken |
+| `format` | string (list and function in the shared picker props) | string | string | `string \| string[] \| ((date: Date) => string)` | none |
+| `placeholder` | string, pair | string, pair | string | `string` (range: `[string, string]`) | none |
+| `allowClear` | boolean, object | boolean | boolean | `boolean \| { clearIcon?, label?, tabIndex? }` | `disabled` of the object: `allowClear={false}` says it |
+| `disabledTime` | function to an object of functions | the same | three functions | `(date: Date \| null) => DisabledTimes` | none |
+| `prefix`, `suffix`, `separator` | node | slot | string, template | `string \| Snippet` (`suffix={null}` hides) | none |
+| `cellRender` | function to node | — | — | `Snippet<[cell: TimeCell]>` | a function: a snippet |
+| `extraFooter` | function to node | slot | template | `string \| Snippet` | none |
+| `status` | error, warning, success, validating | — | error, warning | `'error' \| 'warning'` | success and validating come with feedback icons, as in DatePicker: not taken |
+| `disabled` (range) | boolean, pair | boolean, pair | — | `boolean \| [boolean, boolean]` | none |
+
+## Deprecation check (rule 4a)
+
+Not taken: `addon` (`extraFooter`), `popupClassName` (`classNames.popup`), `popupStyle` (`styles.popup`), `suffixIcon`
+(`suffix`), `bordered` (`variant`), `clearIcon` and `clearText` (`allowClear.clearIcon`, `allowClear.label`),
+`components.button` (reserved as `panelRender`), `defaultValue` (the first value of `value`), `getPopupContainer`
+(`container`).
+
+## API
+
+### TimePicker
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `Date \| null` (`$bindable`) | `null` | The chosen time, on a date (T4). |
+| `format` | see the value forms | `HH:mm:ss`, with `use12Hours` `h:mm:ss a` | How the time is written; with a list the first writes and each reads. The pattern decides the columns. |
+| `use12Hours` | `boolean` | `false` | Hours from 1 to 12 and a column of AM and PM. |
+| `hourStep`, `minuteStep`, `secondStep` | `number` | `1` | The distance between the numbers of a column. |
+| `disabledTime` | `(date: Date \| null) => DisabledTimes` | — | Hours, minutes and seconds that cannot be chosen. |
+| `hideDisabledOptions` | `boolean` | `false` | Disabled numbers are not shown. |
+| `defaultOpenValue` | `Date` | today, 00:00:00 | The time and the date a choice starts from. |
+| `needConfirm` | `boolean` | `true` | The value changes on OK only. |
+| `showNow` | `boolean` | `true` | The "Now" button. |
+| `changeOnScroll` | `boolean` | `false` | Scrolling a column chooses (T10). |
+| `cellRender` | `Snippet<[cell: TimeCell]>` | — | The content of a number: `{ column, value, text, selected, disabled }`. |
+| `extraFooter` | `string \| Snippet` | — | Under the columns. |
+| `placeholder` | `string` | by `locale` | |
+| `disabled`, `inputReadOnly` | `boolean` | `false` | |
+| `allowClear` | see the value forms | `true` | |
+| `size`, `variant`, `status` | as `DatePicker` | `medium`, `outlined`, — | |
+| `prefix`, `suffix` | `string \| Snippet` | a clock icon | |
+| `open` | `boolean` (`$bindable`) | `false` | |
+| `placement` | `'bottomLeft' \| 'bottomRight' \| 'topLeft' \| 'topRight'` | `'bottomLeft'` | |
+| `container` | as `DatePicker` | `document.body` | |
+| `locale` | `DatePickerLocale` | English | L. |
+| `onchange` | `(value: Date \| null, text: string) => void` | — | The user changed the value. |
+| `onok` | `(value: Date) => void` | — | A time confirmed with OK or Enter. |
+| `onopenchange`, `onclear`, `onfocus`, `onblur` | | | |
+| `classNames`, `styles` | `root`, `input`, `prefix`, `suffix`, `popup`, `body`, `cell`, `footer` | — | |
+| `class`, `style`, native attributes | | | The root; the other attributes go to the input (`id`, `name`, `aria-*`, `autofocus`). |
+
+Methods: `focus()`, `blur()`.
+
+### TimeRangePicker
+
+The props of `TimePicker`, with:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `DateRange \| null` (`$bindable`) | `null` | The start and the end. |
+| `placeholder`, `inputLabels` | `[string, string]` | by `locale` | |
+| `disabled` | `boolean \| [boolean, boolean]` | `false` | Both ends, or each. |
+| `allowEmpty` | `[boolean, boolean]` | `[false, false]` | An end that may stay empty. |
+| `separator` | `string \| Snippet` | an arrow | Between the inputs. |
+| `order` | `boolean` | `true` | The start is not after the end (R2). |
+| `id` | `{ start?: string; end?: string }` | generated | |
+| `presets` | `{ label: string \| Snippet, value: [Date, Date] \| (() => [Date, Date]) }[]` | `[]` | Quick choices. |
+| `disabledTime` | `(date: Date \| null, range: 'start' \| 'end') => DisabledTimes` | — | |
+| `cellRender` | `Snippet<[cell: TimeCell]>` | — | The cell also names its `range`. |
+| `onchange` | `(value: DateRange \| null, text: [string, string]) => void` | — | |
+| `oncalendarchange` | `(value: DateRange, text: [string, string], info: { range }) => void` | — | An end was chosen. |
+| `onok` | `(value: DateRange) => void` | — | |
+| `onfocus`, `onblur` | `(event: FocusEvent, info: { range }) => void` | — | Once for the whole field and its panel. |
+
+The other attributes go to the root, which is a `group`. Methods: `focus()` (the end that is asked), `blur()`.
+
+## Behavior
+
+### The field and the panel
+
+- **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
+- **F2.** Typing a time that reads by `format` and is allowed marks it in the columns; Enter takes it; leaving the field takes it
+  too, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
+  any letter case.
+- **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. Without
+  it every choice is taken at once and the panel stays open.
+- **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
+- **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
+  it is hidden.
+- **F6.** A change of `value` from outside is shown at once; it calls nothing.
+- **F7.** The panel follows the field (the popup primitive): flips, moves in at a side, stays with a scrolling parent.
+- **F8.** Sizes, variants, status, disabled, hover and focus look as the field of `DatePicker`; in a `SpaceCompact` it is joined.
+
+### The columns
+
+- **T1.** One column for each part the pattern names: hour, minute, second; with `use12Hours`, `h`, `a` or `A` also AM and PM.
+  A pattern that names no hour, minute or second warns once and gives the default columns.
+- **T2.** Columns 56px wide and 224px high, numbers 28px (as the React demo), without a head over them. The chosen number
+  stands at the top of its column; the last number can stand there too. A scrollbar covers no number.
+- **T3.** The panel is wide enough for "Now" and "OK" in every shipped locale, also with one column; the columns share the width.
+- **T4.** A chosen time keeps the date of the value; with no value it takes the date of `defaultOpenValue`, else today. A value
+  with a chosen time has no milliseconds.
+- **T5.** Steps, disabled times and `hideDisabledOptions` are honoured. A value or a typed time between two steps is kept and
+  shown; its column marks nothing. AM or PM with no allowed hour is disabled.
+- **T6.** A disabled time is not taken by any path (a column, typing, "Now", OK, a preset); OK and "Now" are disabled for it.
+  `disabledTime` gets the time shown as chosen, `null` before one is chosen.
+- **T7.** "Now" fills the present moment; with `needConfirm` it waits for OK.
+- **T8.** `cellRender` draws the content of a number; the option keeps its text as its name.
+- **T9.** A column scrolls by wheel and by touch before and after a choice, and a scrolling column does not scroll the page.
+- **T10.** `changeOnScroll`: when a column the user scrolled comes to rest, the number at its top is
+  chosen, as a press would (`needConfirm` applies); a disabled number is skipped. Scrolling done by the component chooses
+  nothing.
+
+### Range
+
+- **R1.** Two inputs with a separator; the one that is asked has a line under it. One set of columns shows the time of that end.
+- **R2.** Ends are compared by the time of day. With `order`, once an end is done (OK, Enter or leaving): an end kept from before
+  that is now on the wrong side is dropped and asked again; two ends chosen since the opening swap; a disabled end never moves.
+  With `order={false}` the end may be before the start (a night shift).
+- **R3.** After the first end is done the panel asks for the other and the focus moves to its input. `allowEmpty` lets an end
+  stay empty; a disabled end is not asked.
+- **R4.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen.
+- **R5.** Leaving the field takes what makes a complete range and does not wait for OK; else the value comes back.
+- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its times cannot be chosen.
+- **R7.** The clear button empties the ends that are not disabled.
+
+## Keyboard and screen readers
+
+| Key | In the input | In a column |
+| --- | --- | --- |
+| Arrow Down | opens and moves the focus to the first column | the next number |
+| Arrow Up | the caret | the number before |
+| Arrow Left, Right | the caret | the column beside (mirrored in right-to-left) |
+| Home, End | the caret | the first, the last number |
+| Enter | takes the typed or waiting time | chooses the number; on a chosen one confirms |
+| Space | types | chooses the number |
+| Escape | closes the panel and restores the text | closes, the focus returns to the input |
+| Tab | to the next element; the panel closes | through the columns (one stop each) and the footer |
+
+- **A1.** The input is a `combobox` with `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the panel is a `dialog` with
+  a name; each column is a `listbox` with a name, its numbers `option`s with `aria-selected` and `aria-disabled`.
+- **A2.** The clear, OK and "Now" buttons have names from the locale.
+- **A3.** Range: the root is a `group`; each input is named; the dialog says which end is asked.
+- **A4.** Axe: no violations in every state; contrast 4.5:1 with `tokens-accessible.css` and in the dark theme; the chosen and
+  disabled numbers stay visible in forced colors.
+- **A5.** Right-to-left mirrors the panel and swaps the side arrows.
+
+## Language
+
+- **L1.** The locales of DatePicker (`svelte-ant-design/locales/en`, `ru`, `zh-cn`) serve both pickers. `texts` gets an
+  **optional** block for the time (placeholder, name of the dialog, the two ends); a locale of a consumer without it still type
+  checks and falls back to English.
+- **L2.** AM and PM are written as the calendar of the locale writes them.
+
+## Public record (checked 2026-12-01) and what it asks of us
+
+| Record | Our item |
+| --- | --- |
+| React 6.3.5: a column could not be scrolled on touch devices (PR 57468) | T9 |
+| React 6.7.1: numbers clipped by the scrollbar (PR 59828) | T2 |
+| React 6.7.0: arrows, Enter and Space in the columns, disabled numbers skipped (PR 59778) | the keyboard table |
+| React 56986 (open): the panel is not reached with the keyboard | the keyboard table |
+| React 48899: a column keeps scrolling after a choice | T9 |
+| React 48235: AM and PM not translated | L2 |
+| React 48276: `disabledTime` gets the selected time, not the present one as its argument is named | T6 says which time it gets |
+| NG-ZORRO 6655: typed AM/PM was case sensitive | F2 |
+| NG-ZORRO 7317, 6876: 12 hours without a value, the `h:mm A` pattern | T1 |
+
+## Observation of the public demos (black-box, 2026-12-01, Chromium)
+
+The first demo of each page unless said.
+
+| What | React 6.7.2 | Vue | Angular |
+| --- | --- | --- | --- |
+| Field | 136x32px | 142x32 | 136x32 |
+| Opens | on focus | on a press, Arrow Down, Enter | on a press, Enter |
+| Panel | 168 wide, columns 56, numbers 28 high, footer 43 | 168, columns 56 | 168, columns 56x224 |
+| 12 hours | a fourth column, 224 wide | — | — |
+| Roles | columns are named listboxes | none | none |
+| Keyboard from the input | the columns were not reached; Tab leaves | not reached | Tab closes the panel |
+| Leaving without OK | the choice is dropped | — | — |
+| `changeOnScroll` | a wheel scroll chooses the number at the top | — | — |
+| Range | one set of columns for the end asked, only OK | — | — |
+
+## Decisions
+
+- **D1.** The value is a native `Date`; date math stays in the adapter (as `specs/date-picker.md`, D1 and D6).
+- **D2.** `TimeRangePicker` is in v1.0 (React and Vue have it: core).
+- **D3.** Keyboard and roles as our DatePicker (its D8), further than the three libraries.
+- **D4 (the maintainer, 2026-12-01).** `changeOnScroll` is in v1.0, in the two time pickers only; `showTime` of DatePicker
+  does not change.
+- **D5 (the maintainer, 2026-12-01).** What a picker does with its value, and the logic of two ends, move from
+  `DatePicker.svelte` and `DateRangePicker.svelte` into `internal/picker-core` as modules without markup, with no change of
+  behaviour, in the first commits of this branch.
+- **D6 (the maintainer, 2026-12-01).** Orca: **needed** (a control with a panel).
+- **D7 (the maintainer, 2026-12-01).** The scope, the differences from React and the new dependency on `Button`.
+- **Reserved for v1.1:** `previewValue`; milliseconds (a column, `millisecondStep`, `disabledMilliseconds`); a mask format;
+  `panelRender` and custom footer buttons; `presets` of the single `TimePicker`; a locale provider and a public adapter (shared
+  with DatePicker).
+- **Not taken:** `valueFormat` (Vue only), `nzBackdrop` (Angular only), the statuses `success` and `validating`.
+- **Differences from React, on purpose:** the focus alone does not open the panel (F1); `TimeRangePicker` shows "Now" like our
+  `DateRangePicker` with a time (the React demo shows OK only).
+
+## Dependencies
+
+| What | How | State |
+| --- | --- | --- |
+| `Button` | whole component (OK, Now), as in DatePicker | there; not in the plan of TimePicker, approved (D7) |
+| `picker-core` | `internal/picker-core`: the adapter, the time columns, the field, its input, the layout, the panel focus, the value and the range logic | there; the value and range logic moved in (D5) |
+| `popup` (with `portal` and `anim`) | `internal/popup` | there |
+| `overlay` | `internal/overlay`, used by the panel keys of `picker-core` | there |
+| Compact | `internal/compact` | there |
+| Icons | `internal/icons` (the clock, the range arrow) | there |
+| helpers | `options`, `semantic` | there |
+| The locales | the data move to `internal/picker-core`; `DatePicker/locales/*` re-export them, the package entry `./locales/*` does not change | to do |
+| `dayjs` | through the adapter only | there |
+
+`overflow`, which the plan lists, is not needed: TimePicker has no tags. TimePicker and DatePicker do not render each other.
+
+## Order of the work
+
+1. The shared logic and the locale data into `picker-core` (D5).
+2. `TimePicker`: the field, the columns (F, T, keyboard, L).
+3. `TimeRangePicker` (R).
+
+Tests, the page of the site and the Orca test grow with each step.
+
+## Страница на сайте
+
+Examples: basic, bound value, sizes and variants, status and disabled, hour and minute, steps, disabled times, 12 hours,
+`needConfirm`, change on scroll, custom cells and footer, prefix and suffix, locale, compact, semantic; range: basic,
+options (`order`, `allowEmpty`, disabled end), presets.
+
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/TimePickerA11y.test.ts`, `e2e/time-picker.spec.ts` (combobox with a dialog and listboxes, APG) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` |
+| IME | test | `e2e/time-picker-ime.chromium.spec.ts` (Enter while composing takes nothing) |
+| Touch | test | `e2e/time-picker.spec.ts` (taps and column scrolling); a real phone is a manual check |
+| Browsers | test | `npm run test:e2e` |
+| Browser floor | test | `npm run test:floor` |
+| Screen reader | test | `screen-reader/time-picker.spec.ts` (Orca); NVDA, JAWS, VoiceOver and a phone are not checked |
