@@ -26,6 +26,8 @@ Four components have a private icon file each, with the same shape and the same 
 | the Modal (`specs/modal.md`) | `close`, and the four status discs for `modal.confirm`, `info`, `success`, `warning`, `error` | `Modal`, `ModalHost` |
 
 The set is the union: `arrow`, `check`, `clear`, `close`, `ellipsis`, `error`, `eye`, `eye-off`, `info`, `loading`, `remove`, `search`, `success`, `warning` (14).
+Since 2026-12-01 the pickers (`specs/date-picker.md`) add `calendar`, `chevron-left`, `chevron-right`, `chevron-double-left`,
+`chevron-double-right`, `clock` and `to` (21).
 `close` (Message: stroke 1.8, from 3.8 to 12.2) and `remove` (Select: stroke 1.4, from 4.4 to 11.6) stay two icons because they are drawn differently and the pixels of two
 released components must not change.
 

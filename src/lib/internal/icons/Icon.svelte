@@ -2,8 +2,14 @@
   /** The icons that components share, on a 16 x 16 grid (specs/icons.md). */
   export const ICON_NAMES = [
     'arrow',
+    'calendar',
     'check',
+    'chevron-double-left',
+    'chevron-double-right',
+    'chevron-left',
+    'chevron-right',
     'clear',
+    'clock',
     'close',
     'ellipsis',
     'error',
@@ -14,6 +20,7 @@
     'remove',
     'search',
     'success',
+    'to',
     'warning'
   ] as const;
 
@@ -45,6 +52,20 @@
 >
   {#if name === 'arrow'}
     <path d="M3.2 6l4.8 4.8L12.8 6" />
+  {:else if name === 'calendar'}
+    <rect x="2" y="3.2" width="12" height="10.8" rx="1.4" /><path d="M2 6.6h12M5.2 1.6v3M10.8 1.6v3" />
+  {:else if name === 'chevron-double-left'}
+    <path d="M8.2 3.6L3.8 8l4.4 4.4M12.4 3.6L8 8l4.4 4.4" />
+  {:else if name === 'chevron-double-right'}
+    <path d="M7.8 3.6L12.2 8l-4.4 4.4M3.6 3.6L8 8l-4.4 4.4" />
+  {:else if name === 'chevron-left'}
+    <path d="M10 3.2L5.2 8l4.8 4.8" />
+  {:else if name === 'chevron-right'}
+    <path d="M6 3.2L10.8 8 6 12.8" />
+  {:else if name === 'clock'}
+    <circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.4 1.6" />
+  {:else if name === 'to'}
+    <path d="M2 8h12M10.4 4.4L14 8l-3.6 3.6" />
   {:else if name === 'check'}
     <path d="M3 8.6l3.2 3.2L13 5" />
   {:else if name === 'close'}

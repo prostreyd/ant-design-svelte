@@ -21,6 +21,13 @@ const EXPECTED: Record<IconName, string> = {
   'ellipsis': '<circle cx="3" cy="8" r="1.3"></circle><circle cx="8" cy="8" r="1.3"></circle><circle cx="13" cy="8" r="1.3"></circle>',
   'error': '<mask maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" id="CUT"><rect width="16" height="16" fill="#fff" stroke="none"></rect><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#000" stroke-width="1.6"></path></mask><circle cx="8" cy="8" r="7" fill="currentColor" stroke="none" mask="CUT"></circle>',
   'eye': '<path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8z"></path><circle cx="8" cy="8" r="2.1"></circle>',
+  'calendar': '<rect x="2" y="3.2" width="12" height="10.8" rx="1.4"></rect><path d="M2 6.6h12M5.2 1.6v3M10.8 1.6v3"></path>',
+  'chevron-double-left': '<path d="M8.2 3.6L3.8 8l4.4 4.4M12.4 3.6L8 8l4.4 4.4"></path>',
+  'chevron-double-right': '<path d="M7.8 3.6L12.2 8l-4.4 4.4M3.6 3.6L8 8l-4.4 4.4"></path>',
+  'chevron-left': '<path d="M10 3.2L5.2 8l4.8 4.8"></path>',
+  'chevron-right': '<path d="M6 3.2L10.8 8 6 12.8"></path>',
+  'clock': '<circle cx="8" cy="8" r="6.2"></circle><path d="M8 4.6V8l2.4 1.6"></path>',
+  'to': '<path d="M2 8h12M10.4 4.4L14 8l-3.6 3.6"></path>',
   'eye-off': '<path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8z"></path><circle cx="8" cy="8" r="2.1"></circle><path d="M2.6 13.4L13.4 2.6"></path>',
   'info': '<mask maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" id="CUT"><rect width="16" height="16" fill="#fff" stroke="none"></rect><circle cx="8" cy="4.9" r="1" fill="#000" stroke="none"></circle><path d="M8 7.4v4" stroke="#000" stroke-width="1.6"></path></mask><circle cx="8" cy="8" r="7" fill="currentColor" stroke="none" mask="CUT"></circle>',
   'loading': '<circle class="track" cx="8" cy="8" r="6"></circle><path class="arc" d="M8 2a6 6 0 0 1 6 6"></path>',
@@ -47,7 +54,7 @@ const svgOf = (container: HTMLElement): SVGSVGElement => container.querySelector
 describe('Icon: the same drawing as before (I1, I2)', () => {
   it('the set is the fourteen names, and every name has a drawing', () => {
     expect([...ICON_NAMES].sort()).toEqual(Object.keys(EXPECTED).sort());
-    expect(ICON_NAMES).toHaveLength(14);
+    expect(ICON_NAMES).toHaveLength(21);
   });
 
   it.each(ICON_NAMES)('%s: draws what the old file drew', (name) => {
