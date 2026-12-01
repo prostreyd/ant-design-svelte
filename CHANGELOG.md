@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Added
 
+- `Space` (with `SpaceItem`): equal gaps between elements, in a row or a column, with `size`, `align`, `wrap` and a `separator`.
+- `SpaceCompact` and `SpaceAddon`: `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea` and `Select` joined into one block, with a cell of text
+  in it. The block gives its controls their corners, their overlap and, if set, their size. Tokens `--ads-space-*`.
 - `Select`: `maxTagCount="responsive"` keeps the tags of `multiple` and `tags` in one row with as many as fit; the rest collapse into one tag,
   and typed text takes room from the tags.
 
