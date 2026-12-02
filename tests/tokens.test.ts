@@ -948,6 +948,85 @@ describe('modal tokens (specs/modal.md)', () => {
   });
 });
 
+describe('drawer tokens (specs/drawer.md)', () => {
+  // Measured on the Ant Design demo (React 6.x, 2026-12-02, Chromium, light theme).
+  const measured: Record<string, string> = {
+    '--ads-drawer-z-index': '1000',
+    '--ads-drawer-mask-bg': 'rgba(0, 0, 0, 0.45)',
+    '--ads-drawer-bg': '#ffffff',
+    '--ads-drawer-size': '378px',
+    '--ads-drawer-size-large': '736px',
+    '--ads-drawer-header-padding': '16px 24px',
+    '--ads-drawer-header-border': 'rgba(5, 5, 5, 0.06)',
+    '--ads-drawer-title-color': 'rgba(0, 0, 0, 0.88)',
+    '--ads-drawer-title-font-size': '16px',
+    '--ads-drawer-title-line-height': '24px',
+    '--ads-drawer-title-font-weight': '600',
+    '--ads-drawer-close-size': '24px',
+    '--ads-drawer-close-gap': '8px',
+    '--ads-drawer-close-color': 'rgba(0, 0, 0, 0.45)',
+    '--ads-drawer-close-color-hover': 'rgba(0, 0, 0, 0.88)',
+    '--ads-drawer-close-bg-hover': 'rgba(0, 0, 0, 0.06)',
+    '--ads-drawer-body-padding': '24px',
+    '--ads-drawer-motion-duration': '0.3s',
+    '--ads-drawer-motion-ease': 'ease'
+  };
+
+  it('the light values are the ones measured on the Ant Design demo', () => {
+    for (const [token, value] of Object.entries(measured)) expect(normalize(light.get(token) ?? ''), token).toBe(normalize(value));
+    expect(normalize(light.get('--ads-drawer-shadow-right')!)).toContain('-6px 0 16px 0 rgba(0, 0, 0, 0.08)');
+    expect(normalize(light.get('--ads-drawer-shadow-top')!)).toContain('0 6px 16px 0 rgba(0, 0, 0, 0.08)');
+  });
+
+  it('the shadow of each side is cast away from its edge', () => {
+    expect(normalize(light.get('--ads-drawer-shadow-left')!)).toMatch(/^6px 0 16px/);
+    expect(normalize(light.get('--ads-drawer-shadow-right')!)).toMatch(/^-6px 0 16px/);
+    expect(normalize(light.get('--ads-drawer-shadow-top')!)).toMatch(/^0 6px 16px/);
+    expect(normalize(light.get('--ads-drawer-shadow-bottom')!)).toMatch(/^0 -6px 16px/);
+  });
+
+  it('the layer is the level of the Modal and under the three popup layers, so a Select in a Drawer opens above it', () => {
+    expect(light.get('--ads-drawer-z-index')).toBe(light.get('--ads-modal-z-index'));
+    const drawer = Number(light.get('--ads-drawer-z-index'));
+    for (const popup of ['popover', 'dropdown', 'tooltip']) expect(drawer, popup).toBeLessThan(Number(light.get(`--ads-${popup}-z-index`)));
+  });
+
+  it('the strip takes the primary colour', () => {
+    expect(light.get('--ads-drawer-dragger-hover-bg')).toBe('var(--ads-color-primary)');
+  });
+
+  it('the dark theme has the panel #1f1f1f with the text of Ant Design (85% white)', () => {
+    expect(normalize(dark.get('--ads-drawer-bg')!)).toBe('#1f1f1f');
+    expect(normalize(dark.get('--ads-drawer-title-color')!)).toBe('rgba(255, 255, 255, 0.85)');
+    expect(normalize(dark.get('--ads-drawer-body-color')!)).toBe('rgba(255, 255, 255, 0.85)');
+  });
+
+  for (const [theme, tokens] of [['light with the accessible file', lightAccessible], ['dark', darkTheme]] as const) {
+    describe(theme, () => {
+      it('the title and the body reach 4.5:1 on the panel', () => {
+        expect(ratio(tokens, '--ads-drawer-title-color', '--ads-drawer-bg')).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(tokens, '--ads-drawer-body-color', '--ads-drawer-bg')).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it('the close icon reaches 3:1 on the panel in rest and in hover (WCAG 1.4.11)', () => {
+        expect(ratio(tokens, '--ads-drawer-close-color', '--ads-drawer-bg')).toBeGreaterThanOrEqual(3);
+        expect(ratio(tokens, '--ads-drawer-close-color-hover', '--ads-drawer-bg')).toBeGreaterThanOrEqual(3);
+      });
+
+      it('the resize strip, in the primary colour, reaches 3:1 on the panel', () => {
+        const withStrip = new Map(tokens).set('--ads-drawer-dragger-hover-bg', tokens.get('--ads-color-primary')!);
+        expect(ratio(withStrip, '--ads-drawer-dragger-hover-bg', '--ads-drawer-bg')).toBeGreaterThanOrEqual(3);
+      });
+    });
+  }
+
+  it('the dark theme overrides everything that is a color of the panel', () => {
+    for (const token of ['bg', 'shadow-right', 'shadow-left', 'shadow-top', 'shadow-bottom', 'header-border', 'title-color', 'body-color', 'close-color', 'close-color-hover', 'close-bg-hover', 'footer-border']) {
+      expect(dark.has(`--ads-drawer-${token}`), token).toBe(true);
+    }
+  });
+});
+
 describe('menu tokens (specs/menu.md)', () => {
   // The "Design Token" table of the Ant Design React page (checked 2026-11-16).
   const documented: Record<string, string> = {

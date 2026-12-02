@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab and the TimePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab and the TimePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -1436,6 +1436,144 @@ async function overlayPage(context) {
   await page.close();
 }
 
+async function drawerPage(context) {
+  const page = await newPage(context, base + '/#drawer');
+  await page.waitForSelector(idOf('open'));
+  await settle(page);
+  const lab = (patch) => page.evaluate((p) => window.__drawerLab.set(p), patch);
+  const marker = () => rectOf(page, idOf('marker'));
+  const closedNow = () => page.evaluate(() => { var layer = document.querySelector('.ads-drawer-root'); return !layer || layer.hasAttribute('hidden') || getComputedStyle(layer).display === 'none'; });
+
+  await check('drawer: 378 px wide on the right edge, the full height, the header 57 px, the page stays where it was and is out of reach, focus goes to the panel', async () => {
+    const before = await marker();
+    await lab({ open: true });
+    await page.waitForSelector('.ads-drawer-section');
+    await page.waitForTimeout(700);
+    const area = await rectOf(page, '.ads-drawer-root');
+    const box = await rectOf(page, '.ads-drawer-section');
+    const header = await rectOf(page, '.ads-drawer-header');
+    const close = await rectOf(page, '.ads-drawer-close');
+    const during = await marker();
+    const state = await page.evaluate(() => {
+      var known = 'inert' in HTMLElement.prototype;
+      var hidden = false;
+      for (var node = document.querySelector('[data-testid="page"]'); node && node !== document.body; node = node.parentElement) {
+        if (node.hasAttribute('inert') && (known || node.getAttribute('aria-hidden') === 'true')) hidden = true;
+      }
+      var panel = document.querySelector('.ads-drawer-section');
+      return { hidden: hidden, body: document.body.style.overflow, role: panel.getAttribute('role'), modal: panel.getAttribute('aria-modal'), focused: document.activeElement === panel };
+    });
+    const moved = Math.abs(during.x - before.x) + Math.abs(during.width - before.width);
+    return [Math.abs(box.width - 378) <= 1 && Math.abs(box.height - area.height) <= 1 && Math.abs(box.x + box.width - (area.x + area.width)) <= 1 && Math.abs(header.height - 57) <= 1 && Math.abs(close.width - 24) <= 1 && Math.abs(close.x - (box.x + 24)) <= 1 && moved <= 1 && state.hidden && state.body === 'hidden' && state.role === 'dialog' && state.modal === 'true' && state.focused, `width ${box.width}, height ${box.height} of ${area.height}, header ${header.height}, close ${close.width} at ${close.x - box.x}, page moved ${moved}, page hidden ${state.hidden}, overflow ${state.body}, focused ${state.focused}`];
+  });
+
+  await check('drawer: the slide ends in place, and the enter animation is gone after it', async () => {
+    const state = await page.evaluate(() => { var panel = document.querySelector('.ads-drawer-section'); return { motion: panel.getAttribute('data-motion'), transform: getComputedStyle(panel).transform }; });
+    return [state.motion === null && (state.transform === 'none' || state.transform === 'matrix(1, 0, 0, 1, 0, 0)'), `motion ${state.motion}, transform ${state.transform}`];
+  });
+
+  await check('drawer: Tab on the last element goes to the first, Shift+Tab on the panel to the last, and Escape closes it and gives focus back', async () => {
+    await page.focus('[data-testid="nested-opener"]');
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim()).slice(0, 12));
+    await page.evaluate(() => document.querySelector('.ads-drawer-section').focus());
+    await page.keyboard.press('Shift+Tab');
+    const last = await page.evaluate(() => document.activeElement.textContent.trim().slice(0, 12));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    const free = await page.evaluate(() => document.body.style.overflow === '' && !document.querySelector('[data-testid="page"]').closest('[inert]'));
+    return [first === 'Close' && last === 'Open nested' && (await closedNow()) && free, `Tab -> ${first}, Shift+Tab -> ${last}, closed ${await closedNow()}, page free ${free}`];
+  });
+
+  await check('drawer: a mask press closes it, but not one that started inside the panel', async () => {
+    await lab({ open: true });
+    await page.waitForTimeout(700);
+    const closes = () => page.evaluate(() => window.__drawerLab.log().filter(function (entry) { return entry === 'close'; }).length);
+    const before = await closes();
+    const field = await rectOf(page, idOf('field'));
+    await page.mouse.move(field.x + 5, field.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(30, 30);
+    await page.mouse.up();
+    const stayed = (await closes()) === before;
+    await page.mouse.click(30, 30);
+    await page.waitForTimeout(700);
+    const closed = (await closes()) === before + 1;
+    return [stayed && closed, `stayed after a drag ${stayed}, closed by a press ${closed}`];
+  });
+
+  await check('drawer: each side is on its edge, 378 px thick', async () => {
+    const sides = [];
+    for (const side of ['top', 'bottom', 'left']) {
+      await lab({ open: true, placement: side });
+      await page.waitForTimeout(700);
+      const area = await rectOf(page, '.ads-drawer-root');
+      const box = await rectOf(page, '.ads-drawer-section');
+      const ok = side === 'top' ? Math.abs(box.y - area.y) <= 1 && Math.abs(box.height - 378) <= 1 && Math.abs(box.width - area.width) <= 1 : side === 'bottom' ? Math.abs(box.y + box.height - (area.y + area.height)) <= 1 && Math.abs(box.height - 378) <= 1 : Math.abs(box.x - area.x) <= 1 && Math.abs(box.width - 378) <= 1 && Math.abs(box.height - area.height) <= 1;
+      sides.push(`${side} ${ok}`);
+      await lab({ open: false });
+      await page.waitForTimeout(700);
+    }
+    await lab({ placement: 'right' });
+    return [sides.every((entry) => /true$/.test(entry)), sides.join(', ')];
+  });
+
+  await check('drawer: with no mask the page works (a click reaches it, no lock, not out of reach) and the panel is not modal', async () => {
+    await lab({ open: true, mask: false });
+    await page.waitForTimeout(700);
+    const clicks = () => page.evaluate(() => window.__drawerLab.clicks());
+    const before = await clicks();
+    await page.click(idOf('page-button'));
+    const state = await page.evaluate(() => ({ body: document.body.style.overflow, inert: Boolean(document.querySelector('[data-testid="page"]').closest('[inert]')), modal: document.querySelector('.ads-drawer-section').getAttribute('aria-modal'), masks: document.querySelectorAll('.ads-drawer-mask').length }));
+    await page.focus(idOf('field'));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    return [(await clicks()) === before + 1 && state.body === '' && !state.inert && state.modal === 'false' && state.masks === 0 && (await closedNow()), `click reached ${(await clicks()) - before}, overflow "${state.body}", inert ${state.inert}, aria-modal ${state.modal}, masks ${state.masks}`];
+  });
+
+  await check('drawer: the resize strip follows the pointer and the arrow keys, between 100 px and the layer', async () => {
+    await lab({ open: true, mask: true, resizable: true });
+    await page.waitForTimeout(700);
+    const area = await rectOf(page, '.ads-drawer-root');
+    const strip = await rectOf(page, '.ads-drawer-dragger');
+    await page.mouse.move(strip.x + 4, strip.y + 300);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width - 520, strip.y + 300);
+    await page.mouse.up();
+    const dragged = (await rectOf(page, '.ads-drawer-section')).width;
+    await page.focus('.ads-drawer-dragger');
+    await page.keyboard.press('ArrowLeft');
+    const keyed = (await rectOf(page, '.ads-drawer-section')).width;
+    await page.keyboard.press('Home');
+    const least = (await rectOf(page, '.ads-drawer-section')).width;
+    const now = await page.evaluate(() => document.querySelector('.ads-drawer-dragger').getAttribute('aria-valuenow'));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    return [Math.abs(dragged - 520) <= 1.5 && Math.abs(keyed - 530) <= 1.5 && Math.abs(least - 100) <= 1.5 && Number(now) === Math.round(least), `dragged ${dragged}, key ${keyed}, Home ${least}, aria-valuenow ${now}`];
+  });
+
+  await check('drawer: a nested Drawer of the same side moves the parent 180 px and a refusing push keeps it still', async () => {
+    await lab({ open: true, resizable: false, size: 520 });
+    await page.waitForTimeout(700);
+    const parent = () => page.evaluate(() => document.querySelector('.ads-drawer-section').getBoundingClientRect().x);
+    const home = await parent();
+    await lab({ nestedOpen: true });
+    await page.waitForTimeout(800);
+    const pushed = await parent();
+    await lab({ nestedOpen: false });
+    await page.waitForTimeout(800);
+    const back = await parent();
+    await lab({ push: false, nestedOpen: true });
+    await page.waitForTimeout(800);
+    const still = await parent();
+    await lab({ nestedOpen: false, open: false });
+    await page.waitForTimeout(700);
+    return [Math.abs(home - pushed - 180) <= 1.5 && Math.abs(back - home) <= 1.5 && Math.abs(still - home) <= 1.5, `home ${home}, pushed ${pushed}, back ${back}, with push false ${still}`];
+  });
+
+  await page.close();
+}
+
 async function modalPage(context) {
   const page = await newPage(context, base + '/#modal');
   await page.waitForSelector(idOf('open'));
@@ -1876,6 +2014,7 @@ async function timePickerPage(context) {
     await dropdownPage(context);
     await overlayPage(context);
     await modalPage(context);
+    await drawerPage(context);
     await formPage(context);
     await spacePage(context);
     await datePickerPage(context);

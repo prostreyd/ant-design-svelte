@@ -607,6 +607,47 @@
   --ads-modal-confirm-icon-error: #ff4d4f;
 
   /*
+   * Drawer: the values measured on the Ant Design demo (React 6.x, 2026-12-02, specs/drawer.md): the panel 378 px (large 736 px) on its edge,
+   * the header 16px 24px with a 1 px line under it, a title of 16/24 px and weight 600, the close button 24 px with a 16 px icon 8 px before the
+   * title, the body 24 px, the three-layer shadow (its offsets flip with the side), the mask rgba(0, 0, 0, 0.45), the layer at 1000 (the level
+   * of the Modal, under the popup layers, 1030 and up), and a slide of 0.3 s `ease`. The resize strip is 4 px (8 px to hit) and takes the
+   * primary colour from the hover to the end of a drag.
+   */
+  --ads-drawer-z-index: 1000;
+  --ads-drawer-mask-bg: rgba(0, 0, 0, 0.45);
+  --ads-drawer-bg: #ffffff;
+  --ads-drawer-size: 378px;
+  --ads-drawer-size-large: 736px;
+  --ads-drawer-shadow-right:
+    -6px 0 16px 0 rgba(0, 0, 0, 0.08), -3px 0 6px -4px rgba(0, 0, 0, 0.12), -9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  --ads-drawer-shadow-left:
+    6px 0 16px 0 rgba(0, 0, 0, 0.08), 3px 0 6px -4px rgba(0, 0, 0, 0.12), 9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  --ads-drawer-shadow-top:
+    0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --ads-drawer-shadow-bottom:
+    0 -6px 16px 0 rgba(0, 0, 0, 0.08), 0 -3px 6px -4px rgba(0, 0, 0, 0.12), 0 -9px 28px 8px rgba(0, 0, 0, 0.05);
+  --ads-drawer-header-padding: 16px 24px;
+  --ads-drawer-header-border: rgba(5, 5, 5, 0.06);
+  --ads-drawer-title-color: rgba(0, 0, 0, 0.88);
+  --ads-drawer-title-font-size: 16px;
+  --ads-drawer-title-line-height: 24px;
+  --ads-drawer-title-font-weight: 600;
+  --ads-drawer-close-size: 24px;
+  --ads-drawer-close-gap: 8px;
+  --ads-drawer-close-color: rgba(0, 0, 0, 0.45);
+  --ads-drawer-close-color-hover: rgba(0, 0, 0, 0.88);
+  --ads-drawer-close-bg-hover: rgba(0, 0, 0, 0.06);
+  --ads-drawer-body-color: rgba(0, 0, 0, 0.88);
+  --ads-drawer-body-padding: 24px;
+  --ads-drawer-footer-padding: 8px 16px;
+  --ads-drawer-footer-border: rgba(5, 5, 5, 0.06);
+  --ads-drawer-motion-duration: 0.3s;
+  --ads-drawer-motion-ease: ease;
+  --ads-drawer-dragger-size: 4px;
+  --ads-drawer-dragger-hit: 8px;
+  --ads-drawer-dragger-hover-bg: var(--ads-color-primary);
+
+  /*
    * Typography: sizes, margins and decorations follow the public demo of Ant Design (measured on 2026-11-20, see
    * specs/typography.md). The type colors, `secondary` and the link do not reach 4.5:1 on a white page (success 2.3:1,
    * warning 1.9:1, danger 3.3:1, secondary 3.4:1, link 4.1:1): tokens-accessible.css darkens them, the dark theme keeps the ratios.
@@ -943,6 +984,24 @@
   --ads-modal-confirm-icon-success: #49aa19;
   --ads-modal-confirm-icon-warning: #d89614;
   --ads-modal-confirm-icon-error: #dc4446;
+
+  /* Drawer in the dark theme: an elevated panel one step lighter than the page, the text of Ant Design (85% white), a lighter line, stronger shadows. */
+  --ads-drawer-bg: #1f1f1f;
+  --ads-drawer-shadow-right:
+    -6px 0 16px 0 rgba(0, 0, 0, 0.32), -3px 0 6px -4px rgba(0, 0, 0, 0.48), -9px 0 28px 8px rgba(0, 0, 0, 0.2);
+  --ads-drawer-shadow-left:
+    6px 0 16px 0 rgba(0, 0, 0, 0.32), 3px 0 6px -4px rgba(0, 0, 0, 0.48), 9px 0 28px 8px rgba(0, 0, 0, 0.2);
+  --ads-drawer-shadow-top:
+    0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.48), 0 9px 28px 8px rgba(0, 0, 0, 0.2);
+  --ads-drawer-shadow-bottom:
+    0 -6px 16px 0 rgba(0, 0, 0, 0.32), 0 -3px 6px -4px rgba(0, 0, 0, 0.48), 0 -9px 28px 8px rgba(0, 0, 0, 0.2);
+  --ads-drawer-header-border: rgba(253, 253, 253, 0.12);
+  --ads-drawer-title-color: rgba(255, 255, 255, 0.85);
+  --ads-drawer-body-color: rgba(255, 255, 255, 0.85);
+  --ads-drawer-close-color: rgba(255, 255, 255, 0.45);
+  --ads-drawer-close-color-hover: rgba(255, 255, 255, 0.88);
+  --ads-drawer-close-bg-hover: rgba(255, 255, 255, 0.12);
+  --ads-drawer-footer-border: rgba(253, 253, 253, 0.12);
   /* Typography in the dark theme: the dark status colors of Ant Design, `secondary` raised to 4.5:1, a pale enter mark. */
   --ads-typography-secondary-color: var(--ads-color-text-secondary);
   --ads-typography-success-color: #49aa19;

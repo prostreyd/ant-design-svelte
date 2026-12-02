@@ -16,6 +16,7 @@ export { default as Tooltip } from './Tooltip/Tooltip.svelte';
 export { default as Modal } from './Modal/Modal.svelte';
 export { default as ModalHost } from './Modal/ModalHost.svelte';
 export { modal } from './Modal/modal.js';
+export { default as Drawer } from './Drawer/Drawer.svelte';
 export { default as Spin } from './Spin/Spin.svelte';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
@@ -291,6 +292,22 @@ export type {
   ModalStyles,
   ModalText
 } from './Modal/types.js';
+export { DRAWER_PARTS, DRAWER_PLACEMENTS } from './Drawer/types.js';
+export type {
+  DrawerClassNames,
+  DrawerClosable,
+  DrawerContainer,
+  DrawerFocusable,
+  DrawerMask,
+  DrawerPart,
+  DrawerPlacement,
+  DrawerProps,
+  DrawerPush,
+  DrawerResizable,
+  DrawerSize,
+  DrawerStyles,
+  DrawerText
+} from './Drawer/types.js';
 export { NOTIFICATION_PLACEMENTS, NOTIFICATION_TYPES } from './Notification/types.js';
 export type {
   NotificationApi,

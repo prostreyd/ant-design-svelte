@@ -14,6 +14,7 @@ import IconLab from './IconLab.svelte';
 import MenuLab from './MenuLab.svelte';
 import MessageLab from './MessageLab.svelte';
 import ModalLab from './ModalLab.svelte';
+import DrawerLab from './DrawerLab.svelte';
 import NotificationLab from './NotificationLab.svelte';
 import OverlayLab from './OverlayLab.svelte';
 import PopupLab from './PopupLab.svelte';
@@ -30,7 +31,7 @@ if (!target) {
 
 // `/#popup` opens the lab of the popup primitive, `/#select` the one of the Select, `/#tooltip` the one of the
 // Tooltip, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
-// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker; every other URL is the component page.
+// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer; every other URL is the component page.
 const pages: Record<string, typeof App> = {
   '#space': SpaceLab,
   '#date-picker': DatePickerLab,
@@ -45,6 +46,7 @@ const pages: Record<string, typeof App> = {
   '#spin': SpinLab,
   '#overlay': OverlayLab,
   '#modal': ModalLab,
+  '#drawer': DrawerLab,
   '#form': FormLab,
   '#notification': NotificationLab,
   '#icon': IconLab,
