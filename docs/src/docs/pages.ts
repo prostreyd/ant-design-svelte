@@ -35,6 +35,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
   { path: '/components/date-picker/', section: 'components', title: 'dp.title', description: 'seo.datepicker' },
   { path: '/components/dropdown/', section: 'components', title: 'dd.title', description: 'seo.dropdown' },
+  { path: '/components/drawer/', section: 'components', title: 'dr.title', description: 'seo.drawer' },
   { path: '/components/form/', section: 'components', title: 'fm.title', description: 'seo.form' },
   { path: '/components/grid/', section: 'components', title: 'gr.title', description: 'seo.grid' },
   { path: '/components/icon/', section: 'components', title: 'icn.title', description: 'seo.icon' },
@@ -121,7 +122,7 @@ export const componentGroups: ComponentGroup[] = [
     items: [
       { name: 'Spin', note: 'n.spin', phase: 'now', path: '/components/spin/' },
       { name: 'Modal', note: 'n.modal', phase: 'now', path: '/components/modal/' },
-      { name: 'Drawer', note: 'n.drawer', phase: 'later' },
+      { name: 'Drawer', note: 'n.drawer', phase: 'now', path: '/components/drawer/' },
       { name: 'Message', note: 'n.message', phase: 'now', path: '/components/message/' },
       { name: 'Notification', note: 'n.notification', phase: 'now', path: '/components/notification/' }
     ]

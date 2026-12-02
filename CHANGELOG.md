@@ -9,6 +9,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- A `Select` (and any other popup: `Dropdown`, `DatePicker`, `TimePicker`, `Tooltip`) used inside a `Modal` did nothing the **second** time the
+  `Modal` was opened: its list had been made on the first use and kept in the page, and opening the `Modal` again put it out of reach (`inert`) before
+  the `Select` showed it. The layer of a popup is now never put out of reach by a `Modal` or a `Drawer`.
+- A layer that is already in the page when another one opens, and then opens from inside it (a nested `Drawer`, or a `Modal` opened from a `Drawer`,
+  made on an earlier use), was put out of reach with the rest, so nothing in it could be pressed, its close button included. It is now reachable
+  while it is open, and out of reach again after it closes, behind the layer that is still open; a layer that opens over it hides it again.
+
+### Changed
+
+- Internal, no change for users of the `Modal`: the registry that keeps a `Modal` opened over another one from dimming the page twice moved from `Modal/` to the shared `overlay`
+  part, because the `Drawer` uses it too: a `Modal` opened over a `Drawer` (and the other way round) no longer dims the page a second time.
+
+### Added
+
+- `Drawer`: a panel that slides in from the edge of the screen over the page, for a form, the details of an item or a set of actions. Write it in the
+  markup (`<Drawer bind:open title>`). With a mask the page does not scroll (and does not jump sideways), the page behind it is out of reach of the
+  keyboard, the pointer and assistive technology, focus goes to the panel (which carries `role="dialog"` and the name of its title), Tab stays inside,
+  Escape closes the topmost layer, and focus comes back to what had it. The close button, a press on the mask and Escape call `onclose(event)` and
+  then close, unless the handler calls `event.preventDefault()`. Props: `title`, `extra`, `footer`, `placement` (`top`, `right`, `bottom`, `left`),
+  `size` (`default` 378 px, `large` 736 px, a number or a CSS length), `closable` (`closeIcon`, `disabled`, `placement: 'start' | 'end'`, `aria-label`),
+  `closeIcon`, `mask` (`{ enabled, closable }`), `keyboard`, `push`, `zIndex`, `container`, `destroyOnHidden`, `forceRender`, `focusable` (`trap`,
+  `focusTriggerAfterClose`), `resizable`, `maxSize`, `minSize`, `drawerRender`, `class`, `style`, `rootClassName`, `rootStyle`, `classNames` and `styles` (eleven
+  parts), `onclose` and `onafteropenchange`. A Drawer written inside another one is nested: the parent moves aside by its `push` distance (180 px; `false` keeps it
+  still) for a child of the same side. Only the lowest of the open layers dims the page, Drawers and Modals alike (a layer above keeps a clear mask that still takes the press outside it). A Drawer with no mask, or rendered in place (`container={false}`), is a panel
+  beside the page and is not modal: the page works, Tab is not trapped, `aria-modal` is `false`, and Escape closes it while focus is inside. `resizable`
+  draws a strip on the inner edge that the pointer or the keys move (a focusable `separator`; arrow keys, Home and End), with `minSize` (100 px by default;
+  Ant Design has none) and `maxSize`. Design tokens `--ads-drawer-*` (light and dark). The slide stops under `prefers-reduced-motion`.
+- The page of the `Drawer` on the documentation site, with sixteen examples and the tables of props and tokens in English, Russian and Chinese. Checked with a
+  real screen reader (Orca with Firefox): the document starts inside a modal Drawer, Tab stays inside, the strip is read as a splitter with its value. Not
+  checked: NVDA, JAWS, VoiceOver, a phone screen reader, a real touch device. Not yet: `loading` and `mask.blur`. A Drawer opened from inside a popup is not
+  supported (the press in the Drawer is outside the popup and closes it); use `container`.
+
 ## [0.19.1] - 2026-12-02
 
 ### Added

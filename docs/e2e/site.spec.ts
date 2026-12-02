@@ -1,10 +1,11 @@
 // End-to-end tests of the built documentation site (see playwright.config.ts).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demos } from '../src/docs/data/button.ts';
 import { demos as checkboxDemos } from '../src/docs/data/checkbox.ts';
 import { demos as dropdownDemos } from '../src/docs/data/dropdown.ts';
+import { demos as drawerDemos } from '../src/docs/data/drawer.ts';
 import { demos as formDemos } from '../src/docs/data/form.ts';
 import { demos as gridDemos } from '../src/docs/data/grid.ts';
 import { demos as iconDemos } from '../src/docs/data/icon.ts';
@@ -146,8 +147,8 @@ test.describe('navigation', () => {
   test('components that are not ready are listed but are not links', async ({ page }) => {
     await open(page, 'components/');
     const side = page.getByRole('navigation', { name: 'Components' });
-    await expect(side.getByText('Drawer')).toBeVisible();
-    await expect(side.getByRole('link', { name: /Drawer/ })).toHaveCount(0);
+    await expect(side.getByText('Table')).toBeVisible();
+    await expect(side.getByRole('link', { name: /Table/ })).toHaveCount(0);
   });
 
   test('switching the language keeps it on every page and updates <html lang> without a reload', async ({ page }) => {
@@ -247,6 +248,7 @@ const EXAMPLES = [
   ['tooltip', tooltipDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
+  ['drawer', drawerDemos],
   ['message', messageDemos],
   ['notification', notificationDemos]
 ] as const;
@@ -420,8 +422,8 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Message', 'Notification'];
-    const PLANNED = ['Table', 'Drawer'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const PLANNED = ['Table'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
       await open(page, 'components/');
@@ -580,9 +582,10 @@ test.describe('home page', () => {
     await expect(now).toContainText('Form');
     await expect(now).toContainText('Spin');
     await expect(now).toContainText('Modal');
+    await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -600,7 +603,8 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(15)).toContainText('placement');
     await expect(now.locator('.chips').nth(16)).toContainText('spinning');
     await expect(now.locator('.chips').nth(17)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(18)).toContainText('stack');
+    await expect(now.locator('.chips').nth(18)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(19)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -2847,6 +2851,21 @@ test.describe('Modal page', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('select: the value can be changed again after the Modal is closed and opened again', async ({ page }) => {
+    await open(page, 'components/modal/');
+    const demo = demoOf(page, 'A Select inside').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    for (const city of ['porto', 'faro', 'lisbon']) {
+      await demo.getByRole('button', { name: 'A form with a Select' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Where to?' });
+      await page.getByRole('combobox', { name: 'City' }).click();
+      await page.getByRole('option', { name: city }).click();
+      await expect(dialog.locator('.ads-select')).toContainText(city);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
   test('the other examples set closeOnOk: OK closes a Modal whose close button is off, and a nested one on its own', async ({ page }) => {
     await open(page, 'components/modal/');
     const title = demoOf(page, 'Title and close button').locator('.demo-pre');
@@ -3917,5 +3936,373 @@ test.describe('Dropdown page', () => {
     }
     expect(opened).toBeGreaterThanOrEqual(12);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('Drawer page', () => {
+  // A Drawer slides in; a rectangle or a focus read in its first frames is the one of a half-shown panel.
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  const rectOf = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const r = element.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+  const panels = (page: Page) => page.locator('.ads-drawer-section:visible');
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/drawer/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(drawerDemos.length);
+
+    for (let i = 0; i < drawerDemos.length; i++) {
+      const demo = examples.nth(i);
+      // Nothing is open before a press: a closed Drawer is not in the page (the forceRender one is, hidden).
+      await expect(demo.locator('.demo-pre').getByRole('button').first()).toBeAttached();
+
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/drawer/${String(i + 1).padStart(2, '0')}-${drawerDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('basic: a press opens the panel and focus goes to it; Escape closes it and focus comes back', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Basic').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    const trigger = demo.getByRole('button', { name: 'Open Drawer' });
+    await trigger.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Basic Drawer' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(dialog).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(demo.locator('output')).toHaveText('asked to close, then gone');
+    await expect(trigger).toBeFocused();
+
+    // Every opening starts with an empty log.
+    await trigger.click();
+    await expect(demo.locator('output')).toHaveText('');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('placement: each side opens a panel on its own edge', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Placement').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      await demo.getByRole('button', { name: side, exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: `Placement: ${side}` });
+      await expect(dialog).toBeVisible();
+      const box = await rectOf(dialog);
+      const view = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: window.innerHeight }));
+      if (side === 'top') expect(box.y).toBeCloseTo(0, 0);
+      if (side === 'bottom') expect(box.y + box.height).toBeCloseTo(view.height, 0);
+      if (side === 'left') expect(box.x).toBeCloseTo(0, 0);
+      if (side === 'right') expect(box.x + box.width).toBeCloseTo(view.width, 0);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
+  test('size: the sizes are the width of the panel', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Size').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    for (const [label, width] of [['default (378 px)', 378], ['large (736 px)', 736], ['500', 500]] as const) {
+      await demo.getByRole('button', { name: label, exact: true }).click();
+      const box = await rectOf(page.locator('.ads-drawer-section:visible'));
+      expect(Math.abs(box.width - width)).toBeLessThan(1.5);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ads-drawer-section:visible')).toHaveCount(0);
+    }
+  });
+
+  test('mask: with no mask the page works while the panel is open, and Escape from the page does not close it', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Mask and keys').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'No mask' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Drawer: No mask' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'false');
+    await expect(page.locator('.ads-drawer-mask:visible')).toHaveCount(0);
+    await demo.getByRole('button', { name: 'Count a click' }).click();
+    await expect(demo.getByText('clicks: 1')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // With a mask the page is out of reach.
+    await demo.getByRole('button', { name: 'Dimmed mask' }).click();
+    const modal = page.getByRole('dialog', { name: 'Drawer: Dimmed mask' });
+    await expect(modal).toHaveAttribute('aria-modal', 'true');
+    expect(await page.locator('main').first().evaluate((element) => Boolean(element.closest('[inert]')))).toBe(true);
+    await page.mouse.click(20, 200);
+    await expect(modal).toHaveCount(0);
+  });
+
+  test('mask: mask.closable false keeps a press from closing it, and keyboard false turns Escape off', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Mask and keys').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'mask.closable: false' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Drawer: mask.closable: false' });
+    await page.mouse.click(20, 200);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await demo.getByRole('button', { name: 'keyboard: false' }).click();
+    const quiet = page.getByRole('dialog', { name: 'Drawer: keyboard: false' });
+    await page.keyboard.press('Escape');
+    await expect(quiet).toBeVisible();
+    await page.mouse.click(20, 200);
+    await expect(quiet).toHaveCount(0);
+  });
+
+  test('nested: the child moves the parent 180 px, push false and a child of another side do not', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Nested Drawers').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'Open drawer' }).click();
+    const parent = page.locator('.ads-drawer-section', { hasText: 'The child comes from' });
+    await expect(parent).toBeVisible();
+    const home = (await rectOf(parent)).x;
+    await parent.getByRole('button', { name: 'Two-level drawer' }).click();
+    const child = page.getByRole('dialog', { name: 'Child Drawer' });
+    await expect(child).toBeVisible();
+    expect(Math.abs((await rectOf(parent)).x - (home - 180))).toBeLessThan(1.5);
+    // One dimming for the page: the mask of the child is clear.
+    await expect(page.locator('.ads-drawer-mask:visible')).toHaveCount(2);
+    await expect(page.locator('.ads-drawer-mask:visible').nth(1)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('.ads-drawer-mask:visible').nth(0)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.45)');
+    await page.keyboard.press('Escape');
+    await expect(child).toHaveCount(0);
+    expect(Math.abs((await rectOf(parent)).x - home)).toBeLessThan(1.5);
+    // A child of the other side moves nothing.
+    await parent.getByRole('button', { name: 'From the other side' }).click();
+    await expect(page.getByRole('dialog', { name: 'Child Drawer' })).toBeVisible();
+    expect(Math.abs((await rectOf(parent)).x - home)).toBeLessThan(1.5);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ads-drawer-section:visible')).toHaveCount(0);
+
+    // push false keeps the parent still.
+    await demo.getByRole('button', { name: 'push: false' }).click();
+    await demo.getByRole('button', { name: 'Open drawer' }).click();
+    await expect(parent).toBeVisible();
+    await parent.getByRole('button', { name: 'Two-level drawer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Child Drawer' })).toBeVisible();
+    expect(Math.abs((await rectOf(parent)).x - home)).toBeLessThan(1.5);
+  });
+
+  test('container: rendered in place it stays inside its region, and the page outside it works', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Render in place').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'Open in this region' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Basic Drawer' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'false');
+    // The mask covers the region only: a control outside it is not covered.
+    const region = await rectOf(demo.locator('.region'));
+    const box = await rectOf(dialog);
+    expect(box.x).toBeGreaterThanOrEqual(region.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(region.x + region.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(region.y + region.height + 1);
+    await demo.getByRole('button', { name: 'Count a click' }).click();
+    await expect(demo.getByText('clicks while the panel is open: 1')).toBeVisible();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+  });
+
+  test('destroy: the content stays after a close, destroyOnHidden removes it, and forceRender had it in the page before the first opening', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Keep or remove the content').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await expect(demo.getByText('its content is in the page before the first opening: yes')).toBeVisible();
+    await expect(page.locator('[data-forced-content]')).toBeAttached();
+
+    await demo.getByRole('button', { name: 'Keep the content' }).click();
+    const kept = page.getByRole('dialog', { name: 'Keeps its content' });
+    await kept.getByRole('textbox', { name: 'Note' }).fill('hello');
+    await page.keyboard.press('Escape');
+    await expect(kept).toBeHidden();
+    await demo.getByRole('button', { name: 'Keep the content' }).click();
+    await expect(kept.getByRole('textbox', { name: 'Note' })).toHaveValue('hello');
+    await page.keyboard.press('Escape');
+
+    // The other group is not touched by it: its field is empty, and it loses what was typed.
+    await demo.getByRole('button', { name: 'Remove the content' }).click();
+    const gone = page.getByRole('dialog', { name: 'Removes its content' });
+    await expect(gone.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+    await gone.getByRole('textbox', { name: 'Note' }).fill('bye');
+    await page.keyboard.press('Escape');
+    await demo.getByRole('button', { name: 'Remove the content' }).click();
+    await expect(page.getByRole('dialog', { name: 'Removes its content' }).getByRole('textbox', { name: 'Note' })).toHaveValue('');
+  });
+
+  test('form: the footer validates, the panel stays open while a field is wrong, and a valid form closes it', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'A form in a Drawer').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'New account' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Create a new account' });
+    await dialog.getByRole('button', { name: 'Submit' }).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Please enter a name')).toBeVisible();
+    await dialog.getByPlaceholder('Please enter a name').fill('Ada');
+    await dialog.getByPlaceholder('Please enter an email').fill('ada@example.com');
+    await dialog.getByRole('button', { name: 'Submit' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(demo.locator('output')).toContainText('Ada');
+  });
+
+  test('select: the list opens above the panel and takes typing', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'A Select inside').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'A Drawer with a Select' }).click();
+    await page.getByRole('combobox', { name: 'City' }).click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.type('por');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await page.getByRole('option', { name: 'porto' }).click();
+    await expect(page.getByRole('dialog', { name: 'Where to?' }).locator('.ads-select')).toContainText('porto');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Where to?' })).toHaveCount(0);
+  });
+
+  test('select: the value can be changed again, also after the Drawer is closed and opened again', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'A Select inside').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    for (const city of ['porto', 'faro', 'lisbon', 'faro']) {
+      await demo.getByRole('button', { name: 'A Drawer with a Select' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Where to?' });
+      for (const again of [city, city === 'faro' ? 'porto' : 'faro']) {
+        await page.getByRole('combobox', { name: 'City' }).click();
+        await page.getByRole('option', { name: again }).click();
+        await expect(dialog.locator('.ads-select')).toContainText(again);
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
+  test('nested: the close button of the child works every time the parent is opened', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Nested Drawers').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    for (let round = 1; round <= 3; round++) {
+      await demo.getByRole('button', { name: 'Open drawer' }).click();
+      await page.getByRole('button', { name: 'Two-level drawer' }).click();
+      const child = page.getByRole('dialog', { name: 'Child Drawer' });
+      await expect(child).toBeVisible();
+      await child.getByRole('button', { name: 'Close' }).click();
+      await expect(child).toHaveCount(0);
+      await expect(page.locator('.ads-drawer-section:visible')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ads-drawer-section:visible')).toHaveCount(0);
+    }
+  });
+
+  test('long: the body scrolls on its own while the header and the footer stay', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'A long body').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'Open a long Drawer' }).click();
+    const dialog = page.getByRole('dialog', { name: 'A long body' });
+    await expect(dialog).toBeVisible();
+    const body = dialog.locator('.ads-drawer-body');
+    expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    const footer = dialog.locator('.ads-drawer-footer');
+    const before = await rectOf(footer);
+    await body.evaluate((element) => (element.scrollTop = 300));
+    expect(Math.abs((await rectOf(footer)).y - before.y)).toBeLessThan(1);
+  });
+
+  test('resizable: dragging the strip changes the width and the callbacks say it; the arrow keys work', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const demo = demoOf(page, 'Resizable').locator('.demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('button', { name: 'right', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Resizable Drawer' });
+    await expect(dialog).toBeVisible();
+    const strip = dialog.getByRole('separator', { name: 'Resize' });
+    const area = await rectOf(page.locator('.ads-drawer-root:visible'));
+    const at = await rectOf(strip);
+    await page.mouse.move(at.x + 4, at.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width - 500, at.y + 200, { steps: 6 });
+    await page.mouse.up();
+    expect(Math.abs((await rectOf(dialog)).width - 500)).toBeLessThan(1.5);
+    await expect(dialog.locator('output')).toContainText('size: 500 px (done)');
+    await strip.focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(Math.abs((await rectOf(dialog)).width - 510)).toBeLessThan(1.5);
+    await page.keyboard.press('End');
+    expect(Math.abs((await rectOf(dialog)).width - 640)).toBeLessThan(1.5);
+    await page.keyboard.press('Home');
+    expect(Math.abs((await rectOf(dialog)).width - 240)).toBeLessThan(1.5);
+  });
+
+  test('header, footer, styling, render and focus: each example opens a panel that shows what it says', async ({ page }) => {
+    await open(page, 'components/drawer/');
+    const header = demoOf(page, 'Header').locator('.demo-pre');
+    await header.scrollIntoViewIfNeeded();
+    await header.getByRole('button', { name: 'extra', exact: true }).click();
+    const withExtra = page.getByRole('dialog', { name: 'Drawer with a header' });
+    await expect(withExtra.getByRole('button', { name: 'OK' })).toBeVisible();
+    // Cancel closes it, as in Ant Design's demo, and says so; so does OK.
+    await withExtra.getByRole('button', { name: 'Cancel' }).click();
+    await expect(withExtra).toHaveCount(0);
+    await expect(header.locator('output')).toHaveText('Cancel pressed');
+    await header.getByRole('button', { name: 'extra', exact: true }).click();
+    await withExtra.getByRole('button', { name: 'OK' }).click();
+    await expect(withExtra).toHaveCount(0);
+    await expect(header.locator('output')).toHaveText('OK pressed');
+    await header.getByRole('button', { name: 'closable: false' }).click();
+    await expect(page.getByRole('dialog', { name: 'Drawer with a header' }).getByRole('button', { name: 'Close' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(panels(page)).toHaveCount(0);
+
+    const footer = demoOf(page, 'Footer').locator('.demo-pre');
+    await footer.scrollIntoViewIfNeeded();
+    await footer.getByRole('button', { name: 'Footer with buttons' }).click();
+    await page.getByRole('dialog', { name: 'Footer with buttons' }).getByRole('button', { name: 'Save' }).click();
+    await expect(footer.locator('output')).toHaveText('saved');
+    await expect(panels(page)).toHaveCount(0);
+
+    const styling = demoOf(page, 'Custom semantic styling').locator('.demo-pre');
+    await styling.scrollIntoViewIfNeeded();
+    await styling.getByRole('button', { name: 'Open a styled Drawer' }).click();
+    const styled = page.getByRole('dialog', { name: 'Custom semantic styling' });
+    await expect(styled).toHaveClass(/styled-panel/);
+    await expect(page.locator('.ads-drawer-root:visible')).toHaveClass(/styled-root/);
+    await page.keyboard.press('Escape');
+
+    const render = demoOf(page, 'Custom content render').locator('.demo-pre');
+    await render.scrollIntoViewIfNeeded();
+    await render.getByRole('button', { name: 'Open Drawer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Custom drawer content' }).locator('.frame')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    const focus = demoOf(page, 'Focus').locator('.demo-pre');
+    await focus.scrollIntoViewIfNeeded();
+    await focus.getByRole('button', { name: 'trap: false' }).click();
+    await expect(panels(page)).toHaveCount(1);
   });
 });

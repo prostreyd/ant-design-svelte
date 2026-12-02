@@ -45,6 +45,7 @@
     Tooltip: ['title', 'placement', 'trigger', 'arrow', 'color', 'open', 'classNames'],
     Message: ['open', 'type', 'duration', 'key', 'closable', 'stack', 'classNames'],
     Modal: ['open', 'title', 'footer', 'closeOnOk', 'mask', 'centered', 'width', 'focusable', 'modal.confirm'],
+    Drawer: ['open', 'placement', 'size', 'extra', 'mask', 'push', 'resizable', 'container', 'classNames'],
     Notification: ['title', 'description', 'placement', 'duration', 'key', 'actions', 'stack', 'showProgress'],
     Spin: ['spinning', 'delay', 'size', 'description', 'percent', 'fullscreen', 'classNames'],
     Icon: ['icon', 'spin', 'rotate', 'twoToneColor', 'label', 'component', 'createFromIconfontCN'],
