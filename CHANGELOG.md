@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
 ### Added
 
 - `TimePicker`: a time of day, chosen in columns of hours, minutes and seconds or typed. `format` (the pattern decides the
