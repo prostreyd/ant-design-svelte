@@ -173,7 +173,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 ### Time (`showTime`)
 
 - **T1.** Columns of hours, minutes and seconds (with `use12Hours` also AM/PM) beside the date, 56px each, 262px high (as the
-  calendar beside them), under a head with the time written; the chosen item stands at the top of its column, except the column of AM and PM, which does not scroll and shows both (2026-12-02). A column has a
+  calendar beside them), under a head with the time written; the chosen item stands at the top of its column, except the column of AM and PM, which does not scroll and shows both (2026-12-02), and a column with nothing chosen, which starts at its first number that can be chosen (the earlier ones are above). A column has a
   thin scrollbar that is always shown, as in the React demo in Chrome (the maintainer, 2026-12-01; the Vue and Angular demos
   show an ordinary one under the pointer only; all three hide it in Firefox). On a narrow screen
   (480px) the columns stand under the calendar, 168px high, in the middle.

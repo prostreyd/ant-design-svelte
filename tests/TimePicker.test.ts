@@ -699,6 +699,64 @@ describe('TimePicker: the columns', () => {
   });
 });
 
+describe('where a column starts (T2)', () => {
+  /** jsdom lays nothing out: the numbers get the places they would have in a column of 28px numbers. */
+  async function withPlaces<T>(run: () => Promise<T>): Promise<T> {
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.getAttribute('role') === 'option' ? Array.from(this.parentElement!.children).indexOf(this) * 28 : 0;
+      }
+    });
+    try {
+      return await run();
+    } finally {
+      if (own) Object.defineProperty(HTMLElement.prototype, 'offsetTop', own);
+    }
+  }
+  const openingHours = () => ({ disabledHours: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22, 23] });
+
+  it('with nothing chosen a column starts at its first number that can be chosen; the ones before it are above', async () => {
+    await withPlaces(async () => {
+      render(TimePicker, { props: { ...named, disabledTime: openingHours } });
+      await open();
+      await waitFor(() => expect(column('Hour').scrollTop).toBe(9 * 28));
+      expect(selected('Hour')).toEqual([]);
+      // The numbers before it are there to be seen by a scroll up.
+      expect(disabledItems('Hour').slice(0, 9)).toEqual(['00', '01', '02', '03', '04', '05', '06', '07', '08']);
+      // The keyboard starts there too.
+      expect(option('Hour', '09')).toHaveAttribute('tabindex', '0');
+      expect(option('Hour', '00')).toHaveAttribute('tabindex', '-1');
+    });
+  });
+
+  it('the time of defaultOpenValue is the start when it can be chosen, else the first number that can', async () => {
+    await withPlaces(async () => {
+      const view = render(TimePicker, { props: { ...named, disabledTime: openingHours, defaultOpenValue: at('14:00') } });
+      await open();
+      await waitFor(() => expect(column('Hour').scrollTop).toBe(14 * 28));
+      await view.rerender({ ...named, disabledTime: openingHours, defaultOpenValue: at('03:00') });
+      await waitFor(() => expect(column('Hour').scrollTop).toBe(9 * 28));
+    });
+  });
+
+  it('a chosen time stands at the top of its column as before, also a refused one', async () => {
+    await withPlaces(async () => {
+      render(TimePicker, { props: { ...named, disabledTime: openingHours, value: at('15:00') } });
+      await open();
+      await waitFor(() => expect(column('Hour').scrollTop).toBe(15 * 28));
+    });
+  });
+
+  it('the keyboard enters at the first number that can be chosen', async () => {
+    render(TimePicker, { props: { ...named, disabledTime: openingHours } });
+    field().focus();
+    await userEvent.setup().keyboard('{ArrowDown}');
+    await waitFor(() => expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('09'));
+  });
+});
+
 describe('the AM and PM column (T2)', () => {
   it('does not scroll: both halves of the day stay in view, while the other columns put the chosen number at their tops', async () => {
     // jsdom lays nothing out: the numbers get the places they would have in a column of 28px numbers.

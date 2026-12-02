@@ -132,6 +132,25 @@ test.describe('the columns (T2, T3)', () => {
     await expect(option(page, 'AM or PM', 'PM')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('T2: with nothing chosen a column starts at its first number that can be chosen, and a scroll up shows the others', async ({ page }) => {
+    // The lab's "Limits": the hours 0 to 3 cannot be chosen.
+    await page.getByTestId('limits').click();
+    await expect(option(page, 'Hour', '04')).toBeVisible();
+    await expect.poll(() => option(page, 'Hour', '04').evaluate((item) => Math.round(item.getBoundingClientRect().top - (item.parentElement as HTMLElement).getBoundingClientRect().top))).toBe(0);
+    // The numbers before it are out of view above, and disabled.
+    const before = await option(page, 'Hour', '00').evaluate((item) => item.getBoundingClientRect().bottom - (item.parentElement as HTMLElement).getBoundingClientRect().top);
+    expect(before).toBeLessThanOrEqual(0);
+    await expect(option(page, 'Hour', '00')).toHaveAttribute('aria-disabled', 'true');
+    await column(page, 'Hour').hover();
+    await page.mouse.wheel(0, -400);
+    await expect.poll(() => option(page, 'Hour', '00').evaluate((item) => item.getBoundingClientRect().top >= (item.parentElement as HTMLElement).getBoundingClientRect().top - 0.5)).toBe(true);
+    // The keyboard enters at the first number that can be chosen.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('limits').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focused(page)).toBe('Hour 04');
+  });
+
   test('T2: AM and PM both stay in view, whichever is chosen', async ({ page }) => {
     await page.getByTestId('twelve').click();
     const list = column(page, 'AM or PM');

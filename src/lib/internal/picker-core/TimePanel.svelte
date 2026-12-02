@@ -97,21 +97,33 @@
     if (!open) moved = {};
   });
 
-  function tabValue(column: TimeColumn, items: Array<{ value: number }>): number | undefined {
-    const wanted = moved[column] ?? valueOf(column, time);
+  /**
+   * The number a column starts from, which stands at its top and takes the Tab key: the chosen one; with nothing chosen the one
+   * of the time shown, or when that cannot be chosen the first one that can (the numbers before it are above, a scroll away).
+   */
+  function startNumber(column: TimeColumn, items: Array<{ value: number; disabled?: boolean }>): number | undefined {
+    const own = valueOf(column, time);
+    const item = items.find((each) => each.value === own);
+    if (chosen || (item && !item.disabled)) return item ? own : undefined;
+    return items.find((each) => !each.disabled)?.value ?? item?.value;
+  }
+
+  function tabValue(column: TimeColumn, items: Array<{ value: number; disabled?: boolean }>): number | undefined {
+    const wanted = moved[column] ?? startNumber(column, items);
     return items.some((item) => item.value === wanted) ? wanted : items[0]?.value;
   }
 
   const listOf = (column: TimeColumn) => root?.querySelector<HTMLElement>(`[data-ads-column="${column}"]`);
 
-  /** Puts the number of the time at the top of its column. What the component scrolls chooses nothing. */
+  /** Puts the number a column starts from at its top. What the component scrolls chooses nothing. */
   function scrollToTime(): void {
-    for (const column of columns) {
+    for (const { column, items } of lists) {
       // AM and PM are two numbers that always stand in view. A column the user is scrolling is left where it is: it chooses
       // when it comes to rest.
       if (column === 'period' || scrolling.has(column)) continue;
       const list = listOf(column);
-      const item = list?.querySelector<HTMLElement>(`[data-ads-value="${valueOf(column, time)}"]`);
+      const start = startNumber(column, items);
+      const item = start === undefined ? null : list?.querySelector<HTMLElement>(`[data-ads-value="${start}"]`);
       // The column is the offset parent of its numbers.
       if (list && item) list.scrollTop = item.offsetTop;
     }

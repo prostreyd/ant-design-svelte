@@ -20,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Changed
 
+- `DatePicker` and `DateRangePicker` with a time and `disabledTime`: with nothing chosen a column starts at its first number that can
+  be chosen, not at 00; the numbers before it are a scroll up away. The keyboard enters the column there too.
 - Internal, no change for users: what a picker does with its value, the logic of two ends and the two inputs of a range moved
   out of `DatePicker` and `DateRangePicker` into the shared part `internal/picker-core`, which the time pickers use.
 
