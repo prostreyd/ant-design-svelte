@@ -1120,3 +1120,29 @@ describe('DateRangePicker: choosing', () => {
     expect((await axe.run(document.body, options)).violations).toEqual([]);
   });
 });
+
+describe('DateRangePicker: OK takes a typed time (F2, R3)', () => {
+  it('OK takes the typed end and asks for the other; the second OK takes the range', async () => {
+    const onchange = vi.fn();
+    const oncalendarchange = vi.fn();
+    render(DateRangePicker, { props: { showTime: true, onchange, oncalendarchange } });
+    const user = await openAt();
+    await user.type(start(), '2026-12-10 09:00:00');
+    expect(button('OK')).toBeEnabled();
+    await user.click(button('OK'));
+    expect(start()).toHaveValue('2026-12-10 09:00:00');
+    expect(document.activeElement).toBe(end());
+    expect(onchange).not.toHaveBeenCalled();
+    expect(oncalendarchange).toHaveBeenCalledOnce();
+    await user.type(end(), '2026-12-12 10:30:00');
+    await user.click(button('OK'));
+    expect(onchange.mock.lastCall?.[0].map((value: Date) => format(value, 'YYYY-MM-DD HH:mm'))).toEqual(['2026-12-10 09:00', '2026-12-12 10:30']);
+  });
+
+  it('OK stays off for a text that does not read', async () => {
+    render(DateRangePicker, { props: { showTime: true } });
+    const user = await openAt();
+    await user.type(start(), '2026-12-10 99:00:00');
+    expect(button('OK')).toBeDisabled();
+  });
+});

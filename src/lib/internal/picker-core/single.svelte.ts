@@ -55,7 +55,8 @@ export function createSinglePicker(options: SinglePickerOptions) {
   const chosen = $derived<Date | null>(chosenDates[chosenDates.length - 1] ?? null);
   // The tags show several values; the input then holds only what is typed.
   const text = $derived(draft ?? (!options.multiple() && chosen ? options.write(chosen) : ''));
-  const canConfirm = $derived(pending !== null && pending.every(options.takes));
+  // A typed text that names a date that can be taken is as good as one that waits: OK takes it.
+  const canConfirm = $derived(typed() !== null || (pending !== null && pending.every(options.takes)));
 
   const focusField = () => options.field()?.focus({ preventScroll: true });
 
@@ -100,9 +101,11 @@ export function createSinglePicker(options: SinglePickerOptions) {
     focusField();
   }
 
-  /** Takes what is chosen and not confirmed: the OK button. */
+  /** Takes what is chosen and not confirmed, or typed: the OK button. */
   function confirm(): void {
-    if (!canConfirm) return;
+    const date = typed();
+    if (date) take(date);
+    if (!pending || !pending.every(options.takes)) return;
     const dates = pending as Date[];
     commit(dates);
     options.confirmed(dates);

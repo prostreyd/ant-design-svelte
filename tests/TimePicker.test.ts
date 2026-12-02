@@ -171,6 +171,46 @@ describe('TimePicker: the field', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('F2, F3: OK is on for a typed time that reads and is allowed; it takes it, calls onok and closes', async () => {
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    render(TimePicker, { props: { ...named, onchange, onok } });
+    const user = userEvent.setup();
+    await user.type(field(), '14:25:36');
+    expect(ok()).toBeEnabled();
+    await user.click(ok());
+    expect(full(onchange.mock.lastCall?.[0])).toBe('2026-12-15 14:25:36.000');
+    expect(onok).toHaveBeenCalledOnce();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('F3: OK stays off for a text that does not read and for a time that is refused', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { ...named, onchange, disabledTime: () => ({ disabledHours: () => [14] }) } });
+    const user = userEvent.setup();
+    await user.type(field(), '14:25:36');
+    expect(ok()).toBeDisabled();
+    await user.clear(field());
+    await user.type(field(), '9:5');
+    expect(ok()).toBeDisabled();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('F3: a typed time wins over what waited, and over a refused moment', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { ...named, onchange, disabledTime: () => ({ disabledMinutes: (hour: number) => (hour === 9 ? [0] : []) }) } });
+    const user = await open();
+    // 09:00 is refused: it is shown and waits, and OK is off for it.
+    await user.click(option('Hour', '09'));
+    expect(ok()).toBeDisabled();
+    await user.clear(field());
+    await user.type(field(), '14:25:36');
+    expect(ok()).toBeEnabled();
+    await user.click(ok());
+    expect(time(onchange.mock.lastCall?.[0])).toBe('14:25:36');
+  });
+
   it.each([['25:00:00'], ['9:5'], ['noon']])('F2: a text that does not read (%s) is thrown away', async (typed) => {
     const onchange = vi.fn();
     render(TimePicker, { props: { ...named, needConfirm: false, onchange } });

@@ -424,3 +424,42 @@ describe('AM and PM (specs/time-picker.md, L2 and F2)', () => {
     expect(at(onchange.mock.lastCall?.[0])).toBe('2026-12-15 13:05:00.000');
   });
 });
+
+describe('OK takes a typed time (specs/date-picker.md, F2, F3)', () => {
+  it('OK is on for a typed date and time that reads and is allowed; it takes it, calls onok and closes', async () => {
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    render(DatePicker, { props: { ...named, onchange, onok } });
+    const user = userEvent.setup();
+    await user.type(field(), '2026-12-15 14:25:36');
+    expect(button('OK')).toBeEnabled();
+    await user.click(button('OK'));
+    expect(at(onchange.mock.lastCall?.[0])).toBe('2026-12-15 14:25:36.000');
+    expect(onok).toHaveBeenCalledOnce();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('OK stays off for a text that does not read, and for a time that is refused', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, onchange, disabledTime: () => ({ disabledHours: () => [14] }) } });
+    const user = userEvent.setup();
+    await user.type(field(), '2026-12-15 14:25:36');
+    expect(button('OK')).toBeDisabled();
+    await user.clear(field());
+    await user.type(field(), '2026-12-15 25:00:00');
+    expect(button('OK')).toBeDisabled();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('a typed time wins over what waited: OK takes the typed one', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, onchange } });
+    const user = await open();
+    await user.click(option('Hour', '09'));
+    await user.clear(field());
+    await user.type(field(), '2026-12-15 14:25:36');
+    await user.click(button('OK'));
+    expect(at(onchange.mock.lastCall?.[0])).toBe('2026-12-15 14:25:36.000');
+  });
+});

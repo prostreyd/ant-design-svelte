@@ -304,6 +304,30 @@ describe('TimeRangePicker: choosing', () => {
     expect(start()).toHaveValue('08:30:00');
   });
 
+  it('OK takes a typed end, also when the focus went to the columns; the other end is asked next', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.type(start(), '08:15:00');
+    expect(button('OK')).toBeEnabled();
+    await user.click(button('OK'));
+    expect(start()).toHaveValue('08:15:00');
+    expect(document.activeElement).toBe(end());
+    expect(onchange).not.toHaveBeenCalled();
+    await user.type(end(), '09:45:00');
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await user.click(button('OK'));
+    expect(times(onchange.mock.lastCall?.[0])).toEqual(['08:15:00', '09:45:00']);
+  });
+
+  it('OK stays off for a typed text that does not read', async () => {
+    render(TimeRangePicker, {});
+    const user = await openAt();
+    await user.type(start(), '9:5');
+    expect(button('OK')).toBeDisabled();
+  });
+
   it('typed ends are taken when the field is left, without an OK asked', async () => {
     const onchange = vi.fn();
     render(TimeRangePicker, { props: { needConfirm: false, onchange } });

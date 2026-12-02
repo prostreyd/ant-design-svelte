@@ -142,7 +142,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it; Enter takes it; leaving the field takes it
   too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
-  button does that, and leaving the panel without it changes nothing.
+  button does that, and leaving the panel without it changes nothing. OK takes a typed date that reads and is allowed as well
+  (2026-12-02: it was off for a typed text, and only Enter took it).
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it, and take a
   typed date as F2 says.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when

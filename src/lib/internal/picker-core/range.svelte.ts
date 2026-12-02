@@ -210,14 +210,18 @@ export function createRangePicker(options: RangePickerOptions) {
   }
 
   const canConfirm = $derived.by(() => {
+    // A typed text that names a date the end can take is as good as one that was chosen: OK takes it.
+    if (typed(active) !== null) return true;
     const date = picking?.[active];
     if (date) return options.takes(date, active);
     // An end that may stay empty can be confirmed empty once the other is chosen.
     return picking !== null && options.allowEmpty()[active] && complete(picking);
   });
 
-  /** The OK button: takes the end asked, then the other or the range. */
+  /** The OK button: takes the end asked (typed, or chosen), then the other or the range. */
   function confirm(): void {
+    const typedEnd = typed(active);
+    if (typedEnd) put(typedEnd, active, false);
     if (!canConfirm) return;
     const end = active;
     touched[end] = true;

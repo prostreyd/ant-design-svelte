@@ -257,3 +257,24 @@ describe('DatePicker with several dates', () => {
     expect((await axe.run(document.body, options)).violations).toEqual([]);
   });
 });
+
+describe('OK takes a typed date (specs/date-picker.md, F2, M3)', () => {
+  it('with needConfirm a typed date can be confirmed with OK', async () => {
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    render(DatePicker, { props: { ...named, value: dates('2026-12-02'), needConfirm: true, onchange, onok } });
+    const user = await open();
+    await user.type(field(), '2026-12-20');
+    expect(button('OK')).toBeEnabled();
+    await user.click(button('OK'));
+    expect(days(onchange.mock.lastCall?.[0])).toEqual(['2026-12-02', '2026-12-20']);
+    expect(days(onok.mock.lastCall?.[0])).toEqual(['2026-12-02', '2026-12-20']);
+  });
+
+  it('OK stays off for a text that is not a date', async () => {
+    render(DatePicker, { props: { ...named, needConfirm: true } });
+    const user = await open();
+    await user.type(field(), '2026-12');
+    expect(button('OK')).toBeDisabled();
+  });
+});

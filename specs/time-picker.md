@@ -125,8 +125,9 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
   too, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
   any letter case. A typed text is kept when the focus goes to the columns, also in a range with `needConfirm`; the date of a
   text read by a pattern of a time alone is not used (T4).
-- **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. Without
-  it every choice is taken at once and the panel stays open.
+- **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. OK takes
+  a typed time that reads and is allowed as well (it is off for a text that does not read and for a refused time; in a range
+  it takes the typed end). Without `needConfirm` every choice is taken at once and the panel stays open.
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden.

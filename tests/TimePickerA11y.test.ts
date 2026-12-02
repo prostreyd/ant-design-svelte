@@ -125,6 +125,19 @@ describe('TimePicker: the keyboard', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it('Enter on the number of a typed time takes the typed time', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { ...named, onchange } });
+    const user = userEvent.setup();
+    await user.type(field(), '14:25:36');
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(dialog()?.contains(document.activeElement)).toBe(true));
+    expect(focused()).toBe('Hour 14');
+    await user.keyboard('{Enter}');
+    expect(time(onchange.mock.lastCall?.[0])).toBe('14:25:36');
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('Space chooses and never confirms', async () => {
     const onchange = vi.fn();
     render(TimePicker, { props: { ...named, onchange } });

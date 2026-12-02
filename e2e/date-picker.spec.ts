@@ -279,6 +279,18 @@ test.describe('the keyboard in a real browser', () => {
     await expect(page.getByTestId('value')).toHaveText('2027-2-14');
   });
 
+  test('typing a date and a time and pressing OK takes them', async ({ page }) => {
+    const field = page.getByTestId('moment');
+    await field.click();
+    await field.fill('2027-03-04 08:15:30');
+    const ok = dialog(page).getByRole('button', { name: 'OK' });
+    await expect(ok).toBeEnabled();
+    await ok.click();
+    await expect(field).toHaveValue('2027-03-04 08:15:30');
+    await expect(dialog(page)).toBeHidden();
+    await expect(field).toBeFocused();
+  });
+
   test('the focus that leaves the field and its panel closes it', async ({ page }) => {
     await page.getByTestId('basic').click();
     await dialog(page).getByRole('button', { name: 'Next month' }).click();

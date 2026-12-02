@@ -324,6 +324,18 @@ test.describe('the keyboard in a real browser', () => {
     await expect(page.getByTestId('value')).toHaveText('12:34:56');
   });
 
+  test('typing a time and pressing OK takes it, and the field keeps the focus', async ({ page }) => {
+    const field = page.getByTestId('basic');
+    await field.focus();
+    await field.pressSequentially('12:34:56');
+    const ok = dialog(page).getByRole('button', { name: 'OK' });
+    await expect(ok).toBeEnabled();
+    await ok.click();
+    await expect(page.getByTestId('value')).toHaveText('12:34:56');
+    await expect(dialog(page)).toBeHidden();
+    await expect(field).toBeFocused();
+  });
+
   test('the focus that leaves the field and its panel closes it', async ({ page }) => {
     await page.getByTestId('basic').click();
     await expect(dialog(page)).toBeVisible();
@@ -392,6 +404,18 @@ test.describe('the range (R1, R3, R5)', () => {
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(dialog(page)).toBeHidden();
+  });
+
+  test('OK takes a typed start, and the end is asked next', async ({ page }) => {
+    const ends = inputs(page, 'shift');
+    await ends.first().scrollIntoViewIfNeeded();
+    await ends.first().click();
+    await ends.first().pressSequentially('08:15:00');
+    await dialog(page).getByRole('button', { name: 'OK' }).click();
+    await expect(ends.last()).toBeFocused();
+    await ends.last().pressSequentially('09:45:00');
+    await dialog(page).getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByTestId('shift-value')).toHaveText('08:15:00 / 09:45:00');
   });
 
   test('R5: a press outside after one end restores the value', async ({ page }) => {
