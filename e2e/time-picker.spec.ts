@@ -132,6 +132,27 @@ test.describe('the columns (T2, T3)', () => {
     await expect(option(page, 'AM or PM', 'PM')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('T2: AM and PM both stay in view, whichever is chosen', async ({ page }) => {
+    await page.getByTestId('twelve').click();
+    const list = column(page, 'AM or PM');
+    await expect(option(page, 'AM or PM', 'PM')).toHaveAttribute('aria-selected', 'true');
+    const inView = () =>
+      list.evaluate((own) => {
+        const frame = own.getBoundingClientRect();
+        return Array.from(own.querySelectorAll('[role="option"]')).map((item) => {
+          const box = item.getBoundingClientRect();
+          return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5;
+        });
+      });
+    expect(await inView()).toEqual([true, true]);
+    expect(await list.evaluate((own) => own.scrollTop)).toBe(0);
+    await option(page, 'AM or PM', 'AM').click();
+    await expect(option(page, 'AM or PM', 'AM')).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(300);
+    expect(await inView()).toEqual([true, true]);
+    expect(await list.evaluate((own) => own.scrollTop)).toBe(0);
+  });
+
   test('T2: the last number of a column can stand at its top', async ({ page }) => {
     await page.getByTestId('chosen').click();
     await option(page, 'Hour', '23').click();

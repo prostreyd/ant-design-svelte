@@ -699,6 +699,28 @@ describe('TimePicker: the columns', () => {
   });
 });
 
+describe('the AM and PM column (T2)', () => {
+  it('does not scroll: both halves of the day stay in view, while the other columns put the chosen number at their tops', async () => {
+    // jsdom lays nothing out: the numbers get the places they would have in a column of 28px numbers.
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.getAttribute('role') === 'option' ? Array.from(this.parentElement!.children).indexOf(this) * 28 : 0;
+      }
+    });
+    try {
+      render(TimePicker, { props: { ...named, use12Hours: true, value: at('14:30:45') } });
+      await open();
+      await waitFor(() => expect(column('Hour').scrollTop).toBe(2 * 28));
+      expect(selected('AM or PM')).toEqual(['PM']);
+      expect(column('AM or PM').scrollTop).toBe(0);
+    } finally {
+      if (own) Object.defineProperty(HTMLElement.prototype, 'offsetTop', own);
+    }
+  });
+});
+
 describe('TimePicker: changeOnScroll (T10)', () => {
   const HEIGHT = 28;
   /** jsdom lays nothing out: the numbers get their places by hand, and the column is scrolled to one of them. */

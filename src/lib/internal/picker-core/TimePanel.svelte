@@ -107,8 +107,9 @@
   /** Puts the number of the time at the top of its column. What the component scrolls chooses nothing. */
   function scrollToTime(): void {
     for (const column of columns) {
-      // A column the user is scrolling is left where it is: it chooses when it comes to rest.
-      if (scrolling.has(column)) continue;
+      // AM and PM are two numbers that always stand in view. A column the user is scrolling is left where it is: it chooses
+      // when it comes to rest.
+      if (column === 'period' || scrolling.has(column)) continue;
       const list = listOf(column);
       const item = list?.querySelector<HTMLElement>(`[data-ads-value="${valueOf(column, time)}"]`);
       // The column is the offset parent of its numbers.
@@ -267,7 +268,7 @@
       {@const tab = tabValue(column, items)}
       <!-- Out of the Tab order: Firefox would stop on a box that scrolls, before the number that takes the focus in it. -->
       <ul
-        class="ads-picker-time-column"
+        class={classList('ads-picker-time-column', column === 'period' && 'ads-picker-time-column-period')}
         role="listbox"
         tabindex="-1"
         aria-label={locale.texts[column]}
@@ -420,6 +421,11 @@
 
   .ads-picker-time-alone .ads-picker-time-column::after {
     height: calc(var(--ads-time-picker-column-height) - var(--ads-picker-time-item-height));
+  }
+
+  /* AM and PM are two numbers that always stand in view: the column has no room to scroll. */
+  .ads-picker-time-column.ads-picker-time-column-period::after {
+    display: none;
   }
 
   @media (forced-colors: active) {

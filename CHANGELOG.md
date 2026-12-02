@@ -30,6 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `DatePicker` and `DateRangePicker`: a typed AM or PM in another letter case than the pattern (`PM` with `a`) was thrown away.
 - `DatePicker` and `DateRangePicker` with OK (a time, or `needConfirm`): the OK button was off for a date typed into the field,
   and only Enter took it; OK now takes a typed date that reads and is allowed.
+- `DatePicker` and `DateRangePicker` with 12 hours: choosing PM scrolled AM out of view; the column of AM and PM now shows both.
 - `DatePicker` and `DateRangePicker` with a time: a panel opened again could keep the keyboard focus of a column on a number the
   arrows had left, not on the chosen one.
 

@@ -359,6 +359,18 @@ test.describe('a time (T1 to T4, A4)', () => {
     await expect(field).toHaveValue('2026-12-24 07:45 pm');
   });
 
+  test('T1: AM and PM both stay in view, whichever is chosen', async ({ page }) => {
+    await page.getByTestId('twelve').click();
+    await column(page, 'AM or PM').getByRole('option', { name: 'PM' }).click();
+    await expect(column(page, 'AM or PM').getByRole('option', { name: 'PM' })).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(300);
+    const states = await column(page, 'AM or PM').evaluate((own) => {
+      const frame = own.getBoundingClientRect();
+      return { top: own.scrollTop, inView: Array.from(own.querySelectorAll('[role="option"]')).map((item) => item.getBoundingClientRect().top >= frame.top - 0.5 && item.getBoundingClientRect().bottom <= frame.bottom + 0.5) };
+    });
+    expect(states).toEqual({ top: 0, inView: [true, true] });
+  });
+
   test('A4: Tab stops once in every column, on the chosen number', async ({ page }) => {
     await page.getByTestId('moment').focus();
     await page.keyboard.press('ArrowDown');

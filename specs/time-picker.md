@@ -140,7 +140,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **T1.** One column for each part the pattern names: hour, minute, second; with `use12Hours`, `h`, `a` or `A` also AM and PM.
   A pattern that names no hour, minute or second warns once and gives the default columns.
 - **T2.** Columns 56px wide and 224px high with 4px above them, numbers 28px (as the React demo), without a head over them.
-  The chosen number stands at the top of its column; the last number can stand there too. A scrollbar covers no number.
+  The chosen number stands at the top of its column; the last number can stand there too. A scrollbar covers no number. The
+  column of AM and PM does not scroll: both stay in view, whichever is chosen (2026-12-02).
 - **T3.** The panel is wide enough for "Now" and "OK" in every shipped locale, also with one column; the columns share the width.
 - **T4.** A chosen time keeps the date of the value; with no value it takes the date of `defaultOpenValue`, else today. A value
   with a chosen time has no milliseconds.
