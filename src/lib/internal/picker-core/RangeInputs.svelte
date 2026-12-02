@@ -16,7 +16,7 @@
     /** Between the two inputs; an arrow without it. */
     separator?: string | Snippet;
     /** The attributes of the input of an end. */
-    input: (end: End) => HTMLInputAttributes;
+    input: (end: End) => HTMLInputAttributes & { description?: string };
     element: (end: End) => HTMLInputElement | undefined;
     onelement: (end: End, element: HTMLInputElement | undefined) => void;
   }

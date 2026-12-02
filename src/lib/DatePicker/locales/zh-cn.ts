@@ -39,7 +39,8 @@ const zhCn: DatePickerLocale = {
       dialog: '选择时间',
       range: ['开始时间', '结束时间'],
       rangeDialog: ['选择开始时间', '选择结束时间']
-    }
+    },
+    announce: { selected: '已选择', removed: '已移除' }
   },
   patterns: {
     monthButton: 'M月',

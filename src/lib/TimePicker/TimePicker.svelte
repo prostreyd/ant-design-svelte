@@ -273,6 +273,7 @@
     aria-expanded={popupOpen}
     aria-controls={popupOpen ? panelId : undefined}
     aria-invalid={resolved.status === 'error' ? 'true' : ariaInvalid}
+    description={single.chosenDates.length === 0 ? '' : write(single.chosenDates[0])}
     value={single.text}
     placeholder={placeholder ?? texts.placeholder}
     {disabled}

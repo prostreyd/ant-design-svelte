@@ -39,6 +39,7 @@ const ru: DatePickerLocale = {
       range: ['Время начала', 'Время окончания'],
       rangeDialog: ['Выбор времени начала', 'Выбор времени окончания']
     },
+    announce: { selected: 'выбрано', removed: 'убрано' },
     week: 'Неделя'
   },
   patterns: {

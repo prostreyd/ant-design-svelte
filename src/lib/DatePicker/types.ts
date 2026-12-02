@@ -18,6 +18,7 @@ import type { SemanticStyle } from '../internal/semantic.js';
 
 export type { DateCell, PanelMode } from '../internal/picker-core/grid.js';
 export type {
+  DatePickerAnnounceTexts,
   DatePickerLocale,
   DatePickerPatterns,
   DatePickerTexts,

@@ -31,6 +31,8 @@ export interface SinglePickerOptions {
   write: (date: Date) => string;
   /** The values with one date more; `toggle`: a date chosen again is removed. */
   add: (dates: Date[], date: Date, toggle: boolean) => Date[];
+  /** What is said after a date of several is chosen or removed (the date and what happened to it). */
+  say?: (date: Date, chosen: boolean) => string;
   /** Hands other values to the owner. */
   change: (dates: Date[]) => void;
   /** What waited was confirmed. */
@@ -55,6 +57,14 @@ export function createSinglePicker(options: SinglePickerOptions) {
   const chosen = $derived<Date | null>(chosenDates[chosenDates.length - 1] ?? null);
   // The tags show several values; the input then holds only what is typed.
   const text = $derived(draft ?? (!options.multiple() && chosen ? options.write(chosen) : ''));
+  /** What was said last; the count makes the same words new again, so a screen reader says them again. */
+  let announced = $state({ text: '', count: 0 });
+
+  function announce(date: Date, chosen: boolean): void {
+    const text = options.say?.(date, chosen);
+    if (text) announced = { text, count: announced.count + 1 };
+  }
+
   // A typed text that names a date that can be taken is as good as one that waits: OK takes it.
   const canConfirm = $derived(typed() !== null || (pending !== null && pending.every(options.takes)));
 
@@ -88,6 +98,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
   function take(date: Date, toggle = false): void {
     draft = null;
     const next = options.add(chosenDates, date, toggle);
+    if (next.length !== chosenDates.length) announce(date, next.length > chosenDates.length);
     // Chosen in steps a refused moment can be reached: a day brings the time chosen so far, a time brings its day. It is shown
     // and waits, and is not taken (specs/date-picker.md, T5).
     if (options.waits() || (options.timed() && !options.takes(date))) {
@@ -138,6 +149,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
     const without = (dates: Date[]) => dates.filter((each) => each !== date);
     if (pending) pending = without(pending);
     else commit(without(options.values()));
+    announce(date, false);
   }
 
   /** A typed date is taken when the field is left; a date that waits for OK is not. */
@@ -221,6 +233,9 @@ export function createSinglePicker(options: SinglePickerOptions) {
     },
     get canConfirm() {
       return canConfirm;
+    },
+    get announcement() {
+      return announced;
     },
     typed,
     type,

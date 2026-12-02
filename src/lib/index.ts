@@ -331,6 +331,7 @@ export type {
   DateCell,
   DateFormat,
   DatePickerAllowClear,
+  DatePickerAnnounceTexts,
   DatePickerClassNames,
   DatePickerLocale,
   DatePickerPatterns,

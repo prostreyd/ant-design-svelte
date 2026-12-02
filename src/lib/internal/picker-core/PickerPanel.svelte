@@ -37,6 +37,8 @@
     styles?: Partial<Record<'header' | 'body' | 'cell', SemanticStyle>>;
     /** Where two panels stand side by side: the buttons of one side are not shown. */
     hideButtons?: 'prev' | 'next';
+    /** Whether the panel is shown: a closed one says nothing when it is shown again. */
+    open?: boolean;
     /** `false`: the cursor is in another panel, so no cell of this one takes the Tab key. */
     holdsCursor?: boolean;
     /** Whether some panel of the owner shows the date: then the view stays (default: this panel's period). */
@@ -73,6 +75,7 @@
     classNames,
     styles,
     hideButtons = undefined,
+    open = true,
     holdsCursor = true,
     shows = undefined,
     onkeyboard = undefined,
@@ -94,6 +97,23 @@
     if (mode === 'date') return format(view, patterns.month, calendar);
     if (mode === 'month' || mode === 'quarter') return format(view, patterns.yearButton, calendar);
     return `${first.getFullYear()}-${last.getFullYear()}`;
+  });
+
+  /**
+   * The name of the grid is said when it changes while the panel is open, and not when the panel opens: then the focus speech
+   * says it, and a live region that said it first took the place of the name of the dialog (Orca, specs/date-picker.md, D10).
+   * While nothing is to be said the region holds a non-breaking space, not nothing: a text that appears in an empty region is
+   * not said.
+   */
+  const QUIET = '\u00a0';
+  let announcement = $state(QUIET);
+  let wasOpen = false;
+  $effect(() => {
+    // The name is read first, so that a change of it runs this again whatever the panel was doing.
+    const name = gridName;
+    // Closed, or just opened (the opening may have moved the grid): nothing is said, this name is the starting point.
+    announcement = open && wasOpen ? name : QUIET;
+    wasOpen = open;
   });
 
   const keyOf = (date: Date) => startOf(date, mode, locale.calendar).getTime();
@@ -263,7 +283,7 @@
       </tbody>
     </table>
   </div>
-  <div class="ads-picker-sr" aria-live="polite" aria-atomic="true">{gridName}</div>
+  <div class="ads-picker-sr" aria-live="polite" aria-atomic="true">{announcement}</div>
 </div>
 
 <style>

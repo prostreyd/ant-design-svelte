@@ -3,6 +3,12 @@ import type { CalendarData } from './adapter.js';
 
 export type PickerType = 'date' | 'week' | 'month' | 'quarter' | 'year';
 
+/** What a field of several dates says after a choice, after the date: "2026-12-02 selected" (specs/date-picker.md, D10). */
+export interface DatePickerAnnounceTexts {
+  selected: string;
+  removed: string;
+}
+
 /** The texts of a time picker (specs/time-picker.md, L1). */
 export interface DatePickerTimeTexts {
   /** The placeholder of the field. */
@@ -51,6 +57,8 @@ export interface DatePickerTexts {
   week: string;
   /** The texts of `TimePicker` and `TimeRangePicker`; without them English. */
   time?: DatePickerTimeTexts;
+  /** What is said when a date of `multiple` is chosen or removed; without them English. */
+  announce?: DatePickerAnnounceTexts;
 }
 
 /** How the panels write dates, as `dayjs` patterns. The values of the fields have their own `format`. */

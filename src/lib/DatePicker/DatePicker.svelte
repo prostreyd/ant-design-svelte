@@ -34,6 +34,7 @@
   import { classList, styleText } from '../internal/semantic.js';
   import SelectionTags from '../internal/tags/SelectionTags.svelte';
   import en from './locales/en.js';
+  import { announceTexts } from '../internal/picker-core/locales/en.js';
   import type { DatePickerPreset, DatePickerProps, DatePickerValue } from './types.js';
 
   const PICKERS = ['date', 'week', 'month', 'quarter', 'year'] as const;
@@ -203,6 +204,8 @@
   let panelFrame: HTMLElement | null = $state(null);
   let panel: ReturnType<typeof PickerPanel> | undefined = $state();
 
+  const announce = $derived(locale.texts.announce ?? announceTexts);
+
   const single = createSinglePicker({
     open: () => popupOpen,
     setOpen,
@@ -219,6 +222,7 @@
     },
     write,
     add: withDate,
+    say: (date, chosen) => `${write(date)} ${chosen ? announce.selected : announce.removed}`,
     change,
     confirmed: (dates) => (onok as ((value: Date | Date[]) => void) | undefined)?.(multiple ? dates : dates[0]),
     cleared: () => onclear?.(),
@@ -398,6 +402,7 @@
     aria-controls={popupOpen ? panelId : undefined}
     aria-invalid={invalid ? 'true' : ariaInvalid}
     aria-describedby={describedBy}
+    description={multiple || single.chosenDates.length === 0 ? '' : write(single.chosenDates[0])}
     value={single.text}
     placeholder={multiple && single.chosenDates.length > 0 ? undefined : (placeholder ?? locale.texts.placeholder[resolved.picker])}
     {disabled}
@@ -453,6 +458,8 @@
         {@render field()}
       </span>
       <span hidden id="{uid}-values">{single.chosenDates.map(write).join(', ')}</span>
+      <!-- A date chosen or removed is said: Orca says no change of a selected cell. -->
+      <span class="ads-picker-announce" aria-live="polite" aria-atomic="true">{#key single.announcement.count}{single.announcement.text}{/key}</span>
     </div>
   {:else}
     {@render field()}
@@ -486,6 +493,7 @@
   >
     <PickerPanel
       bind:this={panel}
+      open={popupOpen}
       picker={resolved.picker}
       mode={panelView.mode}
       view={panelView.view}
@@ -527,6 +535,15 @@
 </Popup>
 
 <style>
+  .ads-picker-announce {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   /* The tags of several values and the input after them (specs/date-picker.md, M1); the row wraps like the one of a Select. */
   .ads-picker-values {
     --_tag-h: var(--ads-select-tag-height);

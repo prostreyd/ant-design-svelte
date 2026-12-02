@@ -1,5 +1,5 @@
 /** English, the language of the pickers when no other is given. */
-import type { DatePickerLocale, DatePickerTimeTexts } from '../locale.js';
+import type { DatePickerAnnounceTexts, DatePickerLocale, DatePickerTimeTexts } from '../locale.js';
 
 /** The English texts of a time, also what a locale without its own gets. */
 export const timeTexts: DatePickerTimeTexts = {
@@ -8,6 +8,9 @@ export const timeTexts: DatePickerTimeTexts = {
   range: ['Start time', 'End time'],
   rangeDialog: ['Choose start time', 'Choose end time']
 };
+
+/** The English words after a choice among several dates, also what a locale without its own gets. */
+export const announceTexts: DatePickerAnnounceTexts = { selected: 'selected', removed: 'removed' };
 
 const en: DatePickerLocale = {
   texts: {
@@ -40,7 +43,8 @@ const en: DatePickerLocale = {
     chooseYear: 'Choose a year',
     chooseDecade: 'Choose a decade',
     week: 'Week',
-    time: timeTexts
+    time: timeTexts,
+    announce: announceTexts
   },
   patterns: {
     monthButton: 'MMM',

@@ -89,9 +89,10 @@ describe('DatePicker: roles and names (A1, A3)', () => {
     const user = userEvent.setup();
     await user.click(field());
     const live = dialog()!.querySelector('[aria-live="polite"]')!;
-    expect(live).toHaveTextContent('December 2026');
+    // Not said at the opening: the focus speech says the grid after the name of the dialog (D10).
+    expect(live).toHaveTextContent('');
     await user.click(button('Next month'));
-    expect(live).toHaveTextContent('January 2027');
+    await waitFor(() => expect(live).toHaveTextContent('January 2027'));
   });
 
   it('A6: axe finds nothing in a closed field, an open panel and each of its panels', async () => {

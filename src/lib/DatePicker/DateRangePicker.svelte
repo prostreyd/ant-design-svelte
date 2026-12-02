@@ -377,7 +377,7 @@
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
-  function inputOf(end: End): HTMLInputAttributes {
+  function inputOf(end: End): HTMLInputAttributes & { description?: string } {
     return {
       autocomplete: 'off',
       size: 12,
@@ -391,6 +391,7 @@
       'aria-expanded': popupOpen && range.active === end,
       'aria-controls': popupOpen && range.active === end ? panelId : undefined,
       'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      description: write(range.shown[end]),
       value: shownTexts[end],
       placeholder: placeholders[end],
       disabled: off[end],
@@ -561,6 +562,7 @@
     {#each views as view, index (index)}
       <PickerPanel
         bind:this={() => panels[index], (panel) => (panels[index] = panel)}
+        open={popupOpen}
         picker={resolved.picker}
         mode={panelView.mode}
         {view}

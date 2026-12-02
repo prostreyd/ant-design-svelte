@@ -247,7 +247,7 @@
     )
   );
 
-  function inputOf(end: End): HTMLInputAttributes {
+  function inputOf(end: End): HTMLInputAttributes & { description?: string } {
     return {
       autocomplete: 'off',
       size: 10,
@@ -261,6 +261,7 @@
       'aria-expanded': popupOpen && range.active === end,
       'aria-controls': popupOpen && range.active === end ? panelId : undefined,
       'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      description: write(range.shown[end]),
       value: shownTexts[end],
       placeholder: placeholders[end],
       disabled: off[end],
