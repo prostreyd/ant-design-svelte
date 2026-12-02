@@ -631,6 +631,9 @@ test.describe('responsive tags', () => {
     const before = await settled(field, names.length);
     await field.click();
     await field.pressSequentially('abcdefghijklmnop');
+    // Wait for the tags to give way first. In WebKit the search input is squeezed at once and the row looks settled, with the same
+    // tags, until the measuring that hides one comes (a frame later, or many on a slow runner): reading the count then is a race.
+    await expect.poll(async () => (await row(field)).shown).toBeLessThan(before);
     const typed = await settled(field, names.length);
     expect(typed).toBeLessThan(before);
     await field.pressSequentially('qrstuvwxyz'.repeat(6));
