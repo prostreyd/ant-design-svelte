@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-02
+
 ### Added
 
 - Locales of the pickers: an optional `texts.announce` (`selected`, `removed`), the words said after a date of several is chosen or removed. English
