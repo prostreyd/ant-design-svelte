@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 ### Fixed
 
 - A `Select` (and any other popup: `Dropdown`, `DatePicker`, `TimePicker`, `Tooltip`) used inside a `Modal` did nothing the **second** time the
