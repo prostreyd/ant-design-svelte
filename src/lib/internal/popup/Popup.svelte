@@ -420,7 +420,9 @@
 </script>
 
 {#if mounted && anchor !== null}
-  <div class={panelClass} hidden={!shown} bind:this={panel} {@attach portal(target)}>
+  <!-- data-ads-overlay-keep: the layer of a popup is made once and kept in the body, so a Modal or a Drawer that opens later would put it out of reach (inert)
+       before the popup opens from inside it. A popup is shown by something that is reachable, so it is never part of the page behind a layer. -->
+  <div class={panelClass} hidden={!shown} data-ads-overlay-keep="" bind:this={panel} {@attach portal(target)}>
     <div
       {...rest}
       class={classList('ads-popup-frame', customClass)}

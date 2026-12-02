@@ -187,7 +187,14 @@ layer without a mask (a Drawer with no mask) takes only what it needs.
   `aria-hidden` keeps its own value when the layer closes. Counted per element, so closing layers in any order never frees an
   element that another layer still holds. Elements added to the page **after** the layer opened (a Select list, a Tooltip) are
   not touched, because they come from inside the layer. An element with `data-ads-overlay-keep` is never touched (the Message
-  layer carries it since 0.12.0: a message must stay readable above a Modal, also one that was on the page before the Modal opened).
+  layer carries it since 0.12.0: a message must stay readable above a Modal, also one that was on the page before the Modal opened;
+  the layer of a **popup** carries it too, since the Drawer: it is made once and kept in the body, so a Modal or a Drawer that opened
+  later put it out of reach before a Select or a Dropdown inside it opened it, and the second use of a Select in a Modal did nothing).
+  **A layer that is already in the page when another one opens** (a nested Drawer or a Modal opened from a Drawer, kept hidden after its last
+  use) is held out of reach with the rest, and opens from inside the layer that holds it: when a layer opens, the layer itself and its
+  ancestors, if they are held, are given back for as long as it is open, **unless a layer that opens after it holds them again**. Each layer
+  has a number in the order it opened; an element is out of reach while some layer holds it that is newer than the newest layer that revealed
+  it. Closing in any order stays right (the child hidden again behind the parent that is still open, everything free after the last one).
 - **O3** (`focus.ts`). On open, focus goes to `initialFocus` (an element or a function; the layer itself by default, which
   has `tabindex="-1"`), without scrolling the page. **Tab** on the last focusable element goes to the first and **Shift+Tab**
   on the first goes to the last; a Tab while focus is outside the layer (the body, after a press on the mask) goes in; a layer
@@ -295,7 +302,11 @@ and must pass unchanged, which is how "no change of behavior" is shown.
 - O1: lock and unlock restore the inline values (set and empty); `html` is locked and restored with the body; two locks, one
   restore; the scrollbar width goes to the padding; none when there is none; an element container; unlock in any order.
 - O2: siblings of every ancestor, not the layer; `inert` or `aria-hidden` by feature; a previously inert element is left alone;
-  counted with two layers in both closing orders; `data-ads-overlay-keep`; elements added later are untouched.
+  counted with two layers in both closing orders; `data-ads-overlay-keep`; elements added later are untouched; **a layer made earlier that opens from
+  inside another one** is reachable while it is open and hidden again after (three layers, both closing orders, an ancestor of it, `aria-hidden` where
+  there is no `inert`, an element the page made inert, again and again), the layer of a popup carries the keep attribute (`tests/overlayInert.test.ts`,
+  `tests/Popup.test.ts`), and in a browser a Select used in a Modal or a Drawer works after it is closed and opened again, and a nested Drawer and
+  a Modal opened from a Drawer work the second time (`e2e/drawer.spec.ts`, `e2e/modal.spec.ts`).
 - O3: initial focus (default, element, function); Tab and Shift+Tab wrap; Tab from outside goes in; nothing to focus; hidden,
   disabled, `tabindex="-1"` and inert elements are skipped; restore, the guards of restore, `restoreFocus: false`.
 - O4: Escape reaches only the topmost; `escape()` false lets it pass; a handled key and a composition are ignored; a popup that

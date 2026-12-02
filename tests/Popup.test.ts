@@ -71,6 +71,11 @@ describe('Popup: rendering and lifecycle (R10, R11, R16)', () => {
     expect(screen.getByTestId('content')).toBeInTheDocument();
   });
 
+  it('the layer carries data-ads-overlay-keep, so a Modal or a Drawer that opens later does not put it out of reach (inert) before a popup opens from inside it', async () => {
+    await mountOpen();
+    expect(panelOf()).toHaveAttribute('data-ads-overlay-keep');
+  });
+
   it('container as an element moves the panel into it', async () => {
     const target = document.createElement('section');
     document.body.append(target);

@@ -415,6 +415,18 @@ test.describe('focus and the page behind (R9, R10)', () => {
     await expect(layer(page)).toBeHidden();
   });
 
+  test('a Select used in the Modal works again after the Modal is closed and opened again', async ({ page }) => {
+    await set(page, { withSelect: true });
+    for (const choice of ['two', 'three', 'one']) {
+      await open(page);
+      await page.getByRole('combobox', { name: 'Choice' }).click();
+      await page.getByRole('option', { name: choice }).click();
+      expect(await page.evaluate(() => window.__modalLab.choice())).toBe(choice);
+      await page.keyboard.press('Escape');
+      await expect(layer(page)).toBeHidden();
+    }
+  });
+
   test('the list of a Select follows the field when the Modal scrolls', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 500 });
     await open(page, { withSelect: true, lines: 12 });

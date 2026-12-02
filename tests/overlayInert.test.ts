@@ -154,3 +154,127 @@ describe('hideOutside (O2)', () => {
     expect(() => release()).not.toThrow();
   });
 });
+
+describe('a layer that stands in the page when another one opens, and opens from inside it (O2)', () => {
+  /** `<body><app/><parent/><child/></body>`: the child was made earlier and is kept hidden, as a layer is after its last use. */
+  function layers() {
+    document.body.innerHTML = '<div id="app"></div><div id="parent"></div><div id="child" hidden></div>';
+    const get = (id: string) => document.getElementById(id) as HTMLElement;
+    return { app: get('app'), parent: get('parent'), child: get('child') };
+  }
+
+  it('the parent puts the idle child out of reach, and the child is reachable while it is open', () => {
+    engineWithInert(true);
+    const { app, parent, child } = layers();
+    const closeParent = hideOutside(parent);
+    expect(child.hasAttribute('inert')).toBe(true);
+    const closeChild = hideOutside(child);
+    expect(child.hasAttribute('inert')).toBe(false);
+    // The page and the parent are behind the child.
+    expect(app.hasAttribute('inert')).toBe(true);
+    expect(parent.hasAttribute('inert')).toBe(true);
+    closeChild();
+    // The child is idle again, behind the parent that is still open.
+    expect(child.hasAttribute('inert')).toBe(true);
+    expect(parent.hasAttribute('inert')).toBe(false);
+    closeParent();
+    expect(child.hasAttribute('inert')).toBe(false);
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+
+  it('a layer opened over the child puts it out of reach again, and gives it back when it closes', () => {
+    engineWithInert(true);
+    const { child } = layers();
+    const top = document.createElement('div');
+    document.body.append(top);
+    const closeParent = hideOutside(document.getElementById('parent') as HTMLElement);
+    const closeChild = hideOutside(child);
+    const closeTop = hideOutside(top);
+    expect(child.hasAttribute('inert')).toBe(true);
+    closeTop();
+    expect(child.hasAttribute('inert')).toBe(false);
+    closeChild();
+    closeParent();
+  });
+
+  it('closing the parent first leaves the child open and reachable; closing it frees everything', () => {
+    engineWithInert(true);
+    const { app, parent, child } = layers();
+    const closeParent = hideOutside(parent);
+    const closeChild = hideOutside(child);
+    closeParent();
+    expect(child.hasAttribute('inert')).toBe(false);
+    expect(parent.hasAttribute('inert')).toBe(true);
+    expect(app.hasAttribute('inert')).toBe(true);
+    closeChild();
+    expect(child.hasAttribute('inert')).toBe(false);
+    expect(parent.hasAttribute('inert')).toBe(false);
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+
+  it('opening the child again and again keeps it right each time', () => {
+    engineWithInert(true);
+    const { child } = layers();
+    const closeParent = hideOutside(document.getElementById('parent') as HTMLElement);
+    for (let round = 0; round < 3; round++) {
+      const closeChild = hideOutside(child);
+      expect(child.hasAttribute('inert'), `round ${round}`).toBe(false);
+      closeChild();
+      expect(child.hasAttribute('inert'), `round ${round} closed`).toBe(true);
+    }
+    closeParent();
+    expect(child.hasAttribute('inert')).toBe(false);
+  });
+
+  it('an ancestor of the child (a container it was put in) is given back too', () => {
+    engineWithInert(true);
+    document.body.innerHTML = '<div id="parent"></div><section id="host"><div id="child"></div><p id="beside"></p></section>';
+    const get = (id: string) => document.getElementById(id) as HTMLElement;
+    const closeParent = hideOutside(get('parent'));
+    expect(get('host').hasAttribute('inert')).toBe(true);
+    const closeChild = hideOutside(get('child'));
+    expect(get('host').hasAttribute('inert')).toBe(false);
+    expect(get('beside').hasAttribute('inert')).toBe(true);
+    closeChild();
+    expect(get('host').hasAttribute('inert')).toBe(true);
+    expect(get('beside').hasAttribute('inert')).toBe(false);
+    closeParent();
+    expect(get('host').hasAttribute('inert')).toBe(false);
+  });
+
+  it('where the engine does not know inert, the child gets its aria-hidden back to what it had, and hidden again after', () => {
+    engineWithInert(false);
+    const { child } = layers();
+    child.setAttribute('aria-hidden', 'false');
+    const closeParent = hideOutside(document.getElementById('parent') as HTMLElement);
+    expect(child.getAttribute('aria-hidden')).toBe('true');
+    const closeChild = hideOutside(child);
+    expect(child.getAttribute('aria-hidden')).toBe('false');
+    closeChild();
+    expect(child.getAttribute('aria-hidden')).toBe('true');
+    closeParent();
+    expect(child.getAttribute('aria-hidden')).toBe('false');
+  });
+
+  it('an element the page itself made inert stays inert, also for the layer that is given it back', () => {
+    engineWithInert(true);
+    const { child } = layers();
+    child.setAttribute('inert', '');
+    const closeParent = hideOutside(document.getElementById('parent') as HTMLElement);
+    const closeChild = hideOutside(child);
+    expect(child.hasAttribute('inert')).toBe(true);
+    closeChild();
+    closeParent();
+    expect(child.hasAttribute('inert')).toBe(true);
+  });
+
+  it('a layer that nothing holds has nothing to be given back: opening it touches no hold of its own', () => {
+    engineWithInert(true);
+    const { app, child } = layers();
+    const closeChild = hideOutside(child);
+    expect(child.hasAttribute('inert')).toBe(false);
+    expect(app.hasAttribute('inert')).toBe(true);
+    closeChild();
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+});
