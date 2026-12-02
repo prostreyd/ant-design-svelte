@@ -524,4 +524,10 @@
   .ads-input-disabled .ads-input-count {
     color: var(--ads-color-text-disabled);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ads-input {
+      transition: none;
+    }
+  }
 </style>

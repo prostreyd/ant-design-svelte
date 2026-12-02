@@ -36,6 +36,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `DatePicker` and `DateRangePicker` with a time: a panel opened again could keep the keyboard focus of a column on a number the
   arrows had left, not on the chosen one.
 
+## [0.18.1] - 2026-12-02
+
+### Fixed
+
+- `InputTextArea`: with `prefers-reduced-motion: reduce` its border, background and shadow still faded; they now change at once, as
+  in `Input`.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added
