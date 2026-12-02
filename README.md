@@ -34,9 +34,12 @@ Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-be
 npm install svelte-ant-design
 ```
 
-Requires `svelte` `^5.0.0` as a peer dependency. The package has one runtime dependency,
-[`@rc-component/async-validator`](https://www.npmjs.com/package/@rc-component/async-validator) (MIT), which checks the
-rules of `Form`; the rest of the library is an original implementation.
+Requires `svelte` `^5.0.0` as a peer dependency. The package has four runtime dependencies (all MIT), each used in one place:
+[`@rc-component/async-validator`](https://www.npmjs.com/package/@rc-component/async-validator) checks the rules of `Form`;
+[`dayjs`](https://www.npmjs.com/package/dayjs) does the date math of the pickers, behind one file;
+[`@ant-design/icons-svg`](https://www.npmjs.com/package/@ant-design/icons-svg) is the data of the drawings of `Icon`;
+[`@ant-design/colors`](https://www.npmjs.com/package/@ant-design/colors) makes the second color of the two-tone icons. The
+rest of the library is an original implementation.
 
 ## Usage
 
