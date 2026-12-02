@@ -3871,8 +3871,9 @@ test.describe('Dropdown page', () => {
     await demo.getByRole('button', { name: 'Open it' }).click();
     await expect(menu(page)).toBeVisible();
     await expect(demo.getByRole('status').first()).toHaveText('open: true');
-    // A press elsewhere does not close a panel that only the page controls.
-    await demo.getByRole('status').first().click();
+    // A press elsewhere does not close a panel that only the page controls. The press is on the heading of the page: the panel
+    // opens below its button, where the text of the status stands, and covers it when the page is scrolled so that it fits there.
+    await page.getByRole('heading', { level: 1 }).click();
     await expect(menu(page)).toBeVisible();
     await demo.getByRole('button', { name: 'Close it' }).click();
     await expect(panels(page)).toHaveCount(0);
