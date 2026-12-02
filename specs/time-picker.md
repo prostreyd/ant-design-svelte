@@ -197,8 +197,9 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 
 Orca with Firefox (2026-12-02, `screen-reader/time-picker.spec.ts`) says the field, the name of the dialog, the columns with
 their numbers and "not selected", the value of the field after a time is confirmed, and the group of a range with the input of
-the end asked. It does not say that an option is disabled (`aria-disabled`; on a plain listbox it does not either), and for the
-Enter that chooses a number it says only the key.
+the end asked. The value of an input is also its description (`PickerInput`, specs/date-picker.md, D10), because Orca does not say
+the value of an editable combo box. It does not say that an option is disabled (`aria-disabled`; on a plain listbox it does not
+either), and for the Enter that chooses a number it says only the key.
 
 ## Language
 

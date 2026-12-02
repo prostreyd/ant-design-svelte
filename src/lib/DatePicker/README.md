@@ -41,6 +41,7 @@ The full API, the tokens and live examples are on the documentation site.
 The WAI-ARIA "Date Picker Combobox" pattern: the field is a `combobox`, the panel a `dialog`, the calendar a `grid` with every
 day named by its full date. Arrow Down moves from the field into the calendar, Escape returns. A range is a `group` with two
 named inputs; name it with `aria-label`. The default light colors do not all reach 4.5:1: load `tokens-accessible.css`.
-Checked with Orca and Firefox (`screen-reader/date-picker.spec.ts`). Orca does not say the value of an editable combo box when
-it takes the focus, nor that a focused cell became selected (several dates). Not checked with NVDA, JAWS, VoiceOver or on a
-phone.
+Checked with Orca and Firefox (`screen-reader/date-picker.spec.ts`). Orca does not say the value of an editable combo box, so
+every input also has its value as its description: NVDA, JAWS and VoiceOver, not checked, may say it twice. A date of several
+dates that is chosen or removed is said ("2026-12-24 selected"); the words are `texts.announce` of the locale, English if a
+locale of your own has none. Not checked with NVDA, JAWS, VoiceOver or on a phone.

@@ -44,6 +44,7 @@ The full API, the tokens and live examples are on the documentation site.
 The field is a `combobox`, the panel a `dialog` and each column a `listbox` with a name. Arrow Down moves from the field into
 the columns, the arrows move in them, Enter chooses and, on the chosen number, confirms; Escape returns. A range is a `group`
 with two named inputs; name it with `aria-label`. The default light colors do not all reach 4.5:1: load
-`tokens-accessible.css`. Checked with Orca and Firefox (`screen-reader/time-picker.spec.ts`). Orca does not say that a number
-is disabled, and for the Enter that chooses a number it says only the key. Not checked with NVDA, JAWS, VoiceOver or on a
+`tokens-accessible.css`. Checked with Orca and Firefox (`screen-reader/time-picker.spec.ts`). Orca does not say the value of an
+editable combo box, so every input also has its value as its description: NVDA, JAWS and VoiceOver, not checked, may say it
+twice. Orca does not say that a number is disabled, and for the Enter that chooses a number it says only the key. Not checked with NVDA, JAWS, VoiceOver or on a
 phone.

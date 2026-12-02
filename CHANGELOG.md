@@ -9,6 +9,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- Locales of the pickers: an optional `texts.announce` (`selected`, `removed`), the words said after a date of several is chosen or removed. English
+  without it; `ru` and `zh-cn` give them.
+
+### Fixed
+
+- `DatePicker`, `DateRangePicker`, `TimePicker` and `TimeRangePicker` with Orca: an input now gives its value as its description (Orca does not say
+  the value of an editable combo box), the name of the dialog is said when the panel opens (the month no longer takes its place; it is said when it
+  changes), and in a field of several dates each date chosen or removed is said.
+
 ## [0.19.0] - 2026-12-02
 
 ### Added

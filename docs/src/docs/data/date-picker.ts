@@ -182,7 +182,7 @@ export const timeRows: ApiRow[] = [
 
 export const localeRows: ApiRow[] = [
   row('calendar', l('Names of months and days and the week rule, in the shape of a <code>dayjs</code> locale; without it English.', 'Названия месяцев и дней и правило недель в форме локали <code>dayjs</code>; без него английский.', '月份、星期名称与周规则，格式同 <code>dayjs</code> 语言包；缺省为英语。'), 'CalendarData'),
-  row('texts', l('The texts of the component: placeholders, names of buttons and of the panel, "Today", "OK".', 'Тексты компонента: подсказки, имена кнопок и панели, «Сегодня», «OK».', '组件文字：占位符、按钮与面板名称、“今天”、“确定”等。'), 'DatePickerTexts'),
+  row('texts', l('The texts of the component: placeholders, names of buttons and of the panel, "Today", "OK", and the words said after a date of several is chosen or removed (<code>announce</code>, English if missing).', 'Тексты компонента: подсказки, имена кнопок и панели, «Сегодня», «OK» и слова, которые произносятся, когда дата из нескольких выбрана или снята (<code>announce</code>; без них английские).', '组件文字：占位符、按钮与面板名称、“今天”、“确定”，以及多选时选中或移除日期后播报的词（<code>announce</code>，缺省为英文）。'), 'DatePickerTexts'),
   row('patterns', l('How the panels write months, years, weekdays and days.', 'Как панели пишут месяцы, годы, дни недели и дни.', '面板中月份、年份、星期与日期的写法。'), 'DatePickerPatterns')
 ];
 

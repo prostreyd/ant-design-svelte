@@ -246,11 +246,11 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   of the selected, today and range cells stay visible in forced colors.
 - **A7.** Right-to-left mirrors the panel and swaps the arrows.
 
-Orca with Firefox (2026-12-01, `screen-reader/date-picker.spec.ts`) says the field, the cells with their full dates and
-"not selected" or "grayed", the new month, the group of a range with the input of the end asked, and the time columns. It does
-not say the value of an editable combo box when it takes the focus (a plain one on a bare page neither), that a focused cell
-became selected, or the name of the panel's dialog (the end of a range is told by the input that takes the focus). Found by it
-and fixed: Firefox made every time column a Tab stop of its own, besides its chosen number.
+Orca with Firefox (2026-12-02, `screen-reader/date-picker.spec.ts`) says the field with its value, the name of the dialog and
+then the calendar, the cells with their full dates and "not selected" or "grayed", the new month (not the month at the opening),
+a date of several as chosen or removed, the group of a range with the input of the end asked and the dialog that names that end,
+and the time columns. Found by it and fixed: Firefox made every time column a Tab stop of its own, besides its chosen number;
+the field said no value; the month drowned the name of the dialog (D10).
 
 ## Language (D6)
 
@@ -298,14 +298,20 @@ The first demo of each page.
   (Angular only).
 - **D8 (2026-12-01).** The keyboard and roles above, which go further than the three libraries.
 - **D9 (2026-12-01).** Orca: **needed** (a control with a calendar).
-- **D10 (the maintainer, 2026-12-01). Postponed to v1.1: what Orca does not say.** Until then the README and the page of the
-  site say so.
-  1. The value of the field when it takes the focus (it does not for a plain input with `role="combobox"` either). A way to
-     try: `aria-describedby` with the text of the value, as the searchable `Select` has; the risk: other screen readers may say
-     the value twice.
-  2. A date of `multiple` chosen or removed: Orca does not say that the focused cell became selected. A way to try: a short
-     polite announcement, with its text in the locale.
-  3. The name of the dialog of the panel (the end of a range is told by the input that takes the focus).
+- **D10 (the maintainer, 2026-12-01; done 2026-12-02, 0.19.1). What Orca did not say.** It was postponed to v1.1 and taken
+  back the next day, when `TimePicker` was in `main`.
+  1. The value of the field when it takes the focus (Orca does not say it for an editable combo box, a plain one on a bare page
+     neither). Done as the searchable `Select` does it: the input has the value as its description (`aria-describedby` to a
+     hidden element, `PickerInput`), for the single field, each end of a range, and `TimePicker` and `TimeRangePicker`. The
+     risk that stays: NVDA, JAWS and VoiceOver, which say the value of the input themselves, may say it twice. Orca says the
+     value once more when it changed while the focus was in the calendar.
+  2. A date of `multiple` chosen or removed: Orca does not say that the focused cell became selected. Done: a polite live region
+     in the field says "2026-12-24 selected" or "removed"; the words are `texts.announce` of the locale (optional: English
+     without it).
+  3. The name of the dialog of the panel was not said. Not the dialog's fault: the live region of the panel, which said the
+     month when the panel opened, was said first and took its place. It now holds a non-breaking space until the month changes
+     while the panel is open (an empty region does not say a text that comes into it), and Orca says "Choose date. dialog."
+     (for a range "Choose start date. dialog." and, after the start, "Choose end date. dialog.").
 - **Settled while building (2026-12-01), to confirm with the owner.** R2: choosing an end moves the focus to the input of the
   other one. R3: an end kept from before that would break the order is dropped and asked again; only two ends chosen since the
   opening swap, and with a time not before the end is done. R1: with presets or a time one calendar is shown on wider windows
