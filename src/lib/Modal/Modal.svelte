@@ -6,12 +6,12 @@
   import { isProduction } from '../internal/env.js';
   import Icon from '../internal/icons/Icon.svelte';
   import { tabbables } from '../internal/overlay/focus.js';
+  import { claimMask, maskCovered } from '../internal/overlay/masks.svelte.js';
   import { openOverlay } from '../internal/overlay/overlay.js';
   import { lockScroll } from '../internal/overlay/scrollLock.js';
   import { portal, type PortalContainer } from '../internal/portal/portal.svelte.js';
   import { classList, styleText } from '../internal/semantic.js';
-  import { claimMask, maskCovered } from './masks.svelte.js';
-  import { recentPress, trackPress } from './pointer.js';
+    import { recentPress, trackPress } from './pointer.js';
   import type { ModalProps, ModalText } from './types.js';
 
   const uid = $props.id();
