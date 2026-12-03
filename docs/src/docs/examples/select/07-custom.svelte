@@ -27,7 +27,7 @@
   optionRender={row}
   labelRender={chosen}
   popupMatchSelectWidth={320}
-  style="width: 240px"
+  style="width: 240px; max-width: 100%"
 />
 
 <!-- tagRender draws a tag; onclose removes the value, closable says whether it may be removed. -->
@@ -37,7 +37,7 @@
     {#if closable}<button type="button" aria-label="Remove {value}" onclick={onclose}>×</button>{/if}
   </span>
 {/snippet}
-<Select bind:value={tagged} aria-label="Custom tags" mode="multiple" options={people} tagRender={tag} style="width: 320px" />
+<Select bind:value={tagged} aria-label="Custom tags" mode="multiple" options={people} tagRender={tag} style="width: 320px; max-width: 100%" />
 
 <!-- popupRender wraps the list; a press on the button does not take focus from the field or close the list. -->
 {#snippet panel(list: Snippet)}
@@ -48,7 +48,7 @@
     </div>
   </div>
 {/snippet}
-<Select bind:value={wrapped} aria-label="With a footer" options={people} popupRender={panel} style="width: 240px" />
+<Select bind:value={wrapped} aria-label="With a footer" options={people} popupRender={panel} style="width: 240px; max-width: 100%" />
 
 <style>
   .chip {

@@ -20,7 +20,7 @@
   options={languages}
   allowClear
   ondeselect={(value) => (removed = `removed ${value}`)}
-  style="width: 320px"
+  style="width: 320px; max-width: 100%"
 />
 <span>{JSON.stringify(chosen)}</span>
 <span role="status">{removed}</span>
@@ -32,7 +32,7 @@
   mode="multiple"
   maxCount={2}
   options={languages}
-  style="width: 320px"
+  style="width: 320px; max-width: 100%"
 />
 
 <!-- maxTagCount folds the rest into one tag; maxTagTextLength cuts a long tag. -->
@@ -44,7 +44,7 @@
   maxTagPlaceholder="+ more"
   maxTagTextLength={8}
   options={languages}
-  style="width: 320px"
+  style="width: 320px; max-width: 100%"
 />
 
 <!-- autoClearSearchValue={false}: the text stays after a selection, so several matches can be picked in a row. -->
@@ -55,5 +55,5 @@
   autoClearSearchValue={false}
   placeholder="Type, then pick several"
   options={languages}
-  style="width: 320px"
+  style="width: 320px; max-width: 100%"
 />

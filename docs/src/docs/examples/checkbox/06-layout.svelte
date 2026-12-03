@@ -20,7 +20,8 @@
 <style>
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Three columns, two where a third would not hold its label. */
+    grid-template-columns: repeat(auto-fill, minmax(max(94px, 28%), 1fr));
     gap: 8px 16px;
   }
 </style>

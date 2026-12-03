@@ -50,6 +50,8 @@
 <style>
   .stage {
     display: grid;
+    /* The column is as wide as the stage, so a part that cannot shrink does not push the whole form out of the demo. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     width: 100%;
     max-width: 660px;
@@ -64,6 +66,8 @@
   }
 
   .sheet {
+    /* The items of the inline layout do not shrink: on a narrow screen the sheet scrolls. */
+    overflow-x: auto;
     padding: 28px 24px 4px;
     border: 1px solid var(--ads-color-border-secondary);
     border-radius: 12px;

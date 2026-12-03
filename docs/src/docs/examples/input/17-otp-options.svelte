@@ -26,7 +26,7 @@
   <!-- separator is text, or a snippet that receives the index of the cell before it. -->
   <div class="field">
     <span class="caption">separator as text</span>
-    <InputOTP separator="-" aria-label="Separated" length={6} />
+    <InputOTP separator="-" aria-label="Separated" length={4} />
   </div>
   <div class="field">
     <span class="caption">separator as a snippet</span>

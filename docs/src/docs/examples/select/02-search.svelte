@@ -48,7 +48,7 @@
   notFoundContent="Nobody found"
   resultsText={(count) => `${count} found`}
   onsearch={(value) => (heard = `onsearch("${value}")`)}
-  style="width: 280px"
+  style="width: 280px; max-width: 100%"
 />
 <span>search text: "{text}"</span>
 <span role="status">{heard}</span>
@@ -60,7 +60,7 @@
   showSearch
   options={people}
   filterOption={(input, option) => String(option.label).toLowerCase().startsWith(input.toLowerCase())}
-  style="width: 280px"
+  style="width: 280px; max-width: 100%"
 />
 
 <!-- filterOption={false} leaves the list to you; loading shows that it is on the way. -->
@@ -75,5 +75,5 @@
   options={found}
   onsearch={search}
   autocomplete="off"
-  style="width: 280px"
+  style="width: 280px; max-width: 100%"
 />

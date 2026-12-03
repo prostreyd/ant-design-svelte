@@ -41,6 +41,8 @@
 <style>
   .stage {
     display: grid;
+    /* The column is as wide as the stage, so a part that cannot shrink does not push the whole form out of the demo. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     width: 100%;
     max-width: 660px;
@@ -78,6 +80,7 @@
 
   .results {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 16px;
   }

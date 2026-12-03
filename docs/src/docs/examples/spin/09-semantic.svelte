@@ -39,14 +39,20 @@
 <style>
   .stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 20px;
   }
 
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 8px;
+  }
+
+  .field > :global(*) {
+    max-width: 100%;
   }
 
   .caption {
@@ -57,6 +63,7 @@
   .panel {
     box-sizing: border-box;
     width: 280px;
+    max-width: 100%;
     height: 120px;
     padding: 16px;
     border: 1px solid var(--ads-color-border);

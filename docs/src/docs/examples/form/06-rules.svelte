@@ -69,6 +69,8 @@
 <style>
   .stage {
     display: grid;
+    /* The column is as wide as the stage, so a part that cannot shrink does not push the whole form out of the demo. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     width: 100%;
     max-width: 660px;
@@ -87,6 +89,7 @@
 
   .results {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 16px;
   }
@@ -95,7 +98,9 @@
     margin: 0;
     padding: 6px 14px;
     border: 1px solid var(--ads-color-border-secondary);
-    border-radius: 999px;
+    /* A submitted result is one long word: it wraps, and the pill stays a pill when it does. */
+    overflow-wrap: anywhere;
+    border-radius: 17px;
     background: var(--ads-color-bg-container);
     font-size: 13px;
   }

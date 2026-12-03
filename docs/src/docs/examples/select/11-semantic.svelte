@@ -13,7 +13,7 @@
   options={['Apple', 'Banana', 'Cherry']}
   value={['Apple']}
   class="semantic-select"
-  style="width: 320px"
+  style="width: 320px; max-width: 100%"
   classNames={{ root: 'semantic-root', item: 'semantic-item', popup: 'semantic-popup', listItem: 'semantic-option' }}
   styles={{
     root: { 'border-style': 'dashed' },

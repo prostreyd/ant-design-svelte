@@ -2465,6 +2465,34 @@ test.describe('Typography page', () => {
   }
 });
 
+test.describe('demos of a component page: on the narrowest phone', () => {
+  const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
+  test.use({ viewport: { width: 320, height: 800 } });
+  for (const path of componentPaths) {
+    test(`${path}: nothing of an example goes out of its box at the sides`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, rel(path));
+      await expect(page.locator('section.demo').first()).toBeVisible();
+      const out = await page.locator('section.demo .demo-pre').evaluateAll((previews) =>
+        previews.flatMap((preview) => {
+          const box = preview.getBoundingClientRect();
+          const past = (element: Element): boolean => {
+            const style = getComputedStyle(element);
+            // A layer (a popup, a fixed example) is placed on its own.
+            if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') return false;
+            const own = element.getBoundingClientRect();
+            if (own.width > 0 && (own.right > box.right + 1 || own.left < box.left - 1)) return true;
+            // What scrolls or cuts on its own answers for what it holds.
+            return style.overflowX === 'visible' && [...element.children].some(past);
+          };
+          return [...preview.children].some(past) ? [preview.closest('section.demo')?.querySelector('.demo-title')?.textContent] : [];
+        })
+      );
+      expect(out).toEqual([]);
+    });
+  }
+});
+
 test.describe('demos of a component page: reading order', () => {
   const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
   const boxesOf = (page: Page) =>
@@ -3016,6 +3044,41 @@ test.describe('Form page', () => {
   const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
   /** The live example, without the collapsed source code and the live region of the copy button. */
   const liveOf = (page: Page, title: string) => demoOf(page, title).locator('.demo-pre');
+
+  /** The titles of the examples in which something ends past the stage. What scrolls on its own may hold more than it shows. */
+  const pastTheStage = (page: Page) =>
+    page.locator('.demo-pre .stage').evaluateAll((stages) =>
+      stages.flatMap((stage) => {
+        const limit = stage.getBoundingClientRect().right + 1;
+        const wide = (element: Element): boolean => {
+          const style = getComputedStyle(element);
+          if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none') return false;
+          const box = element.getBoundingClientRect();
+          if (box.width > 0 && box.right > limit) return true;
+          return style.overflowX === 'visible' && [...element.children].some(wide);
+        };
+        return [...stage.children].some(wide) ? [stage.closest('section.demo')?.querySelector('.demo-title')?.textContent] : [];
+      })
+    );
+
+  test('on the narrowest phone nothing of an example stands past its column', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/form/');
+    await expect(page.locator('.demo-pre .stage')).toHaveCount(20);
+    expect(await pastTheStage(page)).toEqual([]);
+  });
+
+  test('on the narrowest phone an example stays in its column after it is used', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/form/');
+    // The inline layout does not fit: its sheet scrolls. A submitted result is one long word: it wraps.
+    await liveOf(page, 'Layout').getByRole('radio', { name: 'inline', exact: true }).check();
+    const binding = liveOf(page, 'Binding other controls');
+    await binding.getByText('I agree').click();
+    await binding.getByRole('button', { name: 'Submit' }).click();
+    await expect(binding.getByRole('status')).toContainText('"plan"');
+    expect(await pastTheStage(page)).toEqual([]);
+  });
 
   test('every example is the real component and shows its own source', async ({ page }) => {
     test.slow();

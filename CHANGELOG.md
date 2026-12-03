@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- On narrow phones (320 px) the examples of the `Checkbox`, `DatePicker`, `Form`, `Input`, `Radio`, `Select`, `Space`, `Spin`,
+  `TimePicker` and `Tooltip` pages are no longer cut at the side.
+
 ## [0.21.0] - 2026-12-03
 
 ### Added
