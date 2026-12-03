@@ -1772,6 +1772,80 @@ async function dropdownPage(context) {
   await page.close();
 }
 
+async function paginationPage(context) {
+  const page = await newPage(context, base + '/#pagination');
+  await page.waitForSelector('.ads-pagination');
+  await settle(page);
+  const lab = (patch) => page.evaluate((p) => window.__paginationLab.set(p), patch);
+  const read = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll('.ads-pagination-list > li'))
+        .filter((li) => getComputedStyle(li).display !== 'none')
+        .map((li) => (li.classList.contains('ads-pagination-jump') ? '..' : li.classList.contains('ads-pagination-options') ? 'options' : li.textContent.trim() || '-'))
+        .join(' ')
+    );
+
+  await check('pagination: items of 32px 8px apart, the current one framed, the size changer as wide as its text, the ellipsis of a jump', async () => {
+    await lab({ current: 10 });
+    await page.waitForTimeout(300);
+    const found = await page.evaluate(() => {
+      var buttons = document.querySelectorAll('.ads-pagination-list button');
+      var first = buttons[0].getBoundingClientRect();
+      var second = buttons[1].getBoundingClientRect();
+      var current = getComputedStyle(document.querySelector('[aria-current="page"]'));
+      var select = document.querySelector('.ads-pagination-size-changer .ads-select').getBoundingClientRect();
+      var jump = document.querySelector('.ads-pagination-jump');
+      return {
+        width: first.width,
+        height: first.height,
+        gap: second.left - first.right,
+        border: current.borderTopColor,
+        weight: current.fontWeight,
+        select: select.width,
+        ellipsis: getComputedStyle(jump.querySelector('.ads-pagination-ellipsis')).opacity,
+        arrow: getComputedStyle(jump.querySelector('.ads-pagination-fold-arrow')).opacity
+      };
+    });
+    return [
+      Math.abs(found.width - 32) <= 1 && Math.abs(found.height - 32) <= 1 && Math.abs(found.gap - 8) <= 1 && found.border === 'rgb(22, 119, 255)' && found.weight === '600' && found.select > 70 && found.select < 160 && found.ellipsis === '1' && found.arrow === '0',
+      JSON.stringify(found)
+    ];
+  });
+
+  await check('pagination: the list folds around the current page, and a press on a jump moves 5 pages and keeps focus', async () => {
+    await lab({ current: 10 });
+    const before = await read();
+    await page.focus('.ads-pagination-jump-next button');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const after = await read();
+    const focused = await page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    return [before === '- 1 .. 9 10 11 .. 50 - options' && after === '- 1 .. 14 15 16 .. 50 - options' && focused === 'Next 5 Pages', `${before} | ${after} | ${focused}`];
+  });
+
+  await check('pagination: focus moves to the current page when the pressed control goes away', async () => {
+    await lab({ current: 2 });
+    await page.focus('.ads-pagination-prev button');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const focused = await page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    return [focused === 'Page 1', String(focused)];
+  });
+
+  await check('pagination: a narrow window hides the neighbors of the jumps, and then the options', async () => {
+    await lab({ current: 10 });
+    await page.setViewportSize({ width: 800, height: 700 });
+    const middle = await read();
+    await page.setViewportSize({ width: 500, height: 700 });
+    const narrow = await read();
+    await page.setViewportSize({ width: 1000, height: 800 });
+    return [middle === '- 1 .. 10 .. 50 - options' && narrow === '- 1 .. 10 .. 50 -', `${middle} | ${narrow}`];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-pagination.png`) });
+  await page.close();
+}
+
 async function spacePage(context) {
   const page = await newPage(context, base + '/#space');
   await page.waitForSelector(idOf('mixed'));
@@ -2019,6 +2093,7 @@ async function timePickerPage(context) {
     await spacePage(context);
     await datePickerPage(context);
     await timePickerPage(context);
+    await paginationPage(context);
   } catch (error) {
     record('run', false, `threw: ${String(error && error.message ? error.message : error).split('\n')[0]}`);
   }

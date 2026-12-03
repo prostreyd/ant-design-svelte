@@ -8,7 +8,7 @@
  * Button (not dimmed while loading), for the Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
  * (the group label and the empty-result text of its list), for the Form (help, extra, warning, icons), for the Message (the
  * success and warning icons), for the Spin (the description and the fullscreen mask) and for the DatePicker (the days of other
- * months, the week numbers, the icons):
+ * months, the week numbers, the icons) and for the Pagination (the ellipsis):
  *
  *   import 'svelte-ant-design/tokens.css';
  *   import 'svelte-ant-design/tokens-accessible.css';
@@ -152,4 +152,6 @@
   --ads-picker-week-color: rgba(0, 0, 0, 0.6);
   --ads-picker-outside-color: rgba(0, 0, 0, 0.6);
   --ads-picker-today-border: var(--ads-color-primary-solid);
+  /* Pagination: the ellipsis is the only sign of its control, so it keeps 3:1 (4.7:1). */
+  --ads-pagination-ellipsis-color: #737373;
 }

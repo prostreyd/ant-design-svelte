@@ -95,6 +95,24 @@ export type {
   DropdownStyles,
   DropdownTrigger
 } from './Dropdown/types.js';
+export { default as Pagination } from './Pagination/Pagination.svelte';
+export { PAGINATION_LOCALE } from './Pagination/locale.js';
+export type {
+  PaginationAlign,
+  PaginationChangeInfo,
+  PaginationClassNames,
+  PaginationItemAttributes,
+  PaginationItemInfo,
+  PaginationItemType,
+  PaginationLocale,
+  PaginationProps,
+  PaginationQuickJumper,
+  PaginationSemanticName,
+  PaginationSimple,
+  PaginationSize,
+  PaginationSizeChangerProps,
+  PaginationStyles
+} from './Pagination/types.js';
 export { default as Input } from './Input/Input.svelte';
 export { default as Typography } from './Typography/Typography.svelte';
 export { default as TypographyTitle } from './Typography/TypographyTitle.svelte';

@@ -734,6 +734,30 @@
 
   /* TimePicker: the columns of the public React demo, eight numbers high (measured 2026-12-01). */
   --ads-time-picker-column-height: 224px;
+
+  /* Pagination: the public React demo (measured 2026-12-03). */
+  --ads-pagination-item-size: var(--ads-control-height);
+  --ads-pagination-item-size-sm: var(--ads-control-height-sm);
+  --ads-pagination-item-size-lg: var(--ads-control-height-lg);
+  --ads-pagination-gap: 8px;
+  --ads-pagination-gap-sm: 4px;
+  --ads-pagination-gap-lg: 12px;
+  --ads-pagination-options-gap: 16px;
+  --ads-pagination-options-gap-sm: 2px;
+  --ads-pagination-item-radius: var(--ads-radius-md);
+  --ads-pagination-item-padding-inline: 6px;
+  --ads-pagination-field-width: 50px;
+  --ads-pagination-field-width-sm: 44px;
+  --ads-pagination-arrow-size: 12px;
+  --ads-pagination-item-bg: var(--ads-color-bg-container);
+  --ads-pagination-item-hover-border: var(--ads-color-primary-hover);
+  --ads-pagination-item-hover-color: var(--ads-color-primary-text-hover);
+  --ads-pagination-item-active-bg: var(--ads-color-bg-container);
+  --ads-pagination-item-active-border: var(--ads-color-primary);
+  --ads-pagination-item-active-color: var(--ads-color-primary-text);
+  --ads-pagination-item-disabled-active-bg: rgba(0, 0, 0, 0.15);
+  --ads-pagination-ellipsis-color: rgba(0, 0, 0, 0.25);
+  --ads-pagination-fold-arrow-color: var(--ads-color-primary);
 }
 
 :root[data-theme='dark'] {
@@ -1023,4 +1047,7 @@
   --ads-picker-time-selected-bg: #111a2c;
   --ads-picker-range-bg: #111a2c;
   --ads-picker-range-hover-bg: rgba(255, 255, 255, 0.06);
+  /* Pagination in the dark theme: the current page and the ellipsis stay visible against the dark page. */
+  --ads-pagination-item-disabled-active-bg: rgba(255, 255, 255, 0.2);
+  --ads-pagination-ellipsis-color: rgba(255, 255, 255, 0.45);
 }

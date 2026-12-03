@@ -262,8 +262,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu, typography and date picker tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border))$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu, typography, date picker and pagination tokens, and nothing else', () => {
+    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color)$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -1269,5 +1269,57 @@ describe('dropdown tokens (specs/dropdown.md)', () => {
 
   it('the dark page has a hover color of its own', () => {
     expect(normalize(dark.get('--ads-dropdown-item-hover-bg') ?? '')).toBe(normalize('rgba(255, 255, 255, 0.08)'));
+  });
+});
+
+describe('pagination tokens (specs/pagination.md)', () => {
+  // Measured on the public demos of Ant Design (React, 2026-12-03).
+  const measured: Record<string, string> = {
+    '--ads-pagination-gap': '8px',
+    '--ads-pagination-gap-sm': '4px',
+    '--ads-pagination-gap-lg': '12px',
+    '--ads-pagination-options-gap': '16px',
+    '--ads-pagination-options-gap-sm': '2px',
+    '--ads-pagination-item-padding-inline': '6px',
+    '--ads-pagination-field-width': '50px',
+    '--ads-pagination-field-width-sm': '44px',
+    '--ads-pagination-arrow-size': '12px',
+    '--ads-pagination-item-disabled-active-bg': 'rgba(0, 0, 0, 0.15)',
+    '--ads-pagination-ellipsis-color': 'rgba(0, 0, 0, 0.25)'
+  };
+
+  for (const [token, value] of Object.entries(measured)) {
+    it(`${token} is ${value}`, () => {
+      expect(normalize(light.get(token) ?? '')).toBe(normalize(value));
+    });
+  }
+
+  /** The value a token stands for, following `var()` to the token it names. */
+  const resolve = (tokens: Map<string, string>, name: string): string => {
+    const value = tokens.get(name)!;
+    const alias = /^var\((--[\w-]+)\)$/.exec(value);
+    return alias ? resolve(tokens, alias[1]) : value;
+  };
+  const contrast = (tokens: Map<string, string>, top: string, bottom: string): number =>
+    ratio(new Map([['--top', resolve(tokens, top)], ['--bottom', resolve(tokens, bottom)]]), '--top', '--bottom');
+
+  for (const [theme, tokens] of [['light with the accessible file', lightAccessible], ['dark', darkTheme]] as const) {
+    describe(theme, () => {
+      it('the number of a page reaches 4.5:1: at rest, current and under the pointer', () => {
+        expect(contrast(tokens, '--ads-color-text', '--ads-pagination-item-bg')).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens, '--ads-pagination-item-active-color', '--ads-pagination-item-active-bg')).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens, '--ads-pagination-item-hover-color', '--ads-pagination-item-bg')).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it('the border of the current page, the ellipsis and the double arrow reach 3:1 (WCAG 1.4.11)', () => {
+        for (const token of ['--ads-pagination-item-active-border', '--ads-pagination-ellipsis-color', '--ads-pagination-fold-arrow-color']) {
+          expect(contrast(tokens, token, '--ads-color-bg-container'), token).toBeGreaterThanOrEqual(3);
+        }
+      });
+    });
+  }
+
+  it('the default light ellipsis is below the line, which is why the accessible file darkens it', () => {
+    expect(contrast(light, '--ads-pagination-ellipsis-color', '--ads-color-bg-container')).toBeLessThan(3);
   });
 });
