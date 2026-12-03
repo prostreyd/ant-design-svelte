@@ -13,6 +13,7 @@ import { demos as inputDemos } from '../src/docs/data/input.ts';
 import { demos as menuDemos } from '../src/docs/data/menu.ts';
 import { demos as messageDemos } from '../src/docs/data/message.ts';
 import { demos as notificationDemos } from '../src/docs/data/notification.ts';
+import { demos as paginationDemos } from '../src/docs/data/pagination.ts';
 import { demos as modalDemos } from '../src/docs/data/modal.ts';
 import { demos as radioDemos } from '../src/docs/data/radio.ts';
 import { demos as selectDemos } from '../src/docs/data/select.ts';
@@ -64,7 +65,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -237,6 +238,7 @@ const EXAMPLES = [
   ['space', spaceDemos],
   ['menu', menuDemos],
   ['dropdown', dropdownDemos],
+  ['pagination', paginationDemos],
   ['input', inputDemos],
   ['checkbox', checkboxDemos],
   ['radio', radioDemos],
@@ -422,7 +424,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
     const PLANNED = ['Table'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
@@ -569,6 +571,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Space');
     await expect(now).toContainText('Menu');
     await expect(now).toContainText('Dropdown');
+    await expect(now).toContainText('Pagination');
     await expect(now).toContainText('Input');
     await expect(now).toContainText('Checkbox');
     await expect(now).toContainText('Radio');
@@ -585,26 +588,27 @@ test.describe('home page', () => {
     await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Drawer, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
     await expect(now.locator('.chips').nth(4)).toContainText('SpaceCompact');
     await expect(now.locator('.chips').nth(5)).toContainText('selectedKeys');
     await expect(now.locator('.chips').nth(6)).toContainText('popupRender');
-    await expect(now.locator('.chips').nth(7)).toContainText('variant');
-    await expect(now.locator('.chips').nth(8)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(9)).toContainText('orientation');
-    await expect(now.locator('.chips').nth(10)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(11)).toContainText('showSearch');
-    await expect(now.locator('.chips').nth(12)).toContainText('showTime');
-    await expect(now.locator('.chips').nth(13)).toContainText('changeOnScroll');
-    await expect(now.locator('.chips').nth(14)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(15)).toContainText('placement');
-    await expect(now.locator('.chips').nth(16)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(17)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(18)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(19)).toContainText('stack');
+    await expect(now.locator('.chips').nth(7)).toContainText('showQuickJumper');
+    await expect(now.locator('.chips').nth(8)).toContainText('variant');
+    await expect(now.locator('.chips').nth(9)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(10)).toContainText('orientation');
+    await expect(now.locator('.chips').nth(11)).toContainText('classNames');
+    await expect(now.locator('.chips').nth(12)).toContainText('showSearch');
+    await expect(now.locator('.chips').nth(13)).toContainText('showTime');
+    await expect(now.locator('.chips').nth(14)).toContainText('changeOnScroll');
+    await expect(now.locator('.chips').nth(15)).toContainText('dependencies');
+    await expect(now.locator('.chips').nth(16)).toContainText('placement');
+    await expect(now.locator('.chips').nth(17)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(18)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(19)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(20)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -4304,5 +4308,167 @@ test.describe('Drawer page', () => {
     await focus.scrollIntoViewIfNeeded();
     await focus.getByRole('button', { name: 'trap: false' }).click();
     await expect(panels(page)).toHaveCount(1);
+  });
+});
+
+test.describe('Pagination page', () => {
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  const navOf = (page: Page, title: string, name: string) => demoOf(page, title).getByRole('navigation', { name, exact: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/pagination/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(paginationDemos.length);
+    for (let i = 0; i < paginationDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre nav.ads-pagination, .demo-pre button').first()).toBeAttached();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/pagination/${String(i + 1).padStart(2, '0')}-${paginationDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('the styles of the site do not reach into the fields: each is as high as its controls', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const sizes = [
+      ['Sizes and disabled', 'Pagination of size small', 24],
+      ['Sizes and disabled', 'Pagination of size medium', 32],
+      ['Sizes and disabled', 'Pagination of size large', 40],
+      ['Simple form', 'Simple pagination', 32],
+      ['Simple form', 'Small simple pagination', 24]
+    ] as const;
+    for (const [title, name, size] of sizes) {
+      const field = navOf(page, title, name).locator('input.ads-pagination-field');
+      await expect(field, name).toHaveCSS('height', `${size}px`);
+      await expect(field, name).toHaveCSS('padding-left', '6px');
+    }
+  });
+
+  test('basic: a press turns the page and the text under it says so', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Basic').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Page 3', exact: true }).click();
+    await expect(demo.getByRole('status')).toHaveText('Page 3');
+    await demo.getByRole('button', { name: 'Next Page' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Page 4');
+  });
+
+  test('no row is wider than the room of its demo on a laptop', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const wide = await page.locator('.demo-pre nav.ads-pagination ul').evaluateAll((lists) =>
+      lists.filter((list) => list.scrollWidth > list.clientWidth + 1).map((list) => list.closest('section.demo')?.querySelector('.demo-title')?.textContent)
+    );
+    expect(wide).toEqual([]);
+  });
+
+  test('on the narrowest phone a row that does not fit scrolls alone: no caption and no output is cut', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/pagination/');
+    const cut = await page.locator('.demo-pre .caption, .demo-pre .field > [role="status"]').evaluateAll((texts) =>
+      texts
+        .filter((text) => {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          return range.getBoundingClientRect().right > text.closest('.field')!.getBoundingClientRect().right + 1;
+        })
+        .map((text) => text.textContent?.trim())
+    );
+    expect(cut).toEqual([]);
+  });
+
+  test('page size: the calls of the last change are shown; an object gives the Select a search', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Page size').locator('.demo-pre');
+    const first = demo.getByRole('navigation', { name: 'Pagination with a size changer' });
+    const calls = demo.getByRole('status').first();
+    await first.getByRole('button', { name: 'Page 25', exact: true }).click();
+    await expect(calls).toHaveText('pageSize 20, onchange(25, 20)');
+    // 500 items by 100 are 5 pages: the size is reported with the page of before, then `onchange` with the page of after.
+    await first.getByRole('combobox', { name: 'Page Size' }).click();
+    await page.getByRole('option', { name: '100 / page' }).click();
+    await expect(calls).toHaveText('pageSize 100, onshowsizechange(25, 100) → onchange(5, 100)');
+    // A change of page calls `onchange` alone: nothing of the choice of a size stays in the line.
+    await first.getByRole('button', { name: 'Page 2', exact: true }).click();
+    await expect(calls).toHaveText('pageSize 100, onchange(2, 100)');
+    const own = demo.getByRole('navigation', { name: 'Pagination with its own Select' });
+    await own.getByRole('combobox', { name: 'Page Size' }).click();
+    await page.getByRole('option', { name: '25 rows' }).click();
+    await expect(demo.getByRole('status').last()).toHaveText('the Select chose 25');
+    // The other rows kept their sizes.
+    await expect(demo.getByRole('navigation', { name: 'Pagination with its own sizes' })).toContainText('5 / page');
+  });
+
+  test('quick jumper: each field turns its own page', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Quick jumper').locator('.demo-pre');
+    const field = demo.getByRole('navigation', { name: 'Pagination with a quick jumper' }).getByRole('textbox', { name: 'Go to' });
+    await field.fill('7');
+    await field.press('Enter');
+    await expect(demo.getByRole('status').nth(0)).toHaveText('Page 7');
+    await expect(demo.getByRole('status').nth(1)).toHaveText('Page 1');
+    const second = demo.getByRole('navigation', { name: 'Pagination with a button' });
+    await second.getByRole('textbox', { name: 'Go to' }).fill('9');
+    await second.getByRole('button', { name: 'OK' }).click();
+    await expect(demo.getByRole('status').nth(1)).toHaveText('Page 9');
+    await expect(demo.getByRole('status').nth(0)).toHaveText('Page 7');
+  });
+
+  test('simple form: the arrows turn the page', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Simple form').locator('.demo-pre');
+    const field = navOf(page, 'Simple form', 'Simple pagination').getByRole('textbox', { name: 'Page' });
+    await field.press('ArrowDown');
+    await expect(demo.getByRole('status')).toHaveText('Page 3');
+    await field.press('ArrowUp');
+    await expect(demo.getByRole('status')).toHaveText('Page 2');
+  });
+
+  test('controlled: the buttons set the page from outside', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Controlled').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Last page' }).click();
+    await expect(demo.getByRole('button', { name: 'Page 50', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(demo.getByRole('status')).toHaveText('');
+    await demo.getByRole('button', { name: 'Previous Page' }).click();
+    await expect(demo.getByRole('status')).toHaveText('onchange(49, 10)');
+  });
+
+  test('one page: the row appears when there is a second page, and what stands below does not move', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'One page and tooltips').locator('.demo-pre');
+    const below = demo.getByRole('navigation', { name: 'Pagination without tooltips' });
+    await below.scrollIntoViewIfNeeded();
+    const before = await below.evaluate((element) => element.getBoundingClientRect().top + scrollY);
+    await expect(demo.getByRole('navigation', { name: 'Pagination that hides on one page' })).toHaveCount(0);
+    await demo.getByRole('switch', { name: 'More than one page' }).click();
+    await expect(demo.getByRole('navigation', { name: 'Pagination that hides on one page' })).toBeVisible();
+    expect(await below.evaluate((element) => element.getBoundingClientRect().top + scrollY)).toBeCloseTo(before, 0);
+  });
+
+  test('links: a press follows the link and turns the page', async ({ page }) => {
+    await open(page, 'components/pagination/');
+    const demo = demoOf(page, 'Your own controls and links').locator('.demo-pre');
+    await demo.getByRole('link', { name: 'Page 3', exact: true }).click();
+    await expect(page).toHaveURL(/\?page=3$/);
+    // The link was followed without a jump to the top of the page, and focus is not taken away.
+    await expect(demo.getByRole('link', { name: 'Page 3', exact: true })).toBeInViewport();
+    await demo.getByRole('link', { name: 'Page 4', exact: true }).press('Enter');
+    await expect(page).toHaveURL(/\?page=4$/);
+    await expect(demo.getByRole('link', { name: 'Page 4', exact: true })).toBeFocused();
+    await expect(demo.getByRole('status')).toHaveText('Page 4');
+  });
+
+  test('on a phone: the size changer is not shown and nothing overflows', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'components/pagination/');
+    await expect(demoOf(page, 'Page size').getByRole('combobox')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 });

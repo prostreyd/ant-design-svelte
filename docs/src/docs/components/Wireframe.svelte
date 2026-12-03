@@ -34,6 +34,9 @@
     <rect x="28" y="12" width="8" height="8" rx="2" /><path d="M44 16h46" />
     <rect x="28" y="33" width="8" height="8" rx="2" /><path d="M44 37h60" />
     <rect x="28" y="54" width="8" height="8" rx="2" /><path d="M44 58h38" />
+  {:else if name === 'Pagination'}
+    <path d="m22 33-5 5 5 5" /><rect x="32" y="28" width="20" height="20" rx="5" /><rect class="fl" x="58" y="28" width="20" height="20" rx="5" /><rect x="84" y="28" width="20" height="20" rx="5" />
+    <path d="M111 38h3M118 38h3M125 38h3M138 33l5 5-5 5" />
   {:else if name === 'Dropdown'}
     <rect x="28" y="8" width="104" height="20" rx="5" /><path d="M40 18h40M112 16l4 4 4-4" />
     <rect class="fl" x="28" y="34" width="104" height="34" rx="5" /><path d="M40 45h60M40 57h44" />

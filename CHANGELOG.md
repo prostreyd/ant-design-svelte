@@ -9,6 +9,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Pagination`: picks one page of a long list (`bind:current`, `bind:pageSize`, `total`). The list folds from 8 pages on into seven places, so the
+  buttons do not move; `showLessItems` shows fewer numbers. The page size is chosen with a `Select` that appears by itself above 50 items
+  (`showSizeChanger`, `totalBoundaryShowSizeChanger`, `pageSizeOptions`; an object is given to the `Select`), with a recommended page in
+  `onchange`. `showQuickJumper` (with `goButton`), a `showTotal` snippet, a `simple` form (`readOnly`), `size`, `responsive`, `align`,
+  `disabled`, `hideOnSinglePage`, `showTitle`, `locale`, `classNames` and `styles` (`root`, `item`). `itemRender` draws the controls, as your own
+  buttons or real links. A `nav` landmark with named buttons and `aria-current`; focus moves to the current page when the pressed control goes
+  away. At 992 px and below the neighbors of the jump controls are not shown, and at 576 px and below neither are the size changer and the
+  quick jumper.
+
 ## [0.20.0] - 2026-12-02
 
 ### Fixed

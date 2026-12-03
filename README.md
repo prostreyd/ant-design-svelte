@@ -18,7 +18,7 @@ Ant Design.
 
 ## Status
 
-Version `0.20.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.20.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -71,6 +71,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Icon](https://prostreyd.github.io/ant-design-svelte/components/icon/),
 [Input](https://prostreyd.github.io/ant-design-svelte/components/input/),
 [Menu](https://prostreyd.github.io/ant-design-svelte/components/menu/),
+[Pagination](https://prostreyd.github.io/ant-design-svelte/components/pagination/),
 [Radio](https://prostreyd.github.io/ant-design-svelte/components/radio/),
 [Select](https://prostreyd.github.io/ant-design-svelte/components/select/),
 [Space](https://prostreyd.github.io/ant-design-svelte/components/space/),
@@ -92,6 +93,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Icon/README.md`](./src/lib/Icon/README.md),
 [`src/lib/Input/README.md`](./src/lib/Input/README.md),
 [`src/lib/Menu/README.md`](./src/lib/Menu/README.md),
+[`src/lib/Pagination/README.md`](./src/lib/Pagination/README.md),
 [`src/lib/Radio/README.md`](./src/lib/Radio/README.md),
 [`src/lib/Select/README.md`](./src/lib/Select/README.md),
 [`src/lib/Space/README.md`](./src/lib/Space/README.md),
@@ -117,7 +119,7 @@ import 'svelte-ant-design/tokens.css';
 import 'svelte-ant-design/tokens-accessible.css';
 ```
 
-It darkens the fills, the link and text colors, the switch tracks, the checkbox border and the input border, placeholder and count, the selected item, the group title and the danger item of the menu, the green and amber icons of the `Message`, the `Notification` and the static dialogs of the `Modal`, the close button of the `Notification`, the description of a spin and the fullscreen mask of a spin; every text pair is then at least 4.5:1.
+It darkens the fills, the link and text colors, the switch tracks, the checkbox border and the input border, placeholder and count, the selected item, the group title and the danger item of the menu, the green and amber icons of the `Message`, the `Notification` and the static dialogs of the `Modal`, the close button of the `Notification`, the ellipsis of the `Pagination`, the description of a spin and the fullscreen mask of a spin; every text pair is then at least 4.5:1.
 It also darkens the typography: the type colors (secondary, success, warning, danger), links and the copy and edit buttons.
 The dark theme needs no extra file. The contrast tests run with the accessible file.
 

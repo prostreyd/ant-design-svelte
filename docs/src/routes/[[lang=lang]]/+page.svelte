@@ -41,6 +41,7 @@
     TimePicker: ['format', 'use12Hours', 'minuteStep', 'disabledTime', 'changeOnScroll', 'locale', 'TimeRangePicker'],
     Menu: ['items', 'mode', 'theme', 'selectedKeys', 'openKeys', 'inlineCollapsed', 'multiple', 'classNames'],
     Dropdown: ['menu', 'trigger', 'placement', 'arrow', 'popupRender', 'open', 'classNames'],
+    Pagination: ['total', 'showSizeChanger', 'showQuickJumper', 'simple', 'showTotal', 'itemRender', 'classNames'],
     Form: ['name', 'rules', 'layout', 'labelCol', 'validateTrigger', 'hasFeedback', 'dependencies', 'scrollToFirstError'],
     Tooltip: ['title', 'placement', 'trigger', 'arrow', 'color', 'open', 'classNames'],
     Message: ['open', 'type', 'duration', 'key', 'closable', 'stack', 'classNames'],

@@ -44,6 +44,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/message/', section: 'components', title: 'msg.title', description: 'seo.message' },
   { path: '/components/modal/', section: 'components', title: 'mod.title', description: 'seo.modal' },
   { path: '/components/notification/', section: 'components', title: 'nt.title', description: 'seo.notification' },
+  { path: '/components/pagination/', section: 'components', title: 'pg.title', description: 'seo.pagination' },
   { path: '/components/radio/', section: 'components', title: 'rd.title', description: 'seo.radio' },
   { path: '/components/select/', section: 'components', title: 'sel.title', description: 'seo.select' },
   { path: '/components/space/', section: 'components', title: 'spc.title', description: 'seo.space' },
@@ -94,7 +95,8 @@ export const componentGroups: ComponentGroup[] = [
     title: 'g.nav',
     items: [
       { name: 'Menu', note: 'n.menu', phase: 'now', path: '/components/menu/' },
-      { name: 'Dropdown', note: 'n.dropdown', phase: 'now', path: '/components/dropdown/' }
+      { name: 'Dropdown', note: 'n.dropdown', phase: 'now', path: '/components/dropdown/' },
+      { name: 'Pagination', note: 'n.pagination', phase: 'now', path: '/components/pagination/' }
     ]
   },
   {
