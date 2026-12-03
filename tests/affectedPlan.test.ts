@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { builtForBase } from '../scripts/affected/build.mjs';
 import { componentFolders, importers, planFor, reachedBy, runsDocs, runsLibrary } from '../scripts/affected/plan.mjs';
 
 let root = '';
@@ -216,5 +217,21 @@ describe('the engines', () => {
   it('three by default, and the one asked for', () => {
     expect(plan([]).engines).toEqual(['chromium', 'firefox', 'webkit']);
     expect(plan([], { engines: ['chromium'] }).engines).toEqual(['chromium']);
+  });
+});
+
+describe('a build of the site is reused only when it was made under the base path of the checks', () => {
+  const page = (canonical: string) => `<head><link rel="canonical" href="${canonical}"/></head><a href="https://github.com/prostreyd/ant-design-svelte/">code</a>`;
+
+  it('the home page names the base path in its canonical link', () => {
+    expect(builtForBase(page('https://prostreyd.github.io/ant-design-svelte/'), '/ant-design-svelte')).toBe(true);
+  });
+
+  it('a build made without a base path is not reused, whatever else on the page holds that name', () => {
+    expect(builtForBase(page('https://prostreyd.github.io/'), '/ant-design-svelte')).toBe(false);
+  });
+
+  it('a page with no canonical link is not reused', () => {
+    expect(builtForBase('<head></head>', '/ant-design-svelte')).toBe(false);
   });
 });

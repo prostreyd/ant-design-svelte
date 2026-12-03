@@ -14,12 +14,15 @@
 // chosen. CI on GitHub runs everything on every pushed branch, so what this skips locally is checked there before it
 // can be merged or released.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { builtForBase } from './affected/build.mjs';
 import { planFor, runsDocs, runsLibrary } from './affected/plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The base path of the published site: CI builds and checks it under this one.
+const BASE_PATH = '/ant-design-svelte';
 const args = new Set(process.argv.slice(2));
 const option = (name) => process.argv.slice(2).find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 
@@ -62,7 +65,7 @@ function newestSourceTime() {
 
 const buildIsFresh = () => {
   const index = join(root, 'docs/build/index.html');
-  return existsSync(index) && statSync(index).mtimeMs > newestSourceTime();
+  return existsSync(index) && statSync(index).mtimeMs > newestSourceTime() && builtForBase(readFileSync(index, 'utf8'), BASE_PATH);
 };
 
 const { base, files } = changedFiles();
@@ -86,7 +89,7 @@ console.log(lines.join('\n'));
 if (args.has('--dry-run')) process.exit(0);
 
 // ---- the steps
-const env = { ...process.env, BASE_PATH: '/ant-design-svelte' };
+const env = { ...process.env, BASE_PATH };
 const engineArgs = args.has('--quick') ? ['--project=chromium'] : [];
 const steps = [
   ['lint', 'npm', ['run', 'lint']],
