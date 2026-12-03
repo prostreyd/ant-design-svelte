@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
 ### Added
 
 - `Pagination`: picks one page of a long list (`bind:current`, `bind:pageSize`, `total`). The list folds from 8 pages on into seven places, so the
