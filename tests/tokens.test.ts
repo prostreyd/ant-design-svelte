@@ -368,6 +368,26 @@ describe('dark theme (no extra file needed)', () => {
     });
   }
 
+  it('what stands on a blue or red fill is white, as in the dark theme of Ant Design', () => {
+    for (const token of ['--ads-color-text-inverse', '--ads-switch-content-color', '--ads-checkbox-check-color', '--ads-radio-dot-color']) {
+      expect(darkTheme.get(token), token).toBe('#ffffff');
+    }
+    // The chosen date follows the text on a solid fill.
+    expect(darkTheme.get('--ads-picker-selected-color')).toBe('var(--ads-color-text-inverse)');
+  });
+
+  it('the blue fills at rest are the dark primary of Ant Design', () => {
+    for (const token of [
+      '--ads-color-primary-solid',
+      '--ads-switch-track-on',
+      '--ads-checkbox-checked-bg',
+      '--ads-checkbox-indeterminate-color',
+      '--ads-radio-checked-bg'
+    ]) {
+      expect(darkTheme.get(token), token).toBe('#1668dc');
+    }
+  });
+
   for (const token of text) {
     it(`${token}: it reaches 4.5:1 as text on the page`, () => {
       expect(ratio(darkTheme, token, '--ads-color-bg-container')).toBeGreaterThanOrEqual(4.5);

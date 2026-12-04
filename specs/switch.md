@@ -114,8 +114,13 @@ guarantees: the off track is 1.84:1 against a white page (3:1 is needed for a pa
 on track 4.10:1 against the white text inside it (4.5:1 is needed). The optional file
 `tokens-accessible.css` restores the previous values (`#737373` off, `#1668dc` on, no dimming while
 loading), which keep 3:1 for the tracks and the handle and 4.5:1 for the text, in every state. The dark
-theme is unchanged and keeps these ratios without the file. The disabled opacity (`0.4`) is our own;
+theme keeps these ratios without the file. The disabled opacity (`0.4`) is our own;
 the documentation does not give it.
+
+Dark theme since 2026-12-03 (see `specs/button.md`): the text inside the track is white, as in Ant Design. The on track is
+`#1668dc` (hover and pressed `#145ec7`: Ant's lighter hover leaves white at 3.5:1 and its pressed fill is 2.6:1 against the
+page). The text color is shared with the off track, so that one is darker than before: `#737373`, hover `#6b6b6b`, pressed
+`#666666`.
 
 ## Scope v1.0
 

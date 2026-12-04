@@ -772,15 +772,20 @@
   --ads-color-danger-hover: #ff9c99;
   --ads-color-danger-active: #d9363e;
 
-  --ads-color-primary-solid: #4096ff;
-  --ads-color-primary-solid-hover: #69b1ff;
-  --ads-color-primary-solid-active: #3088ff;
+  /*
+   * The solid fills carry white text, as in the dark theme of Ant Design. The values are the ones of its public demo
+   * (read 2026-12-03) wherever white reaches 4.5:1 on them. Its lighter hover fills (3.5:1 and 3:1) and its red fill
+   * (4.2:1) do not, so those are darker here.
+   */
+  --ads-color-primary-solid: #1668dc;
+  --ads-color-primary-solid-hover: #145ec7;
+  --ads-color-primary-solid-active: #1554ad;
   --ads-color-primary-text: #69b1ff;
   --ads-color-primary-text-hover: #91caff;
   --ads-color-primary-text-active: #69b1ff;
-  --ads-color-danger-solid: #ff7875;
-  --ads-color-danger-solid-hover: #ff9c99;
-  --ads-color-danger-solid-active: #ff4d4f;
+  --ads-color-danger-solid: #d9363e;
+  --ads-color-danger-solid-hover: #cf1322;
+  --ads-color-danger-solid-active: #ad393a;
   --ads-color-danger-text: #ff7875;
   --ads-color-danger-text-hover: #ffa39e;
   --ads-color-danger-text-active: #ff7875;
@@ -793,7 +798,7 @@
   --ads-color-text-tertiary: rgb(255 255 255 / 45%);
   --ads-color-text-quaternary: rgb(255 255 255 / 30%);
   --ads-color-text-disabled: rgb(255 255 255 / 30%);
-  --ads-color-text-inverse: #141414;
+  --ads-color-text-inverse: #ffffff;
   --ads-color-focus-outline: #4096ff;
 
   --ads-color-border: #424242;
@@ -805,25 +810,28 @@
   --ads-button-text-active-bg: rgb(255 255 255 / 12%);
   --ads-button-loading-opacity: 1;
 
-  /* In the dark theme a lighter track would lose contrast against the white handle, so hover and pressed go darker. */
-  --ads-switch-track-off: #8c8c8c;
-  --ads-switch-track-off-hover: #858585;
-  --ads-switch-track-off-active: #808080;
-  --ads-switch-track-on: #3a8aff;
-  --ads-switch-track-on-hover: #3283f5;
-  --ads-switch-track-on-active: #2f7ff0;
+  /*
+   * In the dark theme a lighter track would lose contrast against the white handle and text, so hover and pressed go
+   * darker. Every track keeps 3:1 against the page and 4.5:1 behind the white text.
+   */
+  --ads-switch-track-off: #737373;
+  --ads-switch-track-off-hover: #6b6b6b;
+  --ads-switch-track-off-active: #666666;
+  --ads-switch-track-on: #1668dc;
+  --ads-switch-track-on-hover: #145ec7;
+  --ads-switch-track-on-active: #145ec7;
   --ads-switch-handle-bg: #ffffff;
-  --ads-switch-content-color: #141414;
+  --ads-switch-content-color: #ffffff;
   --ads-switch-loading-opacity: 1;
 
   /* The checkbox keeps 3:1 for the border on the page and for the mark on the fill, as the Switch does. */
   --ads-checkbox-bg: #141414;
   --ads-checkbox-border: #737373;
   --ads-checkbox-border-hover: #4096ff;
-  --ads-checkbox-checked-bg: #3a8aff;
-  --ads-checkbox-checked-bg-hover: #3283f5;
-  --ads-checkbox-check-color: #141414;
-  --ads-checkbox-indeterminate-color: #3a8aff;
+  --ads-checkbox-checked-bg: #1668dc;
+  --ads-checkbox-checked-bg-hover: #3c89e8;
+  --ads-checkbox-check-color: #ffffff;
+  --ads-checkbox-indeterminate-color: #1668dc;
   --ads-checkbox-disabled-bg: rgb(255 255 255 / 8%);
   --ads-checkbox-disabled-border: #424242;
   --ads-checkbox-disabled-check-color: rgb(255 255 255 / 30%);
@@ -832,9 +840,9 @@
   --ads-radio-bg: #141414;
   --ads-radio-border: #737373;
   --ads-radio-border-hover: #4096ff;
-  --ads-radio-checked-bg: #3a8aff;
-  --ads-radio-checked-bg-hover: #3283f5;
-  --ads-radio-dot-color: #141414;
+  --ads-radio-checked-bg: #1668dc;
+  --ads-radio-checked-bg-hover: #3c89e8;
+  --ads-radio-dot-color: #ffffff;
   --ads-radio-disabled-bg: rgb(255 255 255 / 8%);
   --ads-radio-disabled-border: #424242;
   --ads-radio-disabled-dot-color: rgb(255 255 255 / 30%);

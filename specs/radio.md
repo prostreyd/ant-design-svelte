@@ -231,6 +231,9 @@ Accessible and dark sets (to be confirmed by the contrast matrix, as for `Checkb
 (4.74:1 on white), checked hover fill `#0958d9`, outline text `#1668dc` (the Switch value), the dark theme chosen to reach
 the same ratios without a file. The numbers go into this section when they are measured.
 
+Dark theme since 2026-12-03 (see `specs/button.md`): a white dot on `#1668dc` (5.19:1), `#3c89e8` on hover (3.54:1), and white
+text on a chosen solid button, which takes the `-solid` fills of the Button. Before, the dot and the text were dark.
+
 Tokens are `--ads-radio-*` and `--ads-radio-button-*` in `tokens.css`, each consumed by the component; the group gap is
 `--ads-radio-group-gap` (8 px).
 

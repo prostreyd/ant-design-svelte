@@ -9,6 +9,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- Dark theme: what stands on a blue or red fill is now white, as in Ant Design, instead of dark: the text of primary and danger
+  buttons and of a chosen solid radio button, the chosen date, the check mark, the radio dot and the text inside a switch. The
+  fills are darker to match (primary `#1668dc`, danger `#d9363e`, the off track of a switch `#737373`). `--ads-color-text-inverse`
+  is `#ffffff` in the dark theme now: if you use it on a fill of your own, or gave a checkbox, a radio or a switch a light fill of
+  your own, check that fill. The light theme is unchanged.
+
 ### Documentation
 
 - On narrow phones (320 px) the examples of the `Checkbox`, `DatePicker`, `Form`, `Input`, `Radio`, `Select`, `Space`, `Spin`,
