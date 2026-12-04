@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- Until 1.0 new components get no test with a real screen reader (Orca), and their README and page say that no screen reader
+  has checked them. The existing tests still run before every release, and the automatic accessibility tests are unchanged.
 - On narrow phones (320 px) the examples of the `Checkbox`, `DatePicker`, `Form`, `Input`, `Radio`, `Select`, `Space`, `Spin`,
   `TimePicker` and `Tooltip` pages are no longer cut at the side.
 
