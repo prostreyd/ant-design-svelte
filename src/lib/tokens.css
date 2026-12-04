@@ -1051,3 +1051,51 @@
   --ads-pagination-item-disabled-active-bg: rgba(255, 255, 255, 0.2);
   --ads-pagination-ellipsis-color: rgba(255, 255, 255, 0.45);
 }
+
+/*
+ * A screen narrower than 400 px, a small phone (specs/narrow-screens.md): smaller texts, paddings and boxes, so that
+ * components fit a screen of 320 px. Only these tokens change; a small size stays as it is and no text goes under 12 px.
+ * It is as specific as the first `:root`, so a token that an application sets in its own `:root` wins at every width.
+ */
+@media (max-width: 399.98px) {
+  :root {
+    --ads-control-height: 28px;
+    --ads-control-height-lg: 36px;
+    --ads-control-padding-inline: 11px;
+    --ads-control-gap: 6px;
+    --ads-font-size: 13px;
+    --ads-font-size-lg: 15px;
+    --ads-font-size-sm: 13px;
+    --ads-input-font-size: 13px;
+    --ads-input-font-size-lg: 15px;
+    --ads-input-font-size-sm: 13px;
+    --ads-input-padding-block: 3px;
+    --ads-input-padding-block-lg: 6px;
+    /* A small field keeps its 24 px with the shorter line. */
+    --ads-input-padding-block-sm: 1px;
+    /* Line boxes of 20 and 22 px, so that a field is 28 and 36 px high, as a button is. */
+    --ads-input-line-height: 1.5384615384615385;
+    --ads-input-line-height-lg: 1.4666666666666666;
+    --ads-input-padding-inline: 8px;
+    --ads-input-padding-inline-lg: 10px;
+    --ads-input-addon-padding-inline: 8px;
+    --ads-checkbox-font-size: 13px;
+    --ads-radio-font-size: 13px;
+    --ads-radio-button-padding-inline: 10px;
+    --ads-select-tag-height: 20px;
+    --ads-select-tag-height-lg: 28px;
+    --ads-select-option-height: 30px;
+    --ads-select-option-font-size: 13px;
+    --ads-select-option-padding-inline: 10px;
+    --ads-dropdown-item-height: 30px;
+    --ads-dropdown-item-padding-inline: 10px;
+    --ads-form-item-margin-bottom: 16px;
+    --ads-space-gap-small: 6px;
+    --ads-space-gap-medium: 10px;
+    --ads-pagination-gap: 4px;
+    /* Eight large controls in one line of a screen of 320 px. */
+    --ads-pagination-item-size-lg: 32px;
+    --ads-pagination-gap-lg: 2px;
+    --ads-modal-padding: 14px 16px;
+  }
+}

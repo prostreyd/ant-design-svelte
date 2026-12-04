@@ -69,7 +69,8 @@ export function itemColumns(
   labelCol: FormColProps | undefined,
   wrapperCol: FormColProps | undefined
 ): ItemColumns {
-  if (layout === 'inline') return { label: { flex: 'none' }, control: { flex: 'none' } };
+  // The control may shrink: an item wider than the form keeps its label beside a narrower control.
+  if (layout === 'inline') return { label: { flex: 'none' }, control: { flex: '0 1 auto' } };
   if (layout === 'vertical') {
     return {
       label: { flex: '0 0 auto', offset: baseOf(labelCol).offset ?? 0 },

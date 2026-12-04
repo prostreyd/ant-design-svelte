@@ -435,6 +435,8 @@ describe('Menu: the parts of a popup', () => {
   });
 
   it('popupOffset moves the popup by [x, y]', async () => {
+    // A screen of the usual width: jsdom has none, and below 400 px a popup is kept inside it, whatever its offset.
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
     render(Menu, { props: { items: [{ key: 'a', label: 'A', children: [{ key: 'a1', label: 'A1' }] }] } });
     hoverIn(byKey('a'));
     await tick();

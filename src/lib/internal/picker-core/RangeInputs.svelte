@@ -68,6 +68,13 @@
     transform: scaleX(-1);
   }
 
+  /* A screen narrower than 400 px: the two ends get the room (specs/narrow-screens.md). */
+  @media (max-width: 399.98px) {
+    .ads-picker-separator {
+      margin-inline: 4px;
+    }
+  }
+
   @media (forced-colors: active) {
     .ads-picker-end-active::after {
       background: Highlight;

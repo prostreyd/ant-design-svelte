@@ -277,3 +277,36 @@ describe('placement: the other alignment (`adjustAlign`)', () => {
   });
 });
 
+
+describe('placement: kept inside the width of the viewport (`keepInWidth`)', () => {
+  // Viewport 320 wide: a menu of 250 px at its left, a popup of 160 px beside it fits neither right nor left.
+  const phone = { viewport: { width: 320, height: 800 }, anchor: { left: 20, top: 100, width: 250, height: 40 }, panel: { width: 160, height: 100 } };
+
+  it('a panel that fits on neither side of its anchor is moved over it', () => {
+    const result = at({ ...phone, placement: 'rightTop', keepInWidth: true });
+    expect(result.x).toBe(160);
+    expect(result.y).toBe(100);
+  });
+
+  it('without the option it stays beside the anchor, past the edge', () => {
+    expect(at({ ...phone, placement: 'rightTop' }).x).toBe(274);
+  });
+
+  it('a panel below its anchor that sticks out along the edge is moved in', () => {
+    const result = at({ ...phone, anchor: { left: 280, top: 100, width: 40, height: 40 }, placement: 'bottomLeft', keepInWidth: true });
+    expect(result.x).toBe(160);
+  });
+
+  it('counts what is added to x afterwards, so a shifted panel stays inside too', () => {
+    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: 24 }).x + 24).toBe(160);
+    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: -400 }).x - 400).toBe(0);
+  });
+
+  it('a panel that fits is where it would be', () => {
+    expect(at({ placement: 'rightTop', keepInWidth: true }).x).toBe(at({ placement: 'rightTop' }).x);
+  });
+
+  it('a panel wider than the viewport starts at its edge', () => {
+    expect(at({ ...phone, panel: { width: 400, height: 100 }, placement: 'rightTop', keepInWidth: true }).x).toBe(0);
+  });
+});

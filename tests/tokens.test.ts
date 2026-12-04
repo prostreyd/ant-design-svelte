@@ -1323,3 +1323,33 @@ describe('pagination tokens (specs/pagination.md)', () => {
     expect(contrast(light, '--ads-pagination-ellipsis-color', '--ads-color-bg-container')).toBeLessThan(3);
   });
 });
+
+describe('a screen narrower than 400 px (specs/narrow-screens.md)', () => {
+  const source = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const media = /@media \(max-width: 399\.98px\) \{\s*:root \{([^{}]*)\}\s*\}/.exec(source);
+  const narrow = new Map([...(media?.[1] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+
+  it('is one block of sizes in tokens.css', () => {
+    expect(narrow.size).toBeGreaterThan(20);
+  });
+
+  it('declares only tokens that tokens.css declares for every width, and no color', () => {
+    for (const [token, value] of narrow) {
+      expect(light.has(token), token).toBe(true);
+      expect(value, token).not.toMatch(/#|rgb|hsl|color/);
+    }
+  });
+
+  it('no text goes under 12 px', () => {
+    for (const [token, value] of narrow) if (token.includes('font-size')) expect(parseFloat(value), token).toBeGreaterThanOrEqual(12);
+  });
+
+  it('keeps the 24 px of a small control', () => {
+    expect(narrow.has('--ads-control-height-sm')).toBe(false);
+  });
+
+  it('is not more specific than the first :root, so a token set by an application in :root wins', () => {
+    expect(media).not.toBeNull();
+    expect(source.indexOf(media![0])).toBeGreaterThan(source.indexOf(":root[data-theme='dark']"));
+  });
+});

@@ -455,6 +455,8 @@
   }
 
   .ads-input-multiline {
+    /* The least room above and below the text of the area. */
+    --_pb-min: 4px;
     flex-direction: column;
     align-items: stretch;
     padding: 0;
@@ -465,9 +467,9 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    min-height: calc(var(--_fs) * var(--_lh) + 2 * max(var(--_pb), 4px));
+    min-height: calc(var(--_fs) * var(--_lh) + 2 * max(var(--_pb), var(--_pb-min)));
     margin: 0;
-    padding-block: max(var(--_pb), 4px);
+    padding-block: max(var(--_pb), var(--_pb-min));
     padding-inline: var(--_pi);
     border: 0;
     outline: 0;
@@ -501,7 +503,7 @@
 
   .ads-input-textarea-clear {
     position: absolute;
-    inset-block-start: calc(max(var(--_pb), 4px) + (var(--_fs) * var(--_lh) - var(--ads-input-icon-size)) / 2);
+    inset-block-start: calc(max(var(--_pb), var(--_pb-min)) + (var(--_fs) * var(--_lh) - var(--ads-input-icon-size)) / 2);
     inset-inline-end: var(--_pi);
     display: flex;
   }
@@ -528,6 +530,13 @@
   @media (prefers-reduced-motion: reduce) {
     .ads-input {
       transition: none;
+    }
+  }
+
+  /* A screen narrower than 400 px (specs/narrow-screens.md): one line is as high as the other fields, 28 px. */
+  @media (max-width: 399.98px) {
+    .ads-input-multiline {
+      --_pb-min: 3px;
     }
   }
 </style>

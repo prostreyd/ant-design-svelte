@@ -108,6 +108,8 @@
   // In a compact block (specs/space.md) the field is joined; what is beside its text or in its panel is not.
   const compact = getCompact();
   setCompact(undefined);
+  // On a narrow screen a block with a date or time field takes a column (C17).
+  $effect(() => compact?.addPicker());
 
   const resolved = $derived({
     picker: resolveOption('DatePicker', 'picker', picker, PICKERS, 'date'),

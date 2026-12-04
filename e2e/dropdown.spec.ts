@@ -171,7 +171,8 @@ test.describe('geometry (measured on the Ant Design demos)', () => {
     const list = await rect(menu(page));
     expect(list.x).toBeGreaterThanOrEqual(0);
     expect(list.x + list.width).toBeLessThanOrEqual(360);
-    near((await rect(item(page, 'edit'))).height, 32);
+    // Below 400 px an item is 30 px high, not 32 (specs/narrow-screens.md, N2).
+    near((await rect(item(page, 'edit'))).height, 30);
     expect(await item(page, 'edit').locator('.ads-menu-item-content').evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
   });
 
