@@ -89,7 +89,8 @@ development the item warns when a field has none.
 | `classNames`, `styles` | the parts `root`, `label`, `content`, `help`, `helpItem`, `extra` of every item | |
 | `onfinish`, `onfinishfailed`, `onvalueschange`, `onfieldschange` | callbacks | |
 
-The layout below 576 px stacks the label above the control. A failed submit focuses the first invalid field; `scrollToFirstError={false}`
+The layout below 576 px stacks the label above the control, and below 400 px an `inline` form reads as a vertical one. A
+failed submit focuses the first invalid field; `scrollToFirstError={false}`
 turns that off. `novalidate` is set, because the rules validate.
 
 ## FormItem

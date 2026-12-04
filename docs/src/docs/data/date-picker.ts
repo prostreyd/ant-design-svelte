@@ -2,7 +2,7 @@
 import type { ApiRow, DemoMeta, L10n, TokenRow } from './button.ts';
 
 const l = (en: string, ru: string, zh: string): L10n => ({ en, ru, zh });
-const demo = (slug: string, title: L10n, description: L10n): DemoMeta => ({ slug, title, description, column: true });
+const demo = (slug: string, title: L10n, description: L10n, more: Partial<DemoMeta> = {}): DemoMeta => ({ slug, title, description, column: true, ...more });
 const row = (name: string, description: L10n, type: string, def = '—'): ApiRow => ({ name, description, type, default: def });
 
 export const demos: DemoMeta[] = [
@@ -89,7 +89,7 @@ export const demos: DemoMeta[] = [
   demo('compact', l('In a compact block', 'В склеенном блоке', '紧凑布局'),
     l('In a <code>SpaceCompact</code> the field joins the controls beside it.',
       'В <code>SpaceCompact</code> поле склеивается с соседними элементами.',
-      '在 <code>SpaceCompact</code> 中，字段与相邻控件合为一体。')),
+      '在 <code>SpaceCompact</code> 中，字段与相邻控件合为一体。'), { wide: true }),
   demo('semantic', l('Classes and styles', 'Классы и стили', '自定义类名与样式'),
     l('<code>classNames</code> and <code>styles</code> address the parts of the field and of the panel.',
       '<code>classNames</code> и <code>styles</code> адресуют части поля и панели.',

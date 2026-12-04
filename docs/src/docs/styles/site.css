@@ -296,6 +296,11 @@ table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .hdr-in { padding: 0 12px; gap: 8px; } .search { min-width: 0; flex: 1 1 0; } .display { font-size: 34px; }
   .hdr-act { margin-left: 0; gap: 2px; } .meta { grid-template-columns: 1fr; }
 }
+/* A small phone: less room around the text and inside an example, which leaves 270 px of 320 for the components. */
+@media (max-width: 399.98px) {
+  .art { padding-left: 12px; padding-right: 12px; }
+  .demo-pre { padding: 28px 12px 20px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .card, .side, .demo, .sign { transition: none; } }
 
 .ver-chip { cursor: default; }

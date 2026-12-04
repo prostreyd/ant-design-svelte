@@ -75,8 +75,9 @@ SvelteKit add `data-sveltekit-reset="false"` to keep the scroll position and the
 ### Narrow windows
 
 At 992 px and below the pages next to the jump controls are not shown; at 576 px and below the size changer and the quick jumper
-are not shown. The row does not wrap: a row with a long total, or a large one, can be wider than a phone. `responsive` makes it
-small below 576 px.
+are not shown. The row does not wrap. Below 400 px the controls are 28 px (large 32 px) and closer together, and the total
+of `showTotal` takes a line of its own above the pages, so that a row fits a screen of 320 px; words in place of the arrows or
+a very long total can still be wider. `responsive` makes it small below 576 px.
 
 ## Accessibility
 

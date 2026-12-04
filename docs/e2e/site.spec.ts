@@ -1413,10 +1413,11 @@ test.describe('Select page', () => {
     const fields = demo.locator('.ads-select');
     const heights = () => fields.evaluateAll((all) => all.map((field) => field.getBoundingClientRect().height));
     const shown = (name: string) => demo.getByRole('combobox', { name }).locator('xpath=ancestor::div[contains(@class, "ads-select-content")]').locator('[data-ads-tag]:not([data-ads-hidden])');
-    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 800 }]) {
+    // Below 400 px a medium field is 28 px high (specs/narrow-screens.md, N2).
+    for (const [viewport, high] of [[{ width: 1280, height: 800 }, 32], [{ width: 390, height: 800 }, 28]] as const) {
       await page.setViewportSize(viewport);
       await open(page, 'components/select/');
-      await expect.poll(heights, `${viewport.width}px`).toEqual([32, 32]);
+      await expect.poll(heights, `${viewport.width}px`).toEqual([high, high]);
       // Eight names do not fit: the rest of them wait in the last tag, and nothing leaves the screen.
       await expect(demo.locator('[data-ads-rest]:not([data-ads-hidden])')).toHaveCount(2);
       const right = await demo.locator('.demo-pre').evaluate((box) => box.getBoundingClientRect().right);
@@ -4534,4 +4535,30 @@ test.describe('Pagination page', () => {
     await expect(demoOf(page, 'Page size').getByRole('combobox')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
+});
+
+// A date or time field beside two other controls: the example keeps its placeholder whole in a narrow column too.
+test.describe('the compact block of a date or time page', () => {
+  for (const [path, label] of [['components/date-picker/', 'Date of the visit'], ['components/time-picker/', 'Time of the trip']] as const) {
+    for (const width of [320, 768, 1024]) {
+      test(`${path} at ${width} px: the placeholder is whole and the block fills the example`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, path);
+        const field = page.getByRole('combobox', { name: label });
+        // Waited for: the server renders a row, and the column of a narrow screen comes when the page is hydrated.
+        if (width === 320) {
+          const block = field.locator('xpath=ancestor::div[contains(@class, "ads-space-compact")][1]');
+          await expect.poll(async () => (await block.boundingBox())!.width).toBeGreaterThan(250);
+        }
+        const room = () =>
+          field.evaluate((input: HTMLInputElement) => {
+            const computed = getComputedStyle(input);
+            const canvas = document.createElement('canvas').getContext('2d')!;
+            canvas.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+            return input.clientWidth - parseFloat(computed.paddingLeft) - parseFloat(computed.paddingRight) - canvas.measureText(input.placeholder).width;
+          });
+        await expect.poll(room).toBeGreaterThanOrEqual(-1);
+      });
+    }
+  }
 });

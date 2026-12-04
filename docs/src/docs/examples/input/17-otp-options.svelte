@@ -26,7 +26,7 @@
   <!-- separator is text, or a snippet that receives the index of the cell before it. -->
   <div class="field">
     <span class="caption">separator as text</span>
-    <InputOTP separator="-" aria-label="Separated" length={4} />
+    <InputOTP separator="-" aria-label="Separated" length={6} />
   </div>
   <div class="field">
     <span class="caption">separator as a snippet</span>
@@ -51,12 +51,15 @@
 <style>
   .stack {
     display: grid;
+    /* A column as wide as its box: the cells of a code then shrink to it on a narrow screen. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 20px;
   }
 
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 8px;
   }
