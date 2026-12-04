@@ -7,6 +7,11 @@ export interface CompactContext {
   /** The size of the block, for a control that names none of its own. */
   readonly size: 'large' | 'medium' | 'small' | undefined;
   readonly vertical: boolean;
+  /**
+   * A date or time field says that it is joined to the block: on a screen narrower than 400 px such a block of three
+   * controls or more takes a column (specs/space.md, C17). Returns the way to take it back.
+   */
+  addPicker(): () => void;
 }
 
 const KEY = Symbol('ads-compact');

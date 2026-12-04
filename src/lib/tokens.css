@@ -793,15 +793,20 @@
   --ads-color-danger-hover: #ff9c99;
   --ads-color-danger-active: #d9363e;
 
-  --ads-color-primary-solid: #4096ff;
-  --ads-color-primary-solid-hover: #69b1ff;
-  --ads-color-primary-solid-active: #3088ff;
+  /*
+   * The solid fills carry white text, as in the dark theme of Ant Design. The values are the ones of its public demo
+   * (read 2026-12-03) wherever white reaches 4.5:1 on them. Its lighter hover fills (3.5:1 and 3:1) and its red fill
+   * (4.2:1) do not, so those are darker here.
+   */
+  --ads-color-primary-solid: #1668dc;
+  --ads-color-primary-solid-hover: #145ec7;
+  --ads-color-primary-solid-active: #1554ad;
   --ads-color-primary-text: #69b1ff;
   --ads-color-primary-text-hover: #91caff;
   --ads-color-primary-text-active: #69b1ff;
-  --ads-color-danger-solid: #ff7875;
-  --ads-color-danger-solid-hover: #ff9c99;
-  --ads-color-danger-solid-active: #ff4d4f;
+  --ads-color-danger-solid: #d9363e;
+  --ads-color-danger-solid-hover: #cf1322;
+  --ads-color-danger-solid-active: #ad393a;
   --ads-color-danger-text: #ff7875;
   --ads-color-danger-text-hover: #ffa39e;
   --ads-color-danger-text-active: #ff7875;
@@ -814,7 +819,7 @@
   --ads-color-text-tertiary: rgb(255 255 255 / 45%);
   --ads-color-text-quaternary: rgb(255 255 255 / 30%);
   --ads-color-text-disabled: rgb(255 255 255 / 30%);
-  --ads-color-text-inverse: #141414;
+  --ads-color-text-inverse: #ffffff;
   --ads-color-focus-outline: #4096ff;
 
   --ads-color-border: #424242;
@@ -826,25 +831,28 @@
   --ads-button-text-active-bg: rgb(255 255 255 / 12%);
   --ads-button-loading-opacity: 1;
 
-  /* In the dark theme a lighter track would lose contrast against the white handle, so hover and pressed go darker. */
-  --ads-switch-track-off: #8c8c8c;
-  --ads-switch-track-off-hover: #858585;
-  --ads-switch-track-off-active: #808080;
-  --ads-switch-track-on: #3a8aff;
-  --ads-switch-track-on-hover: #3283f5;
-  --ads-switch-track-on-active: #2f7ff0;
+  /*
+   * In the dark theme a lighter track would lose contrast against the white handle and text, so hover and pressed go
+   * darker. Every track keeps 3:1 against the page and 4.5:1 behind the white text.
+   */
+  --ads-switch-track-off: #737373;
+  --ads-switch-track-off-hover: #6b6b6b;
+  --ads-switch-track-off-active: #666666;
+  --ads-switch-track-on: #1668dc;
+  --ads-switch-track-on-hover: #145ec7;
+  --ads-switch-track-on-active: #145ec7;
   --ads-switch-handle-bg: #ffffff;
-  --ads-switch-content-color: #141414;
+  --ads-switch-content-color: #ffffff;
   --ads-switch-loading-opacity: 1;
 
   /* The checkbox keeps 3:1 for the border on the page and for the mark on the fill, as the Switch does. */
   --ads-checkbox-bg: #141414;
   --ads-checkbox-border: #737373;
   --ads-checkbox-border-hover: #4096ff;
-  --ads-checkbox-checked-bg: #3a8aff;
-  --ads-checkbox-checked-bg-hover: #3283f5;
-  --ads-checkbox-check-color: #141414;
-  --ads-checkbox-indeterminate-color: #3a8aff;
+  --ads-checkbox-checked-bg: #1668dc;
+  --ads-checkbox-checked-bg-hover: #3c89e8;
+  --ads-checkbox-check-color: #ffffff;
+  --ads-checkbox-indeterminate-color: #1668dc;
   --ads-checkbox-disabled-bg: rgb(255 255 255 / 8%);
   --ads-checkbox-disabled-border: #424242;
   --ads-checkbox-disabled-check-color: rgb(255 255 255 / 30%);
@@ -853,9 +861,9 @@
   --ads-radio-bg: #141414;
   --ads-radio-border: #737373;
   --ads-radio-border-hover: #4096ff;
-  --ads-radio-checked-bg: #3a8aff;
-  --ads-radio-checked-bg-hover: #3283f5;
-  --ads-radio-dot-color: #141414;
+  --ads-radio-checked-bg: #1668dc;
+  --ads-radio-checked-bg-hover: #3c89e8;
+  --ads-radio-dot-color: #ffffff;
   --ads-radio-disabled-bg: rgb(255 255 255 / 8%);
   --ads-radio-disabled-border: #424242;
   --ads-radio-disabled-dot-color: rgb(255 255 255 / 30%);
@@ -1079,4 +1087,52 @@
   --ads-empty-image-fill: #272727;
   --ads-empty-image-fill-light: #1d1d1d;
   --ads-empty-image-bg: #141414;
+}
+
+/*
+ * A screen narrower than 400 px, a small phone (specs/narrow-screens.md): smaller texts, paddings and boxes, so that
+ * components fit a screen of 320 px. Only these tokens change; a small size stays as it is and no text goes under 12 px.
+ * It is as specific as the first `:root`, so a token that an application sets in its own `:root` wins at every width.
+ */
+@media (max-width: 399.98px) {
+  :root {
+    --ads-control-height: 28px;
+    --ads-control-height-lg: 36px;
+    --ads-control-padding-inline: 11px;
+    --ads-control-gap: 6px;
+    --ads-font-size: 13px;
+    --ads-font-size-lg: 15px;
+    --ads-font-size-sm: 13px;
+    --ads-input-font-size: 13px;
+    --ads-input-font-size-lg: 15px;
+    --ads-input-font-size-sm: 13px;
+    --ads-input-padding-block: 3px;
+    --ads-input-padding-block-lg: 6px;
+    /* A small field keeps its 24 px with the shorter line. */
+    --ads-input-padding-block-sm: 1px;
+    /* Line boxes of 20 and 22 px, so that a field is 28 and 36 px high, as a button is. */
+    --ads-input-line-height: 1.5384615384615385;
+    --ads-input-line-height-lg: 1.4666666666666666;
+    --ads-input-padding-inline: 8px;
+    --ads-input-padding-inline-lg: 10px;
+    --ads-input-addon-padding-inline: 8px;
+    --ads-checkbox-font-size: 13px;
+    --ads-radio-font-size: 13px;
+    --ads-radio-button-padding-inline: 10px;
+    --ads-select-tag-height: 20px;
+    --ads-select-tag-height-lg: 28px;
+    --ads-select-option-height: 30px;
+    --ads-select-option-font-size: 13px;
+    --ads-select-option-padding-inline: 10px;
+    --ads-dropdown-item-height: 30px;
+    --ads-dropdown-item-padding-inline: 10px;
+    --ads-form-item-margin-bottom: 16px;
+    --ads-space-gap-small: 6px;
+    --ads-space-gap-medium: 10px;
+    --ads-pagination-gap: 4px;
+    /* Eight large controls in one line of a screen of 320 px. */
+    --ads-pagination-item-size-lg: 32px;
+    --ads-pagination-gap-lg: 2px;
+    --ads-modal-padding: 14px 16px;
+  }
 }

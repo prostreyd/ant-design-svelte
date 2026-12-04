@@ -105,8 +105,22 @@ contrast guarantee; without it the library looks exactly like Ant Design and has
 
 - The contrast tests (browser matrix, unit checks of the token pairs) run with the accessible file.
   `tests/tokens.test.ts` checks that the default values equal the documented ones.
-- The dark theme is unchanged. The documentation has no explicit dark values for the current version,
-  so the dark tokens remain our own and keep AA without the extra file.
+- The dark theme keeps AA without the extra file. Its solid fills are described below.
+
+### Dark theme: white on the solid fills (decision of 2026-12-03)
+
+Until 0.21.0 the dark theme put dark text (`#141414`) on light fills (`#4096ff`, `#ff7875`). The owner reported it: Ant Design
+(React and Vue) writes in white on its blue buttons. The public React demo was observed as a black box on 2026-12-03 (computed
+styles only): primary `#1668dc`, hover `#3c89e8`, pressed `#1554ad`; danger solid `#dc4446`, hover `#e86e6b`, pressed `#ad393a`;
+white text everywhere.
+
+- `--ads-color-text-inverse` is white, so it is the text of a solid primary or danger button, of a chosen solid radio button
+  and of a chosen date.
+- Primary: `#1668dc` (5.2:1), hover `#145ec7` (6.1:1), pressed `#1554ad` (7.2:1). Danger: `#d9363e` (4.6:1), hover `#cf1322`
+  (5.6:1), pressed `#ad393a` (6.1:1).
+- A value of Ant Design is taken where white reaches 4.5:1 on it. Its hover fills (3.5:1 and 3:1) and its red fill (4.2:1) do
+  not, so ours are darker there.
+- The checkbox, the radio and the switch follow with the same blue: `specs/checkbox.md`, `specs/radio.md`, `specs/switch.md`.
 - Not verifiable from the documentation, kept as before: the border color of a default or dashed
   `danger` button, the ghost palette, the focus ring color, the disabled colors.
 

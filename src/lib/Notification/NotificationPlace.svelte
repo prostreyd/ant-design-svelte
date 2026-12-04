@@ -160,6 +160,8 @@
      bottom place stands on the bottom of its cell, so that the newest is the one nearest the edge. */
   .ads-notification-list-content:global(.ads-notification-piled) {
     display: grid;
+    /* No wider than the place: a column sized by its content would be as wide as a box, past a narrow screen. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-items: start;
   }

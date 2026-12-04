@@ -142,7 +142,8 @@ notification, the click on the box is not called for a click on the close button
   list grows). The buried ones are `inert`. The pile is a part shared with `Message` (D7).
 - **A long list.** D5.
 - **Size.** The box is 384 px wide (the public token `width`) and never wider than the window minus its margins; a long word
-  breaks. The height follows the content.
+  breaks. The height follows the content. This holds in a pile too (fixed 2026-12-04: on a screen of 320 px a collapsed pile
+  was 384 px wide and left the screen; test: `e2e/phone.spec.ts`).
 - **Layout rules (CLAUDE.md section 7).** The box does not change size when its type changes by key (the icon is the same size);
   adding or removing the close button, the actions or the progress strip by an update changes the **height only**, never the width.
   An update that changes the height moves the ones behind it; this is tested in the browser with contents of different heights.

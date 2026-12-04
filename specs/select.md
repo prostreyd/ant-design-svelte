@@ -133,6 +133,10 @@ they throw a `RangeError` in development and tests and fall back to the default 
 
 ## Поведение / Behavior
 
+- **A list wider than the room beside its field** (2026-12-03): the panel flips above or below as before, and along the
+  field it takes the other alignment when that sticks out less, and is moved into the window when both do (`adjustAlign` of
+  the popup primitive, as the menu of a `Dropdown`). In black box, `ant-design-vue` 4 moves such a list into the window;
+  `antd` 6 turns it to the other side, where it can leave the window by the left edge.
 - **Opening.** A click (press) on the field, except on the clear button and the remove button of a tag,
   opens the list, and a second click closes it; in a searchable field a click on the text only opens it, so
   that the caret can be placed. Focus alone does not open it. The keys that open it are in the A11y table.

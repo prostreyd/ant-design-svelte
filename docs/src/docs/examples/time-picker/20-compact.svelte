@@ -7,7 +7,7 @@
 <div class="stack">
   <div class="field">
     <SpaceCompact block>
-      <Select aria-label="Kind of time" bind:value={kind} options={['Departure', 'Arrival']} style="width: 140px" />
+      <Select aria-label="Kind of time" bind:value={kind} options={['Departure', 'Arrival']} style="width: 120px" />
       <TimePicker aria-label="Time of the trip" />
       <Button type="primary">Search</Button>
     </SpaceCompact>
@@ -20,6 +20,7 @@
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 16px;
+    width: 100%;
   }
 
   .field {

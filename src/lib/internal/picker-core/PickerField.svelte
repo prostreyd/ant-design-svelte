@@ -108,8 +108,14 @@
       box-shadow var(--ads-motion-duration) var(--ads-motion-ease);
   }
 
-  /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
+  /*
+   * In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. There the field does not
+   * claim the whole width: it starts from its content and takes what the others leave (specs/space.md, C15).
+   */
   .ads-picker-compact {
+    flex: var(--ads-compact-grow, 0) 1 auto;
+    width: auto;
+    min-width: auto;
     margin-inline-end: var(--ads-compact-mi, 0px);
     margin-block-end: var(--ads-compact-mb, 0px);
     border-start-start-radius: var(--ads-compact-ss, var(--_radius));

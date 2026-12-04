@@ -165,9 +165,11 @@ control), so `tokens-accessible.css` darkens it to `#737373` (4.74:1, the value 
 track). The checked hover fill `#4096ff` is 2.99:1 against the page and behind the white check
 mark, just under 3:1, so `tokens-accessible.css` darkens it to `#0958d9` (6.16:1). The check mark
 on the checked fill (`#fff` on `#1677ff`) is 4.10:1, above the 3:1 for a graphic, so the rest
-state needs no override. The dark theme is our own: border `#737373` (3.89:1 on `#141414`),
-check mark `#141414` on the fill `#3a8aff` (5.49:1), chosen to reach 3:1 without the file; the
-disabled colors are exempt, as in WCAG.
+state needs no override. The dark theme: border `#737373` (3.89:1 on `#141414`), and since
+2026-12-03 a white check mark on the fill `#1668dc` (5.19:1), `#3c89e8` on hover (3.54:1), the
+values of the public React demo of Ant Design (see `specs/button.md`); both fills are at least 3:1
+against the page, and the bar of an indeterminate box is `#1668dc`. Before, the mark was dark on
+`#3a8aff`. The disabled colors are exempt, as in WCAG.
 
 Dimensions from the global token table: box 16px (`controlInteractiveSize`), radius 4px
 (`borderRadiusSM`), border 1px (`lineWidth`), check mark stroke 2px (`lineWidthBold`), text

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import SpaceAddon from '../src/lib/Space/SpaceAddon.svelte';
 import SpaceCompact from '../src/lib/Space/SpaceCompact.svelte';
 import CompactHarness from './fixtures/CompactHarness.svelte';
+import CompactPickerHarness from './fixtures/CompactPickerHarness.svelte';
 
 const block = () => screen.getByTestId('block');
 const field = (label: string) => screen.getByRole(label === 'Choice' ? 'combobox' : 'textbox', { name: label });
@@ -119,6 +120,43 @@ describe('SpaceCompact', () => {
     expect(cell).toHaveClass('ads-space-addon', 'ads-space-addon-medium', 'mine');
     expect(cell).not.toHaveClass('ads-space-addon-compact');
     expect(cell).toHaveAttribute('title', 'Scheme');
+  });
+
+  describe('C17: a block that takes a column on a narrow screen', () => {
+    // The class is what the media query of the component reads; the layout itself is in e2e/phone.spec.ts.
+    const stacks = () => block().classList.contains('ads-space-compact-stacks');
+
+    for (const kind of ['date', 'dates', 'time', 'times'] as const) {
+      it(`${kind}: a block with such a field and three controls`, async () => {
+        render(CompactPickerHarness, { props: { field: kind } });
+        await waitFor(() => expect(stacks()).toBe(true));
+      });
+    }
+
+    it('not without a date or time field, with two controls, in a row that is not a block, or in a column already', async () => {
+      const view = render(CompactPickerHarness, { props: { field: 'none' } });
+      expect(stacks()).toBe(false);
+      await view.rerender({ field: 'date', buttons: 1 });
+      expect(stacks()).toBe(false);
+      await view.rerender({ buttons: 2, block: false });
+      expect(stacks()).toBe(false);
+      await view.rerender({ block: true, vertical: true });
+      expect(stacks()).toBe(false);
+      await view.rerender({ vertical: false });
+      await waitFor(() => expect(stacks()).toBe(true));
+    });
+
+    it('follows the controls: one added or taken away, and the field taken away', async () => {
+      const view = render(CompactPickerHarness, { props: { buttons: 1 } });
+      await view.rerender({ buttons: 2 });
+      await waitFor(() => expect(stacks()).toBe(true));
+      await view.rerender({ buttons: 1 });
+      await waitFor(() => expect(stacks()).toBe(false));
+      await view.rerender({ buttons: 3 });
+      await waitFor(() => expect(stacks()).toBe(true));
+      await view.rerender({ field: 'none' });
+      await waitFor(() => expect(stacks()).toBe(false));
+    });
   });
 
   it('axe: a block of named controls has no violations', async () => {

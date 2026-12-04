@@ -360,6 +360,7 @@
       `ads-pagination-${resolvedSize}`,
       `ads-pagination-align-${resolvedAlign}`,
       isSimple && 'ads-pagination-simple',
+      showTotal && 'ads-pagination-with-total',
       disabled && 'ads-pagination-disabled',
       customClass,
       classNames?.root
@@ -845,6 +846,20 @@
     .ads-pagination-fold-arrow,
     .ads-pagination-ellipsis {
       transition: none;
+    }
+  }
+
+  /*
+   * A screen narrower than 400 px (specs/narrow-screens.md): a total takes a line of its own above the pages, which are
+   * too many to stand beside it. A row without a total does not wrap here either.
+   */
+  @media (max-width: 399.98px) {
+    .ads-pagination-with-total .ads-pagination-list {
+      flex-wrap: wrap;
+    }
+
+    .ads-pagination-with-total .ads-pagination-list > .ads-pagination-total {
+      flex: 0 0 100%;
     }
   }
 </style>

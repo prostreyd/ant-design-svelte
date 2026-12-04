@@ -368,6 +368,26 @@ describe('dark theme (no extra file needed)', () => {
     });
   }
 
+  it('what stands on a blue or red fill is white, as in the dark theme of Ant Design', () => {
+    for (const token of ['--ads-color-text-inverse', '--ads-switch-content-color', '--ads-checkbox-check-color', '--ads-radio-dot-color']) {
+      expect(darkTheme.get(token), token).toBe('#ffffff');
+    }
+    // The chosen date follows the text on a solid fill.
+    expect(darkTheme.get('--ads-picker-selected-color')).toBe('var(--ads-color-text-inverse)');
+  });
+
+  it('the blue fills at rest are the dark primary of Ant Design', () => {
+    for (const token of [
+      '--ads-color-primary-solid',
+      '--ads-switch-track-on',
+      '--ads-checkbox-checked-bg',
+      '--ads-checkbox-indeterminate-color',
+      '--ads-radio-checked-bg'
+    ]) {
+      expect(darkTheme.get(token), token).toBe('#1668dc');
+    }
+  });
+
   for (const token of text) {
     it(`${token}: it reaches 4.5:1 as text on the page`, () => {
       expect(ratio(darkTheme, token, '--ads-color-bg-container')).toBeGreaterThanOrEqual(4.5);
@@ -1342,5 +1362,35 @@ describe('Empty: the description', () => {
     for (const name of ['description-color', 'image-strong', 'image-line', 'image-shadow', 'image-fill', 'image-fill-light', 'image-bg']) {
       expect(darkTheme.get(`--ads-empty-${name}`), name).not.toBe(light.get(`--ads-empty-${name}`));
     }
+  });
+});
+
+describe('a screen narrower than 400 px (specs/narrow-screens.md)', () => {
+  const source = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const media = /@media \(max-width: 399\.98px\) \{\s*:root \{([^{}]*)\}\s*\}/.exec(source);
+  const narrow = new Map([...(media?.[1] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+
+  it('is one block of sizes in tokens.css', () => {
+    expect(narrow.size).toBeGreaterThan(20);
+  });
+
+  it('declares only tokens that tokens.css declares for every width, and no color', () => {
+    for (const [token, value] of narrow) {
+      expect(light.has(token), token).toBe(true);
+      expect(value, token).not.toMatch(/#|rgb|hsl|color/);
+    }
+  });
+
+  it('no text goes under 12 px', () => {
+    for (const [token, value] of narrow) if (token.includes('font-size')) expect(parseFloat(value), token).toBeGreaterThanOrEqual(12);
+  });
+
+  it('keeps the 24 px of a small control', () => {
+    expect(narrow.has('--ads-control-height-sm')).toBe(false);
+  });
+
+  it('is not more specific than the first :root, so a token set by an application in :root wins', () => {
+    expect(media).not.toBeNull();
+    expect(source.indexOf(media![0])).toBeGreaterThan(source.indexOf(":root[data-theme='dark']"));
   });
 });

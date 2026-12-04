@@ -43,6 +43,9 @@
   </table>
 </TableWrap>
 
+<h2 id="narrow"><T k="theme.h.narrow" /></h2>
+<p><T k="theme.narrow" /></p>
+
 <h2 id="contrast"><T k="theme.h.contrast" /></h2>
 <p><T k="theme.contrast" /></p>
 <CodeBlock code={accessibleTokens.code} kind={accessibleTokens.kind} />

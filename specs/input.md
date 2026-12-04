@@ -182,6 +182,11 @@ after every cell but the last. The group is `role="group"`; the `aria-label` / `
 the group (they reach the `<div>`); each cell is named `Character i of n` (English; a locale mechanism is reserved for
 v1.1). `focus()` goes to the first empty cell (the last one when all are filled) and `blur()` to whichever cell has focus.
 
+**Less room** (2026-12-03): a cell is as wide as the field is high; where the group has less room than the cells and separators
+ask for, the cells shrink together and the group stays inside its container, as in React (black box: 22 px cells in 238 px;
+Vue has no OTP). The limit is the width of the container: inside a grid column whose width follows its content there is nothing
+to measure against, and the column has to be bounded (`grid-template-columns: minmax(0, 1fr)`).
+
 ## Поведение / Behavior (shared)
 
 - **Edits.** A user edit copies the native `value` into `value`, then calls `onchange(value, event)`. A change

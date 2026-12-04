@@ -108,6 +108,8 @@
   const panelId = `${uid}-panel`;
   const compact = getCompact();
   setCompact(undefined);
+  // On a narrow screen a block with a date or time field takes a column (C17).
+  $effect(() => compact?.addPicker());
 
   const resolved = $derived({
     picker: resolveOption('DateRangePicker', 'picker', picker, PICKERS, 'date'),

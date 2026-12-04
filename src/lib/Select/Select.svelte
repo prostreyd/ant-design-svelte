@@ -963,6 +963,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   matchWidth={popupMatchSelectWidth}
+  adjustAlign
   {container}
   layer="dropdown"
   preventBlur
@@ -1029,6 +1030,8 @@
 
   /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
   .ads-select-compact {
+    /* The value stays readable: the block takes the room from its other controls first (specs/space.md, C15). */
+    min-width: auto;
     margin-inline-end: var(--ads-compact-mi, 0px);
     margin-block-end: var(--ads-compact-mb, 0px);
     border-start-start-radius: var(--ads-compact-ss, var(--_radius));

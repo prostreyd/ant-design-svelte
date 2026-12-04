@@ -11,7 +11,7 @@
       checked
       class="radio-demo-mine"
       classNames={{ label: 'radio-demo-strong' }}
-      styles={{ icon: { '--ads-radio-checked-bg': '#52c41a' }, label: { 'font-weight': 600 } }}
+      styles={{ icon: { '--ads-radio-checked-bg': '#389e0d' }, label: { 'font-weight': 600 } }}
     >
       Green mark
     </Radio>

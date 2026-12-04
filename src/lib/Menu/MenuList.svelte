@@ -284,6 +284,7 @@
           anchor={titleElements[node.key] ?? null}
           placement={bar ? 'bottomLeft' : 'rightTop'}
           offset={8}
+          keepInNarrowWidth
           matchWidth={bar}
           shift={data.popupOffset}
           layer="dropdown"
@@ -371,6 +372,7 @@
           anchor={moreElement}
           placement="bottomRight"
           offset={8}
+          keepInNarrowWidth
           layer="dropdown"
           class={classList('ads-menu-popup', `ads-menu-popup-${theme}`, rt.classNames?.popup)}
           style={styleText(rt.styles?.popup)}
