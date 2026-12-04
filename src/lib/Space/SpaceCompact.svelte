@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   /*
    * Joins form controls into one block (specs/space.md, C1 to C14). The block overlaps their borders and tells them their
    * corners through custom properties; their size and the fact that they are joined go through a context.
@@ -28,14 +29,35 @@
     return named === 'large' || named === 'small' ? named : 'medium';
   });
 
+  // The date and time fields joined to the block. They say so from an effect, so the server renders a row.
+  let pickers = $state(0);
+
   setCompact({
     get size() {
       return blockSize;
     },
     get vertical() {
       return isVertical;
+    },
+    addPicker() {
+      // Untracked: the caller is an effect, which must not depend on the number it changes.
+      untrack(() => pickers++);
+      return () => untrack(() => pickers--);
     }
   });
+
+  // The controls of the block: its children that are not hidden. Counted only while a date or time field is among them.
+  let parts = $state(0);
+
+  function countParts(node: HTMLElement) {
+    const count = () => (parts = [...node.children].filter((child) => !child.hasAttribute('hidden')).length);
+    const observer = new MutationObserver(count);
+    observer.observe(node, { childList: true });
+    count();
+    return () => observer.disconnect();
+  }
+
+  const stacks = $derived(block && !isVertical && pickers > 0 && parts > 2);
 </script>
 
 <div
@@ -44,18 +66,22 @@
     'ads-space-compact',
     isVertical && 'ads-space-compact-vertical',
     block && 'ads-space-compact-block',
+    stacks && 'ads-space-compact-stacks',
     // Reading the size here also reports a value outside the contract when there is no control to read it.
     blockSize && `ads-space-compact-${blockSize}`,
     customClass
   )}
+  {@attach pickers > 0 && countParts}
 >
   {@render children?.()}
 </div>
 
 <style>
   /* A block inside a block lies on its neighbor like a control does. */
+  /* No wider than the container: where there is less room, the controls shrink (C16). */
   .ads-space-compact {
     display: inline-flex;
+    max-width: 100%;
     margin-inline-end: var(--ads-compact-mi, 0px);
     margin-block-end: var(--ads-compact-mb, 0px);
   }
@@ -84,9 +110,12 @@
     --ads-compact-ee: 0px;
     --ads-compact-mi: calc(-1 * var(--ads-border-width));
     --ads-compact-mb: 0px;
+    /* A control that fills what the others leave (a picker) grows along a row, not down a column (C15). */
+    --ads-compact-grow: 1;
   }
 
   .ads-space-compact-vertical > :global(*) {
+    --ads-compact-grow: 0;
     --ads-compact-mi: 0px;
     --ads-compact-mb: calc(-1 * var(--ads-border-width));
   }
@@ -113,5 +142,41 @@
     --ads-compact-es: inherit;
     --ads-compact-ee: inherit;
     --ads-compact-mb: 0px;
+  }
+
+  /*
+   * A screen narrower than 400 px: a block with a date or time field and three controls or more takes a column, each as
+   * wide as the block (C17). Two controls fit in a row and stay in it. A grid, so that a control inside a wrapper without
+   * a box of its own stretches too; `min-width` is for a width that an application wrote on a child. The selectors name
+   * three classes, to be more specific than those of the row above.
+   */
+  @media (max-width: 399.98px) {
+    .ads-space-compact.ads-space-compact-block.ads-space-compact-stacks {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ads-space-compact.ads-space-compact-block.ads-space-compact-stacks > :global(*) {
+      min-width: 100%;
+      --ads-compact-ss: 0px;
+      --ads-compact-se: 0px;
+      --ads-compact-es: 0px;
+      --ads-compact-ee: 0px;
+      --ads-compact-mi: 0px;
+      --ads-compact-mb: calc(-1 * var(--ads-border-width));
+    }
+
+    .ads-space-compact.ads-space-compact-block.ads-space-compact-stacks > :global(:first-child),
+    .ads-space-compact.ads-space-compact-block.ads-space-compact-stacks > :global([hidden]:first-child + *) {
+      --ads-compact-ss: inherit;
+      --ads-compact-se: inherit;
+      --ads-compact-es: 0px;
+    }
+
+    .ads-space-compact.ads-space-compact-block.ads-space-compact-stacks > :global(:last-child) {
+      --ads-compact-es: inherit;
+      --ads-compact-ee: inherit;
+      --ads-compact-mb: 0px;
+    }
   }
 </style>

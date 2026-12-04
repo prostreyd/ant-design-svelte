@@ -98,9 +98,9 @@
   const chars = $derived([...(value ?? '')].slice(0, count));
   const shown = $derived([...(formatter ? formatter(chars.join('')) : chars.join(''))]);
 
-  // A cell is as wide as the field is high, and has no inline padding (the character is centered).
+  // A cell is as wide as the field is high, and has no inline padding (the character is centered). With less room the cells shrink together.
   const cellStyle = $derived(
-    `flex: none; width: var(${
+    `flex: 0 1 auto; min-width: 0; width: var(${
       { large: '--ads-control-height-lg', medium: '--ads-control-height', small: '--ads-control-height-sm' }[normalizeSize(size)]
     }); --_pi: 0px;`
   );
@@ -238,6 +238,7 @@
 <style>
   .ads-input-otp {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     gap: var(--ads-input-otp-gap);
     font-family: var(--ads-font-family);

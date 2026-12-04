@@ -137,6 +137,20 @@ Enum props follow the Button rule: a value outside the contract throws in develo
   in the server render and through a wrapper, also one without a box of its own (`display: contents`, as of `Tooltip` and
   `Dropdown`): a margin or a layer set on the wrapper itself would do nothing (found in the first browser run). Content that is
   not a control of C10 does not overlap. The size and the fact of being joined come through a context (`internal/compact`).
+- **C15.** Where there is less room than the controls ask for (2026-12-03): a `Select` shrinks no further than its value, as in
+  React and Vue (black box, the same widths at 238 px: 97, 66 and 76 px). A `DatePicker` or `TimePicker` does not claim the
+  width of the block: it starts from its content, takes what the others leave and keeps its icon; the block says along which
+  direction it may grow (`--ads-compact-grow`). Before, both could shrink to nothing and the value was cut at every width.
+  A value longer than the room can push the block past its container, as in React and Vue.
+- **C16.** A compact row that is not a `block` is no wider than its container: its controls shrink (2026-12-03). **A difference:**
+  React and Vue let such a row stick out (black box, 289 px in 238 px).
+- **C17.** On a screen narrower than 400 px ([narrow-screens.md](narrow-screens.md), 2026-12-04) a `block` that is not vertical
+  takes a **column** when a `DatePicker`, `DateRangePicker`, `TimePicker` or `TimeRangePicker` is joined to it and it has three
+  controls or more: each control is as wide as the block, and the outer corners are those of a vertical block. Two controls stay
+  in a row, and so does a block without such a field (an address between two addons). A control inside a wrapper without a box of
+  its own and a control with a width written on it stretch too. The controls keep `vertical` of the context as it was: only the
+  block lays them out differently. The field says that it is joined from an effect, so a server renders a row. **Ours:** React
+  and Vue keep a row at every width, and a placeholder of a date is then cut at 320 px.
 
 ### SpaceAddon
 
@@ -181,6 +195,7 @@ not cut (5.27.0, 6.1.1, 6.2.3, 5.0.5, C11, C12); a single child keeps its corner
 ## Tests (each item is at least one test)
 
 - SP, C7, C9, A: `tests/Space.test.ts`, `tests/SpaceCompact.test.ts`, `tests/SpaceServer.test.ts`.
+- C15, C16: `e2e/narrow.spec.ts`. C17: `e2e/phone.spec.ts`, `tests/SpaceCompact.test.ts`, `tests/SpaceServer.test.ts`.
 - Geometry in a browser (gaps, corners, overlap, layers, nested, wrappers, popups, forced colors, right-to-left): `e2e/space.spec.ts`.
 - Speech: `screen-reader/space.spec.ts`.
 

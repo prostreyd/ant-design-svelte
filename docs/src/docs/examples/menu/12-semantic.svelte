@@ -64,6 +64,13 @@
     max-width: 100%;
   }
 
+  /* Narrower than 400 px the popup of a submenu is moved inside the window, so the menu can be as wide as there is room. */
+  @media (max-width: 399.98px) {
+    .frame {
+      width: min(256px, 100%);
+    }
+  }
+
   :global(.mine-popup) {
     outline: 1px dashed var(--ads-color-primary);
     border-radius: 8px;

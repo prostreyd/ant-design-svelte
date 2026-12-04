@@ -68,9 +68,9 @@ export const demos: DemoMeta[] = [
     slug: 'responsive',
     title: { en: 'Responsive and narrow windows', ru: 'Адаптивность и узкие окна', zh: '响应式与窄屏' },
     description: {
-      en: 'With <code>responsive</code> and no <code>size</code>, it is small on a window narrower than 576 px. Whatever the props, at 992 px and below the pages next to the jump controls are not shown, and at 576 px and below neither are the size changer and the quick jumper. The row does not wrap.',
-      ru: 'С <code>responsive</code> и без <code>size</code> компонент становится маленьким в окне уже 576 px. Независимо от пропсов при ширине 992 px и меньше не показываются номера рядом с кнопками прыжка, а при 576 px и меньше — выбор размера и быстрый переход. Ряд не переносится.',
-      zh: '设置 <code>responsive</code> 且未指定 <code>size</code> 时，窗口窄于 576 px 即使用小尺寸。无论属性如何，宽度不超过 992 px 时隐藏跳转控件旁的页码，不超过 576 px 时同时隐藏条数选择器和快速跳转。整行不换行。'
+      en: 'With <code>responsive</code> and no <code>size</code>, it is small on a window narrower than 576 px. Whatever the props, at 992 px and below the pages next to the jump controls are not shown, and at 576 px and below neither are the size changer and the quick jumper. The row does not wrap; below 400 px the controls are closer together and smaller, and a total takes a line of its own.',
+      ru: 'С <code>responsive</code> и без <code>size</code> компонент становится маленьким в окне уже 576 px. Независимо от пропсов при ширине 992 px и меньше не показываются номера рядом с кнопками прыжка, а при 576 px и меньше — выбор размера и быстрый переход. Ряд не переносится; уже 400 px кнопки меньше и стоят теснее, а итог занимает отдельную строку.',
+      zh: '设置 <code>responsive</code> 且未指定 <code>size</code> 时，窗口窄于 576 px 即使用小尺寸。无论属性如何，宽度不超过 992 px 时隐藏跳转控件旁的页码，不超过 576 px 时同时隐藏条数选择器和快速跳转。整行不换行；窄于 400 px 时控件更小、间距更紧，总数单独占一行。'
     }
   },
   {

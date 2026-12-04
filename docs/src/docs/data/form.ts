@@ -29,9 +29,9 @@ export const demos: DemoMeta[] = [
     slug: 'layout',
     title: l('Layout', 'Раскладка', '表单布局'),
     description: l(
-      '<code>layout</code> is <code>horizontal</code> (label beside the control), <code>vertical</code> (label above it) or <code>inline</code> (items in a row). Below 576 px the horizontal layout stacks the label above the control.',
-      '<code>layout</code>: <code>horizontal</code> (подпись рядом с полем), <code>vertical</code> (над полем) или <code>inline</code> (элементы в строку). Уже 576 px горизонтальная раскладка ставит подпись над полем.',
-      '<code>layout</code> 可选 <code>horizontal</code>（标签在控件旁）、<code>vertical</code>（标签在控件上方）或 <code>inline</code>（各项排成一行）。屏幕宽度不足 576 px 时，水平布局会把标签叠到控件上方。'
+      '<code>layout</code> is <code>horizontal</code> (label beside the control), <code>vertical</code> (label above it) or <code>inline</code> (items in a row). Below 576 px the horizontal layout stacks the label above the control; below 400 px an inline form reads as a vertical one.',
+      '<code>layout</code>: <code>horizontal</code> (подпись рядом с полем), <code>vertical</code> (над полем) или <code>inline</code> (элементы в строку). Уже 576 px горизонтальная раскладка ставит подпись над полем; уже 400 px форма inline выглядит как вертикальная.',
+      '<code>layout</code> 可选 <code>horizontal</code>（标签在控件旁）、<code>vertical</code>（标签在控件上方）或 <code>inline</code>（各项排成一行）。屏幕宽度不足 576 px 时，水平布局会把标签叠到控件上方；不足 400 px 时，inline 表单按垂直布局显示。'
     ),
     wide: true
   },

@@ -38,6 +38,8 @@ import 'svelte-ant-design/tokens.css';
 - `SpaceCompact` joins `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `Select`, `SpaceAddon` and nested
   blocks, also through the wrapper of a `Tooltip` or a `Dropdown`. Its `size` is the size of the controls that name none. What
   a control opens (a list, a tip, a modal) is not part of the block.
+- On a screen narrower than 400 px a `block` with a date or time field and three controls or more takes a column. It does so
+  in the browser: a page rendered on a server shows a row until it hydrates.
 - A popup whose `container` is the block itself stands in the row while it is open: give the parent of the block.
 
 ## Accessibility

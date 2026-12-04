@@ -325,6 +325,12 @@
   {/if}
 {/snippet}
 
+{#snippet colonMark()}
+  {#if itemLayout !== 'vertical'}
+    <span class="ads-form-item-colon" aria-hidden="true">{effectiveColon ? ':' : '\u00a0'}</span>
+  {/if}
+{/snippet}
+
 {#snippet textOrSnippet(value: string | Snippet)}
   {#if typeof value === 'function'}
     {@render value()}
@@ -368,9 +374,8 @@
               {@render labelContent()}
               {#if showOptional}<span class="ads-form-item-optional">(optional)</span>{/if}
             {/if}
-            {#if itemLayout !== 'vertical'}
-              <span class="ads-form-item-colon" aria-hidden="true">{effectiveColon ? ':' : '\u00a0'}</span>
-            {/if}
+            <!-- With a tooltip the colon stands after its icon, outside the label. -->
+            {#if !tooltipConfig}{@render colonMark()}{/if}
           </label>
           {#if tooltipConfig}
             {@const { icon, iconLabel, ...tooltipProps } = tooltipConfig}
@@ -389,11 +394,13 @@
                 {/if}
               </button>
             </Tooltip>
+            {@render colonMark()}
           {/if}
         </div>
       </Col>
     {/if}
-    <Col {...columns.control}>
+    <!-- In an inline item the column of the control may become narrower than its content. -->
+    <Col {...columns.control} style={rowLayout === 'inline' ? 'min-width: 0' : undefined}>
       <div
         bind:this={content}
         class={classList('ads-form-item-content', ctx.classNames.content)}
@@ -456,7 +463,8 @@
   .ads-form-item-inline {
     --_mb: 0px;
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     margin-inline-end: 16px;
   }
 
@@ -509,6 +517,12 @@
     color: var(--ads-form-required-mark-color);
     font-size: var(--ads-form-label-font-size);
     line-height: 1;
+  }
+
+  /* Outside the label (after a tooltip icon) the colon looks like the text it ends. */
+  .ads-form-item-label-box > .ads-form-item-colon {
+    color: var(--ads-form-label-color);
+    font-size: var(--ads-form-label-font-size);
   }
 
   .ads-form-item-colon {
@@ -567,6 +581,37 @@
 
   .ads-form-item-inline .ads-form-item-label-box {
     padding-inline-end: 0;
+  }
+
+  /*
+   * A screen narrower than 400 px: an inline item takes a line of its own and reads as a vertical one, its label above
+   * its control (specs/form.md, FORM-3). The columns are those of the row, so the row turns into a column.
+   */
+  @media (max-width: 399.98px) {
+    .ads-form-item-inline {
+      --_mb: var(--ads-form-item-margin-bottom);
+      display: block;
+      flex: 0 0 100%;
+      margin-inline-end: 0;
+    }
+
+    .ads-form-item-inline > :global(.ads-form-item-row) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .ads-form-item-inline .ads-form-item-label-box {
+      justify-content: flex-start;
+      min-height: 0;
+      padding-block-end: 8px;
+      text-align: start;
+    }
+
+    .ads-form-item-inline .ads-form-item-label {
+      min-height: 0;
+      white-space: normal;
+      overflow: visible;
+    }
   }
 
   /* The control column. */

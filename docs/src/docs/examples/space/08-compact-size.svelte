@@ -33,11 +33,6 @@
     gap: 6px;
   }
 
-  /* On a narrow screen the block is no wider than the column, and its controls shrink. */
-  .field > :global(.ads-space-compact) {
-    max-width: 100%;
-  }
-
   .caption {
     color: var(--ads-color-text-secondary);
     font-size: 12px;

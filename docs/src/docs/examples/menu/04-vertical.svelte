@@ -74,4 +74,11 @@
     width: clamp(140px, calc(100vw - 220px), 256px);
     max-width: 100%;
   }
+
+  /* Narrower than 400 px the popup of a submenu is moved inside the window, so the menu can be as wide as there is room. */
+  @media (max-width: 399.98px) {
+    .frame {
+      width: min(256px, 100%);
+    }
+  }
 </style>

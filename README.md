@@ -123,6 +123,14 @@ It darkens the fills, the link and text colors, the switch tracks, the checkbox 
 It also darkens the typography: the type colors (secondary, success, warning, danger), links and the copy and edit buttons.
 The dark theme needs no extra file. The contrast tests run with the accessible file.
 
+### Narrow screens
+
+On a screen narrower than 400 px `tokens.css` makes boxes, texts and paddings smaller, so that components fit a phone of
+320 px: a medium control is 28 px high with a 13 px text, a large one 36 px, a small one stays 24 px. Some layouts change
+too: a compact block with a date or time field and three controls or more takes a column, an `inline` form becomes
+vertical, and the popups of a menu stay inside the screen. A variable that you declare in your own `:root` wins at every
+width.
+
 ### Dark theme
 
 `tokens.css` does not touch the rest of your page: it sets no `color-scheme` for the light

@@ -66,8 +66,6 @@
   }
 
   .sheet {
-    /* The items of the inline layout do not shrink: on a narrow screen the sheet scrolls. */
-    overflow-x: auto;
     padding: 28px 24px 4px;
     border: 1px solid var(--ads-color-border-secondary);
     border-radius: 12px;

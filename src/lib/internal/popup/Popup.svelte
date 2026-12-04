@@ -55,6 +55,8 @@
     fit?: boolean;
     /** With `autoAdjustOverflow`: an aligned panel that sticks out along the edge takes the other alignment, or moves in. */
     adjustAlign?: boolean;
+    /** On a viewport narrower than 400 px the panel is kept inside its width, over its anchor if need be. */
+    keepInNarrowWidth?: boolean;
     /**
      * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point): a press on it is
      * not outside, and a popup that holds it is the parent of this one.
@@ -108,6 +110,7 @@
     destroyOnHidden = false,
     fit = false,
     adjustAlign = false,
+    keepInNarrowWidth = false,
     owner = null,
     forceMount = false,
     preventBlur = false,
@@ -262,6 +265,8 @@
 
   /** The height of the arrow in px, for the placement (the shape in the css is a little lower: its tip is rounded). */
   const ARROW_SIZE = 8;
+  /** The width below which a screen is a small phone (specs/narrow-screens.md); the same as in `tokens.css`. */
+  const NARROW_VIEWPORT = 400;
 
   /**
    * The largest corner radius of the frame or of what is inside it, in px (the box of a Tooltip is inside the frame). The
@@ -289,13 +294,16 @@
     // The panel is in the same space as its anchor: in the page, so that the page moves both in the same frame
     // (decision 13), unless the anchor stays on the screen, and then so does the panel.
     element.toggleAttribute('data-fixed', anchoredToViewport());
-    if (matchWidth === false) element.style.minWidth = '';
-    else element.style.minWidth = `${Math.max(typeof matchWidth === 'number' ? matchWidth : 0, box.width)}px`;
     const view = document.documentElement;
+    // A width asked for in numbers is not taken past the viewport; the width of the anchor is.
+    if (matchWidth === false) element.style.minWidth = '';
+    else element.style.minWidth = `${Math.max(typeof matchWidth === 'number' ? Math.min(matchWidth, view.clientWidth) : 0, box.width)}px`;
     // A panel sits at the corner of its containing block, which may be narrow: it is still as wide as it would be
     // on a fixed panel, that is, up to the viewport.
     element.style.maxWidth = `${view.clientWidth}px`;
     const rtl = getComputedStyle(anchorElement ?? element).direction === 'rtl';
+    const [shiftX, shiftY] = shift ?? [0, 0];
+    const towards = rtl ? -shiftX : shiftX;
     // Where the containing block starts, in the viewport: where the panel is, less what was added to put it there.
     const origin = element.getBoundingClientRect();
 
@@ -307,6 +315,8 @@
       offset: offset ?? (arrowOn ? arrowSize + 2 : 4),
       autoAdjustOverflow,
       adjustAlign,
+      keepInWidth: keepInNarrowWidth && view.clientWidth < NARROW_VIEWPORT,
+      shiftX: towards,
       rtl,
       // The middle of the arrow of an aligned placement, from the aligned edge: the radius of the corner and 8 px above or below
       // the anchor (14 px at the radius 6, as in Ant Design Vue), and the radius and 7 px beside it, where the tip is one line
@@ -317,8 +327,7 @@
 
     // Nothing is written when the placement did not change: while the page scrolls the two numbers differ only by
     // the noise of the arithmetic, and a rounding flipping between two pixels would shake the panel.
-    const [shiftX, shiftY] = shift ?? [0, 0];
-    const x = result.x + (rtl ? -shiftX : shiftX) - (origin.left - appliedX);
+    const x = result.x + towards - (origin.left - appliedX);
     const y = result.y + shiftY - (origin.top - appliedY);
     if (exact === null || Math.abs(x - exact.x) > 0.01 || Math.abs(y - exact.y) > 0.01) {
       exact = { x, y };

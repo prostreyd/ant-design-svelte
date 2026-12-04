@@ -88,6 +88,13 @@ export interface PlacementInput {
    * `bottomRight`) when that sticks out less, and moves into the viewport if both do (the menu of a Dropdown).
    */
   adjustAlign?: boolean;
+  /**
+   * With `autoAdjustOverflow`: the panel is kept inside the width of the viewport, over its anchor if it fits on neither
+   * side of it (the popups of a Menu on a narrow screen).
+   */
+  keepInWidth?: boolean;
+  /** What the caller adds to `x` afterwards (`popupOffset`), so that `keepInWidth` counts with it. */
+  shiftX?: number;
   /** Right-to-left layout: the placement is mirrored first. */
   rtl: boolean;
   arrow?: ArrowInput | null;
@@ -179,6 +186,10 @@ export function computePlacement(input: PlacementInput): PlacementResult {
     if (align === 'center' || input.adjustAlign) {
       if (side === 'top' || side === 'bottom') at = { x: clamp(at.x, 0, input.viewport.width - input.panel.width), y: at.y };
       else at = { x: at.x, y: clamp(at.y, 0, input.viewport.height - input.panel.height) };
+    }
+    if (input.keepInWidth) {
+      const shift = input.shiftX ?? 0;
+      at = { x: clamp(at.x + shift, 0, input.viewport.width - input.panel.width) - shift, y: at.y };
     }
   }
 

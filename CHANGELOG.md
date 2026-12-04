@@ -16,6 +16,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   fills are darker to match (primary `#1668dc`, danger `#d9363e`, the off track of a switch `#737373`). `--ads-color-text-inverse`
   is `#ffffff` in the dark theme now: if you use it on a fill of your own, or gave a checkbox, a radio or a switch a light fill of
   your own, check that fill. The light theme is unchanged.
+- **Screens narrower than 400 px look different**, so that components fit a phone of 320 px: `tokens.css` makes boxes, texts and
+  paddings smaller there (a medium control is 28 px high with a 13 px text, large 36 px, small stays 24 px, no text under 12 px).
+  A token that you set in your own `:root` wins at every width. From 400 px on nothing changes.
+- On such a screen a compact block with a date or time field and three controls or more takes a column, an `inline` form becomes
+  vertical, and the popups of a `Menu` stay inside the screen, over the menu if need be.
+
+### Fixed
+
+- `Notification`: a collapsed pile is no wider than the screen.
+- `Select`: a list asked to be wider than the screen (`popupMatchSelectWidth`) is as wide as the screen.
+
+- `SpaceCompact`: a `Select` keeps its value readable and a `DatePicker` or `TimePicker` takes the room that is left, in place
+  of claiming the whole width (the value was cut at every width). A row that is not a `block` is no wider than its container.
+- `Select`: a list wider than the room beside its field is moved into the window.
+- `InputOTP`: with less room than the cells ask for, they shrink together.
+- `Form`: an item of the `inline` layout wider than the form narrows its control; the icon of a `tooltip` stands before the
+  colon and no longer touches the control.
 
 ### Documentation
 
