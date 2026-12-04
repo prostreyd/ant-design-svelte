@@ -33,6 +33,7 @@
   ],
   "files": [
     "dist",
+    "THIRD-PARTY-NOTICES.md",
     "!dist/**/*.test.*",
     "!dist/**/*.spec.*"
   ],

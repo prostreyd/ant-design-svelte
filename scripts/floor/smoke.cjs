@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab and the TimePicker lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab and the Empty lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -704,6 +704,46 @@ async function spinPage(context) {
     const part = await rect('.ads-spin-indicator');
     const first = await page.evaluate(() => document.querySelector('.ads-spin-dots > span').offsetLeft);
     return [near(cx(part), cx(root)) && first > part.width / 2 - 1, 'first dot at ' + first];
+  });
+
+  await page.close();
+}
+
+async function emptyPage(context) {
+  const page = await newPage(context, base + '/#empty');
+  await page.waitForFunction(() => Boolean(window.__emptyLab));
+  await settle(page);
+  const mount = (props) => page.evaluate((next) => window.__emptyLab.set({ props: next }), props);
+  const rect = (selector) => rectOf(page, selector);
+
+  await check('empty: the default picture fills its 100px box, centered, and the text is under it', async () => {
+    await mount({});
+    const box = await rect('[data-testid="empty"] .ads-empty-image');
+    const drawing = await rect('[data-testid="empty"] svg');
+    const text = await rect('[data-testid="empty"] .ads-empty-description');
+    const centered = Math.abs(drawing.x + drawing.width / 2 - (box.x + box.width / 2)) <= 1;
+    const gap = text.y - box.bottom;
+    return [box.height === 100 && Math.abs(drawing.height - 100) <= 0.5 && centered && Math.abs(gap - 8) <= 1, `box ${box.height}, drawing ${drawing.width}x${drawing.height}, gap ${gap}`];
+  });
+
+  await check('empty: the simple picture is 40px high with 32px above and below', async () => {
+    await mount({ image: 'simple' });
+    const box = await rect('[data-testid="empty"] .ads-empty-image');
+    const margins = await page.evaluate(() => {
+      const style = getComputedStyle(document.querySelector('[data-testid="empty"]'));
+      return style.marginTop + ' ' + style.marginBottom;
+    });
+    return [box.height === 40 && margins === '32px 32px', `box ${box.height}, margins ${margins}`];
+  });
+
+  await check('empty: the empty list of a Select shows the small picture, 35px high', async () => {
+    await page.click(idOf('select'));
+    await page.waitForSelector(PANEL + ' .ads-empty');
+    await settle(page);
+    const box = await rect(PANEL + ' .ads-empty-image');
+    const drawing = await rect(PANEL + ' svg.ads-empty-image-simple');
+    await page.screenshot({ path: path.join(outDir, `${engine}-empty.png`) });
+    return [box.height === 35 && Math.abs(drawing.height - 35) <= 0.5, `box ${box.height}, drawing ${drawing.width}x${drawing.height}`];
   });
 
   await page.close();
@@ -2082,6 +2122,7 @@ async function timePickerPage(context) {
     await messagePage(context);
     await notificationPage(context);
     await spinPage(context);
+    await emptyPage(context);
     await typographyPage(context);
     await iconPage(context);
     await menuPage(context);

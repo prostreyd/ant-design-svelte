@@ -262,8 +262,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu, typography, date picker and pagination tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color)$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, spin, menu, typography, date picker, pagination and empty tokens, and nothing else', () => {
+    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color)$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -1321,5 +1321,26 @@ describe('pagination tokens (specs/pagination.md)', () => {
 
   it('the default light ellipsis is below the line, which is why the accessible file darkens it', () => {
     expect(contrast(light, '--ads-pagination-ellipsis-color', '--ads-color-bg-container')).toBeLessThan(3);
+  });
+});
+
+// The Empty (specs/empty.md): the description is text. The default light value is the one of Ant Design and is below 4.5:1,
+// the accessible set and the dark theme reach it, also on the panel of a Select, where the Select hands its own color to it.
+describe('Empty: the description', () => {
+  const ratioOnPage = (tokens: Map<string, string>) => ratio(tokens, '--ads-empty-description-color', '--ads-color-bg-container');
+
+  it('the default light color is below 4.5:1, which is why the accessible file darkens it', () => {
+    expect(ratioOnPage(light)).toBeLessThan(4.5);
+  });
+
+  it('reaches 4.5:1 on a page with the accessible file and in the dark theme', () => {
+    expect(ratioOnPage(lightAccessible), 'accessible').toBeGreaterThanOrEqual(4.5);
+    expect(ratioOnPage(darkTheme), 'dark').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('defines every color again for the dark theme', () => {
+    for (const name of ['description-color', 'image-strong', 'image-line', 'image-shadow', 'image-fill', 'image-fill-light', 'image-bg']) {
+      expect(darkTheme.get(`--ads-empty-${name}`), name).not.toBe(light.get(`--ads-empty-${name}`));
+    }
   });
 });

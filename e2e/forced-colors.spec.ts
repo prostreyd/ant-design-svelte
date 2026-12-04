@@ -536,3 +536,49 @@ test.describe('Forced colors: Typography (specs/typography.md)', () => {
     expect(await computed(part, 'animation-name')).toBe('none');
   });
 });
+
+// SVG fills are not replaced by the system in forced colors. The filled default picture of the Empty keeps its fills, which
+// stay visible on a light and on a dark canvas; the simple picture is an outline drawing, so its lines are drawn like text.
+test.describe('Forced colors: Empty (specs/empty.md)', () => {
+  type EmptyLab = { set(next: { props: Record<string, unknown> }): void };
+  const mountEmpty = (page: Page, props: Record<string, unknown> = {}) =>
+    page.evaluate((args) => (window as unknown as { __emptyLab: EmptyLab }).__emptyLab.set(args), { props });
+  const system = (page: Page, keyword: string) =>
+    page.evaluate((name) => {
+      const probe = document.createElement('div');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.color = name;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, keyword);
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(`on a ${scheme} canvas`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/#empty');
+        await page.waitForFunction(() => Boolean((window as unknown as { __emptyLab?: unknown }).__emptyLab));
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+      });
+
+      test('the simple picture is drawn in the text color on the canvas, without its shadow', async ({ page }) => {
+        await mountEmpty(page, { image: 'simple' });
+        const lines = page.locator('.ads-empty-image-simple .lines');
+        expect(await computed(lines, 'stroke')).toBe(await system(page, 'CanvasText'));
+        expect(await computed(page.locator('.ads-empty-image-simple .front'), 'fill')).toBe(await system(page, 'Canvas'));
+        expect(await computed(page.locator('.ads-empty-image-simple .shadow'), 'fill')).toBe('rgba(0, 0, 0, 0)');
+      });
+
+      test('the default picture is still painted, and the text is read in the system color', async ({ page }) => {
+        await mountEmpty(page);
+        const canvasColor = await system(page, 'Canvas');
+        for (const selector of ['.strong', '.line']) {
+          expect(await computed(page.locator(`.ads-empty-image-default ${selector}`).first(), 'fill'), selector).not.toBe(canvasColor);
+        }
+        expect(await computed(page.locator('.ads-empty-description'), 'color')).not.toBe(canvasColor);
+      });
+    });
+  }
+});

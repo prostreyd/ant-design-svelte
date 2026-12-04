@@ -175,6 +175,14 @@ const OPERATORS = [
   { id: 'cb-reset-unmounted', description: 'restore runs on an unmounted checkbox', pattern: /if \(!input\) return;/g, replace: '' },
   { id: 'cb-has-options', description: 'empty options also hide the children', pattern: /normalized\.length > 0/g, replace: 'options !== undefined' },
 
+  // Empty
+  { id: 'empty-class', description: 'corrupt an Empty class name', pattern: /'ads-empty[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
+  { id: 'empty-zero', description: 'a description of 0 is dropped', pattern: /description !== false && description !== null && description !== ''/g, replace: 'Boolean(description)' },
+  { id: 'empty-name-fallback', description: 'a picture with no text has no name', pattern: /hasDescription \? '' : FALLBACK_NAME/g, replace: "''" },
+  { id: 'empty-name-shown', description: 'a picture beside a text is named too', pattern: /hasDescription \? '' : FALLBACK_NAME/g, replace: 'FALLBACK_NAME' },
+  { id: 'empty-simple-url', description: 'the keyword simple is taken for an address', pattern: /image === 'simple' \? 'simple' : 'url'/g, replace: "'url'" },
+  { id: 'empty-no-string', description: 'an empty string is an address', pattern: /\|\| image === ''/g, replace: '' },
+
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },

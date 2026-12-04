@@ -18,6 +18,8 @@ export { default as ModalHost } from './Modal/ModalHost.svelte';
 export { modal } from './Modal/modal.js';
 export { default as Drawer } from './Drawer/Drawer.svelte';
 export { default as Spin } from './Spin/Spin.svelte';
+export { default as Empty } from './Empty/Empty.svelte';
+export type { EmptyClassNames, EmptyDescription, EmptyImage, EmptySemanticName, EmptyStyles } from './Empty/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';

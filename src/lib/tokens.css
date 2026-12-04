@@ -346,6 +346,9 @@
   --ads-select-tag-color-disabled: rgba(0, 0, 0, 0.25);
   --ads-select-group-label-color: rgba(0, 0, 0, 0.45);
   --ads-select-empty-color: rgba(0, 0, 0, 0.45);
+  /* The Empty of a list with no option is smaller and closer than one on a page. */
+  --ads-select-empty-image-height: 35px;
+  --ads-select-empty-margin-block: 8px;
 
   /*
    * Tooltip colors: the values measured on the Ant Design demo (React 6.7.0, 2026-11-13, light theme). The text of a
@@ -758,6 +761,24 @@
   --ads-pagination-item-disabled-active-bg: rgba(0, 0, 0, 0.15);
   --ads-pagination-ellipsis-color: rgba(0, 0, 0, 0.25);
   --ads-pagination-fold-arrow-color: var(--ads-color-primary);
+
+  /*
+   * Empty. The colors of its pictures are the ones the Ant Design demo paints (React 6, 2026-12-03); the description is
+   * `colorTextDescription`, which is below 4.5:1 here (the accessible file darkens it).
+   */
+  --ads-empty-image-height: 100px;
+  --ads-empty-image-height-simple: 40px;
+  --ads-empty-image-gap: 8px;
+  --ads-empty-footer-gap: 16px;
+  --ads-empty-margin-inline: 8px;
+  --ads-empty-margin-block-simple: 32px;
+  --ads-empty-description-color: rgba(0, 0, 0, 0.45);
+  --ads-empty-image-strong: #bfbfbf;
+  --ads-empty-image-line: #d9d9d9;
+  --ads-empty-image-shadow: #f0f0f0;
+  --ads-empty-image-fill: #f5f5f5;
+  --ads-empty-image-fill-light: #fafafa;
+  --ads-empty-image-bg: #ffffff;
 }
 
 :root[data-theme='dark'] {
@@ -1050,4 +1071,12 @@
   /* Pagination in the dark theme: the current page and the ellipsis stay visible against the dark page. */
   --ads-pagination-item-disabled-active-bg: rgba(255, 255, 255, 0.2);
   --ads-pagination-ellipsis-color: rgba(255, 255, 255, 0.45);
+  /* Empty in the dark theme. */
+  --ads-empty-description-color: rgba(255, 255, 255, 0.45);
+  --ads-empty-image-strong: #4f4f4f;
+  --ads-empty-image-line: #3e3e3e;
+  --ads-empty-image-shadow: #303030;
+  --ads-empty-image-fill: #272727;
+  --ads-empty-image-fill-light: #1d1d1d;
+  --ads-empty-image-bg: #141414;
 }

@@ -22,6 +22,7 @@ import PopupLab from './PopupLab.svelte';
 import RadioLab from './RadioLab.svelte';
 import SelectLab from './SelectLab.svelte';
 import SpinLab from './SpinLab.svelte';
+import EmptyLab from './EmptyLab.svelte';
 import TooltipLab from './TooltipLab.svelte';
 import TypographyLab from './TypographyLab.svelte';
 
@@ -32,7 +33,7 @@ if (!target) {
 
 // `/#popup` opens the lab of the popup primitive, `/#select` the one of the Select, `/#tooltip` the one of the
 // Tooltip, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
-// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination; every other URL is the component page.
+// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty; every other URL is the component page.
 const pages: Record<string, typeof App> = {
   '#space': SpaceLab,
   '#date-picker': DatePickerLab,
@@ -45,6 +46,7 @@ const pages: Record<string, typeof App> = {
   '#menu': MenuLab,
   '#message': MessageLab,
   '#spin': SpinLab,
+  '#empty': EmptyLab,
   '#overlay': OverlayLab,
   '#modal': ModalLab,
   '#drawer': DrawerLab,
