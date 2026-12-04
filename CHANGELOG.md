@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-04
+
 ### Added
 
 - `Empty`: a placeholder for "there is nothing here". A picture (`image`: the two built-in ones, `'default'` and `'simple'`, the
