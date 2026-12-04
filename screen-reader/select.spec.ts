@@ -4,7 +4,7 @@
 // search, and its placeholder while it is empty; the list with its number of items, each option with "not selected" (a selected
 // option is said by its name alone); a disabled option that the arrow keys skip; the label of a group said before the first
 // option of the group and again when the arrows move into the next group; the selected values said with a searchable field
-// (`aria-describedby` carries them); and the number of results after a search.
+// (`aria-describedby` carries them); the number of results after a search, and "No data" once when nothing matches.
 //
 // One test, one walk through the lab: Orca keeps its state (the caret, the mode) from a test to the next, and a series of short
 // tests on one page reads the wrong control.
@@ -110,6 +110,15 @@ test('Select: Orca says the name and the role of a field, the list and each opti
   // Enter chooses it and the field says its value.
   const chosen = await press('Enter', 1500);
   expect(chosen).toMatch(/Searchable\. editable combo box\. Sad\. opens popup/);
+  // A text that matches nothing: the list shows the Empty, and "No data" is said once; its picture says nothing.
+  await o.clearSpokenPhraseLog();
+  await o.type('zzz');
+  await settle(page, 1200);
+  await expect(page.locator('.ads-popup:not([hidden]) .ads-empty')).toBeVisible();
+  const nothing = await heard();
+  expect(nothing.match(/No data/g)).toHaveLength(1);
+  expect(nothing).not.toMatch(/image|graphic/i);
+  await press('Escape', 1500);
 
   // ---- the groups ----------------------------------------------------------------------------------------------------
   expect(await tabTo('groups')).toMatch(/Groups\. combo box\. Pick a person\. opens popup/);

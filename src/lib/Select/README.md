@@ -78,6 +78,7 @@ by search.
 - A long list renders all its options in this version (there is no `virtual` yet); `listHeight` makes it scroll.
 - The built-in texts (`No data`, `Clear`, `Remove ...`, and the number of matches announced while searching) are English;
   `notFoundContent`, `allowClear.label` and `resultsText` replace three of them.
+- A list with no option shows an [`Empty`](../Empty/README.md) with the simple picture; `notFoundContent` replaces it.
 - The type of an option object is `SelectOptionItem`, because `SelectOption` is the component.
 - The field is not a native form control: it does not submit with a `<form>`. Read `value`.
 

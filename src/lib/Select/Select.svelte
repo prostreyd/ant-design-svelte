@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import Empty from '../Empty/Empty.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { clickable } from '../internal/clickable.js';
   import { getCompact, setCompact } from '../internal/compact/context.js';
@@ -853,8 +854,8 @@
     {/each}
   </div>
   {#if visibleEntries.length === 0}
-    <div class="ads-select-empty" bind:this={emptyElement}>
-      {#if notFoundContent === undefined}No data{:else}{@render content(notFoundContent)}{/if}
+    <div class="ads-select-empty" class:ads-select-empty-default={notFoundContent === undefined} bind:this={emptyElement}>
+      {#if notFoundContent === undefined}<Empty image="simple" />{:else}{@render content(notFoundContent)}{/if}
     </div>
   {/if}
   {#if searchable}
@@ -1507,6 +1508,13 @@
     padding: var(--ads-select-option-padding-block) var(--ads-select-option-padding-inline);
     color: var(--ads-select-empty-color);
     text-align: center;
+  }
+
+  /* The default content is an Empty: its small look, and the text color of this place, are handed to it as its tokens. */
+  .ads-select-empty-default {
+    --ads-empty-image-height-simple: var(--ads-select-empty-image-height);
+    --ads-empty-margin-block-simple: var(--ads-select-empty-margin-block);
+    --ads-empty-description-color: var(--ads-select-empty-color);
   }
 
   /* Read by assistive technology, not seen. */

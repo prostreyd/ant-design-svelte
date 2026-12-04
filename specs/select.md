@@ -103,7 +103,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `tagRender` | `Snippet<[tag: { value: SelectValue; label: string \| Snippet; closable: boolean; onclose: () => void }]>` | — | Custom tag (React, Vue). Decision 6. |
 | `optionRender` | `Snippet<[option: SelectOption, index: number]>` | — | Custom content of an option in the list (React 5.11.0, Vue `option` slot, Angular `nzCustomContent`). The selection keeps the plain label. |
 | `labelRender` | `Snippet<[option: SelectOption]>` | — | Custom content of the selected value in the field (React 5.15.0, Angular `nzCustomTemplate`). |
-| `notFoundContent` | `string \| Snippet` | `No data` | Shown in the panel when no option remains (the React text; Vue and Angular say `Not Found`: React is the reference). |
+| `notFoundContent` | `string \| Snippet` | an `Empty` | Shown in the panel when no option remains. Without it: `Empty` with `image="simple"` and the text `No data` (since 2026-12-03, `specs/empty.md` S1 to S4; the React text, Vue and Angular say `Not Found`). A given text or snippet replaces the whole `Empty`. |
 | `resultsText` | `(count: number) => string` | `1 result`, `N results` | Text of the polite status line that announces the number of matches while searching (decision 11, ours; none of the three libraries has it). English like the other built-in texts. |
 | `open` | `boolean` (`$bindable`) | `false` | The list is shown. `bind:open` for controlled use. |
 | `onopenchange` | `(open: boolean) => void` | — | Called once per change of the open state caused by the user, not for a change made by the parent. |
@@ -735,6 +735,7 @@ Rule 6b of the rules for AI assistants: what this component uses besides its own
 
 | Needs | Kind | Why |
 |---|---|---|
+| `Empty` | component, whole | The list with no option shows the public `Empty` (`image="simple"`), the same element the user sees elsewhere; its small look is set with its tokens (maintainer's decision 2026-12-03, `specs/empty.md` Q4; a deviation from the plan of dependencies, whose row said "none"). |
 | `internal/popup` | primitive | Places and shows the list panel: only the mechanism is needed, not a public component (criterion 2). |
 | helpers | helper | `clickable`, `env`, `options`, `semantic` from `src/lib/internal/`. |
 | `internal/compact` | primitive | In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). Its prefix, suffix and list are cut off from it (C9). |

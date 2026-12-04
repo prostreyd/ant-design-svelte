@@ -708,6 +708,31 @@ describe('Select: custom renders', () => {
     expect(emptyText()?.querySelector('b')).toHaveTextContent('Snippet');
   });
 
+  it('notFoundContent: without it the list shows the Empty with the simple, decorative picture (specs/empty.md S1, S4)', async () => {
+    const user = userEvent.setup();
+    render(Select, { props: { ...named, options: [] } });
+    await user.click(combobox());
+    const empty = emptyText()!;
+    expect(empty).toHaveClass('ads-select-empty-default');
+    expect(empty.querySelector('.ads-empty.ads-empty-simple > .ads-empty-image > svg.ads-empty-image-simple')).not.toBeNull();
+    expect(empty.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(empty.querySelector('.ads-empty-description')).toHaveTextContent('No data');
+    expect(empty.textContent!.trim()).toBe('No data');
+    // The Empty is not an option of the list.
+    expect(empty.closest('[role="listbox"]')).toBeNull();
+  });
+
+  for (const [name, notFoundContent] of [['a text', 'Nothing'], ['an empty text', ''], ['a snippet', text('Snippet')]] as const) {
+    it(`notFoundContent: ${name} replaces the whole Empty (specs/empty.md S3)`, async () => {
+      const user = userEvent.setup();
+      render(Select, { props: { ...named, options: [], notFoundContent } });
+      await user.click(combobox());
+      expect(emptyText()).not.toBeNull();
+      expect(emptyText()!.querySelector('.ads-empty')).toBeNull();
+      expect(emptyText()).not.toHaveClass('ads-select-empty-default');
+    });
+  }
+
   it('menuItemSelectedIcon: a mark on the selected option in the single mode; none by default', async () => {
     const user = userEvent.setup();
     const first = render(Select, { props: { ...named, options: OPTIONS, value: 'a' } });

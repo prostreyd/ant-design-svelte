@@ -43,6 +43,7 @@ export const DEPENDENCIES = [
   { from: 'Pagination', to: 'Grid', why: '`responsive` reads the width of the window from the public `Breakpoints` class' },
   { from: 'Pagination', to: 'Icon', why: 'the arrows and the ellipsis are the ready icons of the Icon family, the same drawings the user sees elsewhere' },
   { from: 'Pagination', to: 'Select', why: 'the size changer is the Select the user sees elsewhere, set with the same props (`showSizeChanger`)' },
+  { from: 'Select', to: 'Empty', why: 'a list with no option shows the Empty the user sees elsewhere (`image="simple"`), set with its tokens' },
   { from: 'TimePicker', to: 'Button', why: 'the Now and OK buttons of the panel are the same element the user sees elsewhere' },
   { from: 'Typography', to: 'Icon', why: 'the copy, check, edit and enter marks are the ready icons of the Icon family, the same drawings the user sees elsewhere' },
   { from: 'Typography', to: 'Input', why: 'the edit field is the InputTextArea the user sees elsewhere, set with the same props (`autoSize`, `maxLength`)' },
