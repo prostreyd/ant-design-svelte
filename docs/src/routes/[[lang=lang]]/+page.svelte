@@ -49,6 +49,7 @@
     Drawer: ['open', 'placement', 'size', 'extra', 'mask', 'push', 'resizable', 'container', 'classNames'],
     Notification: ['title', 'description', 'placement', 'duration', 'key', 'actions', 'stack', 'showProgress'],
     Spin: ['spinning', 'delay', 'size', 'description', 'percent', 'fullscreen', 'classNames'],
+    Empty: ['image', 'description', 'imageAlt', 'classNames', 'styles'],
     Icon: ['icon', 'spin', 'rotate', 'twoToneColor', 'label', 'component', 'createFromIconfontCN'],
     Typography: ['type', 'copyable', 'editable', 'ellipsis', 'level', 'shimmer', 'classNames']
   };

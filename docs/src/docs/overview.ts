@@ -26,5 +26,6 @@ export const WIREFRAMES = [
   'TimePicker',
   'Drawer',
   'Pagination',
+  'Empty',
   'Table'
 ] as const;

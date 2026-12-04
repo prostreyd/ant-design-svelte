@@ -6,9 +6,11 @@ Ant Design.
 **Documentation and live examples:** <https://prostreyd.github.io/ant-design-svelte/>
 (English, Russian and Chinese).
 
-> API вдохновлён Ant Design (MIT). Реализация оригинальная для Svelte.
+> API вдохновлён Ant Design (MIT). Реализация оригинальная для Svelte, кроме двух картинок `Empty`: это рисунки Ant
+> Design (MIT, см. [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)).
 >
-> *(The API is inspired by Ant Design (MIT). The implementation is original for Svelte.)*
+> *(The API is inspired by Ant Design (MIT). The implementation is original for Svelte, except the two pictures of
+> `Empty`, which are the drawings of Ant Design (MIT).)*
 
 > В ходе разработки использовался ИИ для помощи в коде, тестах и документации.
 > Весь код прошёл ручную проверку и тестирование.
@@ -18,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.21.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.21.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -39,7 +41,8 @@ Requires `svelte` `^5.0.0` as a peer dependency. The package has four runtime de
 [`dayjs`](https://www.npmjs.com/package/dayjs) does the date math of the pickers, behind one file;
 [`@ant-design/icons-svg`](https://www.npmjs.com/package/@ant-design/icons-svg) is the data of the drawings of `Icon`;
 [`@ant-design/colors`](https://www.npmjs.com/package/@ant-design/colors) makes the second color of the two-tone icons. The
-rest of the library is an original implementation.
+rest of the library is an original implementation, except the two pictures of `Empty`, which are the drawings of Ant Design
+(MIT License, Copyright (c) 2015-present Ant UED; [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)).
 
 ## Usage
 

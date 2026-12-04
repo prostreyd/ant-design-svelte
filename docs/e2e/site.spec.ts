@@ -21,6 +21,7 @@ import { demos as datePickerDemos } from '../src/docs/data/date-picker.ts';
 import { demos as timePickerDemos } from '../src/docs/data/time-picker.ts';
 import { demos as spaceDemos } from '../src/docs/data/space.ts';
 import { demos as spinDemos } from '../src/docs/data/spin.ts';
+import { demos as emptyDemos } from '../src/docs/data/empty.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
@@ -65,7 +66,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -247,6 +248,7 @@ const EXAMPLES = [
   ['date-picker', datePickerDemos],
   ['time-picker', timePickerDemos],
   ['form', formDemos],
+  ['empty', emptyDemos],
   ['tooltip', tooltipDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
@@ -424,7 +426,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Empty', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
     const PLANNED = ['Table'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
@@ -582,13 +584,14 @@ test.describe('home page', () => {
     await expect(now).toContainText('Form');
     await expect(now).toContainText('Tooltip');
     await expect(now).toContainText('Typography');
+    await expect(now).toContainText('Empty');
     await expect(now).toContainText('Form');
     await expect(now).toContainText('Spin');
     await expect(now).toContainText('Modal');
     await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Tooltip, Spin, Modal, Drawer, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Empty, Tooltip, Spin, Modal, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -604,11 +607,12 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(13)).toContainText('showTime');
     await expect(now.locator('.chips').nth(14)).toContainText('changeOnScroll');
     await expect(now.locator('.chips').nth(15)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(16)).toContainText('placement');
-    await expect(now.locator('.chips').nth(17)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(18)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(19)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(20)).toContainText('stack');
+    await expect(now.locator('.chips').nth(16)).toContainText('imageAlt');
+    await expect(now.locator('.chips').nth(17)).toContainText('placement');
+    await expect(now.locator('.chips').nth(18)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(19)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(20)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(21)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -4535,3 +4539,95 @@ test.describe('Pagination page', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('Empty page', () => {
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    // A loop over every example with several browser commands each: WebKit needs about three times the default time.
+    test.slow();
+    await open(page, 'components/empty/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(emptyDemos.length);
+
+    for (let i = 0; i < emptyDemos.length; i++) {
+      const demo = examples.nth(i);
+      // The list example shows its list first, and the Select example its fields.
+      if (!['list', 'select'].includes(emptyDemos[i].slug)) await expect(demo.locator('.demo-pre .ads-empty').first()).toBeVisible();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/empty/${String(i + 1).padStart(2, '0')}-${emptyDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('every caption stands above the component it names, inside its own unit', async ({ page }) => {
+    await open(page, 'components/empty/');
+    const misplaced = await page.locator('.demo-pre .field').evaluateAll((fields) =>
+      fields.filter((field) => field.querySelector(':scope > .caption') && !field.firstElementChild?.classList.contains('caption')).length
+    );
+    expect(misplaced).toBe(0);
+  });
+
+  test('the picture stands in the middle of its example, and its address picture is drawn', async ({ page }) => {
+    await open(page, 'components/empty/');
+    const demo = demoOf(page, 'Your own picture');
+    const image = demo.locator('.demo-pre img');
+    await expect(image).toBeVisible();
+    expect(await image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const offset = await demoOf(page, 'Basic').locator('.demo-pre').evaluate((preview) => {
+      const box = preview.getBoundingClientRect();
+      const drawing = preview.querySelector('svg')!.getBoundingClientRect();
+      return Math.abs(drawing.left + drawing.width / 2 - (box.left + box.width / 2));
+    });
+    expect(offset).toBeLessThanOrEqual(1);
+  });
+
+  test('actions demo: a press is reported under the button', async ({ page }) => {
+    await open(page, 'components/empty/');
+    const demo = demoOf(page, 'Text and actions');
+    await demo.getByRole('button', { name: 'Create a project' }).click();
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('Create was pressed 1 times');
+  });
+
+  test('list demo: an emptied list shows the Empty and the page says so; the action brings an item back', async ({ page }) => {
+    await open(page, 'components/empty/');
+    const demo = demoOf(page, 'A list that becomes empty');
+    await expect(demo.locator('.demo-pre .ads-empty')).toHaveCount(0);
+    await demo.getByRole('button', { name: 'Remove' }).click();
+    await expect(demo.locator('.demo-pre .ads-empty')).toBeVisible();
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('The list is empty');
+    await demo.getByRole('button', { name: 'Add a task' }).click();
+    await expect(demo.locator('.demo-pre .ads-empty')).toHaveCount(0);
+    await expect(demo.getByRole('listitem')).toHaveText(/Task 1/);
+  });
+
+  test('select demo: the empty list shows the Empty, the other Select its own text', async ({ page }) => {
+    await open(page, 'components/empty/');
+    const demo = demoOf(page, 'Inside a Select');
+    const shown = page.locator('.ads-popup:not([hidden])').last();
+    await demo.getByRole('combobox', { name: 'Nothing to choose' }).click();
+    await expect(shown.locator('.ads-empty')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ads-popup:not([hidden])')).toHaveCount(0);
+    await demo.getByRole('combobox', { name: 'Own empty text' }).click();
+    await expect(shown).toContainText('Nobody here');
+    await expect(shown.locator('.ads-empty')).toHaveCount(0);
+  });
+
+  test('the drawings are credited on the page, in all three languages', async ({ page }) => {
+    for (const path of ['components/empty/', 'ru/components/empty/', 'zh/components/empty/']) {
+      await open(page, path);
+      await expect(page.locator('main'), path).toContainText('Ant UED');
+    }
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`passes axe in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await open(page, 'components/empty/');
+      expect(await accessibilityViolations(page)).toEqual([]);
+    });
+  }
+});
+

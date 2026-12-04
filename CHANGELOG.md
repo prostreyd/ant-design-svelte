@@ -9,6 +9,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Empty`: a placeholder for "there is nothing here". A picture (`image`: the two built-in ones, `'default'` and `'simple'`, the
+  address of an image, a snippet or `false`), a text (`description`, "No data" by default) and actions (the content between the
+  tags). `imageAlt` names the picture; with a text the picture is decorative, so a screen reader reads the text once.
+  `classNames` and `styles` (`root`, `image`, `description`, `footer`) and the `--ads-empty-*` tokens. The two built-in pictures
+  are the drawings of Ant Design (MIT License, Copyright (c) 2015-present Ant UED); the notice ships in the new
+  `THIRD-PARTY-NOTICES.md`.
+
+### Changed
+
+- `Select`: a list with no option shows a small `Empty` (a picture and "No data") in place of the plain line of text, so the
+  panel is taller. `notFoundContent` replaces it as before. New tokens `--ads-select-empty-image-height` and
+  `--ads-select-empty-margin-block`.
+
 ### Documentation
 
 - On narrow phones (320 px) the examples of the `Checkbox`, `DatePicker`, `Form`, `Input`, `Radio`, `Select`, `Space`, `Spin`,
