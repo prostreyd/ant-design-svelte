@@ -419,7 +419,12 @@ public; no change for the other users):
 - `Popup` takes `adjustAlign`: with `autoAdjustOverflow` an aligned panel that sticks out along the edge takes the other
   alignment (`bottomLeft` to `bottomRight`) when that sticks out less, and is moved into the window if both do. Without it
   R2 stays: an aligned placement only flips. A dropdown at the right end of a header needs it; React turns its context menu
-  there the same way (measured, `dropdown.md`).
+  there the same way (measured, `dropdown.md`). The `Select` takes it too since 2026-12-03 (a list of 320 px on a screen of
+  320 px left it by 41 px).
+- Added 2026-12-04 ([narrow-screens.md](narrow-screens.md)): `Popup` takes `keepInNarrowWidth`: on a viewport narrower than
+  400 px the panel is kept inside its width, along the main axis too, so a panel that fits on neither side of its anchor lies
+  over it (`placement.ts`, `keepInWidth`). The popups of the `Menu` take it. And a `matchWidth` given in numbers is not taken
+  past the width of the viewport (the width of the anchor still is). Tests: `tests/popupPlacement.test.ts`, `e2e/phone.spec.ts`.
 - `Popup` takes `owner`: an element that belongs to a panel placed at a point (the area of a context menu): a press on it
   is not outside, and a popup that holds it is the parent.
 - `popupTriggers` takes `within`: with the hover trigger, after the pointer left the anchor or the panel the page is

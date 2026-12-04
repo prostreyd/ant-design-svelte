@@ -231,7 +231,8 @@ No methods and no `children`.
   Enter to the browser, so the Pagination stops it on its own size changer).
 - **R16. Narrow windows** (D2 B, as React and Vue; media queries on the window, whatever `responsive` says): at **992 px and below** the page right after the "previous" jump and
   the page right before the "next" jump are not shown (never the current one); at **576 px and below** the size changer and the quick jumper are not shown. The row does
-  not wrap.
+  not wrap. Below **400 px** ([narrow-screens.md](narrow-screens.md), 2026-12-04) the controls are 28 px (large 32 px) and closer together, and the total of `showTotal`
+  takes a line of its own above the pages: the one row that wraps.
 
 ## A11y
 
@@ -357,7 +358,10 @@ Settled while writing the code; none changes a decision of the maintainer, and e
 - **Orca** (2026-12-03): the "(Current page)" of a control is spoken when the control is reached and when focus is moved to it (K4); **nothing is said at the press that changes the
   page while focus stays**, nor after an arrow key in the simple form, nor for a field value of one character (the same with a plain field of the browser). K6 keeps the component
   silent; an announcement of the page in the simple form would be an additive change; the maintainer decided on 2026-12-03 to keep the component silent.
-- **D2 B has a cost:** the row does not wrap, so a row with a long total or with `size="large"` can be wider than a phone.
+- **D2 B had a cost:** the row does not wrap, so a row with a long total or with `size="large"` could be wider than a phone.
+  Answered 2026-12-04 for screens narrower than 400 px (R16, [narrow-screens.md](narrow-screens.md)): rows fit 320 px from the
+  first page and from the middle, in the medium and the large size, with and without a total. Words in place of the arrows or a
+  very long total can still be wider. Test: `e2e/phone.spec.ts`.
 
 ## Manual walk and comparison (2026-12-03, asked for by the maintainer)
 

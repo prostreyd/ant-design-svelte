@@ -410,6 +410,11 @@ Each numbered point gets at least one test (rule 7).
 - **FORM-3** `layout`: `horizontal` (label and control in one row, label `Col` and control `Col`), `vertical` (label above the
   control), `inline` (items in a flex row with wrapping). Horizontal stacks label above control at ≤ 575 px unless the
   `xs` values of `labelCol` / `wrapperCol` say otherwise (React 6.x, to be measured: O2).
+  An `inline` item wider than the form keeps its label beside its control, and the control becomes narrower (2026-12-03).
+  **A difference:** in black box, React 6 lets such an item stick out and Vue 4 stacks the label above the control.
+  On a screen narrower than 400 px ([narrow-screens.md](narrow-screens.md), 2026-12-04) an `inline` form reads as a vertical
+  one: each item on a line of its own, the label above the control, the control as wide as the form, the usual room under an
+  item. CSS only: the markup and the speech are those of the inline layout. Test: `e2e/phone.spec.ts`, "an inline form".
 - **FORM-4** `labelCol` and `wrapperCol` are `Col` props; the form's value is the default, the item's wins. In vertical
   layout `labelCol.offset` still applies (public bug fixed in React 6.x).
 - **FORM-5** `labelAlign` (`start`, `end`), `labelWrap` (the label wraps instead of being cut with an ellipsis), `colon`,
@@ -438,7 +443,10 @@ Each numbered point gets at least one test (rule 7).
 - **ITEM-4** Required mark: `required`, else derived from a `required` rule (including a rule function's result); `false` hides
   it. `requiredMark: 'optional'` shows "(optional)" as **text** on items that are not required, and no star.
 - **ITEM-5** `tooltip`: a help icon after the label text, opening the library `Tooltip` on hover and focus; it is
-  keyboard-reachable (open point O1: its accessible name).
+  keyboard-reachable (open point O1: its accessible name). The icon stands **before the colon**, as in React and Vue
+  (2026-12-03; before, it stood after the colon and touched the control). The icon is a button, so it is not inside the
+  `<label>`: the colon of such an item is its sibling, with the color and text size of the label; `classNames.label` and
+  `styles.label` do not reach that colon.
 - **ITEM-6** `hidden`: `display: none` for the whole item; the field is still collected and validated.
 - **ITEM-7** Status: `validateStatus` if given; otherwise `validating` while a rule runs, `error` if any non-warning message,
   `warning` if only warning messages, `success` only when `hasFeedback` is set and the field was validated without messages.

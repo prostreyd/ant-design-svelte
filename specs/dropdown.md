@@ -184,7 +184,7 @@ styles read them when it is hosted; no `:global` into another component, rule 6b
 | `--ads-dropdown-z-index` | 1050 (exists) |
 | `--ads-dropdown-radius` | 8px |
 | `--ads-dropdown-padding` | 4px |
-| `--ads-dropdown-item-height` | 32px |
+| `--ads-dropdown-item-height` | 32px (30px below 400 px, [narrow-screens.md](narrow-screens.md)) |
 | `--ads-dropdown-item-padding-inline` | 12px |
 | `--ads-dropdown-item-radius` | 4px |
 | `--ads-dropdown-item-hover-bg` | `rgba(0, 0, 0, 0.04)` (the Menu uses 0.06); dark page `rgba(255, 255, 255, 0.08)` |
