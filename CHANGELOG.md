@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-05
+
 ### Added
 
 - `Tree`, with `DirectoryTree` and `TreeNode`: data with levels. Nodes come from `treeData` or as markup; they open and close,
