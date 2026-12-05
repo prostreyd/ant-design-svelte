@@ -15,6 +15,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   `--ads-menu-item-active-bg` are `#15325b` instead of `#111a2c`, and the danger ones `#641a1f` instead of `#2a1215`. The old
   fills showed less than a hovered item. The light theme is unchanged.
 
+### Documentation
+
+- On a screen of 320 px the Russian footer of the documentation site no longer scrolls the pages sideways.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added

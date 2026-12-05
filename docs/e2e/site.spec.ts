@@ -2470,6 +2470,19 @@ test.describe('Typography page', () => {
   }
 });
 
+test.describe('the footer on the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+  // The longest words differ from one language to another: the Russian ones left the screen by 10 px.
+  for (const prefix of ['', 'ru/', 'zh/']) {
+    test(`/${prefix}: the footer stays inside the screen and the page does not scroll sideways`, async ({ page }) => {
+      await open(page, `${prefix}components/empty/`);
+      const farthest = await page.locator('.ftr').evaluate((footer) => Math.max(...[...footer.querySelectorAll('*')].map((element) => element.getBoundingClientRect().right)));
+      expect(farthest).toBeLessThanOrEqual(320);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 test.describe('demos of a component page: on the narrowest phone', () => {
   const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
   test.use({ viewport: { width: 320, height: 800 } });
