@@ -2,6 +2,7 @@
   import { onDestroy, type Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import type { CheckboxClassNames, CheckboxStyles, CheckboxValue } from './types.js';
+  import CheckboxBox from '../internal/checkbox-box/CheckboxBox.svelte';
   import { getCheckboxGroup } from './context.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
@@ -99,7 +100,8 @@
       group?.classNames?.item
     )
   );
-  const iconClass = $derived(classList('ads-checkbox-icon', classNames?.icon, group?.classNames?.itemIcon));
+  // The box adds its own `ads-checkbox-icon` class.
+  const iconClass = $derived(classList(classNames?.icon, group?.classNames?.itemIcon));
   const labelClass = $derived(
     classList('ads-checkbox-label', classNames?.label, group?.classNames?.itemLabel)
   );
@@ -170,7 +172,13 @@
       value={value ?? 'on'}
       onchange={handleChange}
     />
-    <span class={iconClass} style={iconStyle} aria-hidden="true"></span>
+    <CheckboxBox
+      checked={isChecked}
+      {indeterminate}
+      disabled={isDisabled}
+      class={iconClass}
+      style={iconStyle}
+    />
   </span>
   {#if children}
     <span class={labelClass} style={labelStyle}>{@render children()}</span>
@@ -179,17 +187,12 @@
 
 <style>
   /*
-   * The states only set the private `--_*` variables; the rules that paint the box read them, so
-   * checked, indeterminate, hover and disabled combine without fighting over specificity. The
-   * colors come from the `--ads-checkbox-*` tokens. Positions use logical properties, so the
-   * checkbox mirrors in right-to-left layouts.
+   * The box is drawn by `internal/checkbox-box`, which `Tree` uses too: here are the label, the input laid over the box and
+   * what the pointer over the label does to it. Positions use logical properties, so the checkbox mirrors in
+   * right-to-left layouts.
    */
   .ads-checkbox {
     --_size: var(--ads-checkbox-size);
-    --_border: var(--ads-checkbox-border);
-    --_bg: var(--ads-checkbox-bg);
-    --_mark: var(--ads-checkbox-check-color);
-    --_bar: var(--ads-checkbox-indeterminate-color);
 
     position: relative;
     display: inline-flex;
@@ -227,125 +230,27 @@
     cursor: inherit;
   }
 
-  .ads-checkbox-icon {
-    position: absolute;
-    inset: 0;
-    box-sizing: border-box;
-    border: var(--ads-checkbox-border-width) solid var(--_border);
-    border-radius: var(--ads-checkbox-radius);
-    background-color: var(--_bg);
-    transition:
-      border-color var(--ads-motion-duration-fast) var(--ads-motion-ease),
-      background-color var(--ads-motion-duration-fast) var(--ads-motion-ease);
-  }
-
-  /* The check mark is a rotated corner, drawn with borders; the indeterminate bar reuses the same box. */
-  .ads-checkbox-icon::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    box-sizing: border-box;
-    width: calc(var(--_size) * 0.3125);
-    height: calc(var(--_size) * 0.5625);
-    border: solid var(--_mark);
-    border-width: 0 var(--ads-checkbox-check-width) var(--ads-checkbox-check-width) 0;
-    transform: translate(-50%, -58%) rotate(45deg) scale(0);
-    opacity: 0;
-    transition:
-      opacity var(--ads-motion-duration-fast) var(--ads-motion-ease),
-      transform var(--ads-motion-duration-slow) var(--ads-motion-ease-out-back);
-  }
-
-  .ads-checkbox-checked .ads-checkbox-icon {
-    --_border: var(--ads-checkbox-checked-bg);
-    --_bg: var(--ads-checkbox-checked-bg);
-  }
-
-  .ads-checkbox-checked .ads-checkbox-icon::after {
-    transform: translate(-50%, -58%) rotate(45deg) scale(1);
-    opacity: 1;
-  }
-
-  /* The bar replaces the check mark whatever the checked state. */
-  .ads-checkbox-indeterminate .ads-checkbox-icon {
-    --_border: var(--ads-checkbox-border);
-    --_bg: var(--ads-checkbox-bg);
-  }
-
-  .ads-checkbox-indeterminate .ads-checkbox-icon::after {
-    width: calc(var(--_size) / 2);
-    height: calc(var(--_size) / 2);
-    border: 0;
-    background-color: var(--_bar);
-    transform: translate(-50%, -50%);
-    opacity: 1;
-  }
-
   /* Hover anywhere over the label, box or text. */
-  .ads-checkbox:not(.ads-checkbox-disabled):hover .ads-checkbox-icon {
-    --_border: var(--ads-checkbox-border-hover);
+  .ads-checkbox:not(.ads-checkbox-disabled):hover {
+    --_checkbox-hover-border: var(--ads-checkbox-border-hover);
   }
 
-  .ads-checkbox-checked:not(.ads-checkbox-disabled, .ads-checkbox-indeterminate):hover
-    .ads-checkbox-icon {
-    --_border: var(--ads-checkbox-checked-bg-hover);
-    --_bg: var(--ads-checkbox-checked-bg-hover);
-  }
-
-  .ads-checkbox-input:focus-visible + .ads-checkbox-icon {
-    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: var(--ads-focus-outline-offset);
+  .ads-checkbox-checked:not(.ads-checkbox-disabled, .ads-checkbox-indeterminate):hover {
+    --_checkbox-hover-bg: var(--ads-checkbox-checked-bg-hover);
   }
 
   .ads-checkbox-label {
     padding-inline: var(--ads-checkbox-label-padding);
   }
 
-  /* Last, so the disabled colors win over the checked and indeterminate ones. */
   .ads-checkbox-disabled {
     color: var(--ads-color-text-disabled);
     cursor: not-allowed;
   }
 
-  .ads-checkbox-disabled .ads-checkbox-icon {
-    --_border: var(--ads-checkbox-disabled-border);
-    --_bg: var(--ads-checkbox-disabled-bg);
-    --_mark: var(--ads-checkbox-disabled-check-color);
-    --_bar: var(--ads-checkbox-disabled-check-color);
-  }
-
-  /*
-   * Forced colors (Windows High Contrast): the system replaces the author's backgrounds, and the bar of an
-   * indeterminate box is a background, so it would vanish and the box would look unchecked. The bar and the
-   * disabled parts take system colors. The check mark is a border and keeps showing.
-   */
   @media (forced-colors: active) {
-    .ads-checkbox-indeterminate .ads-checkbox-icon::after {
-      background-color: ButtonText;
-    }
-
     .ads-checkbox-disabled {
       color: GrayText;
-    }
-
-    .ads-checkbox-disabled .ads-checkbox-icon {
-      border-color: GrayText;
-    }
-
-    .ads-checkbox-disabled .ads-checkbox-icon::after {
-      border-color: GrayText;
-    }
-
-    .ads-checkbox-disabled.ads-checkbox-indeterminate .ads-checkbox-icon::after {
-      background-color: GrayText;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ads-checkbox-icon,
-    .ads-checkbox-icon::after {
-      transition: none;
     }
   }
 </style>

@@ -9,6 +9,8 @@ import { apiRows, demos, groupApiRows, methodRows, tokenRows } from '../../docs/
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const checkboxSource = read('src/lib/Checkbox/Checkbox.svelte');
+// The box is drawn by a part that Checkbox shares with the Tree.
+const boxSource = read('src/lib/internal/checkbox-box/CheckboxBox.svelte');
 const groupSource = read('src/lib/Checkbox/CheckboxGroup.svelte');
 const typesSource = read('src/lib/Checkbox/types.ts');
 const tokensCss = read('src/lib/tokens.css');
@@ -119,7 +121,7 @@ describe('Checkbox page: design tokens table', () => {
     });
 
     it(`${row.name}: is used by the Checkbox or the CheckboxGroup`, () => {
-      expect(checkboxSource + groupSource).toContain(`var(${row.name})`);
+      expect(checkboxSource + boxSource + groupSource).toContain(`var(${row.name})`);
     });
   }
 
