@@ -1153,6 +1153,20 @@ describe('menu tokens (specs/menu.md)', () => {
     });
   }
 
+  it('dark theme: a selected or pressed item shows more than a hovered one, on the page and in a panel', () => {
+    // Brighter than the #111a2c and #2a1215 of Ant Design (the maintainer, 2026-12-05): those showed less than a hover.
+    for (const base of ['--ads-menu-bg', '--ads-menu-popup-bg']) {
+      const hovered = contrast(darkTheme, base, '--ads-menu-item-hover-bg');
+      for (const state of ['item-selected', 'item-active', 'danger-selected', 'danger-active']) {
+        expect(contrast(darkTheme, base, `--ads-menu-${state}-bg`), `${state} on ${base}`).toBeGreaterThan(hovered);
+      }
+    }
+    // Their texts read on them, also in a panel.
+    for (const [text, fill] of [['item-selected', 'item-selected'], ['danger-selected', 'danger-selected']]) {
+      expect(contrast(darkTheme, '--ads-menu-popup-bg', `--ads-menu-${text}-color`, `--ads-menu-${fill}-bg`), text).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('the dark theme of the page defines the colors of the light menu again', () => {
     for (const token of [...light.keys()].filter((name) => /^--ads-menu-(?!dark-)(bg|popup-bg|submenu-bg|split|popup-shadow|item-(color|hover-color|hover-bg|active-bg|selected-color|selected-bg|disabled-color)|submenu-selected-color|group-title-color|danger-.*(color|bg)|horizontal-(hover|selected)-color)$/.test(name))) {
       expect(dark.has(token), token).toBe(true);

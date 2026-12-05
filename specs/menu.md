@@ -283,7 +283,9 @@ through. Contrast measured on 2026-11-16 (WCAG, text on its background):
 The tokens are written as literal values (not as `var()` of the global tokens), the way Select and Tooltip do, so the
 contrast tests can read them; `tokens-accessible.css` overrides the ones that missed. The light menu on a dark page
 (`data-theme="dark"`) has values chosen from the dark tokens of Select (`#141414`, `#1f1f1f`, `#111a2c`, white at 88%,
-55% and 30%): they are **not measured** on the React dark page (open item O4). Text of the item, group title and font:
+55% and 30%): they are **not measured** on the React dark page (open item O4). **Since 2026-12-05 the selected and the
+pressed fill are `#15325b`, the danger ones `#641a1f`** (the maintainer): the `#111a2c` and `#2a1215` taken before showed
+less than a hovered item. Text of the item, group title and font:
 14px, the global font tokens. The popups take the offset of 8 px from their title and have no padding of their own: the
 items have the margin of 4 px (measured on the React demos, see below).
 

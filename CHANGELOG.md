@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- Dark theme: the selected item of a `Menu` (also in a `Dropdown`) is easier to see: `--ads-menu-item-selected-bg` and
+  `--ads-menu-item-active-bg` are `#15325b` instead of `#111a2c`, and the danger ones `#641a1f` instead of `#2a1215`. The old
+  fills showed less than a hovered item. The light theme is unchanged.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added

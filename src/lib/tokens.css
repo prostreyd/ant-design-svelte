@@ -1006,17 +1006,18 @@
   --ads-menu-item-hover-color: rgba(255, 255, 255, 0.88);
   --ads-menu-item-hover-bg: rgba(255, 255, 255, 0.08);
   --ads-dropdown-item-hover-bg: rgba(255, 255, 255, 0.08);
-  --ads-menu-item-active-bg: #111a2c;
+  /* Brighter than the #111a2c of Ant Design, which showed less than a hovered item; a pressed one looks the same. */
+  --ads-menu-item-active-bg: #15325b;
   --ads-menu-item-selected-color: #69b1ff;
-  --ads-menu-item-selected-bg: #111a2c;
+  --ads-menu-item-selected-bg: #15325b;
   --ads-menu-submenu-selected-color: #69b1ff;
   --ads-menu-item-disabled-color: rgba(255, 255, 255, 0.3);
   --ads-menu-group-title-color: rgba(255, 255, 255, 0.55);
   --ads-menu-danger-color: #ff7875;
   --ads-menu-danger-hover-color: #ff9c99;
   --ads-menu-danger-selected-color: #ff7875;
-  --ads-menu-danger-selected-bg: #2a1215;
-  --ads-menu-danger-active-bg: #2a1215;
+  --ads-menu-danger-selected-bg: #641a1f;
+  --ads-menu-danger-active-bg: #641a1f;
   --ads-menu-horizontal-hover-color: #69b1ff;
   --ads-menu-horizontal-selected-color: #69b1ff;
   --ads-menu-dark-item-selected-bg: #1668dc;
