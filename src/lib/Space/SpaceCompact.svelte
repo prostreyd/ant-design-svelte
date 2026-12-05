@@ -96,7 +96,7 @@
   }
 
   /*
-   * The one reach into other markup (rule 6b, allowed by the maintainer for this component, specs/space.md D3): custom
+   * The one reach into other markup (rule 5.5, allowed by the maintainer for this component, specs/space.md D3): custom
    * properties on the direct children of the block, which every control applies to itself. So a wrapper without a box of
    * its own (the one of a Tooltip) changes nothing. Every corner is square, then the outer ones take what the block itself
    * was given (`inherit`): nothing at the top level, so the control keeps its radius, or the corner of an outer block (C6).

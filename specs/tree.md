@@ -89,7 +89,7 @@ Accessibility tree:
 - React 55420, 57471, 57303: `defaultExpandAll` with `fieldNames`; alignment of titles of several lines; a custom switcher with
   `showLine`.
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6 | Vue | Angular | Decision |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ Accessibility tree:
 | **Customization** | `classNames`, `styles`: `root`, `item`, `itemSwitcher`, `itemIcon`, `itemTitle` | none | none | React, objects only |
 | **Motion** | `motion` object | none | none | not taken |
 
-## Value forms per prop (rule 5, item 4)
+## Value forms per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Svelte | Narrower? |
 |---|---|---|---|---|---|
@@ -331,7 +331,7 @@ A disabled tree keeps its Tab stop: it can be read and opened, not changed. Disa
 `#111a2c` of Ant Design (the maintainer, 2026-12-05): that one showed less than a hovered node (1.06 : 1 against the page,
 the hover 1.23). In forced colors, selection, the drop line and the highlight use system colors.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Core** (React and Vue): data and field names, expansion, selection, checking, disabled, `blockNode`, `showLine`, `showIcon`,
   `switcherIcon`, titles, `loadData`, `filterTreeNode`, virtual scrolling, `scrollTo`, dragging, events, DirectoryTree,

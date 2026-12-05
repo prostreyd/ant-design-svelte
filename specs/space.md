@@ -46,7 +46,7 @@ outer corners stay round. `SpaceAddon` is a cell of text in such a block.
 | `wrap`, `vertical`, `block` | boolean | boolean | boolean | `boolean` | none |
 | `children` of the addon | node | — | — | `Snippet` | a text is written between the tags |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 `direction` (React, replaced by `orientation`) and `split` (replaced by `separator`) are not taken.
 
@@ -133,7 +133,7 @@ Enum props follow the Button rule: a value outside the contract throws in develo
 - **C14.** How a control learns its place (decision D3): `SpaceCompact` sets custom properties on its direct children:
   `--ads-compact-ss`, `-se`, `-es`, `-ee` (the four logical corners) and `--ads-compact-mi`, `-mb` (the overlap with the next
   control). Each control applies them to itself, and raises itself while hovered, focused or marked with a status. These
-  `:global` selectors of the direct children are the one exception to rule 6b, allowed by the maintainer (2026-12-01). It works
+  `:global` selectors of the direct children are the one exception to rule 5.5, allowed by the maintainer (2026-12-01). It works
   in the server render and through a wrapper, also one without a box of its own (`display: contents`, as of `Tooltip` and
   `Dropdown`): a margin or a layer set on the wrapper itself would do nothing (found in the first browser run). Content that is
   not a control of C10 does not overlap. The size and the fact of being joined come through a context (`internal/compact`).
@@ -206,7 +206,7 @@ semantic parts. Tables: the four APIs and the tokens.
 
 ## Dependencies
 
-Rule 6b: no component is imported.
+Rule 5.5: no component is imported.
 
 | Needs | Kind | Why |
 | --- | --- | --- |

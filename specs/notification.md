@@ -5,7 +5,7 @@
 > API, behavior, scope, dependencies, the measurements of the public demo (2026-11-19), the quality matrix, the list of tests and the
 > plan of the site page. **The extractions are done** (`refactor/anim-motion`, `refactor/list-core`, `refactor/pile`, merged into this branch,
 > local commits). **The owner decided (2026-11-19) that the primitive branches are not pushed on their own: they become part of this branch
-> and ship with it in one release.** The consultation of the source of the three libraries (rule 3a) is at the end of the file.
+> and ship with it in one release.** The consultation of the source of the three libraries (rule 4) is at the end of the file.
 >
 > Sources of the public API (docs only, fetched 2026-11-19): React `antd` 6.7.1 (`index.en-US.md` of the component), Vue
 > `ant-design-vue` 4.x (the same file on GitHub), Angular `ng-zorro-antd` master (`doc/index.en-US.md`), and the rendered React
@@ -19,7 +19,7 @@ the top edge, the bottom edge). It closes itself after a time, or by its close b
 Like `Message`, it is opened from anywhere (`notification.success({ title, description })`, even from a `.ts` file) and
 drawn by a host.
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6.7.1 | Vue 4.x | Angular (master) | Our decision |
 |---|---|---|---|---|
@@ -144,7 +144,7 @@ notification, the click on the box is not called for a click on the close button
 - **Size.** The box is 384 px wide (the public token `width`) and never wider than the window minus its margins; a long word
   breaks. The height follows the content. This holds in a pile too (fixed 2026-12-04: on a screen of 320 px a collapsed pile
   was 384 px wide and left the screen; test: `e2e/phone.spec.ts`).
-- **Layout rules (CLAUDE.md section 7).** The box does not change size when its type changes by key (the icon is the same size);
+- **Layout rules (CLAUDE.md section 9.1).** The box does not change size when its type changes by key (the icon is the same size);
   adding or removing the close button, the actions or the progress strip by an update changes the **height only**, never the width.
   An update that changes the height moves the ones behind it; this is tested in the browser with contents of different heights.
 - **Content is a Snippet.** It renders in the host's tree; context read inside the snippet comes from the host's position (the
@@ -197,9 +197,9 @@ text `rgba(255,255,255,0.85)`).
 New tokens in `tokens.css` (light, and dark where it differs): `--ads-notification-*` (width, z-index, padding, radius, shadow, gap,
 margin, top, bottom, the type colors, the progress color, the close button, the motion distance, the pile offset and scale step), with
 the measured values above.
-Light-theme colors that fail WCAG AA are checked on `tokens-accessible.css` (CLAUDE.md section 7).
+Light-theme colors that fail WCAG AA are checked on `tokens-accessible.css` (CLAUDE.md section 9.1).
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue, the same semantics):** `open`, `info`, `success`, `warning`, `error`, `destroy`, `config`; `title`,
   `description`, `icon`, `actions` (Vue `btn`), `closeIcon`, `duration`, `key`, `placement`, `class`, `style`, `onclick`, `onclose`;
@@ -232,7 +232,7 @@ Light-theme colors that fail WCAG AA are checked on `tokens-accessible.css` (CLA
 
 Step 0 of the workflow, final form (2026-11-19). Checked against `origin/main` at `296b452` (0.12.1) and the three extraction branches that this branch
 stands on (`refactor/anim-motion`, `refactor/list-core`, `refactor/pile`; the owner decided on 2026-11-19 that they are not pushed on their own but
-become part of this branch and ship with it in one release). Nothing is missing: the parts were extracted first (rule 6b) and nothing is copied.
+become part of this branch and ship with it in one release). Nothing is missing: the parts were extracted first (rule 5.5) and nothing is copied.
 
 - **Components: none.** The plan lists none. The close button is a native `<button>` (not the `Button` of the library: no type, size or shape); the
   actions are content the consumer gives; the progress strip is a plain element, not a `Progress` component. `scripts/check-architecture.mjs` needs
@@ -249,7 +249,7 @@ become part of this branch and ship with it in one release). Nothing is missing:
     for each place (the pointer in one place opens that place only). The geometry of the pile (offsets, scale steps, the lean of the bottom places) is
     Notification's own CSS and tokens, measured on the public demo.
 - **Branches.** `feat/notification` is built on the three extraction branches, in order. They ship with this component in one release (the version comes
-  with Notification, +0.1.0; the Form may join, rule 8b).
+  with Notification, +0.1.0; the Form may join, rule 11.2).
 - **The plan** `ai/dependencies.md` is corrected (timer, layer, list-core, pile rows).
 
 ## Decisions for the owner (D1 to D7, all answered 2026-11-19)
@@ -258,7 +258,7 @@ become part of this branch and ship with it in one release). Nothing is missing:
 
 | Option | What |
 |---|---|
-| **A (recommended)** | On by default with threshold 3, as React 5.10.0 does: past three notifications in a place the older ones lie behind the newest. Rule 5a: the React semantics is the reference. The default is read from the docs table (`{ threshold: 3 }`) and is **confirmed on the public demo** with the measurements below before it is final. |
+| **A (recommended)** | On by default with threshold 3, as React 5.10.0 does: past three notifications in a place the older ones lie behind the newest. Rule 5.4: the React semantics is the reference. The default is read from the docs table (`{ threshold: 3 }`) and is **confirmed on the public demo** with the measurements below before it is final. |
 | B | Off by default, as our `Message` (React's Message has it off). Simpler to explain, but differs from React Notification. |
 
 ### D2. What does `maxCount` count? **Answered: A** (2026-11-19)
@@ -303,7 +303,7 @@ become part of this branch and ship with it in one release). Nothing is missing:
 |---|---|
 | **A (recommended)** | After your answers on D1 to D6, because the shape of list-core and of the pile follows them: first `refactor/list-core` (then merged here), then the pile; the implementation starts when both are in this branch. |
 | B | list-core now, with the shape of `Message` plus a group; the contract questions (D2, D4) are added to it later as additive changes. |
-| C | Write Notification first on a private copy and extract after (against rule 6b: not recommended). |
+| C | Write Notification first on a private copy and extract after (against rule 5.5: not recommended). |
 
 ## Proposals P1 to P14 (settled by the three libraries or ours and cheap; **for the owner's acceptance**)
 
@@ -406,7 +406,7 @@ places), 04 duration (4.5, a number, never), 05 update by key, 06 actions (a Sni
 
 ## Исходник, консультации
 
-**2026-11-19, до чтения (rule 3a, standing permission of 2026-11-13; the owner chose the reader-subagent route on this day).**
+**2026-11-19, до чтения (rule 4, standing permission of 2026-11-13; the owner chose the reader-subagent route on this day).**
 
 - **Question.** How do the three implementations (React `antd` with its notification package and its motion package; Vue
   `ant-design-vue`; Angular `ng-zorro-antd`) solve the six mechanisms below, and does `Message` share each of them with

@@ -5,8 +5,8 @@ written** (see "Agreed decisions"). **Implemented, tested and documented (workfl
 "Implementation notes". Not committed: it waits for the maintainer's "запуш".
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
-documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 4a and
-7a). One accident is recorded under "Исходник, консультации".
+documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and
+9.2). One accident is recorded under "Исходник, консультации".
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -80,7 +80,7 @@ Measured on the public demos of <https://ant.design/components/spin> (React 6.7.
 | **Size** | `size`: `small`, `medium`, `large`; `default` deprecated in 6.3.2 | `small`, `default`, `large` | `'large' \| 'small' \| 'default'` | `medium` vs `default` | React values, `default` accepted as an alias (as Switch), P2 |
 | **Indicator** | `indicator` (ReactNode) | `indicator` (vNode or slot) | `[nzIndicator]` (`TemplateRef`) | form of the value | Core: `indicator` as a `Snippet` (P3) |
 | **Description** | `description` (ReactNode, 6.3.0); `tip` deprecated | `tip` (string or slot, slot since 3.0) | `[nzTip]` (string) | name and forms | `description` as `string \| Snippet` (P2) |
-| **Wrapper class** | `wrapperClassName` deprecated, use `classNames.root` | `wrapperClassName` | — | renamed | `classNames.root`; the old name is not taken (4a) |
+| **Wrapper class** | `wrapperClassName` deprecated, use `classNames.root` | `wrapperClassName` | — | renamed | `classNames.root`; the old name is not taken (5.3) |
 | **Embedded** | children | default slot | content projection, `[nzSimple]` marks "no children" | mechanism | Core: `children` snippet |
 | **Percent** | `percent`: number or `'auto'` (5.18.0) | — | — | React only | Cheap React addition, Q2 |
 | **Fullscreen** | `fullscreen` (5.11.0) | — | — | React only | Cheap React addition, Q3 |
@@ -89,7 +89,7 @@ Measured on the public demos of <https://ant.design/components/spin> (React 6.7.
 | **a11y** | `aria-live="polite"` + `aria-busy` on the root; ring has `role="progressbar"` | not documented | not documented | none documents any | Our own contract (Q1) |
 | **Methods** | none | none | none | | none |
 
-### Values per prop (rule 5, item 4)
+### Values per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing? |
 |---|---|---|---|---|---|
@@ -102,7 +102,7 @@ Measured on the public demos of <https://ant.design/components/spin> (React 6.7.
 | `fullscreen` | boolean | — | — | `boolean` | no |
 | `classNames`, `styles` | object or function | — | — | object | **yes**: the function form is not taken (P9) |
 
-### Deprecated and renamed (4a)
+### Deprecated and renamed (5.3)
 
 - `tip` → `description` (React 6.3.0, struck through in the table). Taken: `description`.
 - `wrapperClassName` → `classNames.root` (React 6.0.0 semantic styling). Taken: `classNames.root`.
@@ -287,7 +287,7 @@ frame (finding 5). Say what a Svelte user should get:
   gives Spin no dependency. The limit: inside an ancestor with `transform`, `filter` or `contain`, `fixed` is relative to that
   ancestor, not the viewport; the page tells the consumer to put it near the root of the app.
 - **B. In a portal to `<body>`:** always the viewport, but `origin/main` has no portal primitive (`internal/` holds only
-  `popup`). Rule 6b and step 0 say to stop and make it first as a separate branch (Modal, Dropdown and Drawer need it too), so
+  `popup`). Rule 5.5 and step 0 say to stop and make it first as a separate branch (Modal, Dropdown and Drawer need it too), so
   Spin would wait for that branch.
 
 **Q4. Content under an embedded Spin and the keyboard.** The pointer is blocked (`pointer-events: none`), but the keyboard is not:
@@ -324,11 +324,11 @@ Tab still reaches a button under the dimmed content and Enter presses it (findin
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 None. `Spin` draws everything itself: no other component, no primitive of `internal/` that is a part of a feature. Shared helpers
 from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense
-of rule 6b. Other components take Spin whole later (Table, List, Mentions, QRCode, Card), as in `ai/dependencies.md`. Q3 option B
+of rule 5.5. Other components take Spin whole later (Table, List, Mentions, QRCode, Card), as in `ai/dependencies.md`. Q3 option B
 would add the portal primitive; that needs the maintainer's decision first.
 
 The code already has four private copies of a border-drawn loading ring (Button, Switch, and the icons of Input and Select).

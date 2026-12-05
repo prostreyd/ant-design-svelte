@@ -1,4 +1,4 @@
-// `npm run check:docs` also runs this: the dependencies between the components of the library follow rule 6b of the
+// `npm run check:docs` also runs this: the dependencies between the components of the library follow rule 5.5 of the
 // rules for AI assistants. A component may render another public component, use a shared primitive from
 // `src/lib/internal/`, or neither; what it may not do is reach into another component's private files, make a cycle,
 // or add a dependency that nobody wrote down. The check reads the imports of `src/lib/` and the "## Dependencies"
@@ -30,7 +30,7 @@ export const INTERNAL = 'internal';
 
 /**
  * The components that render another public component, with the reason. Adding an entry is a decision of the owner:
- * it is written in the specification of the component (rule 6b), and the new edge must not close a cycle.
+ * it is written in the specification of the component (rule 5.5), and the new edge must not close a cycle.
  * @type {{ from: string, to: string, why: string }[]}
  */
 export const DEPENDENCIES = [
@@ -51,7 +51,7 @@ export const DEPENDENCIES = [
   { from: 'Typography', to: 'Tooltip', why: 'the tips of the copy and edit buttons and of a cut text are the Tooltip the user sees elsewhere, set with the same props' }
 ];
 
-/** Specifications that predate rule 6b (2026-11-17) and have no dependencies section yet. */
+/** Specifications that predate rule 5.5 (2026-11-17) and have no dependencies section yet. */
 export const LEGACY = [];
 
 /**
@@ -203,7 +203,7 @@ export function checkArchitecture({ files, indexSource, specs, dependencies = DE
       }
       if (!edge.type && !dependencies.some((entry) => entry.from === edge.from && entry.to === edge.to)) {
         errors.push(
-          `${at}: ${edge.from} renders ${edge.to}, which is not in DEPENDENCIES (scripts/check-architecture.mjs); add it with the reason and list it in specs/${specName(edge.from)}.md under "${HEADING}" (rule 6b)`
+          `${at}: ${edge.from} renders ${edge.to}, which is not in DEPENDENCIES (scripts/check-architecture.mjs); add it with the reason and list it in specs/${specName(edge.from)}.md under "${HEADING}" (rule 5.5)`
         );
       }
     }
@@ -217,7 +217,7 @@ export function checkArchitecture({ files, indexSource, specs, dependencies = DE
     if (entry.why.trim().length < 15) errors.push(`DEPENDENCIES ${entry.from} -> ${entry.to}: the reason is missing or too short`);
   }
   const cycle = findCycle(runtime);
-  if (cycle) errors.push(`the components make a cycle: ${cycle.join(' -> ')}; a shared part belongs in internal/ (rule 6b)`);
+  if (cycle) errors.push(`the components make a cycle: ${cycle.join(' -> ')}; a shared part belongs in internal/ (rule 5.5)`);
 
   const withLegacy = [];
   for (const component of components) {
@@ -230,7 +230,7 @@ export function checkArchitecture({ files, indexSource, specs, dependencies = DE
     const section = dependenciesSection(spec);
     if (section === null) {
       if (legacy.includes(name)) withLegacy.push(name);
-      else errors.push(`specs/${name}.md: no "${HEADING}" section (rule 6b)`);
+      else errors.push(`specs/${name}.md: no "${HEADING}" section (rule 5.5)`);
       continue;
     }
     const used = new Set(runtime.filter((edge) => edge.from === component).map((edge) => edge.to));
@@ -288,7 +288,7 @@ function main() {
     process.exit(1);
   }
   console.log(`Architecture: ${result.components.length} components, ${DEPENDENCIES.length} dependencies between components, no cycles.`);
-  if (result.legacy.length) console.log(`  Without a dependencies section yet (written before rule 6b): ${result.legacy.join(', ')}.`);
+  if (result.legacy.length) console.log(`  Without a dependencies section yet (written before rule 5.5): ${result.legacy.join(', ')}.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

@@ -4,7 +4,7 @@ import type Button from '../Button/Button.svelte';
 import type { ButtonType } from '../Button/types.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
-/** The props of a button of the footer: the props of `Button` itself (specs/modal.md, rule 6b). */
+/** The props of a button of the footer: the props of `Button` itself (specs/modal.md, rule 5.5). */
 export type ModalButtonProps = ComponentProps<typeof Button>;
 
 /** The thirteen named parts that `classNames` and `styles` address. The last three exist in a static dialog. */

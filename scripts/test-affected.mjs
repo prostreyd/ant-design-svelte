@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the checks a change needs, and nothing else (CLAUDE.md 8a). The plan is made by scripts/affected/plan.mjs.
+// Runs the checks a change needs, and nothing else (CLAUDE.md 11.1). The plan is made by scripts/affected/plan.mjs.
 //
 //   npm run test:affected                 the checks of what changed, in all three browser engines (before a commit)
 //   npm run test:affected -- --quick      the same, but the browser tests in Chromium only (while working)

@@ -71,7 +71,7 @@ different from Ant Design on purpose.
 
 ## Dependencies
 
-Rule 6b: no component is imported. Design tokens (`tokens.css`) and the media queries of the components named in N6.
+Rule 5.5: no component is imported. Design tokens (`tokens.css`) and the media queries of the components named in N6.
 
 ## Quality matrix
 

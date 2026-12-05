@@ -56,5 +56,5 @@ The owner of a responsive row makes it one line (`flex-wrap: nowrap`, `overflow:
 
 ## Dependencies
 
-Rule 6b: a shared part, it imports no component. It uses `internal/overflow` and `internal/options` (`classList` from
+Rule 5.5: a shared part, it imports no component. It uses `internal/overflow` and `internal/options` (`classList` from
 `internal/semantic`).

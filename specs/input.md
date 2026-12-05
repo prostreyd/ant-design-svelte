@@ -20,8 +20,8 @@ our own, based on the native `<input>` / `<textarea>` and WAI-ARIA, not copied f
 
 1. **Vue documentation:** read from the docs markdown on GitHub (docs text only), maintainer's OK, 2026-11-11.
 2. **Release scope: all five parts** (maintainer's answer, 2026-11-10): `Input`, `InputTextArea`,
-   `InputPassword`, `InputSearch`, `InputOTP`. This overrides the rule 5a default: OTP exists in React and
-   Angular only (not in Vue) and its estimate is "expensive" (several cells, focus movement, paste), so by 5a
+   `InputPassword`, `InputSearch`, `InputOTP`. This overrides the rule 5.4 default: OTP exists in React and
+   Angular only (not in Vue) and its estimate is "expensive" (several cells, focus movement, paste), so by 5.4
    it would have gone to v1.1. It is in v1.0 by the maintainer's decision. `InputNumber` is a separate
    component and is not part of this release.
 3. **Change callback (open point 1):** `onchange(value, event)` with the React meaning, on every edit, as in
@@ -282,7 +282,7 @@ theme is set separately. The disabled colors are exempt (WCAG).
   `allowClear`, `showCount`); `InputPassword` (`visible`, `visibilityToggle`, `iconRender`); `InputSearch`
   (`enterButton`, `loading`, `onsearch`). Vue's `addonBefore` / `addonAfter` exist in React too (deprecated
   there): open point 4.
-- **Дешёвые React-дополнения (≤ 1 дня, обязательны по правилу 5a):**
+- **Дешёвые React-дополнения (≤ 1 дня, обязательны по правилу 5.4):**
   - `onclear` (React 5.20.0, also Angular): minutes.
   - `focus({ preventScroll, cursor })` (React 4.10.0, also Angular): about an hour.
   - `allowClear` object form: `clearIcon`, `label`, `tabIndex` (`label` and `tabIndex` 6.7.0): a few hours.
@@ -358,7 +358,7 @@ theme is set separately. The disabled colors are exempt (WCAG).
    edit, `onchange` on commit) and have no value-first callback.
 2. **`size`.** `medium` (React) against `middle` (Vue) and `default` (Vue, Angular). *Proposal:* `medium` is the
    name; `middle` and `default` are compatibility aliases, the Button and Switch decision.
-3. **(Answered: the proposal.)** **`variant`.** React and Angular have four looks; Vue has only `bordered`. Rule 5a lists "full variant
+3. **(Answered: the proposal.)** **`variant`.** React and Angular have four looks; Vue has only `bordered`. Rule 5.4 lists "full variant
    semantics" as v1.1 for Button, but here it is four static CSS looks (about half a day for the family).
    *Proposal:* take `variant` in v1.0; `bordered` is not taken.
 4. **(Answered: the proposal.)** **`addonBefore` / `addonAfter`.** Deprecated in React in favor of `Space.Compact`, present in Vue and Angular.
@@ -379,7 +379,7 @@ theme is set separately. The disabled colors are exempt (WCAG).
    Angular have them as top-level props. *Proposal:* top-level `visible` (`$bindable`) and `onvisiblechange`; the
    object form keeps `tabIndex` and `label`.
 9. **`classNames` / `styles`.** Cheap by the Switch and Checkbox precedent for one component, but the family has
-   five components and about 15 parts (rule 5a: estimate per component: `Input` half a day, the others share the
+   five components and about 15 parts (rule 5.4: estimate per component: `Input` half a day, the others share the
    helper, `InputOTP` a few hours). *Proposal:* take them for all five; `InputSearch` gets one `button` part
    (a string / a style) now, and the nested `button.root` / `button.icon` / `button.content` of React are reserved
    for v1.1 with the key `button` extended to `{ root?, icon?, content? }`.
@@ -535,7 +535,7 @@ depends on the code around each mutation, so re-run it after editing a component
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 | Needs | Kind | Why |
 |---|---|---|

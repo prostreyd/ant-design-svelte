@@ -240,7 +240,7 @@ describe('Grid page: examples', () => {
     }
   });
 
-  describe('the groups of the playground are independent (rule 6a)', () => {
+  describe('the groups of the playground are independent (rule 8)', () => {
     const file = files.find((f) => f.endsWith('-playground.svelte'))!;
 
     it('a choice in one group does not change another', async () => {

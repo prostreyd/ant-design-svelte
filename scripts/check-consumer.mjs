@@ -1,4 +1,4 @@
-// `npm run check:consumer [-- --node22] [-- --keep]`: the package as a consumer gets it (rule 7б of the rules for AI assistants).
+// `npm run check:consumer [-- --node22] [-- --keep]`: the package as a consumer gets it (rule 11.5 of the rules for AI assistants).
 //
 // It packs the library the way `npm publish` would (`npm run package`, then `npm pack`), installs the tarball into a clean
 // Svelte 5 + TypeScript + Vite project in a temporary folder, and checks what the tests of the repository cannot:

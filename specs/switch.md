@@ -277,6 +277,6 @@ Each item is at least one test; the test name is the item.
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-None. Switch draws everything itself. Shared helpers from `src/lib/internal/` (`options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 6b.
+None. Switch draws everything itself. Shared helpers from `src/lib/internal/` (`options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.

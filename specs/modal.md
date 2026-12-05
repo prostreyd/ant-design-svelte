@@ -1,13 +1,13 @@
 # Modal specification
 
 Status: **implemented on `feat/modal` (2026-11-18): decisions D1 to D7 answered, proposals P1 to P20 accepted by the maintainer, tests, the page on the site and the Orca test done; nothing is pushed yet**. The
-Modal is built on the branch `feat/modal`, stacked on `feat/overlay-primitives` (`specs/overlay.md`) and `feat/internal-icons` (`specs/icons.md`); that is a conscious exception to rule 6b, recorded under
+Modal is built on the branch `feat/modal`, stacked on `feat/overlay-primitives` (`specs/overlay.md`) and `feat/internal-icons` (`specs/icons.md`); that is a conscious exception to rule 5.5, recorded under
 "Dependencies". The answers: **D1** the cancel ways close the Modal unless the handler vetoes (C), and a new prop `closeOnOk`; **D2 A**, the static family (`modal.confirm`, `info`, `success`, `warning`,
 `error`) is in v1.0; **D3 B**, the icons are extracted first; **D4 B**, the Message layer carries `data-ads-overlay-keep`; **D5** to **D7** as recommended (the host as in Message, a handle that
 can be awaited, `alertdialog`).
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses the
-documentation, the changelog and trackers, and black-box observation of the public demos (CLAUDE.md sections 2, 4a and 7a).
+documentation, the changelog and trackers, and black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -87,7 +87,7 @@ and `maskClosable` default to `false` for the methods, and `autoFocusButton` is 
 
 ## Public record (changelogs and trackers)
 
-Turned into requirements below (rule 7a: only public traces).
+Turned into requirements below (rule 9.2: only public traces).
 
 | Trace | What it says | Where it goes |
 |---|---|---|
@@ -111,7 +111,7 @@ Turned into requirements below (rule 7a: only public traces).
 | Tracker (React) 22031, 18453 | a Modal opened from a popup (the not-found area of a Select, a Cascader option) could not be focused: the popup closed on the press | R14: a known limit, tested and said on the page (P12) |
 | Tracker (React) 40380, 51306 | an audit: a focusable element with no interactive content in the Modal | R9: no sentinel `tabindex="0"` elements; the only `tabindex` is `-1` on the dialog |
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6.7 | Vue | Angular | Ours |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ Not taken, with the reason:
   `cancelButtonProps`); Vue `appContext`; `afterOpen` as an event emitter.
 - **React, deprecated, replaced:** `destroyOnClose` -> `destroyOnHidden` (5.25); `maskClosable` -> `mask.closable` (6.3.0);
   `focusTriggerAfterClose` -> `focusable.focusTriggerAfterClose` (6.2.0); `autoFocusButton` -> `focusable.autoFocusButton` (6.2.0, for the static
-  methods). The names of the chain are taken at their last link, as rule 4a says. `visible` (old) -> `open`.
+  methods). The names of the chain are taken at their last link, as rule 5.3 says. `visible` (old) -> `open`.
 - **React, not suited to Svelte:** the function form of `classNames` and `styles` (compute the object in `$derived`, as in Message);
   `ConfigProvider` (v1.1); `getContainer` as a name (the library says `container`, as Popup and Message do).
 
@@ -156,7 +156,7 @@ until then `okText`, `cancelText` and `closable['aria-label']` take the words of
 | `footer` | `string \| number \| Snippet<[{ origin: Snippet; ok: Snippet; cancel: Snippet }]> \| null` | the two buttons | `null` removes the footer; the snippet may place `origin` (both buttons), or `ok` and `cancel` apart |
 | `okText`, `cancelText` | `string \| number \| Snippet` | `OK`, `Cancel` | only `undefined` falls back to the default: `''` and `0` are shown (React 6.6.4) |
 | `okType` | `ButtonType` | `primary` | the `type` of the OK button |
-| `okButtonProps`, `cancelButtonProps` | `ComponentProps<typeof Button>` | none | rule 6b; their `onclick` runs **and then** the Modal's own `onok`, `oncancel` (React 6.6.4, 6.6.8) |
+| `okButtonProps`, `cancelButtonProps` | `ComponentProps<typeof Button>` | none | rule 5.5; their `onclick` runs **and then** the Modal's own `onok`, `oncancel` (React 6.6.4, 6.6.8) |
 | `confirmLoading` | `boolean` | `false` | `loading` of the OK button; no change of its size |
 | `onok` | `(event: MouseEvent) => unknown` | none | the OK button was pressed; a Promise it returns keeps the OK button loading (with `closeOnOk`); the Modal closes only with `closeOnOk`. The type is `unknown` so that `onok={() => (open = false)}` type-checks |
 | `closeOnOk` | `boolean` | `false` | D1. `false`: as in all three libraries, the app closes the Modal after it checked or saved. `true`: the confirm behavior, R4 |
@@ -182,7 +182,7 @@ until then `okText`, `cancelText` and `closable['aria-label']` take the words of
 | `onafterclose` | `() => void` | none | after the leave animation, when the Modal is gone |
 | `...rest` | HTML attributes of the `dialog` box | | `id`, `aria-label` (needed when there is no title), `data-*` |
 
-### Value forms per prop (rule 5, item 4)
+### Value forms per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Ours | Narrowing |
 |---|---|---|---|---|---|
@@ -270,7 +270,7 @@ New tokens `--ads-modal-*` in `tokens.css` (light and dark; `tokens-accessible.c
 `confirm-width` (416), `confirm-icon-size` (22), `confirm-icon-gap` (12) and the four icon colors `confirm-icon-info`, `-success`, `-warning`, `-error`.
 The default widths are the tokens: a `Modal` without `width` is `var(--ads-modal-width)` wide, a static dialog without `width` is `var(--ads-modal-confirm-width)`; a `width` prop wins. Ant Design's `motionEaseOutCirc` (`cubic-bezier(0.08, 0.82, 0.17, 1)`) is not among our motion tokens yet: it is `--ads-modal-motion-ease`, not a new global one.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Core (in all three or in React and Vue with the same meaning):** `open`, `title`, `children`, `footer`, `okText`, `cancelText`, `okType`, `okButtonProps`, `cancelButtonProps`, `confirmLoading`, `closable`, `closeIcon`, `mask` and
   its `closable`, `keyboard`, `centered`, `width`, `zIndex`, `container`, `destroyOnHidden`, `forceRender`, `wrapClassName`, `onok`, `oncancel`, `onafterclose`; **and the static family** `modal.confirm`, `info`, `success`, `warning`, `error`, `destroyAll`,
@@ -283,13 +283,13 @@ The default widths are the tokens: a `Modal` without `width` is `var(--ads-modal
 
 ## Dependencies
 
-Rule 6b, step 0 of the workflow, done on 2026-11-18 against the stack `feat/overlay-primitives` -> `feat/internal-icons` -> `feat/modal` (`origin/main` f7c9823 merged into the first).
+Rule 5.5, step 0 of the workflow, done on 2026-11-18 against the stack `feat/overlay-primitives` -> `feat/internal-icons` -> `feat/modal` (`origin/main` f7c9823 merged into the first).
 
 - **Component, whole: `Button`** (public file `src/lib/Button/Button.svelte`): the OK and Cancel buttons are the same element the user sees elsewhere and take the same props
-  (`okButtonProps: ComponentProps<typeof Button>`). The plan (`ai/dependencies.md`) lists it for the Modal and it is in all three libraries, so rule 6b takes it without a question; it
+  (`okButtonProps: ComponentProps<typeof Button>`). The plan (`ai/dependencies.md`) lists it for the Modal and it is in all three libraries, so rule 5.5 takes it without a question; it
   goes into `DEPENDENCIES` of `scripts/check-architecture.mjs` with the reason when the component is written.
 - **Primitives (`src/lib/internal/`):** `portal` (the layer in the body), `anim` (`leave.ts`: hide when the leave animation ends), `overlay` (scroll lock, the page behind, focus, Escape and Tab), `layer` (the layer made for `modal.confirm(...)` while no host is mounted; added 2026-11-19, it was a copy of the file of Message) and `icons` (the cross of the close button and
-  the four status icons of the static dialogs). None is in `origin/main`: they are on the two branches under this one. Rule 6b says to stop and ask; the maintainer decided on 2026-11-18 to build the Modal over the primitives branch (and, with D3 B,
+  the four status icons of the static dialogs). None is in `origin/main`: they are on the two branches under this one. Rule 5.5 says to stop and ask; the maintainer decided on 2026-11-18 to build the Modal over the primitives branch (and, with D3 B,
   over a branch of the icons) and to push all of them together when the Modal is done. Helpers: `semantic`, `options`, `env`.
 - **`internal/compact`** (since 2026-12-01): a Modal written inside a `SpaceCompact` is not part of the block, nor are its buttons and content (`specs/space.md`, C9).
 - **Not taken as components:** `Popup` (the Modal is not anchored), `Spin` (`confirmLoading` is the loading of `Button`), `Skeleton` (not in the library; `loading` is deferred).
@@ -418,7 +418,7 @@ The decisions D1 to D7 and the proposals P1 to P20 above are the maintainer's an
 
 ## Исходник, консультации
 
-**2026-11-19, до чтения (rule 3a, standing permission; the maintainer repeated it for this question on the same day).**
+**2026-11-19, до чтения (rule 4, standing permission; the maintainer repeated it for this question on the same day).**
 
 - **Question.** How do the other implementations (React `antd` with its dialog part, Vue `ant-design-vue`) choose and keep the point from which the dialog zooms, and what do they do on the leave animation and on a keyboard or touch open? Is there any way for an app to turn the click origin off? The reason: the click origin made the dialog fly to the button and back (P22), and we want to know whether they do something that avoids it, before we settle the default and the shape of `zoomFromClick`.
 - **What to find out (only this mechanism).** (1) where the click is recorded and for how long it is kept; (2) where the origin is applied (open only, or open and leave); (3) what happens with no click (keyboard, programmatic open); (4) whether an app can switch it off.

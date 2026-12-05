@@ -1,6 +1,6 @@
 // The helpers of scripts/check-consumer.mjs (`npm run check:consumer`): what it reads out of the output of the tools it runs. The
 // run itself needs the network and a clean install, so it is not part of the tests; it is run before a release that changes how
-// the package is imported (rule 7б).
+// the package is imported (rule 11.5).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

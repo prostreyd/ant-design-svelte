@@ -15,7 +15,7 @@ The comparison below uses public documentation, not implementation source code.
 | Ant Design Vue | <https://antdv.com/components/select>; the site renders client-side, so the API tables were read from the documentation markdown of the repository (`components/select/index.en-US.md`, docs text only, no component code; standing permission) | `main` branch docs, 2026-11-11; npm release 4.2.6 |
 | NG-ZORRO (Angular) | <https://ng.ant.design/components/select/en> | 22.2.0 (site header), 2026-11-11. The demo code did not load in the fetched page, so demos are known by title and description only. |
 | WAI-ARIA Authoring Practices | the combobox pattern, the "select-only" and "list autocomplete" combobox examples (both updated 12 August 2025) and the listbox pattern, <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/> | 2026-11-11 |
-| Deprecation and change records (rule 4a) | React: <https://ant.design/changelog> and <https://ant.design/docs/react/migration-v6> (the v5 migration page returned 404); Vue: `CHANGELOG.en-US.md` of the repository (docs text); Angular: <https://ng.ant.design/docs/changelog/en>. Coverage limits are in "Deprecation check". | 2026-11-11 |
+| Deprecation and change records (rule 5.3) | React: <https://ant.design/changelog> and <https://ant.design/docs/react/migration-v6> (the v5 migration page returned 404); Vue: `CHANGELOG.en-US.md` of the repository (docs text); Angular: <https://ng.ant.design/docs/changelog/en>. Coverage limits are in "Deprecation check". | 2026-11-11 |
 
 None of the three Ant Design pages has an accessibility or keyboard section. React has one FAQ item
 (the a11y helper node exists only while the list is open; add `aria-label` yourself), Vue and Angular
@@ -316,7 +316,7 @@ background, the arrow reserve and the layer `--ads-dropdown-z-index` (1050, popu
 the option height (Angular documents 32px; a React FAQ item mentions 24px for the virtual list item,
 and the token's value was not read). Colors for the accessible set are our own, chosen for contrast.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue ∩ Angular, or React ∩ Vue with the same semantics):** the value and its change
   callback with the option(s); `mode` (single, `multiple`, `tags`); `options` with groups, and the `SelectOption` / `SelectOptGroup` children (decision 1); `disabled`;
@@ -368,7 +368,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | **API** | value | `string \| number \| LabeledValue` or arrays; `labelInValue` | `string \| number` or arrays; `labelInValue` | `any` (`ngModel`), `compareWith` | `SelectValue \| SelectValue[]`; `labelInValue` decision 4 |
 | **API** | change | `onChange(value, option \| options)`; `onSelect`, `onDeselect` | `change`, `select`, `deselect` | `ngModelChange(value)` only | the React shape |
 | **API** | open state | `open`, `onOpenChange` | `open`, event `dropdownVisibleChange` | `nzOpen`, `nzOpenChange` | `open`, `onopenchange` |
-| **API** | search | `showSearch` (`boolean \| object`, object 6.0.0; single `false`, multiple `true`); flat names deprecated | flat: `showSearch`, `filterOption`, `filterSort`, `searchValue`, `optionFilterProp` (default `value`), `search` event | `nzShowSearch` ("for single mode"), `nzFilterOption`, `nzServerSearch`, `nzOnSearch` | flat props (decision 3, an exception to rule 4a) |
+| **API** | search | `showSearch` (`boolean \| object`, object 6.0.0; single `false`, multiple `true`); flat names deprecated | flat: `showSearch`, `filterOption`, `filterSort`, `searchValue`, `optionFilterProp` (default `value`), `search` event | `nzShowSearch` ("for single mode"), `nzFilterOption`, `nzServerSearch`, `nzOnSearch` | flat props (decision 3, an exception to rule 5.3) |
 | **API** | size | `large`, `medium`, `small`; `medium` | `middle`, `large`, `small`; `middle` | `large`, `small`, `default`; `default` | React names, aliases (as Input) |
 | **API** | `notFoundContent` default | `No data` | `Not Found` | `Not Found` | React: `No data` |
 | **API** | popup width | `popupMatchSelectWidth` `boolean \| number`, `false` disables virtual scroll | `dropdownMatchSelectWidth`, same | `nzDropdownMatchSelectWidth` boolean | React name; the virtual-scroll note waits for decision 2 |
@@ -388,7 +388,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | **Customization** | semantic styling | `classNames`/`styles` (5.25.0) with 10 parts | — (`dropdownStyle`, `dropdownMenuStyle`, `popupClassName`) | `nzDropdownClassName`, `nzDropdownStyle` | decision 7 |
 | **Customization** | render | `optionRender`, `labelRender`, `tagRender`, `popupRender`, icons | `option` slot, `tagRender`, `dropdownRender`, icons | `nzCustomContent`, `nzCustomTemplate`, `nzMaxTagPlaceholder`, icons | snippets for the same places |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 |---|---|---|---|---|---|
@@ -412,7 +412,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | `fieldNames` | object | object | — | object | none |
 | `classNames` / `styles` | object or function | — | — | object | the function form not taken (the Switch rule) |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 Method: the struck-through rows of the React Select page, the React v6 migration page, the React changelog,
 the Vue docs page and the changelog file of its repository, the NG-ZORRO page and changelog. The source
@@ -469,10 +469,10 @@ others (4 and 6 to 10) were proposals, accepted with "давай" the same day, 
    DOM need `aria-setsize` and `aria-posinset` (the WAI-ARIA listbox pattern).
 3. **Search props: TAKEN, flat props.** `showSearch: boolean` plus `filterOption`, `filterSort`,
    `optionFilterProp`, `searchValue` (`bind:`), `onsearch`, `autoClearSearchValue`; the React 6 object form
-   is reserved and will accept these as aliases. **This is an exception to rule 4a**, which says to take
+   is reserved and will accept these as aliases. **This is an exception to rule 5.3**, which says to take
    the current name and not the deprecated one: React deprecated the flat names for the `showSearch`
    object. The maintainer chose flat after being told they are deprecated in React; they are current in
-   Vue and Angular, and `bind:searchValue` cannot live inside an object. If 4a should win, switching to the
+   Vue and Angular, and `bind:searchValue` cannot live inside an object. If 5.3 should win, switching to the
    object form is a contained change before implementation.
 4. **`labelInValue`** (React and Vue; the value becomes `{ value, label }`, so the type of `value` would
    depend on a flag). `onchange` already passes the option, with its label. Options: (a) reserved for
@@ -735,7 +735,7 @@ the computed `overscroll-behavior-y`).
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 | Needs | Kind | Why |
 |---|---|---|

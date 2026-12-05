@@ -5,8 +5,8 @@ the recommended option of Q1 to Q4 and accepted P1 to P12 in one answer (see "Ag
 in "Implementation notes". Not committed: it waits for the maintainer's "запуш".
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
-documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 4a
-and 7a).
+documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 5.3
+and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -74,7 +74,7 @@ Measured on the public demos of <https://ant.design/components/grid> (React 6.7.
 | **a11y** | none documented | none | none | no role in any | No role (see A11y) |
 | **Customization** | breakpoints by theme token `screen[XS..XXXL]` (5.1.0); no `classNames`/`styles`; no component tokens | breakpoints by theme (4.0.0) | none | only React and Vue make the breakpoints configurable | Fixed breakpoints in v1.0 (Q2) |
 
-**Props and the value forms each library takes** (rule 5, item 4):
+**Props and the value forms each library takes** (rule 5.2, item 4):
 
 | Prop | React / Vue / Angular accept | Svelte type | Narrowing? |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Measured on the public demos of <https://ant.design/components/grid> (React 6.7.
 | `Col.xs` to `xxxl` | a `span` number, or an object with `span`, `offset`, `order`, `pull`, `push`, `flex` | `number \| ColSize` | no |
 | children | ReactNode / slot / projected content | `Snippet` (`children`) | no: text between the tags is a snippet |
 
-Not taken, with reasons (rule 5.3):
+Not taken, with reasons (rule 5.2, item 3):
 
 - **Not taken (no library has it): `classNames` / `styles` for Row and Col**, **component tokens**, **`ConfigProvider`
   defaults** (the Global Config column of the React table is `×` for every Row and Col prop). Additive later.
@@ -301,9 +301,9 @@ the Vue docs to `false`. Proposed: **React (`true`)** (P1). Confirm, or choose t
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-None. `Row` and `Col` draw everything themselves; `Breakpoints` is a public class of `Grid` that other components take as shared state (`Avatar`, `Pagination`, `Steps`, `Descriptions` and `Table` read the screen width with it). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 6b.
+None. `Row` and `Col` draw everything themselves; `Breakpoints` is a public class of `Grid` that other components take as shared state (`Avatar`, `Pagination`, `Steps`, `Descriptions` and `Table` read the screen width with it). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
 
 ## Quality matrix
 

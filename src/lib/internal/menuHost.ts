@@ -1,6 +1,6 @@
 /**
  * Where a menu is (specs/dropdown.md): a component that shows a Menu in its panel says so through this context, and the
- * Menu inside behaves as the menu of that panel. Neither component imports the other (rule 6b).
+ * Menu inside behaves as the menu of that panel. Neither component imports the other (rule 5.5).
  */
 import { getContext, setContext } from 'svelte';
 import type { SemanticStyle } from './semantic.js';

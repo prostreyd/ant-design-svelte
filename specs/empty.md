@@ -5,7 +5,7 @@ accepted as written** (see "Agreed decisions"). **Implemented, tested and docume
 implementation found out is in "Implementation notes". Not committed: it waits for the maintainer's "запуш".
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
-documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 4a and 7a).
+documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 **The two built-in pictures are not ours**: they are Ant Design's own drawing, copied with its notice (see "Third-party drawing").
 One accident is recorded under "Исходник, консультации".
 
@@ -63,7 +63,7 @@ Exports: **`Empty`**. Files: `src/lib/Empty/Empty.svelte`, `EmptyDefaultImage.sv
 - NG-ZORRO 6905 (open): the simple picture does not look like the simple empty state of Ant Design.
 - React 46047: a table shows its empty state while loading (a concern of Table, not of Empty).
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6 | Vue (docs markdown) | Angular | Difference | Decision |
 |---|---|---|---|---|---|
@@ -82,7 +82,7 @@ Exports: **`Empty`**. Files: `src/lib/Empty/Empty.svelte`, `EmptyDefaultImage.sv
 | **Behavior** | static | static | static | none | Core |
 | **A11y** | picture named "No data", read twice | unnamed picture | unnamed picture | none of them is right | ours (A11y below) |
 
-## Value forms per prop (rule 5, item 4)
+## Value forms per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Svelte | Narrower? |
 |---|---|---|---|---|---|
@@ -158,7 +158,7 @@ are decorative or have a name, so their contrast is not a requirement. In **forc
 own fills (they stay visible on a light and on a dark canvas); the simple picture is an outline drawing, so its lines take
 `CanvasText`, its box `Canvas` and its shadow is not painted.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Core (all three):** `description`, `image` with the two built-in pictures, the footer.
 - **Cheap React additions:** `classNames`, `styles` (four static parts).
@@ -171,7 +171,7 @@ own fills (they stay visible on a light and on a dark canvas); the simple pictur
 
 ## Dependencies
 
-Rule 6b: what this component uses besides its own files.
+Rule 5.5: what this component uses besides its own files.
 
 **None**, as in `ai/dependencies.md` (Empty is a leaf). It draws its own pictures; `internal/semantic` (class and style helpers) is a
 small shared helper, not a part of a feature. No new package.
@@ -192,7 +192,7 @@ of 2026-11-17 did not see the empty state that comes through ConfigProvider. The
 ## Third-party drawing
 
 Q1 D, decided by the maintainer on 2026-12-03 as an exception to section 3 of the project rules (the transfer of code allowed by
-rule 3a): **the two built-in pictures are Ant Design's**. Nothing else is taken.
+rule 4): **the two built-in pictures are Ant Design's**. Nothing else is taken.
 
 - **What:** the SVG of the default and of the simple picture, as the public React demos render them (`ant.design/~demos/
   empty-demo-basic` and `-simple`, 2026-12-03). The component code of Ant Design was not read.

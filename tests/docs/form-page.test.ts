@@ -240,7 +240,7 @@ describe('Form page: examples', () => {
     const allowed = /^(<div class="(controls|sheet|row|results)">|\{#if [^}]+\})$/;
     for (const file of files) {
       const source = sources[file];
-      // Free text or a <span> at the root of an example would sit in a row with the components (rule 6a).
+      // Free text or a <span> at the root of an example would sit in a row with the components (rule 8).
       const markup = source.replace(/<script[\s\S]*?<\/script>/, '').replace(/<style[\s\S]*?<\/style>/, '').replace(/\{#snippet[\s\S]*?\{\/snippet\}/g, '');
       const root = /<div class="stage">\n([\s\S]*)\n<\/div>\s*$/.exec(markup.trim());
       expect(root, `${file}: no stage`).not.toBeNull();

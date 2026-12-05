@@ -1,4 +1,4 @@
-// Accessibility of the Drawer with axe-core (specs/drawer.md, A11y; rule 7: no critical or serious violation).
+// Accessibility of the Drawer with axe-core (specs/drawer.md, A11y; rule 9.1: no critical or serious violation).
 // The colors are checked on the token sets (tests/tokens.test.ts); jsdom has no layout, so the contrast and region rules are off.
 import { cleanup, render, screen } from '@testing-library/svelte';
 import axe from 'axe-core';

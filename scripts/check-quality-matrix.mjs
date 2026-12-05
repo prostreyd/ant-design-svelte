@@ -1,5 +1,5 @@
 // `npm run check:docs` also runs this: every `specs/<component>.md` has a "## Quality matrix" section that is filled
-// in (rule 7a of the rules for AI assistants). The matrix says, per component, how each kind of problem that a
+// in (rule 9.2 of the rules for AI assistants). The matrix says, per component, how each kind of problem that a
 // text-only reading of the specification does not see is covered: by a test, by a manual check with a date, or not
 // at all, with the reason. An empty or made-up cell fails the check, so the matrix cannot drift into a list of
 // promises: a test cell must name files and scripts that exist.
@@ -28,7 +28,7 @@ export const STATUSES = ['test', 'manual', 'manual pending', 'n/a'];
 /** The rows in which a check can wait for a person (a real screen reader, a real keyboard, a touch device). */
 export const MANUAL_ONLY_ROWS = ['Screen reader', 'IME', 'Touch'];
 
-/** Specifications that predate rule 7a (2026-11-13) and have no matrix yet. */
+/** Specifications that predate rule 9.2 (2026-11-13) and have no matrix yet. */
 export const LEGACY = ['button', 'checkbox', 'input', 'popup', 'select', 'switch'];
 
 const MIN_REASON = 15;
@@ -141,7 +141,7 @@ function main() {
     const markdown = readFileSync(join(specs, file), 'utf8');
     if (!parseMatrix(markdown).found) {
       if (LEGACY.includes(name)) legacy.push(name);
-      else errors.push(`specs/${file}: no "${HEADING}" section (rule 7a)`);
+      else errors.push(`specs/${file}: no "${HEADING}" section (rule 9.2)`);
       continue;
     }
     withMatrix++;
@@ -159,7 +159,7 @@ function main() {
     process.exit(1);
   }
   console.log(`Quality matrix: ${withMatrix} of ${files.length} specifications have one and pass.`);
-  if (legacy.length) console.log(`  Without a matrix yet (written before rule 7a): ${legacy.join(', ')}.`);
+  if (legacy.length) console.log(`  Without a matrix yet (written before rule 9.2): ${legacy.join(', ')}.`);
   if (pending.length) console.log(`  Manual checks still pending: ${pending.join('; ')}.`);
 }
 

@@ -7,7 +7,7 @@ the internal popup primitive ([popup.md](popup.md), released in 0.5.0); everythi
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The
 comparison uses documentation, changelogs, the issue trackers, package manifests and black-box observation of the
-public demos (CLAUDE.md sections 2, 4a and 7a).
+public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -49,7 +49,7 @@ the React "Semantic DOM" section, which lists exactly these).
 
 ## API
 
-Names follow React (the reference, CLAUDE.md section 5a). The Svelte type is in the second column.
+Names follow React (the reference, CLAUDE.md section 5.4). The Svelte type is in the second column.
 
 | Prop | Svelte type | Default | Notes |
 |---|---|---|---|
@@ -134,7 +134,7 @@ contract is ours, checked against what the demos do (measured below) and against
   real screen reader has been tried (see "Quality matrix plan").
 - **Contrast.** The default box (white text on 85% black) is 15.1:1 on a white page; in the dark theme the box is
   `#424242` with white text, 10.0:1. Presets and custom colors get the text color of decision 3b, which reaches
-  4.5:1 on any background. The checks run on `tokens-accessible.css` and the dark theme (CLAUDE.md section 7).
+  4.5:1 on any background. The checks run on `tokens-accessible.css` and the dark theme (CLAUDE.md section 9.1).
 - **Forced colors:** the box has a border in `forced-colors: active`, and the arrow is drawn with the system colors, so
   the box does not melt into the page (a filled box with no border vanishes when backgrounds are replaced).
 - **Touch:** decision 4.
@@ -179,7 +179,7 @@ backgrounds are kept, only the text color is in question. Tokens: `--ads-tooltip
 `--ads-tooltip-preset-<name>-text` for the text, in the light and the dark set (26 and 26 values); a consumer can
 override them. They are static: the text of a preset needs no script.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue, same semantics):** `title`, `open` and its change callback, `placement`, `trigger`,
   `mouseEnterDelay`, `mouseLeaveDelay`, `arrow` with `pointAtCenter`, `autoAdjustOverflow`, `color` (CSS color),
@@ -190,7 +190,7 @@ override them. They are static: the text of a preset needs no script.
     must accept classes and styles for the root and the arrow (it takes them for the frame only). P2.
   - Automatic text color for a custom `color` (React 5.27.0): about half a day with the contrast rule. Decision 3b.
 - **Expensive items taken now by the maintainer (decision 3, 2026-11-13):** the 13 preset colors of `color`. CLAUDE.md
-  section 5a lists palettes under v1.1; the maintainer chose to take them in v1.0. React and Angular show them in their
+  section 5.4 lists palettes under v1.1; the maintainer chose to take them in v1.0. React and Angular show them in their
   demos; the Vue page lists `color` as a plain string, so this is React ∩ Angular. Estimate: about one more day (26 + 26
   tokens, the text rule, a page example, tests).
 - **Зарезервировано на v1.1:**
@@ -231,7 +231,7 @@ override them. They are static: the text of a preset needs no script.
 | **Customization** | `classNames`, `styles` (root, container, arrow), objects or functions; global config | `overlayClassName`, `overlayStyle`, `overlayInnerStyle` | `nzTooltipOverlayClassName`, `nzTooltipOverlayStyle` | `classNames`, `styles` objects (P2) |
 | **Customization: global** | `ConfigProvider` (`unique`, `trigger`, `arrow`, delays, semantic) | not on the Tooltip page | not on the Tooltip page | reserved for v1.1 |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 |---|---|---|---|---|---|
@@ -245,7 +245,7 @@ override them. They are static: the text of a preset needs no script.
 | `classNames`, `styles` | object or function | — | — | object | the function form is not taken (see Scope) |
 | `placement` | string union of 12 | string union of 12 | union of 12, and `Array<string>` | union of 12 | the array form: not taken (popup.md) |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 React 6.7.0 page and changelog, Vue docs and changelog, NG-ZORRO changelog. Names that are deprecated or renamed are
 **not taken**; the current name is.
@@ -261,7 +261,7 @@ React 6.7.0 page and changelog, Vue docs and changelog, NG-ZORRO changelog. Name
 Chain recorded as the reason for the final name: `visible` → `open`; `overlayClassName` → `classNames.root`;
 `overlayInnerStyle` → `styles.container`.
 
-## Public traces turned into items (rule 7a)
+## Public traces turned into items (rule 9.2)
 
 | Trace | What it says | Item here |
 |---|---|---|
@@ -339,7 +339,7 @@ were **accepted in one answer** the same day ("Принять все").
    mandatory for interactive components" say a tip that only a pointer can open is not enough. This is a deliberate
    difference from React's default; the prop, its name and its values are React's.
 
-3. **`color` presets: taken now (v1.0), against the default of section 5a, which would have deferred palettes to
+3. **`color` presets: taken now (v1.0), against the default of section 5.4, which would have deferred palettes to
    v1.1.** The facts that were put to the maintainer: the library has no palette tokens, so the presets mean 13 colors
    in two themes; Ant Design's own presets keep white text, which does not reach AA on most of them (measured, table
    above); 11 of the 13 names are CSS color names (all but `geekblue` and `volcano`), so a later change of what `blue`
@@ -386,7 +386,7 @@ P9 (accepted). **`trigger` accepts one value or an array**, and `[]` means contr
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 | Needs | Kind | Why |
 |---|---|---|
@@ -534,7 +534,7 @@ need a real browser in `e2e/tooltip.spec.ts` (three engines).
   Tooltip is its first simple consumer and the base of Popover and Popconfirm.
 - **Why the keyboard is in the default** (decision 2): the public record (React 49891, the FAQ) shows that the default
   of the reference leaves keyboard users without the tip, and the project's own rules make keyboard use mandatory.
-- **Why the presets are in v1.0** (decision 3): the maintainer chose to take them against the default of section 5a, so
+- **Why the presets are in v1.0** (decision 3): the maintainer chose to take them against the default of section 5.4, so
   there is no reserved-name guard and nothing to change later. Their text color is a rule, not a copy of Ant Design's
   white, because white fails AA on most of the palette (13 presets measured, both themes) and the project's contrast
   check covers the dark theme too (3b).

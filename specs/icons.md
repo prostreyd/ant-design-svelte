@@ -5,7 +5,7 @@ chose to extract the icons before the Modal (decision D3, option B of `specs/mod
 
 One shared block under `src/lib/internal/icons/`: a decorative `<svg>` drawn from plain geometry. It is not a component of Ant Design, is not exported from the
 package and has no page of its own. Nothing in it is taken from the source code of Ant Design or of its icon package; the shapes are the ones the four components
-already draw (rule 6b: extract before the second user, do not copy). API inspired by Ant Design (MIT); the implementation is original for Svelte.
+already draw (rule 5.5: extract before the second user, do not copy). API inspired by Ant Design (MIT); the implementation is original for Svelte.
 
 ## What it is, and what it is not
 
@@ -79,4 +79,4 @@ released components must not change.
 
 ## Dependencies
 
-Rule 6b: a shared part, it imports no component. `Message`, `Select`, `Input` and `Menu` take it through their adapters, and the Modal takes it directly (their specifications name `icons`).
+Rule 5.5: a shared part, it imports no component. `Message`, `Select`, `Input` and `Menu` take it through their adapters, and the Modal takes it directly (their specifications name `icons`).

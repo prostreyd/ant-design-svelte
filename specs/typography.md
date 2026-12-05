@@ -7,7 +7,7 @@ documented (workflow stages 3 to 6, 2026-11-24 and 25)**; what it found out is i
 Worktree `../ant-design-svelte-typography`, branch `feat/typography` (created from `origin/main` at `4f2bf5b`, 0.14.1; merged with `8a2b463`, 0.15.1).
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
-documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 4a and 7a).
+documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 Q2 offers a reader subagent for one mechanism (the cut of long text); none was started.
 
 | Source | Page | Version / date checked |
@@ -121,7 +121,7 @@ for some titles (49973, open). (f) Vue: a flicker of cut text on tab switching (
 | **`type`** | `secondary`, `success` (4.6), `warning`, `danger` | `secondary`, `success`, `warning`, `danger` | the same four | same | core |
 | **Title** | `level` 1 to 5 (5 since 4.6) | `level` 1 to 5 | native `h1`..`h5` | same | core: `level` |
 | **Copyable** | `copyable` bool or `{ text, onCopy, icon, tooltips, format, tabIndex }` | `{ text, onCopy, tooltip: boolean }` + slots `copyableIcon`, `copyableTooltip` | `nzCopyable`, `nzCopyText`, `nzCopyIcons`, `nzCopyTooltips` | `tooltips` pair vs `tooltip` boolean; `format`, `tabIndex` React-only | core: `text`, `onCopy`, `tooltips`, `icon`; cheap: `tabIndex`, function `text`; `format` reserved (P6) |
-| **Editable** | `{ editing, text, maxLength, autoSize, icon, tooltip, enterIcon, triggerType, tabIndex, onStart, onChange(string), onCancel, onEnd }` | `{ editing, maxlength, autoSize, tooltip, triggerType, onStart, onChange(event), onCancel, onEnd }` | `nzEditable`, `nzEditIcon`, `nzEditTooltip`, `(nzContentChange)` | **`onChange` differs**: React fires **when editing completes** with the text (docs fixed in 59021), Vue "when input at textarea" with the event; `maxLength` vs `maxlength` | React semantics (5a): `onchange(text)` on completion; `maxLength` (P7) |
+| **Editable** | `{ editing, text, maxLength, autoSize, icon, tooltip, enterIcon, triggerType, tabIndex, onStart, onChange(string), onCancel, onEnd }` | `{ editing, maxlength, autoSize, tooltip, triggerType, onStart, onChange(event), onCancel, onEnd }` | `nzEditable`, `nzEditIcon`, `nzEditTooltip`, `(nzContentChange)` | **`onChange` differs**: React fires **when editing completes** with the text (docs fixed in 59021), Vue "when input at textarea" with the event; `maxLength` vs `maxlength` | React semantics (5.4): `onchange(text)` on completion; `maxLength` (P7) |
 | **Ellipsis** | `ellipsis` bool or `{ rows, expandable: bool \| 'collapsible', suffix, symbol, tooltip, defaultExpanded, expanded, onExpand(event, info), onEllipsis }`; Text takes no `rows`, `expandable`, `onExpand` | the same without `collapsible`, `expanded`, `defaultExpanded`; `tooltip` bool or string | `nzEllipsis`, `nzEllipsisRows` (default 1), `nzExpandable`, `nzSuffix`, `(nzExpandChange)`, `(nzOnEllipsis)` | `collapsible`, controlled `expanded` React-only | core: `rows`, `expandable`, `suffix`, `symbol`, `tooltip`, `onellipsis`, `onexpand`; React additions `collapsible`, `expanded` (Q3) |
 | **Actions bar** | `actions: { placement: 'start' \| 'end' }` (6.4.0) | no | no | React-only | cheap (P13) |
 | **Semantic styling** | `classNames` / `styles`, objects or functions; parts `root`, `actions`, `action`, `textarea` (6.4.0) | no | no | React-only | cheap: objects only (P15) |
@@ -131,7 +131,7 @@ for some titles (49973, open). (f) Vue: a flicker of cut text on tab switching (
 | **a11y** | not documented; `aria-label` on the cut root, `aria-busy` on shimmer, real buttons | not documented | not documented | none documents any | our own contract (A11y) |
 | **Methods** | none | none | none | | none |
 
-### Values per prop (rule 5, item 4)
+### Values per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing? |
 |---|---|---|---|---|---|
@@ -152,13 +152,13 @@ for some titles (49973, open). (f) Vue: a flicker of cut text on tab switching (
 | `ellipsis.expandable` | `boolean \| 'collapsible'` | boolean | boolean | `boolean \| 'collapsible'` | no |
 | `ellipsis.suffix` | string | string | string | `string` | no |
 | `ellipsis.symbol` | `ReactNode \| (expanded) => ReactNode` | string | none | `string \| Snippet<[expanded: boolean]>` | no |
-| `ellipsis.tooltip` | `ReactNode \| TooltipProps` | `boolean \| string` | none | `boolean \| string \| Snippet \| TooltipProps` (props of our Tooltip, rule 6b) | no |
+| `ellipsis.tooltip` | `ReactNode \| TooltipProps` | `boolean \| string` | none | `boolean \| string \| Snippet \| TooltipProps` (props of our Tooltip, rule 5.5) | no |
 | `shimmer` | `boolean \| { duration }` | none | none | `boolean \| { duration?: number \| [number, number] }` | no |
 | `actions` | `{ placement }` | none | none | `{ placement?: 'start' \| 'end' }` | no |
 | `classNames`, `styles` | object or function | none | none | object | **yes**: the function form is not taken (P15) |
 | `children` | ReactNode | slot | projection | `Snippet`, plus `content: string` (Q1) | no (wider than React) |
 
-### Deprecated and renamed (4a)
+### Deprecated and renamed (5.3)
 
 No struck-through row on the React page (checked 2026-11-20). Renames between libraries, settled by taking the React name: Vue
 `maxlength` to `maxLength`; Vue `content` to our `content` (Q1); Vue `copyable.tooltip: boolean` to React `tooltips: false`; Vue slots
@@ -473,7 +473,7 @@ reads the layout at every step), which public trackers show to be slow in long t
 - **B. Script always, as Ant Design:** one path, the same cut point everywhere, but the cost the trackers describe.
 - **C. CSS only:** `suffix` is not supported and the expand button stands **under** the text, not at the end of the last row.
   Cheapest, but different from every Ant Design demo.
-  *Source reading (rule 3a).* My hypothesis for the script cut is in `TYP-30` (a hidden ruler, a binary search with one layout read per
+  *Source reading (rule 4).* My hypothesis for the script cut is in `TYP-30` (a hidden ruler, a binary search with one layout read per
   step, cached by width and text). If you want it compared with theirs, I would offer a separate reader subagent that returns prose only;
   I recommend **not** reading it: the public traces already name the costs and the failure cases.
 
@@ -494,14 +494,14 @@ a consumer. So the draft's "three new names in the private `Icon.svelte`" no lon
 **Q5. What the `Typography` root styles.** Descendant selectors under `.ads-typography` for plain tags (`h1` to `h5`, `ul`, `ol`, `li`,
 `blockquote`, `pre`, `code`, `kbd`, `mark`) are the only way to style a consumer's own markup in Svelte (scoped styles do not reach
 slotted content). They affect only what is inside the root and nothing else on the page, but they are `:global` selectors, which the
-project avoids elsewhere (rule 6).
+project avoids elsewhere (rule 7).
 - **A. Take them for the listed tags (recommended)**, leave `table` for v1.1 (React added it in 6.4; the name is reserved).
 - **B. Take them and the `table` styles now.** Half a day more; the table look needs its own measurements.
 - **C. Style nothing:** `Typography` is a plain `<article>` with the base font; users use the four text parts for everything. Smallest, but
   the "article" use of Ant Design's first demo does not work.
 
 **Q6. How Typography imports the ready icons** (new, 2026-11-24, found by step 0). The icons are public components, but `npm run check:docs`
-(`scripts/check-architecture.mjs`, rule 6b) calls a file public only when `src/lib/index.ts` exports it, and the icons are exposed through the `exports` map of
+(`scripts/check-architecture.mjs`, rule 5.5) calls a file public only when `src/lib/index.ts` exports it, and the icons are exposed through the `exports` map of
 `package.json` (`./icons/*`), not through `index.ts`. So `import CopyOutlined from '../Icon/icons/CopyOutlined.svelte'` would fail the check as "a private
 file of Icon", and `Typography -> Icon` also needs a line in its `DEPENDENCIES` list.
 - **A. Import each icon from its own file and teach the check (recommended):** four imports (`CopyOutlined`, `CheckOutlined`, `EditOutlined`, `EnterOutlined`),
@@ -549,20 +549,20 @@ In every option the icons inside the buttons are decorative: `label=""` hides th
 - **P19** No methods, no "Focus and blur" block, no method table.
 - **P20** No global default labels or icons; the English defaults `Copy`, `Copied`, `Edit`, `Expand`, `Collapse` move to ConfigProvider's
   locale in v1.1 (the names are fixed now, so the change is additive). Until then every label is overridable through the config objects.
-- **P21** Layout when a state changes (rule 7): the copy to check swap keeps the box; the edit field overhangs the line (5 px above and
+- **P21** Layout when a state changes (rule 9.1): the copy to check swap keeps the box; the edit field overhangs the line (5 px above and
   below, 12 px at the start; the part keeps its size and its place, as Ant Design), the expand and collapse change the height by design; the test checks that
   **neighbors of the part** do not move on opening the field, nor on a copy, and move only by the height change on expand and collapse.
 - **P22** The docs page follows the layout rules of 2026-11-16 (a stack of units, a caption above, the output below, a state of its own
   for every example, two-column grid); the examples are listed in "Docs page plan".
-- **P23** **Orca: needed** (rules 7a and 4, 2026-11-20; the maintainer confirms at this stage). Typography has speech: the copy and edit buttons and their names, the
+- **P23** **Orca: needed** (rules 9.2 and 5, 2026-11-20; the maintainer confirms at this stage). Typography has speech: the copy and edit buttons and their names, the
   `Copied` status, the expand button with `aria-expanded`, the full text of a cut part, the name of the edit field. `screen-reader/typography.spec.ts` is written
   with the other tests and **run locally in Docker until green** (its own file only) before "done", not left to a later release; the matrix row is `test`. NVDA, JAWS,
   VoiceOver and a phone stay manual, and the README and the page say what Orca does not check. The release does not change `exports` or the entry point, so
-  `npm run check:consumer` (rule 7b) is **not needed**.
+  `npm run check:consumer` (rule 11.5) is **not needed**.
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files. Checked against `origin/main` (`4f2bf5b`,
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files. Checked against `origin/main` (`4f2bf5b`,
 0.14.1) on 2026-11-20 and again against `8a2b463` (0.15.1) on 2026-11-24, after the Icon family arrived, and against `ai/dependencies.md` (the Typography row: `Input (TextArea)`,
 `Tooltip`, no primitive, no shared state; the Icon row is read with it, `specs/icon.md` names Typography as a consumer).
 
@@ -577,7 +577,7 @@ Rule 6b of the rules for AI assistants: what this component uses besides its own
     button), `EnterOutlined` (the enter mark in the edit field). The user sees the same Ant Design drawings as in a separate `Icon`; each is imported from its own file,
     never from the whole list, and drawn with `label=""` (decorative; the button is named). `Icon` is a family of components, so it stays in this list, not among the primitives.
 - **Part or primitive (`internal/`):** none for icons any more (the private set of `internal/icons/` is not used: the two sets stay apart, `specs/icon.md`). Shared helpers
-  `semantic` (`classList`, `styleText`), `options`, `env`: small functions with no stable API; not dependencies in the sense of rule 6b.
+  `semantic` (`classList`, `styleText`), `options`, `env`: small functions with no stable API; not dependencies in the sense of rule 5.5.
   No `popup`, `portal` or `anim`: the tips go through `Tooltip`.
 - **Shared state:** none. (ConfigProvider's defaults come in v1.1.)
 - **Deviations from `ai/dependencies.md`:** none in what is taken. Lines needed in the `DEPENDENCIES` list of `scripts/check-architecture.mjs`:
@@ -585,7 +585,7 @@ Rule 6b of the rules for AI assistants: what this component uses besides its own
   `src/lib/Icon/icons/` as public surface, which is the maintainer's decision (Q6). Other components take Typography whole later
   (Card, Descriptions, Table cells, Result, Statistic if the plan says so).
 - **Not copied:** the ruler for the cut is written here (`TextBase.svelte` with `ellipsis.ts`); no other component has a second user of it today. If
-  Table or List later need the same measuring, it moves to `internal/` **before** the second user, not copied (rule 6b).
+  Table or List later need the same measuring, it moves to `internal/` **before** the second user, not copied (rule 5.5).
 
 ## Quality matrix
 

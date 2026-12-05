@@ -22,7 +22,7 @@ name: Publish to npm
 #   3. publish `npm publish` (it runs lint, types, tests and the package build once more).
 # A red stage leaves npm untouched. A failed job of a flaky runner (for example the install of the browsers) is run again with
 # "Re-run failed jobs" (of the run that failed: the CI run of main or this one), then this job again. A tag with no version in npm
-# may be deleted and set again on the fixed commit (CLAUDE.md 8в).
+# may be deleted and set again on the fixed commit (CLAUDE.md 11.3).
 #
 # The documentation site is not here: it is built and published by pages.yml after a green CI on main (the owner, 2026-11-20).
 

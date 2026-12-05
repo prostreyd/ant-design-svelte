@@ -1,4 +1,4 @@
-// Which checks a change needs: the plan of `npm run test:affected` (CLAUDE.md 8a).
+// Which checks a change needs: the plan of `npm run test:affected` (CLAUDE.md 11.1).
 //
 // A pure module: it reads the folder, runs nothing, and answers "given these changed files, what must run?". The
 // import graph of `src/lib` is read from the code, so nobody has to remember which component uses which. The direction

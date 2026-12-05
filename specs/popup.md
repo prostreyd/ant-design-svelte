@@ -79,7 +79,7 @@ What the primitive must provide. "Evidence" is where the need shows in the publi
 | R15 | **RTL.** Placements mirror in right-to-left layouts, as the other components do (`left` becomes `right`). | ours, same rule as Switch |
 | R16 | **Server rendering.** No DOM access while rendering on the server; a popup that has not been opened renders no panel. | ours |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Angular | Our type | Narrowing |
 |---|---|---|---|---|
@@ -281,7 +281,7 @@ opening, because each panel is appended to its container when it is shown.
    both cheap under B. (`fresh` was on this list and is dropped: it has no meaning in Svelte, see Scope.)
    **TAKEN, as proposed.**
 5. **Internal or exported.** Proposed: internal in v1.0, not exported; exporting later is additive
-   (CLAUDE.md section 5a), changing a name after export is not. **TAKEN, as proposed.**
+   (CLAUDE.md section 5.4), changing a name after export is not. **TAKEN, as proposed.**
 
 ## Consequences of B for other components
 

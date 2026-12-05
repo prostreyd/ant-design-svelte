@@ -67,7 +67,7 @@ With `popupRender` the snippet decides what stands around the Menu inside the pa
 | `popupRender` | `Snippet<[{ menu: Snippet }]>` | — | Wraps or extends the content of the panel; `menu` draws the menu, given in either form (D4) |
 | `classNames`, `styles` | objects with `root`, `menu`, `item`, `itemTitle`, `itemContent`, `itemIcon` | — | The six parts of the React "Semantic DOM" list (D4): `item`, `itemContent`, `itemIcon` go to the items in the menu and in its submenus, `itemTitle` to the titles of submenus and groups |
 
-`DropdownMenuProps` is the props of `Menu` (the type is taken from the component, rule 6b) **without** `mode`,
+`DropdownMenuProps` is the props of `Menu` (the type is taken from the component, rule 5.5) **without** `mode`,
 `inlineCollapsed`, `inlineIndent`, `overflowedIndicator`, `overflowLabel` and `tooltip` (the menu of a Dropdown is
 always vertical, so they would do nothing). Items, submenus, groups, dividers, `extra`, `danger`, icons, `expandIcon`,
 the delays of submenus, `onclick`, `onselect`, `ondeselect`, `onopenchange` (of submenus) and the markup components
@@ -177,7 +177,7 @@ item; `ArrowDown` (first item) and `ArrowUp` (last item) are optional there and 
 
 Measured on the React demos (2026-11-30). The colors, the shadow (`--ads-menu-popup-shadow`, measured equal) and the
 dark theme are the Menu's tokens (`menu.theme` works). A Menu in the panel applies the sizes below itself (its own
-styles read them when it is hosted; no `:global` into another component, rule 6b).
+styles read them when it is hosted; no `:global` into another component, rule 5.5).
 
 | Token | Value |
 |---|---|
@@ -199,7 +199,7 @@ The arrow has the color of the surface and a shadow (a white arrow on a white pa
 Contrast: the accessible token set and the dark theme reach WCAG AA, as for the Menu. Forced colors: the panel has a
 border, the focus and the selected item stay visible.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue, same semantics):** the menu with its items; `trigger` (`hover`, `click`, `contextMenu`, several
   at once), default hover; the six placements both have; `open` with its change callback; `disabled`; `arrow`;
@@ -238,7 +238,7 @@ border, the focus and the selected item stay visible.
 | **a11y: keyboard** | a hover trigger does not open by keyboard (measured); focus does not enter the opened menu (#58980) | a hover trigger does not open by keyboard (measured) | the same (measured; #4864) | D2 |
 | **Customization** | `classNames`, `styles` (6.0.0; the `menu` part added later, #58979) | `overlayClassName`, `overlayStyle` | `nzOverlayClassName`, `nzOverlayStyle` | `classNames`, `styles` (D4) |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 |---|---|---|---|---|---|
@@ -255,7 +255,7 @@ border, the focus and the selected item stay visible.
 | popupRender | function of the menu node | — | — | Snippet that receives the menu | none |
 | classNames, styles | object or function | strings and objects of the root only | the same | object | the function form (as in the Menu) |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 | Name not taken | Replaced by | Record |
 |---|---|---|
@@ -266,7 +266,7 @@ border, the focus and the selected item stay visible.
 | `destroyPopupOnHide` | `destroyOnHidden` | struck through in the 6.x API table |
 | `Dropdown.Button` | `Space.Compact` with Button and Dropdown | deprecated in the v6 migration guide (#53793) |
 
-## Public traces turned into items (rule 7a)
+## Public traces turned into items (rule 9.2)
 
 | Trace | What it says | Item here |
 |---|---|---|
@@ -321,7 +321,7 @@ Step 0 against `origin/main` at `4c77b3a` (0.16.2).
 
 - **Menu: taken whole** (public `src/lib/Menu/Menu.svelte`). **Decision of the maintainer, 2026-11-30**, a change of the
   plan, which had given the Dropdown the list of the menu moved into `internal/`. Reasons: the user sees the same element
-  and sets it with the same props (rule 6b, "whole"); selection, submenus, hover timing and keyboard live in
+  and sets it with the same props (rule 5.5, "whole"); selection, submenus, hover timing and keyboard live in
   `Menu.svelte`, so a second owner of the list would repeat them; React and Angular draw their Menu too, Vue lets the user
   put it into a slot. `DEPENDENCIES` gets `Dropdown -> Menu` with the code.
 - **Button: not taken** (D5). The plan listed it for `Dropdown.Button`, which is deprecated. The trigger is the
@@ -346,7 +346,7 @@ context menu counts as inside).
 - **Menu, additive (D3):** the item fields `href`, `target`, `rel`. `menu.md` also said that a link written in a label
   stretches over the whole row; the released code never did it, so the sentence is removed: a link item uses `href`.
 - **Menu, inside a Dropdown:** the Menu reads where it is from a context in `internal/` (the Menu does not import the
-  Dropdown, rule 6b).
+  Dropdown, rule 5.5).
 - **Popup, additive:** hover triggers count a popup opened from inside the panel (a submenu) as part of it; the panel
   learns the room on its side, so that a tall menu can scroll instead of leaving the window. Both are described in
   `popup.md` with the code and change nothing for the other users.

@@ -1,4 +1,4 @@
-// The check of the quality matrix of the specifications (scripts/check-quality-matrix.mjs, rule 7a).
+// The check of the quality matrix of the specifications (scripts/check-quality-matrix.mjs, rule 9.2).
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

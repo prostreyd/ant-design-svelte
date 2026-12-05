@@ -186,7 +186,7 @@ asset. The tokens are `--ads-checkbox-*` in `tokens.css`, each consumed by the c
   label content, change callback, `focus()` / `blur()`; group: `value`, `options` (strings,
   numbers, objects with `label`, `value`, `disabled`), `disabled`, `name`, change callback, custom
   markup with checkboxes inside.
-- **Дешёвые React-дополнения (≤ 1 дня, обязательны по правилу 5a):**
+- **Дешёвые React-дополнения (≤ 1 дня, обязательны по правилу 5.4):**
   - `classNames` / `styles` of Checkbox (`root`, `icon`, `label`, React 6.0.0): a few hours with
     the helper from Switch.
   - `classNames` / `styles` of CheckboxGroup (`root`, `item`, `itemIcon`, `itemLabel`, React
@@ -269,7 +269,7 @@ is recorded here as accepting the proposals; changing one of them is a new decis
    meaningfully, and the group's array stays comparable. Widening it later to `boolean` is additive.
 
 Decisions taken without a question (cheap, additive or a documented convention): the group `classNames` /
-`styles` parts are in v1.0 (rule 5a, estimate half a day); the group's `onchange` gets the event as a second
+`styles` parts are in v1.0 (rule 5.4, estimate half a day); the group's `onchange` gets the event as a second
 argument; `title` goes to the root label; an item without `value` in a group throws outside production; the
 native form reset restores the view to the state (see Behavior); the label of an option is `string | Snippet`;
 `Boolean(checked)` and the `indeterminate` write-back after a reset were dropped as unobservable (the native reset
@@ -404,6 +404,6 @@ Browser (Playwright, `e2e/checkbox.spec.ts`):
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-No component. One part: **`internal/checkbox-box`**, the drawn box (the square, the mark, the bar of "partly checked" and their states), taken out of Checkbox on 2026-12-04 so that `Tree` draws the same box ([tree.md](tree.md)). The look and the API of Checkbox did not change. The group shares state through Checkbox's own context. Shared helpers from `src/lib/internal/` (`env`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 6b.
+No component. One part: **`internal/checkbox-box`**, the drawn box (the square, the mark, the bar of "partly checked" and their states), taken out of Checkbox on 2026-12-04 so that `Tree` draws the same box ([tree.md](tree.md)). The look and the API of Checkbox did not change. The group shares state through Checkbox's own context. Shared helpers from `src/lib/internal/` (`env`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.

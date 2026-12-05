@@ -6,7 +6,7 @@ Status: **agreed (stage 2, 2026-11-15) and implemented (stages 3 to 6, 2026-11-1
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
 documentation, changelogs, the issue trackers, package manifests, the WAI-ARIA Authoring Practices and black-box
-observation of the public demos (CLAUDE.md sections 2, 4a and 7a).
+observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -237,13 +237,13 @@ text on a chosen solid button, which takes the `-solid` fills of the Button. Bef
 Tokens are `--ads-radio-*` and `--ads-radio-button-*` in `tokens.css`, each consumed by the component; the group gap is
 `--ads-radio-group-gap` (8 px).
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue ∩ Angular):** `Radio` with `checked`, `disabled`, `value`, label content, change callback, `focus()` /
   `blur()`; `RadioButton`; `RadioGroup` with `value`, `disabled`, `name`, `buttonStyle`, `size` (button style), change
   callback, custom markup with radios inside. React ∩ Vue: `options` and `optionType` (Angular's API table has no
   `options`; its page has an example titled "group - optional", not checked).
-- **Дешёвые React-дополнения (≤ 1 день, обязательны по правилу 5a):**
+- **Дешёвые React-дополнения (≤ 1 день, обязательны по правилу 5.4):**
   - `orientation` (6.0.0): about an hour (a flex direction and the corners of buttons).
   - `block` (5.21.0): about two hours.
   - `classNames` / `styles` of `Radio`, `RadioButton` (6.0.0) and `RadioGroup` (6.7.0): half a day with the helper of
@@ -304,7 +304,7 @@ RadioGroup:
 | Change | `onChange(e)` | `change(e: Event)` | `(ngModelChange)(value)` | `onchange(value, event)` | The value and the event: nothing lost |
 | Custom markup | `<Radio value>` as children | `<a-radio value>` | `[nz-radio]` inside the group | `Radio` / `RadioButton` in `children` | Same |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 React 6.7.0 page and 6.x changelog, Vue docs and `next` changelog, NG-ZORRO page and changelog.
 
@@ -316,7 +316,7 @@ React 6.7.0 page and 6.x changelog, Vue docs and `next` changelog, NG-ZORRO page
 | `dropdownClassName`-style chains | — | none found for Radio | — |
 | deprecations in Vue and Angular | Vue docs markdown and changelog, NG-ZORRO page | none found for Radio | — |
 
-## Public traces turned into items (rule 7a)
+## Public traces turned into items (rule 9.2)
 
 | Trace | What it says | Item here |
 |---|---|---|
@@ -362,7 +362,7 @@ Two questions were put to the maintainer on 2026-11-15, with a recommendation ea
 contract. The answers: **Q1 (b)**, **Q2 (b)**, and **"Принять все P1–P11"**. Changing one of them is a new decision. The tables
 below stay as the record of what was weighed; the contract above follows the answers.
 
-**Q1. The type of `value` (a narrowing, CLAUDE.md section 5 item 4): (b) `string | number | boolean`, taken.** React, Vue and Angular take
+**Q1. The type of `value` (a narrowing, CLAUDE.md section 5.2 item 4): (b) `string | number | boolean`, taken.** React, Vue and Angular take
 `any` (React's option type is `string | number | boolean`). The recommendation was (a); the maintainer chose (b), so a yes / no
 choice needs no conversion. Consequences recorded: the group's `value` and an option's `value` are the same three forms as React's
 option; `false` and `0` are values (no truthiness tests; `null` and `undefined` are the only "none"); the native `value` of the
@@ -381,7 +381,7 @@ Widening to any type later is additive. `Checkbox` keeps `string | number` (its 
 `boolean` would be a separate, additive decision).
 
 **Q2. `vertical`: (b) both, taken.** React has `orientation: 'horizontal' | 'vertical'` and `vertical: boolean` (6.0.0, "syntax sugar"; the page says
-`orientation` wins when both are given). Vue and Angular have neither. Rule 5a makes cheap React additions mandatory, so
+`orientation` wins when both are given). Vue and Angular have neither. Rule 5.4 makes cheap React additions mandatory, so
 leaving one out needs the maintainer's word. The recommendation was (a); the maintainer chose (b).
 
 | | (a) `orientation` only, **recommended** | (b) both |
@@ -420,9 +420,9 @@ a day, the page and its examples one day, tests alongside (the e2e and Orca ones
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files.
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-None. Radio, RadioButton and RadioGroup draw everything themselves (the group shares state through its own context). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 6b.
+None. Radio, RadioButton and RadioGroup draw everything themselves (the group shares state through its own context). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
 
 ## Quality matrix
 

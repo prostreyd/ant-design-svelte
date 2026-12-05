@@ -8,7 +8,7 @@ draw their own chrome with (arrows, close, spinner). The two sets stay apart (se
 **Source.** The source code of Ant Design (React, Vue, Angular) and of its icon packages was **not read** for this component. The comparison uses documentation,
 the issue tracker, the published manifests, black-box observation of the public demo, and the **data** of `@ant-design/icons-svg` (the drawings and their JSON
 shape, which the package documents in its own README). The shape of one two-tone data module was read to see that its colors are a function of two arguments; that
-module is data, not a mechanism. No section "Исходник, консультации" is needed (nothing was read under rule 3a); the section at the end says so.
+module is data, not a mechanism. No section "Исходник, консультации" is needed (nothing was read under rule 4); the section at the end says so.
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -82,7 +82,7 @@ that the component library depends on (`antd`, `ant-design-vue` and `ng-zorro-an
 | Global defaults | none for the icon props: the "Global Config" column of the React table is `×` for every prop; the two-tone color has its own functions | the same (docs only) | `NzConfigService`: `nzTheme` and `nzTwotoneColor` have a global default (the column is marked) | the two-tone color only, by the functions (P3); a provider for more is reserved (below) |
 | Name on the wrapper | `role="img"` and `aria-label=<name>`, English, not translatable (issue 478, open since 2021) | the same (docs only) | not observed | Q3 |
 
-**Value forms (rule 5, point 4).** `spin`: boolean in all three. `rotate`: number in all three (we take a number, in degrees). `twoToneColor`: string in Vue's docs and Angular, string or
+**Value forms (rule 5.2, point 4).** `spin`: boolean in all three. `rotate`: number in all three (we take a number, in degrees). `twoToneColor`: string in Vue's docs and Angular, string or
 pair in React and in Vue's code; we take both forms. `style`: an object (React, Vue) or a string; in Svelte every component of this library takes the element's own `style` (a string) through
 the element attributes, and so does this one. `component`: a component in React and Vue; we take a Svelte component, and add the `children` snippet. `scriptUrl`: string, or an array of strings
 (React 4.1.0 and later); we take both. Nothing is narrowed except where the table says "not taken".
@@ -169,7 +169,7 @@ Functions: `setTwoToneColor(color: string \| [string, string])`, `getTwoToneColo
 
 `src/lib/internal/icons/` (14 shapes on a 16 x 16 grid, one stroke weight) stays as it is: the pixels of the four released components (Message, Select, Input, Menu) must not change, and the two sets must not be mixed in one component
 (a different grid and line weight). New components that need an icon **identical to Ant Design's** (Alert, Result, Pagination, Upload, DatePicker, Typography's `copy`, `edit` and `enter`) take it from the public icons, by importing
-the component or the definition; `internal/` does not import components (rule 6b), so a component does it, not the private set.
+the component or the definition; `internal/` does not import components (rule 5.5), so a component does it, not the private set.
 
 ## Agreed decisions (2026-11-20)
 
@@ -195,11 +195,11 @@ Weibo, Youtube and others (83 drawing names in my count, which is a list I wrote
 **Q2. Where the 848 components live.** The package has one entry point today (`.`), plus the token files.
 - **A (recommended).** A second entry `svelte-ant-design/icons` (the barrel of 848 exports) and `svelte-ant-design/icons/<Name>` per icon, like React's `@ant-design/icons` and `@ant-design/icons/SmileOutlined`. The main entry stays small (`Icon`,
   the functions, the types): dev servers do not pre-bundle 848 modules to find one button. Migration is a change of the import path from `@ant-design/icons` to `svelte-ant-design/icons`.
-- **B.** All from the main entry (rule 6b's "one entry point"). Simpler path, but a 848-line `index.ts`, and slower dev servers.
+- **B.** All from the main entry (rule 5.5's "one entry point"). Simpler path, but a 848-line `index.ts`, and slower dev servers.
 
 **Q3. The accessible name of an icon.**
 - **A (recommended).** As in React: `role="img"` and `aria-label` = the English drawing name, plus a `label` prop that replaces it and `label=""` that hides the icon (above). Parity first; the known weakness (issue 478) gets a way out.
-- **B.** Decorative by default (`aria-hidden`, no role); `label` makes it an image with a name. Better for screen readers on a site not in English, but a deviation from React, and rule 5a takes React's meaning as the reference.
+- **B.** Decorative by default (`aria-hidden`, no role); `label` makes it an image with a name. Better for screen readers on a site not in English, but a deviation from React, and rule 5.4 takes React's meaning as the reference.
 
 **Q4. The second color of a two-tone icon.** With `twoToneColor="#eb2f96"` Ant Design draws the secondary part in `#fff0f6`: the lightest shade of the ten-step palette of that color (measured above). Reproducing it needs the palette function.
 - **A (recommended).** Add `@ant-design/colors` (MIT, its only dependency is `@ant-design/fast-color`) to `dependencies`: React, Vue and Angular **all** depend on it. Exact secondary colors for any primary. It is candidate no. 1 in
@@ -208,7 +208,7 @@ Weibo, Youtube and others (83 drawing names in my count, which is a list I wrote
   stops matching React, and a migration from React shows different colors.
 - (Own palette code is a third way, but it duplicates a published algorithm, costs more than a day to match, and the project's rule is to prefer a package that passes the criteria.)
 
-**Q5. `createFromIconfontCN`.** In React and Vue (core by rule 5a), in Angular as `fetchFromIconfont`. It loads a script from a URL the owner gives (iconfont.cn, a Chinese service) that puts SVG symbols in the page, then draws them with `<use>`.
+**Q5. `createFromIconfontCN`.** In React and Vue (core by rule 5.4), in Angular as `fetchFromIconfont`. It loads a script from a URL the owner gives (iconfont.cn, a Chinese service) that puts SVG symbols in the page, then draws them with `<use>`.
 It is small (about half a day, with a test that serves a fake script locally) and the zh audience of this library uses it, but it injects a remote `<script>`, which the docs must say plainly.
 - **A (recommended).** In v1.0, as the rule says.
 - **B.** Deferred to v1.1, name and contract reserved (`createFromIconfontCN({ scriptUrl, extraCommonProps })` returns a component with a `type` prop); additive later.
@@ -237,7 +237,7 @@ It is small (about half a day, with a test that serves a fake script locally) an
 
 ## Dependencies
 
-(Step 0 of rule 4, rule 6b, `ai/dependencies.md`.) Checked against `origin/main` 4f2bf5b on 2026-11-20.
+(Step 0 of rule 5, rule 5.5, `ai/dependencies.md`.) Checked against `origin/main` 4f2bf5b on 2026-11-20.
 
 - **Whole components:** none. `Icon` imports no other component.
 - **Primitives in `internal/`:** none needed (`semantic.ts` for `classList` only). The private `internal/icons/` is **not** imported (the sets stay apart).
@@ -270,7 +270,7 @@ Each requirement has at least one test. The files: `tests/IconComponent.test.ts`
   engine: the drawing has a size, which it would not in the HTML namespace); the viewBox is kept; nothing is rendered with nothing to draw.
 - I2: the classes (`ads-icon`, `ads-icon-<name>`, `class`), `style`, the attributes of the wrapper and a click handler; in a real engine the 14 and 24 px boxes, `inline-flex`, `line-height: 0`,
   `vertical-align: -0.125em`, the color and size of the text, and that the box and the neighbours do not move when the drawing, the theme, spin, rotate or the name change, with different shapes and
-  viewBoxes, and frame after frame while it spins (the rule of rule 7, "layout on state change").
+  viewBoxes, and frame after frame while it spins (the rule of rule 9.1, "layout on state change").
 - I3, P1, P7: `spin` and its classes, the `loading` drawing and `spin={false}`; in a real engine a running animation of 1 s, linear, endless, and 2.5 s under reduced motion.
 - I4, P2: `rotate` (the angle on the wrapper, the marker class, 0, NaN, Infinity, with spin); in a real engine the matrix on the svg (90, 180, -90), none on the wrapper, the center kept.
 - I5, P3: no color gives the token colors; one color derives the second (`#1677ff` to `#e6f4ff`, `#eb2f96` to `#fff0f6`, `#52c41a` to `#f6ffed`, the three measured pairs); a pair is used as given; a CSS variable

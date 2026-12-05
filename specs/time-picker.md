@@ -36,7 +36,7 @@ A field for a time of day, with columns of hours, minutes and seconds in a panel
 | Methods | `focus`, `blur` | the same | the same | the same |
 | Keyboard | see the demos below | see below | see below | the pattern of our DatePicker (D3) |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 | --- | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ A field for a time of day, with columns of hours, minutes and seconds in a panel
 | `status` | error, warning, success, validating | — | error, warning | `'error' \| 'warning'` | success and validating come with feedback icons, as in DatePicker: not taken |
 | `disabled` (range) | boolean, pair | boolean, pair | — | `boolean \| [boolean, boolean]` | none |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 Not taken: `addon` (`extraFooter`), `popupClassName` (`classNames.popup`), `popupStyle` (`styles.popup`), `suffixIcon`
 (`suffix`), `bordered` (`variant`), `clearIcon` and `clearText` (`allowClear.clearIcon`, `allowClear.label`),

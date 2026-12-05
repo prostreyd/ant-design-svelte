@@ -4,7 +4,7 @@ Status: **implemented 2026-12-02 on `feat/drawer` (decisions D1 to D5 answered, 
 shared parts that are already in `main` (`internal/portal`, `internal/anim`, `internal/overlay`, `internal/icons`), so step 0 of the workflow found nothing missing.
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses the documentation, the changelogs, the trackers
-and the black-box observation of the public demos (CLAUDE.md sections 2, 4a and 7a). There is no section "Исходник, консультации" because nothing was consulted.
+and the black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2). There is no section "Исходник, консультации" because nothing was consulted.
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -78,7 +78,7 @@ The panel is white, the text 14/22 `rgba(0,0,0,.88)`, no radius. Shadow of `righ
 
 ## Public record (changelogs and trackers)
 
-Turned into requirements below (rule 7a: only public traces).
+Turned into requirements below (rule 9.2: only public traces).
 
 | Trace | What it says | Where it goes |
 |---|---|---|
@@ -103,7 +103,7 @@ Turned into requirements below (rule 7a: only public traces).
 | Changelog (Angular) 8804 | a popup inside a scrolled Drawer did not scroll with it | R9: a Select inside a scrolling Drawer (a browser test) |
 | Changelog (Angular) 4609, 4423, 2334 | a change of placement animated badly; content overflowed with top and bottom; a percent unit broke the style | R6: a change of `placement` while open does not animate; top and bottom scroll the body; `size` in `%` |
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6.x | Vue | Angular | Ours |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ Not taken, with the reason:
 - **Vue and Angular only:** `autofocus` (Vue: focus always moves in, a panel that takes no focus fails the dialog pattern; additive later as `focusable.autoFocus`); Angular `nzOffsetX`, `nzOffsetY` (a shift of the panel: `style` and `styles.wrapper` do it), `nzCloseOnNavigation`
   (the router is the app's: it sets `open`), `nzDirection`, `nzData`, `nzContent` as a component, `NzDrawerRef` and `NzDrawerService` (a service is Angular's dependency injection; React and Vue have no call from code for the Drawer), `[nzDrawerFooter]`, `afterClose` (it is `onafteropenchange(false)`), `afterOpen`; Vue `bodyStyle`,
   `headerStyle`, `footerStyle`, `maskStyle`, `contentWrapperStyle` (React replaced them by `styles.*`).
-- **React, deprecated, replaced** (rule 4a): `width`, `height` -> `size`; `destroyOnClose` -> `destroyOnHidden` (5.25); `maskClosable` -> `mask.closable` (6.3.0); `bodyStyle` -> `styles.body`; `contentWrapperStyle` -> `styles.wrapper`; `drawerStyle` -> `styles.section`; `footerStyle` -> `styles.footer`;
+- **React, deprecated, replaced** (rule 5.3): `width`, `height` -> `size`; `destroyOnClose` -> `destroyOnHidden` (5.25); `maskClosable` -> `mask.closable` (6.3.0); `bodyStyle` -> `styles.body`; `contentWrapperStyle` -> `styles.wrapper`; `drawerStyle` -> `styles.section`; `footerStyle` -> `styles.footer`;
   `headerStyle` -> `styles.header`; `maskStyle` -> `styles.mask`; old `visible` -> `open`. The names of a chain are taken at their last link.
 - **React, not suited to Svelte:** the function form of `classNames` and `styles` (compute the object in `$derived`, as in Modal and Message); `ConfigProvider` (v1.1); `getContainer` as a name (the library says `container`, as Popup, Message and Modal do); `Drawer.PurePanel` (an internal piece of their docs).
 
@@ -167,7 +167,7 @@ Not taken, with the reason:
 | `onafteropenchange` | `(open: boolean) => void` | none | after the enter animation (`true`) or the leave animation (`false`) ends |
 | `...rest` | HTML attributes of the `section` | | `id`, `aria-label` (needed when there is no title), `data-*` |
 
-### Value forms per prop (rule 5, item 4)
+### Value forms per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Ours | Narrowing |
 |---|---|---|---|---|---|
@@ -224,7 +224,7 @@ assistive technology (in the three libraries the icon is `role="img"` with a sec
 New tokens `--ads-drawer-*` in `tokens.css` (light and dark; `tokens-accessible.css` only where a colour is below 4.5:1): `z-index`, `mask-bg`, `bg`, `shadow-right`, `shadow-left`, `shadow-top`, `shadow-bottom`, `size` (378), `size-large` (736), `header-padding`, `header-border`, `title-color`, `title-font-size`, `title-line-height`, `title-font-weight`,
 `close-size` (24), `close-color`, `close-hover-color`, `close-hover-bg`, `close-gap` (8), `body-padding` (24), `footer-padding`, `footer-border`, `motion-duration` (0.3 s), `motion-ease` (`ease`), `dragger-size` (4), `dragger-hit` (8), `dragger-hover-bg` (the primary colour). The default sizes are the tokens: a Drawer without `size` is `var(--ads-drawer-size)` wide, so a theme changes them without a prop.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Core (in all three or in React and Vue with the same meaning):** `open`, `title`, `extra`, `children`, `footer`, `placement`, `size` (the replacement of `width`, `height`, `nzSize`), `closable`, `closeIcon`, `mask` and its `closable`, `keyboard`, `push`, `zIndex`, `container`, `destroyOnHidden`, `forceRender`, `rootClassName`, `rootStyle`, `onclose`, `onafteropenchange`.
 - **Cheap React additions (<= 1 day each):** `classNames`, `styles`, `class`, `style`, `focusable`, `drawerRender`, `closable.placement`, `closable.disabled`, `size` as a number or a CSS string.
@@ -236,7 +236,7 @@ New tokens `--ads-drawer-*` in `tokens.css` (light and dark; `tokens-accessible.
 
 ## Dependencies
 
-Rule 6b, step 0 of the workflow, done on 2026-12-02 against `origin/main` (88aa260, 0.19.1) and `ai/dependencies.md` (the row "Drawer, Image: no components, portal and anim").
+Rule 5.5, step 0 of the workflow, done on 2026-12-02 against `origin/main` (88aa260, 0.19.1) and `ai/dependencies.md` (the row "Drawer, Image: no components, portal and anim").
 
 - **Components, whole: none.** The plan lists none and none is needed: the header and the footer are snippets of the user, not buttons of ours. `Button` is **not** imported (there is no OK and Cancel, unlike the Modal). The Drawer imports no public component, so nothing is added to `DEPENDENCIES` of `scripts/check-architecture.mjs`.
 - **Primitives (`src/lib/internal/`), all in `origin/main`:** `portal` (the layer in the body), `anim` (`leave.ts`: hide when the leave animation ends), `overlay` (scroll lock, the page behind, focus, Escape and Tab: the same `openOverlay` the Modal uses, and the registry of the masks), `icons` (the cross of the close button), and `compact` (a Drawer written inside a `SpaceCompact` is not part of the block:
@@ -252,7 +252,7 @@ Rule 6b, step 0 of the workflow, done on 2026-12-02 against `origin/main` (88aa2
 
 1. **D1. A Drawer with no mask, or rendered in place (`container={false}`): modal or not? Taken: A** (the recommendation): non-modal, R15. React and Vue measured the same for `container={false}` (local, no lock, the page reachable); the mask-less case was measured in React only.
    - B (not taken): always modal, as the Modal.
-2. **D2. `resizable` in v1.0 or v1.1? Taken: "as in React"**: in v1.0, with React's API (`resizable: boolean | { callbacks }`, `maxSize`). **Two additions that the maintainer did not name, flagged here so that they can be removed:** the keyboard and ARIA of the strip, and a `minSize` (100 px by default), because rule 6 makes the keyboard and ARIA mandatory for an interactive part and a strip that shrinks the panel to 7 px is a defect. Both are additive; React's callbacks keep their meaning.
+2. **D2. `resizable` in v1.0 or v1.1? Taken: "as in React"**: in v1.0, with React's API (`resizable: boolean | { callbacks }`, `maxSize`). **Two additions that the maintainer did not name, flagged here so that they can be removed:** the keyboard and ARIA of the strip, and a `minSize` (100 px by default), because rule 7 makes the keyboard and ARIA mandatory for an interactive part and a strip that shrinks the panel to 7 px is a defect. Both are additive; React's callbacks keep their meaning.
 3. **D3. Nested layers: one mask or two? Taken first: as React and Vue** (measured: two masks, the page darkens twice). **Changed the same day, after the maintainer saw it on the page ("the nested Drawer darkens the background even more"): A.** The registry of the masks (`masks.svelte.ts`, P21 of `specs/modal.md`) moved from `Modal/` to `internal/overlay/`; a modal Drawer claims its place in it while it is shown, and **only the lowest layer of any stack, Drawers and Modals mixed, dims the page**. A layer above keeps its mask element, clear (`data-covered`), so that a press outside its panel still closes it. A mask-less and a local Drawer take no part (a local one dims only its region, a Modal over it dims the page). Differs from React, Vue and Angular (all three draw a mask for every layer, measured), as P21 does.
    - B (the first answer, replaced): each Drawer draws its own mask.
 4. **D4. Where focus goes when a modal Drawer opens. Taken: as in React**: to the container of the panel, not to the close button or the first control (Vue does the same; the Modal differs, P5 of `specs/modal.md`). **One difference from the letter of React, flagged:** React focuses its root, which has no role, so a screen reader says nothing; here the focused element is the `section`, which carries `role="dialog"` and the title as its name, so that "Title, dialog" is announced. What a sighted keyboard user sees is the same.

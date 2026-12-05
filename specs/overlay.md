@@ -2,7 +2,7 @@
 
 Status: **decisions taken 2026-11-17, implementation in `feat/overlay-primitives` (released with the Modal, 0.12.0); extended
 2026-11-19 in `refactor/anim-motion`**. The maintainer chose to build the shared parts in a branch of their own before the Modal
-(rule 6b, step 0 of the workflow), and to write `specs/modal.md` after these parts were in `main`. The motion of Message
+(rule 5.5, step 0 of the workflow), and to write `specs/modal.md` after these parts were in `main`. The motion of Message
 (`Message/motion.ts`) was left out of that branch: Message was released and in `main`, and the maintainer decided (2026-11-18)
 to move it to `internal/anim/` in a branch of its own just before Notification, the second user. That branch is
 `refactor/anim-motion`: it moves the motion (A2), takes the timer that waits and the layer made for a global call out of Message
@@ -236,12 +236,12 @@ layer without a mask (a Drawer with no mask) takes only what it needs.
    Notification, the second user; A3).
 7. **The timer, the layer and the motion move together, before Notification** (the maintainer, 2026-11-19, after the three
    libraries were compared in `specs/notification.md`: all of them share one core between their message and their notification,
-   and the motion, the timer and the layer are in it). No second copy for Notification (rule 6b). The core of the list itself
+   and the motion, the timer and the layer are in it). No second copy for Notification (rule 5.5). The core of the list itself
    (`Message/store.ts`: records, keys, handles, hosts) is a **separate** later branch, so this one stays a move that changes no
    behavior and that the unchanged tests of Message and Modal show. (That branch is `refactor/list-core`, decision 10.)
 8. **The page-hidden pause stays in the owner for now.** The timer knows reasons, not the page: `Message/store.ts` listens for
    `visibilitychange` and sets the reason `hidden` on every timer. It moves with the core of the list (done in `list/`, LS4).
-9. **`createLayer` takes the component as an argument.** An internal part imports no component (rule 6b); the part that mounts and
+9. **`createLayer` takes the component as an argument.** An internal part imports no component (rule 5.5); the part that mounts and
    unmounts is shared, what is mounted is not.
 
 10. **The core of the list is its own branch and its own block** (the maintainer, 2026-11-19, D7 of `specs/notification.md`, option A: after the answers
@@ -343,6 +343,6 @@ and must pass unchanged, which is how "no change of behavior" is shown.
 
 ## Dependencies
 
-Rule 6b: these are shared parts, they import no component. Popup (`popup/Popup.svelte`) takes `portal` and `anim`; the Modal takes
+Rule 5.5: these are shared parts, they import no component. Popup (`popup/Popup.svelte`) takes `portal` and `anim`; the Modal takes
 `portal`, `anim`, `overlay` and `layer`; Message takes `portal`, `anim` (the motion), `timer`, `layer`, `list` and `pile`. Notification takes the
 same six as Message. `list/` imports `timer/` and `env.ts`, nothing else; `pile/` imports `anim/` and the type `PauseReason` of `list/`.

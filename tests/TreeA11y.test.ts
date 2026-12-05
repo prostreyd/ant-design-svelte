@@ -1,4 +1,4 @@
-// Accessibility of the Tree with axe-core (specs/tree.md, A1 to A8; rule 7: no critical or serious violation). The colors are
+// Accessibility of the Tree with axe-core (specs/tree.md, A1 to A8; rule 9.1: no critical or serious violation). The colors are
 // checked on the token sets; jsdom has no layout, so the contrast and region rules are off.
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import axe from 'axe-core';

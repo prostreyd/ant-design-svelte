@@ -7,7 +7,7 @@ documentation site, the README and the CHANGELOG are written (see "Implementatio
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
 documentation, changelogs, the issue trackers, package manifests and black-box observation of the public demos
-(CLAUDE.md sections 2, 4a and 7a).
+(CLAUDE.md sections 2, 5.3 and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -106,7 +106,7 @@ Only what the documentation, changelogs and the one tracker pass show. Each line
   removal with no container (5123), leak in HMR (3859), `nzData` for a template (9001) -> tests: no leftover DOM, the
   layer is above other popups, nothing breaks when the container is gone.
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6.7.1 | Vue (4.x docs) | Angular 22.2.0 | Our decision |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ Only what the documentation, changelogs and the one tracker pass show. Each line
 | **`maxCount`** | drops the oldest | the same | `nzMaxStack`, 7 | `maxCount`, no limit by default (P7) |
 | **Container** | `getContainer` | `getContainer` | CDK overlay | `container` (P7) |
 | **`rtl`, `prefixCls`** | yes | yes | `nzDirection` | not taken (P10) |
-| **`stack`** | 6.4.0: collapse after a threshold | no | no | **taken in v1.0** (D4 option C; against the default of 5a) |
+| **`stack`** | 6.4.0: collapse after a threshold | no | no | **taken in v1.0** (D4 option C; against the default of 5.4) |
 | **`closable`** (close button) | no | no | no | **taken in v1.0** (D4 option C; ours, additive) |
 | **Context** | `useMessage` + `contextHolder`; static cannot see ConfigProvider | the same | injection | `MessageHost` placed in the tree (D1) |
 | **a11y** | `role="alert"` for all, icon read as its file name | none | none | D3 |
@@ -238,7 +238,7 @@ mounted at the same time renders nothing and warns in development (P11).
     button that cannot be seen cannot take focus; the expansion on focus lets a keyboard user reach the others.
   - Because the order differs, changing `stack` while messages are open reorders them without a new announcement.
   - Estimate: about two days (a second layout mode, the transitions, hover and focus, three engines), more than the
-    "one day" of 5a: the maintainer took it knowing so (D4).
+    "one day" of 5.4: the maintainer took it knowing so (D4).
 - **`maxCount`.** A new message above the limit closes the oldest one first.
 - **Leaving.** When a message leaves, the ones below slide up (animated); the sizes of the others do not change.
 - **A box does not change size when its type changes** (loading to success by key): the icon is 16 px in a 22 px line, so
@@ -307,7 +307,7 @@ New tokens in `tokens.css` (light, and dark where it differs): `--ads-message-bg
 `-warning`, `-info`, the close button (`--ads-message-close-size`, `-color`, `-color-hover`, which reach 4.5:1 on the box
 in both themes, and `-bg` and `-bg-hover`, the faint background that shows where the button is) and the stack (`--ads-message-stack-offset`, `--ads-message-stack-scale-step`). In the dark theme: box `#1f1f1f`, text `rgba(255,255,255,.85)`, the faint shadow.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue, the same semantics):** `open`, `info`, `success`, `error`, `warning`, `loading`, `destroy`,
   `config`; `content`, `duration`, `key`, `icon`, `class`, `style`, `onclick`, `onclose`; `config` with `top`,
@@ -317,12 +317,12 @@ in both themes, and `-bg` and `-bg-hover`, the faint background that shows where
   - `pauseOnHover` (React 6.x): a few lines; the focus and page-hidden pauses are ours and add about an hour (P5).
   - `classNames` and `styles` with six parts: about half a day; the shared helper exists (P3).
   - `icon: false`: one line (P2).
-- **Expensive items taken now by the maintainer (D4 option C, 2026-11-16).** CLAUDE.md section 5a puts expensive
+- **Expensive items taken now by the maintainer (D4 option C, 2026-11-16).** CLAUDE.md section 5.4 puts expensive
   React-only features in v1.1 and the "one day" line for the cheap ones; the maintainer chose to take both in v1.0:
   - `stack` (React 6.4.0, React only): about two days, see Behavior. Its contract is fixed above, so there is no
     reserved-name guard to write.
   - `closable` (a close button; in none of the three, so it is outside the core and not an addition from React): about
-    one day (the button, the label, Escape, the pause rule, the tests, the page). Additive in the sense of 5a: a new
+    one day (the button, the label, Escape, the pause rule, the tests, the page). Additive in the sense of 5.4: a new
     prop with a default of `false`.
 - **Зарезервировано на v1.1:** `ConfigProvider` settings for Message (`top`, `duration`, `maxCount`, `stack`,
   `classNames`, `styles`, `closable`): there is no ConfigProvider component yet; they arrive with it (the same
@@ -338,7 +338,7 @@ in both themes, and `-bg` and `-bg-hover`, the faint background that shows where
 
 ## Dependencies
 
-Added on 2026-11-17: rule 6b and step 0 of the workflow (`ai/dependencies.md`) were written while this component was already
+Added on 2026-11-17: rule 5.5 and step 0 of the workflow (`ai/dependencies.md`) were written while this component was already
 built, so the analysis is done after the fact, against `origin/main` at `1e1ee4f` (0.8.0).
 
 - **Components: none.** The plan says Message takes no component, and none is needed. The close button is a native
@@ -347,7 +347,7 @@ built, so the analysis is done after the fact, against `origin/main` at `1e1ee4f
 - **Primitive `anim`** (`src/lib/internal/anim/motion.ts`). In `main` at the time of writing the animation existed only inside
   `Popup.svelte` (a CSS animation on the panel and a wait for `animationend`). A list of rows needs other things: a row that
   collapses to nothing while the others slide, a `finished` promise that removes the row, and FLIP for the pile. So Message had
-  its own `motion.ts` (Web Animations API), **not a copy** of anything in `Popup`. Rule 6b says to stop and ask when a primitive is
+  its own `motion.ts` (Web Animations API), **not a copy** of anything in `Popup`. Rule 5.5 says to stop and ask when a primitive is
   missing; this was not asked in time. **Moved on 2026-11-19** (branch `refactor/anim-motion`, `specs/overlay.md`, A2): the file is
   now `internal/anim/motion.ts`, behavior unchanged, and the distance of the slide is an argument (`offsetToken`) that Message
   fills with its own `--ads-message-motion-offset`.
@@ -418,7 +418,7 @@ the first example; `then` resolves at the start of the close (see the handle); n
 | B | v1.1 | now |
 | **C (taken)** | **now** (about two days) | **now** (about one day) |
 
-Both are outside what 5a calls the base: `stack` is expensive and React-only, `closable` is in none of the three. The
+Both are outside what 5.4 calls the base: `stack` is expensive and React-only, `closable` is in none of the three. The
 maintainer took them knowing the estimates; the contracts are in Behavior and A11y, so nothing is reserved for v1.1 but
 the ConfigProvider settings.
 
@@ -573,7 +573,7 @@ Each item is at least one test; the name is the item. Unit in jsdom, geometry an
 
 ## Страница на сайте (plan, stage 6)
 
-Demos in the two-column order (rule 6a), each with its own state: **Basic** (one button); **Types** (info, success, error,
+Demos in the two-column order (rule 8), each with its own state: **Basic** (one button); **Types** (info, success, error,
 warning, loading); **Duration** (a short and a long one, and `0` with a close button); **Loading, then success by key**
 (update in place); **Sequence** (`closed.then`); **Content** (a string, a number, a Snippet with a link and a button);
 **Icon** (custom, none); **Styling** (`class`, `style`, `classNames`, `styles`); **Pause on hover and focus**;
@@ -581,7 +581,7 @@ warning, loading); **Duration** (a short and a long one, and `0` with a close bu
 **Closable** (a persistent message with a close button, and a short one); **Stack** (with a switch and a threshold, as in
 the React demo, each with its own state). A warning about `await message.x()` next to the first example. The API table
 has rows for `stack` and `closable`. Methods (the handle, `destroy`) are rows of the API table; no example is made only
-to call them (CLAUDE.md section 4, item 6). The text says which parts are not
+to call them (CLAUDE.md section 5, item 6). The text says which parts are not
 checked: a real screen reader other than Orca, a real touch device, a real Safari.
 
 ## Решения и обоснование

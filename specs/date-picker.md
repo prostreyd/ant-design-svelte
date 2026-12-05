@@ -6,7 +6,7 @@ on are done (`overflow`, the tag row, `Space`).
 **Source.** No component source of Ant Design (React, Vue, Angular) was read. Used: the documentation text of the three
 libraries (React `date-picker.md`, the English docs of ant-design-vue and of NG-ZORRO, read 2026-12-01), npm manifests, the
 names of published files, changelogs and issue trackers (text with code removed), and the observation of the public demos below.
-The dependency plan rests on a reading of import lines only (2026-11-17, rule 3a). API inspired by Ant Design (MIT); the
+The dependency plan rests on a reading of import lines only (2026-11-17, rule 4). API inspired by Ant Design (MIT); the
 implementation is original for Svelte.
 
 ## What it is
@@ -43,7 +43,7 @@ several dates as tags; `DateRangePicker` for a start and an end.
 | Inline calendar | no | no | `nzInline` | not taken (Angular only) |
 | Keyboard | the panel is not reached with the arrows (demo) | arrows after Tab change the value (demo) | the panel does not open from the keyboard (demo) | the ARIA pattern (D8) |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 | --- | --- | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ several dates as tags; `DateRangePicker` for a start and an end.
 | `showTime` | boolean, object | boolean, object | boolean, object | `boolean \| TimeOptions` | none |
 | `disabled` (range) | boolean, pair | boolean, pair | boolean | `boolean \| [boolean, boolean]` | none |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRender`), `dropdownClassName` and `popupClassName`
 (`classNames.popup`), `popupStyle` (`styles.popup`), `suffixIcon` (`suffix`), `onSelect` (`oncalendarchange`), `ranges`

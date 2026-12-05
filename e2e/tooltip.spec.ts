@@ -308,7 +308,7 @@ test.describe('the arrow and the box are one piece (no seam, no notch in the cor
   }
 });
 
-test.describe('layout (CLAUDE.md section 7)', () => {
+test.describe('layout (CLAUDE.md section 9.1)', () => {
   /** Rectangles of the trigger and the elements next to it, every frame, while `action` runs. */
   async function watch(page: Page, ids: string[], action: () => Promise<void>): Promise<number> {
     await page.evaluate((list) => {

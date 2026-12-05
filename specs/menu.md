@@ -8,7 +8,7 @@ placement, flip, shift, layers, Escape, outside press, hover bridge, motion and 
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
 documentation, changelogs, the issue trackers, package manifests and black-box observation of the public demos
-(CLAUDE.md sections 2, 4a and 7a).
+(CLAUDE.md sections 2, 5.3 and 9.2).
 
 | Source | Page | Version / date checked |
 |---|---|---|
@@ -61,7 +61,7 @@ The named parts of `classNames` and `styles` (decision D3) are the ten of the Re
 
 ## API
 
-Names follow React (the reference, CLAUDE.md section 5a); callbacks are lower case as in Select and Tooltip. The Svelte
+Names follow React (the reference, CLAUDE.md section 5.4); callbacks are lower case as in Select and Tooltip. The Svelte
 type is in the second column.
 
 ### Menu
@@ -289,7 +289,7 @@ less than a hovered item. Text of the item, group title and font:
 14px, the global font tokens. The popups take the offset of 8 px from their title and have no padding of their own: the
 items have the margin of 4 px (measured on the React demos, see below).
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Ядро (React ∩ Vue, same semantics):** `items` with items, submenus, groups, dividers; `mode`, `theme`; `selectedKeys`
   and `openKeys` with their change callbacks; `multiple`, `selectable`; `onclick`; `inlineCollapsed`, `inlineIndent`;
@@ -350,7 +350,7 @@ items have the margin of 4 px (measured on the React demos, see below).
 | **a11y: names** | icon name joins the item's name; "…" is named "ellipsis" (measured) | not measured | — | icons hidden; "…" named by `overflowLabel` |
 | **Customization** | `classNames`, `styles` (6.0.0), objects or functions; global config | `popupClassName` | `nzMenuClassName` | `classNames`, `styles` (nested objects), `popupClassName` (D3) |
 
-## Value forms per prop (CLAUDE.md section 5, item 4)
+## Value forms per prop (CLAUDE.md section 5.2, item 4)
 
 | Prop | React | Vue | Angular | Our type | Narrowing |
 |---|---|---|---|---|---|
@@ -370,7 +370,7 @@ items have the margin of 4 px (measured on the React demos, see below).
 | callbacks' info | object with `domEvent` | object with `item` | the component | `{ key, keyPath, domEvent, itemData }` | `item` instance: not taken |
 | `mode`, `theme`, `triggerSubMenuAction` | string unions | the same | the same plus per submenu | the same | none |
 
-## Deprecation check (rule 4a)
+## Deprecation check (rule 5.3)
 
 React 6.7.1 page and changelog, Vue docs and changelog, NG-ZORRO changelog. Names that are deprecated or renamed are
 **not taken**; the current name is.
@@ -384,7 +384,7 @@ React 6.7.1 page and changelog, Vue docs and changelog, NG-ZORRO changelog. Name
 
 No chain of renames applies to Menu props.
 
-## Public traces turned into items (rule 7a)
+## Public traces turned into items (rule 9.2)
 
 | Trace | What it says | Item here |
 |---|---|---|
@@ -463,7 +463,7 @@ the items do; **in a vertical list or a popup the items of a group start at `--a
 
 ## Dependencies
 
-Added on 2026-11-17: rule 6b and step 0 of the workflow (`ai/dependencies.md`) were written while this component was already
+Added on 2026-11-17: rule 5.5 and step 0 of the workflow (`ai/dependencies.md`) were written while this component was already
 built, so the analysis is done after the fact, against `origin/main` at `f1c68ba` (0.9.0).
 
 - **Components: none.** The plan says Menu takes no component, and none is imported. The tip of a collapsed item is not the
@@ -642,7 +642,7 @@ of the React demo; O6, the Vue demos (a headed browser or the Vue docs build).
 
 `docs/src/routes/[[lang=lang]]/components/menu/+page.svelte`, en, ru, zh, in the standard pattern. The registry entry
 `Menu` becomes `now`. Examples, one per item of the specification, each group on its own line with its own state
-(rule 6a):
+(rule 8):
 
 The page has 14 examples, in this order (`docs/src/docs/examples/menu/`, one file each, the same slugs in `data/menu.ts`):
 `horizontal` (a bar, a submenu, a disabled item, the "…" overflow, `overflowLabel`), `inline` (`bind:openKeys`,

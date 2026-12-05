@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- The rules for AI assistants were reorganised, and their sections were numbered anew, without letters or gaps. The
+  specifications, scripts and comments that name a section use the new numbers. Older entries of this changelog keep the old
+  ones (the quality matrix, rule 7a, is now 9.2).
+
 ## [0.23.0] - 2026-12-05
 
 ### Added

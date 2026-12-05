@@ -1,4 +1,4 @@
-// Accessibility of the Pagination with axe-core (specs/pagination.md, K1, K3, K6; rule 7: no critical or serious violation). The colors are
+// Accessibility of the Pagination with axe-core (specs/pagination.md, K1, K3, K6; rule 9.1: no critical or serious violation). The colors are
 // checked on the token sets (tests/tokens.test.ts); jsdom has no layout, so the contrast and region rules are off.
 import { cleanup, screen } from '@testing-library/svelte';
 import axe from 'axe-core';

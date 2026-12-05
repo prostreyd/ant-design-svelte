@@ -4,7 +4,7 @@ Status: **agreed, implemented and released 2026-12-03 in 0.21.0** (tests, the pa
 report a change to the same page, as React) and accepted the other proposals.
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses the documentation, the changelogs, the trackers and
-black-box observation (CLAUDE.md sections 2, 4a and 7a): the public demos, and the **published bundles** of `antd` and `ant-design-vue` rendered in an empty page, where only the
+black-box observation (CLAUDE.md sections 2, 5.3 and 9.2): the public demos, and the **published bundles** of `antd` and `ant-design-vue` rendered in an empty page, where only the
 resulting DOM was read, so that the three versions could be given the same input. There is no section "Исходник, консультации" because nothing was consulted.
 
 | Source | Page | Version / date checked |
@@ -91,7 +91,7 @@ background `rgba(0,0,0,.06)`; the ellipsis `rgba(0,0,0,.25)`, on hover and focus
 
 ## Public record (changelogs and trackers)
 
-Turned into requirements (rule 7a: only public traces).
+Turned into requirements (rule 9.2: only public traces).
 
 | Trace | What it says | Where it goes |
 |---|---|---|
@@ -114,7 +114,7 @@ Turned into requirements (rule 7a: only public traces).
 | Angular 1.0.0 | `total` 0 with `hideOnSinglePage` still showed | R3 |
 | Angular 0.5.1 | repeated events; text selected on double click | R4, R12 |
 
-## Differences React / Vue / Angular (CLAUDE.md section 5)
+## Differences React / Vue / Angular (CLAUDE.md section 5.2)
 
 | Level | React 6.x | Vue 4.2.6 | Angular | Ours |
 |---|---|---|---|---|
@@ -146,7 +146,7 @@ Not taken, with the reason:
   (reserved: v1.1, a snippet `sizeChanger`); `ConfigProvider` (v1.1); `total` of `Infinity` or `undefined` (reserved, v1.1).
 - **Colors:** React has no `variant` or `shape` here (tracker 55338 only asks); nothing to take.
 
-## Value forms per prop (rule 5, item 4)
+## Value forms per prop (rule 5.2, item 4)
 
 | Prop | React | Vue | Angular | Ours | Narrowing |
 |---|---|---|---|---|---|
@@ -253,7 +253,7 @@ The three libraries do not describe it as a contract; WAI-ARIA has no pattern fo
 Component tokens `--ads-pagination-*` (item size, gap, background of the current page, border colors), with the values measured above, on the shared color tokens; the same in
 the dark and accessible token files.
 
-## Scope v1.0 (CLAUDE.md section 5a)
+## Scope v1.0 (CLAUDE.md section 5.4)
 
 - **Core:** `current`, `pageSize`, `total`, `disabled`, `size` (small), `responsive`, `hideOnSinglePage`, `showLessItems`, `showSizeChanger` (boolean), `pageSizeOptions`,
   `showQuickJumper` (boolean), `showTotal`, `showTitle`, `simple` (boolean), `itemRender`, `onchange`, `onshowsizechange`.
@@ -297,7 +297,7 @@ Step 0 of the workflow, done on 2026-12-03 against `origin/main` (61032c1, 0.20.
   - **A (recommended).** A snippet `{#snippet showTotal(total, range)}`: the form of Angular, and markup works as in all three. A narrowing against React and Vue: a function that
     returns a string is not accepted (Svelte cannot tell it from a snippet).
   - B. A function `(total, range) => string`: text only, **narrower than all three**.
-- **D5. Screen reader test (Orca).** A rule of this project (CLAUDE.md 7a), nothing to compare as a decision. What a screen reader gets there: React names every control
+- **D5. Screen reader test (Orca).** A rule of this project (CLAUDE.md 9.2), nothing to compare as a decision. What a screen reader gets there: React names every control
   ("Page 3", `aria-current`); Vue and Angular give a `title` only, and Angular's page numbers cannot be reached by keyboard. **Needed (recommended):** it is a control with names
   and a state. `screen-reader/pagination.spec.ts`, run in Docker before "ready"; NVDA, JAWS, VoiceOver and a phone stay unchecked.
 

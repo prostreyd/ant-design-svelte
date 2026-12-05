@@ -123,4 +123,4 @@ A search of the trackers (padding, gap, transform) showed no report of these cas
 
 ## Dependencies
 
-Rule 6b: a shared part, it imports no component and nothing else of the library. `Menu` takes it (`specs/menu.md`).
+Rule 5.5: a shared part, it imports no component and nothing else of the library. `Menu` takes it (`specs/menu.md`).

@@ -1,4 +1,4 @@
-// The check of the dependencies between components (scripts/check-architecture.mjs, rule 6b).
+// The check of the dependencies between components (scripts/check-architecture.mjs, rule 5.5).
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -207,7 +207,7 @@ describe('architecture: the rules', () => {
 
   it('a specification without the section fails, unless it is LEGACY', () => {
     const failing = library({}, { button: '# Spec\n' });
-    expect(failing.errors.join('\n')).toMatch(/specs\/button\.md: no "## Dependencies" section \(rule 6b\)/);
+    expect(failing.errors.join('\n')).toMatch(/specs\/button\.md: no "## Dependencies" section \(rule 5\.5\)/);
     const legacy = library({}, { button: '# Spec\n' }, { legacy: ['button'] });
     expect(legacy.errors).toEqual([]);
     expect(legacy.legacy).toEqual(['button']);

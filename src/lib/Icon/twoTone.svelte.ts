@@ -1,5 +1,5 @@
 /*
- * The colors of two-tone icons. The one file that imports `@ant-design/colors` (rule 6b, criterion 3): the second
+ * The colors of two-tone icons. The one file that imports `@ant-design/colors` (rule 5.5, criterion 3): the second
  * color of a two-tone drawing is the lightest shade of the ten-step palette of the first, which is what Ant Design draws
  * (`#eb2f96` gives `#fff0f6`, measured on its demo); the package is the same palette function React, Vue and Angular use.
  */

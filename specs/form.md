@@ -5,7 +5,7 @@ then accepted the narrowings N1, N2 and the proposals P1 to P26 in one answer ("
 waits for the maintainer's "запуш").
 
 **Source.** The source code of Ant Design (React, Vue, Angular) was **not read** for this component. The comparison uses
-documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 4a and 7a).
+documentation, changelogs, the issue trackers and black-box observation of the public demos (CLAUDE.md sections 2, 5.3 and 9.2).
 The Svelte facts below come from Svelte's own source in `node_modules` (a dependency of this project, not Ant Design) and from
 throwaway tests that were deleted. The rules are checked by an **npm dependency** (Q2b), whose **README** was read for this
 document; its source is not read and is not needed (we call its documented API).
@@ -63,7 +63,7 @@ Measured on the public demos of <https://ant.design/components/form> (Chromium):
 
 ### Public traces (changelogs, trackers): each becomes a point below
 
-- **React 6.x**: `labelAlign` gets `start` / `end`, `left` / `right` are kept **and deprecated** (we take `start` / `end`, 4a).
+- **React 6.x**: `labelAlign` gets `start` / `end`, `left` / `right` are kept **and deprecated** (we take `start` / `end`, 5.3).
   `aria-describedby` was added for the messages (28748 asked for it, 2021) and for warning-only messages (59443). The open
   issues 59702 / 59703: the `aria-describedby` of a `noStyle` item points to a help id that does not exist (the reason
   `noStyle` is deferred, P12). Fixes: **form height fluctuating during rapid validation state changes** (layout test, VAL-9);
@@ -118,7 +118,7 @@ check (the store, the triggers, the status, the layout, the accessibility) is ou
 
 ## Differences between the three libraries
 
-Legend: **core** = in React and Vue with the same meaning (5a); **cheap** = React (or React and Angular) only, estimated at
+Legend: **core** = in React and Vue with the same meaning (5.4); **cheap** = React (or React and Angular) only, estimated at
 one day or less; **v1.1** = reserved name and contract; **no** = not taken, with the reason.
 
 ### Form
@@ -126,8 +126,8 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 | Feature | React | Vue | Angular | Decision |
 |---|---|---|---|---|
 | `layout` | `horizontal` (default), `vertical`, `inline`; horizontal stacks labels above controls at ≤ 575 px | same three | `nzLayout`, same three | **core**. The ≤ 575 px stacking is measured before implementation (open point O2) |
-| `labelCol`, `wrapperCol` | `Col` props, can use `sm: {...}` | same | `nz-col` API on label and control | **core**; type is the props of our `Col` (rule 6b) |
-| `labelAlign` | `start` \| `end` (default `end`); `left` \| `right` deprecated in 6.x | `'left'` \| `'right'` (`'right'`) | `'left'` \| `'right'` | **core, with the React 6.x names `start` / `end`**; `left` / `right` **no, deprecated** (4a, chain `left`/`right` → `start`/`end`) |
+| `labelCol`, `wrapperCol` | `Col` props, can use `sm: {...}` | same | `nz-col` API on label and control | **core**; type is the props of our `Col` (rule 5.5) |
+| `labelAlign` | `start` \| `end` (default `end`); `left` \| `right` deprecated in 6.x | `'left'` \| `'right'` (`'right'`) | `'left'` \| `'right'` | **core, with the React 6.x names `start` / `end`**; `left` / `right` **no, deprecated** (5.3, chain `left`/`right` → `start`/`end`) |
 | `labelWrap` | boolean (false) | boolean (false) | boolean (false) | **core** |
 | `colon` | boolean (true) | boolean (true) | `nzNoColon` (the inverse) | **core**, React name and sense |
 | `requiredMark` | `boolean` \| `'optional'` \| function (label, {required}) | `hideRequiredMark` (boolean) | `nzRequiredMark` (`NzRequiredMark`: the required mark or the optional mark) | **core**: `boolean \| 'optional' \| Snippet<[label, {required}]>`; `hideRequiredMark` **no** (React replaced it by `requiredMark`, 4.8.0) |
@@ -211,7 +211,7 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 | Rules: `warningOnly`, a rule as a function of the form, `validateTrigger` per rule | yes | `trigger` (Vue's name for `validateTrigger`) | none | **cheap**, our adapter; `trigger` **no** (React name `validateTrigger`) |
 | `validator` shape | `(rule, value) => Promise` | `(rule, value, callback)` | none | `(rule, value) => void \| Promise`, throw or reject to fail (P8); the callback form **no** (Vue legacy) |
 
-### Value forms checked per prop (rule 5, point 4)
+### Value forms checked per prop (rule 5.2, point 4)
 
 | Prop | Forms in the originals | Our type | Narrowing? |
 |---|---|---|---|
@@ -225,7 +225,7 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 
 ## Scope v1.0
 
-- **Core (React ∩ Vue, 5a):** `Form` (`layout`, `labelCol`, `wrapperCol`, `labelAlign`, `labelWrap`, `colon`, `requiredMark`,
+- **Core (React ∩ Vue, 5.4):** `Form` (`layout`, `labelCol`, `wrapperCol`, `labelAlign`, `labelWrap`, `colon`, `requiredMark`,
   `name`, `form`, `initialValues`, `validateTrigger`, `scrollToFirstError`, `onfinish`, `onfinishfailed`); `FormItem` (`name`,
   `label`, `rules`, `required`, `help`, `extra`, `tooltip`, `hasFeedback`, `validateStatus`, `validateFirst`, `validateTrigger`,
   `htmlFor`, the per-item layout props); the rule keys; `validateFields`, `resetFields`, `scrollToField`; `createForm()`.
@@ -351,7 +351,7 @@ Reserved: `noStyle` (v1.1, P12).
 `setFieldsValue(values)`, `getFieldError(name)`, `getFieldWarning(name)`, `getFieldsError(names?)`, `isFieldTouched(name)`,
 `isFieldsTouched(names?, allTouched?)`, `isFieldValidating(name)`, `resetFields(names?)`, `setFields(fields)`, `submit()`,
 `validateFields(names?, { validateOnly?, recursive?, dirty? })`, `scrollToField(name, options?)`. Reads inside `$derived`,
-markup or `$effect` are tracked. Methods go in the API table of the page only, with no example block of their own (rule 4,
+markup or `$effect` are tracked. Methods go in the API table of the page only, with no example block of their own (rule 5,
 step 6); their tests stay.
 
 ### Rule
@@ -366,7 +366,7 @@ step 6); their tests stay.
 
 ## Behavior
 
-Each numbered point gets at least one test (rule 7).
+Each numbered point gets at least one test (rule 9.1).
 
 ### Store
 
@@ -489,7 +489,7 @@ Each numbered point gets at least one test (rule 7).
 - **VAL-9** **Layout stability** (public React bug: the form height fluctuated during rapid status changes): showing or
   hiding a message, an icon or a status does not change the item's own height beyond the space of the messages, and does not
   move the items above it. Tested in a browser with one-line and two-line messages, and **frame by frame** through the
-  appearance animation (rule 7, layout on state change).
+  appearance animation (rule 9.1, layout on state change).
 
 ## A11y
 
@@ -554,7 +554,7 @@ nothing from the control, but Svelte cannot clone, and our controls do not read 
   package (size, supply-chain surface, the independent-implementation statement then needs the dependency named).
 
 **Q3. How do the status, the feedback icon and `disabled` / `size` / `variant` reach the controls in v1.0**, given the standing
-decision (rule 6b) that the *global* propagation (ConfigProvider, Form) is v1.1?
+decision (rule 5.5) that the *global* propagation (ConfigProvider, Form) is v1.1?
 - **A. Explicit through `FormField` (recommended).** `field.status` and `field.feedback` exist (spread or pass to the
   `status` and `suffix` of the control); `disabled`, `size`, `variant` stay reserved names on `Form` (v1.1); you pass them by
   hand. `hasFeedback` works with `Input` (`suffix={field.feedback}`) and with any control that has a suffix slot; with none, no
@@ -617,7 +617,7 @@ Findings 2 and 3); `scrollToFirstError` (default `false`) opts in.
   needed for the examples.
 - **P24** `Form` and `FormItem` are two files and two exports; there is no `Form.Item` namespace in Svelte.
 - **P25** The public text. README and the Form page: "API inspired by Ant Design (MIT). Original implementation for
-  Svelte. Rules are checked by `@rc-component/async-validator` (MIT)." (rule 9 plus the dependency; the wording is the
+  Svelte. Rules are checked by `@rc-component/async-validator` (MIT)." (rule 12 plus the dependency; the wording is the
   maintainer's to change). `package.json` gets `dependencies`: `@rc-component/async-validator` (`^6.0.0`); the lockfile is
   updated in the worktree, and the install changes the shared `node_modules` through the symlink (harmless to the other
   worktrees, but known).
@@ -729,7 +729,7 @@ mutation run and the Orca test are repeated.
 
 ## Dependencies
 
-Rule 6b of the rules for AI assistants: what this component uses besides its own files. Checked against `origin/main`
+Rule 5.5 of the rules for AI assistants: what this component uses besides its own files. Checked against `origin/main`
 (`e8bf2e0`, version 0.8.0) on 2026-11-17; the plan is `ai/dependencies.md`, row Form: *Grid (Row, Col), Tooltip; no primitive;
 the status of the field (v1.1)*.
 
@@ -737,7 +737,7 @@ the status of the field (v1.1)*.
   control `Col`, and `labelCol` / `wrapperCol` are `Col` props (typed from `ComponentProps<typeof Col>`). **`Tooltip`**: the
   tooltip of a label is the same `Tooltip` the user sees elsewhere, configured by the same props.
 - **Parts or primitives of `internal/`:** none. The small helpers `internal/semantic` (`classList`, `styleText`), `internal/env`
-  and `internal/options` are plain functions, not primitives of rule 6b. The messages area is animated in CSS in `FormItem`; the
+  and `internal/options` are plain functions, not primitives of rule 5.5. The messages area is animated in CSS in `FormItem`; the
   planned shared `anim` primitive (`ai/dependencies.md`) is not needed and Form does not create it.
 - **An npm package (not a component, so not in `DEPENDENCIES`):** `@rc-component/async-validator` `^6.0.0`, MIT, chosen by
   the maintainer on 2026-11-17 (Q2, Q2b). It is the library's **first runtime dependency**; `peerDependencies` stay
@@ -750,7 +750,7 @@ the status of the field (v1.1)*.
 - **What `origin/main` lacks:** nothing that Form needs. `Grid` and `Tooltip` are exported by `src/lib/index.ts`;
   `ConfigProvider`, `Space`, `Modal` do not exist and are not needed.
 - **Deviation from the plan:** none. New entries for `scripts/check-architecture.mjs` (`DEPENDENCIES`), a decision of the owner
-  by rule 6b: `Form → Grid` (a row of label and control, `labelCol` / `wrapperCol` are `Col` props) and `Form → Tooltip` (the
+  by rule 5.5: `Form → Grid` (a row of label and control, `labelCol` / `wrapperCol` are `Col` props) and `Form → Tooltip` (the
   label tooltip). Neither closes a cycle (`Grid` and `Tooltip` import no component).
 
 ## Quality matrix
@@ -851,7 +851,7 @@ Each point of "Store", "Form", "FormItem", "Validation" and "A11y" above has at 
 
 ## Docs page (stage 6, done; two examples added by revision R)
 
-One page, `docs/src/docs/data/form.ts`, `docs/src/docs/examples/form/` (20 examples, each a stage with one state of its own, rule 6a),
+One page, `docs/src/docs/data/form.ts`, `docs/src/docs/examples/form/` (20 examples, each a stage with one state of its own, rule 8),
 `docs/src/routes/[[lang=lang]]/components/form/+page.svelte`; texts in en, ru and zh. The examples, in the order of the page: basic form; binding other controls
 (Switch, Checkbox, CheckboxGroup, RadioGroup, Select, a function binding: the second example, owner 2026-11-19, because it shows how any control is
 connected); layout; label and control columns (`labelAlign`, `labelWrap`, `colon`); required mark; validation rules; validate trigger and
@@ -879,6 +879,6 @@ on a phone, touch devices other than the Chromium emulation.
 ## Исходник, консультации
 
 Не проводились. Исходный код Ant Design (React, Vue, Angular) для этого компонента **не читался**; сравнение построено на
-документации, списках изменений, трекере задач и наблюдении за публичными демо как за чёрным ящиком (разделы 2, 4а, 7а).
+документации, списках изменений, трекере задач и наблюдении за публичными демо как за чёрным ящиком (разделы 2, 5.3, 9.2).
 Для npm-зависимости `@rc-component/async-validator` (решение Q2b) читались только манифест и README (документация
 пакета); исходный код пакета не читался и не нужен: мы вызываем его документированный API.
