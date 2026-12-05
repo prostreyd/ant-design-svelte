@@ -18,6 +18,38 @@ export { default as ModalHost } from './Modal/ModalHost.svelte';
 export { modal } from './Modal/modal.js';
 export { default as Drawer } from './Drawer/Drawer.svelte';
 export { default as Spin } from './Spin/Spin.svelte';
+export { default as Tree } from './Tree/Tree.svelte';
+export { default as DirectoryTree } from './Tree/DirectoryTree.svelte';
+export { default as TreeNode } from './Tree/TreeNode.svelte';
+export type {
+  DirectoryTreeProps,
+  TreeAllowDropInfo,
+  TreeCheckedKeys,
+  TreeCheckInfo,
+  TreeClassNames,
+  TreeDataNode,
+  TreeDraggable,
+  TreeDraggableOptions,
+  TreeDragEnterInfo,
+  TreeDragInfo,
+  TreeDropInfo,
+  TreeDropPosition,
+  TreeExpandAction,
+  TreeExpandInfo,
+  TreeFieldNames,
+  TreeKey,
+  TreeNodeData,
+  TreeNodeEvent,
+  TreeNodeInfo,
+  TreeNodeProps,
+  TreeProps,
+  TreeScrollOptions,
+  TreeSelectInfo,
+  TreeSemanticName,
+  TreeShowLine,
+  TreeStyles,
+  TreeTitle
+} from './Tree/types.js';
 export { default as Empty } from './Empty/Empty.svelte';
 export type { EmptyClassNames, EmptyDescription, EmptyImage, EmptySemanticName, EmptyStyles } from './Empty/types.js';
 export { default as Icon } from './Icon/Icon.svelte';

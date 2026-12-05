@@ -582,3 +582,28 @@ test.describe('Forced colors: Empty (specs/empty.md)', () => {
     });
   }
 });
+
+test.describe('Forced colors: the Tree', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#tree');
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  const item = (page: Page, id: string, name: string) => page.getByTestId(id).getByRole('treeitem', { name, exact: true });
+
+  test('a selected title takes the colors of a selection; lines and the box of a partly checked node stay', async ({ page }) => {
+    const apple = item(page, 'main', 'apple').locator('.ads-tree-content');
+    const plain = item(page, 'main', 'herb').locator('.ads-tree-content');
+    await apple.click();
+    await page.mouse.move(0, 0);
+    expect(await computed(apple, 'background-color')).not.toBe(await computed(plain, 'background-color'));
+    const folder = item(page, 'files', 'herb');
+    await folder.locator('.ads-tree-content').click();
+    expect(await computed(folder.locator('.ads-tree-content'), 'background-color')).not.toBe(await computed(item(page, 'files', 'grain').locator('.ads-tree-content'), 'background-color'));
+    expect(await computed(item(page, 'lines', 'apple').locator('.ads-tree-indent-unit'), 'border-left-style', '::before')).toBe('solid');
+    const half = item(page, 'main', 'citrus').locator('.ads-checkbox-icon');
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await computed(half, 'background-color', '::after')).not.toBe(canvas);
+  });
+});

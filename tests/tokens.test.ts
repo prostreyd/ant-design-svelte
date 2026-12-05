@@ -376,6 +376,17 @@ describe('dark theme (no extra file needed)', () => {
     expect(darkTheme.get('--ads-picker-selected-color')).toBe('var(--ads-color-text-inverse)');
   });
 
+  it('tree: a selected node shows more than a hovered one, and its text and a search match read on it', () => {
+    const page = '--ads-color-bg-container';
+    expect(ratio(darkTheme, '--ads-tree-node-selected-bg', page)).toBeGreaterThan(ratio(darkTheme, '--ads-tree-node-hover-bg', page));
+    // The title keeps the text color, and a match of `filterTreeNode` the blue of a text.
+    expect(darkTheme.get('--ads-tree-node-selected-color')).toBe('var(--ads-color-text)');
+    expect(darkTheme.get('--ads-tree-filter-color')).toBe('var(--ads-color-primary-text)');
+    for (const color of ['--ads-color-text', '--ads-color-primary-text']) {
+      expect(ratio(darkTheme, color, '--ads-tree-node-selected-bg'), color).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('the blue fills at rest are the dark primary of Ant Design', () => {
     for (const token of [
       '--ads-color-primary-solid',

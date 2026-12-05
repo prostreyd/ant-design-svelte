@@ -38,6 +38,7 @@ different from Ant Design on purpose.
   | `--ads-pagination-gap`, `-lg` | 8, 12 px | 4, 2 px |
   | `--ads-pagination-item-size-lg` | 40 px | 32 px |
   | `--ads-modal-padding` | 20px 24px | 14px 16px |
+  | `--ads-tree-indent` | 24 px | 16 px |
 
 - **N3. Heights agree.** A field, a button, a select (also `multiple`), a date and a time field and a one-line `InputTextArea` of one
   size are equally high: 36, 28 and 24 px (the one-line `InputTextArea` of the small size is 28 px, as it is 32 px on a wide screen).

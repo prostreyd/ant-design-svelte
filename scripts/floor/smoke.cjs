@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab and the Empty lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab and the Tree lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -71,7 +71,8 @@ const ENHANCEMENTS = [
   [/^forced-color-adjust:/, 'it only occurs inside the forced-colors block above'],
   [/^color-scheme:/, 'dark native controls: Firefox before 96 keeps the light ones in the dark theme'],
   [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16'],
-  [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one']
+  [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one'],
+  [/^overflow-anchor:/, 'the virtual list keeps the place itself: an engine without the property (WebKit 15.4) has no anchoring of its own to turn off']
 ];
 
 /**
@@ -746,6 +747,94 @@ async function emptyPage(context) {
     return [box.height === 35 && Math.abs(drawing.height - 35) <= 0.5, `box ${box.height}, drawing ${drawing.width}x${drawing.height}`];
   });
 
+  await page.close();
+}
+
+async function virtualListPage(context) {
+  const page = await newPage(context, base + '/#vlist');
+  await page.waitForSelector(idOf('main') + ' .row');
+  await settle(page);
+  const AREA = idOf('main') + ' .ads-vlist';
+  const count = () => page.evaluate((sel) => document.querySelectorAll(sel + ' .row').length, AREA);
+  const scrollAreaTo = (position) => page.evaluate(([sel, to]) => (document.querySelector(sel).scrollTop = to), [AREA, position]);
+
+  await check('virtual list: only the rows near the view are in the page, also after a scroll', async () => {
+    const before = await count();
+    await scrollAreaTo(100000);
+    await settle(page);
+    const after = await count();
+    return [before > 5 && before < 50 && after > 5 && after < 50, `rows ${before}, then ${after}`];
+  });
+
+  await check('virtual list: scrollTo puts the row at the top of the area', async () => {
+    await page.click(idOf('to-top'));
+    await settle(page);
+    const gap = await page.evaluate((sel) => {
+      const area = document.querySelector(sel);
+      const row = area.querySelector('.row[data-id="row 5000"]');
+      return row ? row.getBoundingClientRect().top - area.getBoundingClientRect().top : null;
+    }, AREA);
+    return [gap !== null && Math.abs(gap) <= 1, `gap ${gap}`];
+  });
+
+  await check('virtual list: a focused row keeps the focus when it is scrolled away', async () => {
+    await page.focus(`${AREA} .row[data-id="row 5003"]`);
+    await scrollAreaTo(0);
+    await settle(page);
+    const id = await page.evaluate(() => document.activeElement.getAttribute('data-id'));
+    return [id === 'row 5003', `focus on ${id}`];
+  });
+
+  await page.close();
+}
+
+async function treePage(context) {
+  const page = await newPage(context, base + '/#tree');
+  await page.waitForSelector(idOf('main') + ' [role="treeitem"]');
+  await settle(page);
+  const MAIN = idOf('main') + ' [role="treeitem"]';
+  const row = (pos) => `${idOf('main')} [data-pos="${pos}"]`;
+  const near = (a, b) => Math.abs(a - b) < 0.6;
+
+  await check('tree: a row is 24px with 4px under it, a level 24px, the switcher 24px, the box 16px', async () => {
+    const [first, second] = [await rectOf(page, row('0-0')), await rectOf(page, row('0-0-0'))];
+    const outer = await rectOf(page, `${row('0-0')} .ads-tree-switcher`);
+    const inner = await rectOf(page, `${row('0-0-0')} .ads-tree-switcher`);
+    const box = await rectOf(page, `${row('0-0')} .ads-checkbox-icon`);
+    const ok = near(second.y - first.y, 28) && near(inner.x - outer.x, 24) && near(outer.width, 24) && near(box.width, 16) && near(box.height, 16);
+    return [ok, `step ${second.y - first.y}, level ${inner.x - outer.x}, switcher ${outer.width}, box ${box.width}`];
+  });
+
+  await check('tree: a click selects, a key moves and Space checks', async () => {
+    await page.click(`${row('0-0-0')} .ads-tree-content`);
+    const selected = await attributeOf(page, row('0-0-0'), 'aria-selected');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    const checked = await attributeOf(page, row('0-0'), 'aria-checked');
+    return [selected === 'true' && checked === 'true', `selected ${selected}, checked ${checked}`];
+  });
+
+  await check('tree: a click on the switcher closes the branch', async () => {
+    const before = await page.evaluate((sel) => document.querySelectorAll(sel).length, MAIN);
+    await page.click(`${row('0-0')} .ads-tree-switcher`);
+    await settle(page);
+    const after = await page.evaluate((sel) => document.querySelectorAll(sel).length, MAIN);
+    return [before === 8 && after === 3, `rows ${before} -> ${after}`];
+  });
+
+  await check('tree: a virtual tree draws few rows and scrolls to a node', async () => {
+    await page.click(idOf('scroll'));
+    await settle(page);
+    const info = await page.evaluate((sel) => {
+      const area = document.querySelector(sel + ' .ads-vlist');
+      const rows = area.querySelectorAll('[role="treeitem"]');
+      const target = Array.from(rows).find((item) => item.textContent.trim() === 'item 50.3');
+      return { rows: rows.length, gap: target ? target.getBoundingClientRect().top - area.getBoundingClientRect().top : null };
+    }, idOf('virtual'));
+    return [info.rows < 40 && info.gap !== null && Math.abs(info.gap) <= 1, `rows ${info.rows}, gap ${info.gap}`];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-tree.png`) });
   await page.close();
 }
 
@@ -2123,6 +2212,8 @@ async function timePickerPage(context) {
     await notificationPage(context);
     await spinPage(context);
     await emptyPage(context);
+    await virtualListPage(context);
+    await treePage(context);
     await typographyPage(context);
     await iconPage(context);
     await menuPage(context);

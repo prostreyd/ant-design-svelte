@@ -779,6 +779,21 @@
   --ads-empty-image-fill: #f5f5f5;
   --ads-empty-image-fill-light: #fafafa;
   --ads-empty-image-bg: #ffffff;
+
+  /* Tree: a list of nodes with children (specs/tree.md). The narrow screen below has a smaller indent. */
+  --ads-tree-title-height: 24px;
+  --ads-tree-indent: 24px;
+  --ads-tree-switcher-size: 24px;
+  --ads-tree-node-gap: 4px;
+  --ads-tree-node-radius: var(--ads-radius-md);
+  --ads-tree-node-hover-bg: rgba(0, 0, 0, 0.04);
+  --ads-tree-node-selected-bg: #e6f4ff;
+  --ads-tree-node-selected-color: var(--ads-color-text);
+  --ads-tree-directory-selected-bg: var(--ads-color-primary-solid);
+  --ads-tree-directory-selected-color: var(--ads-color-text-inverse);
+  --ads-tree-line-color: var(--ads-color-border);
+  --ads-tree-filter-color: var(--ads-color-primary-text);
+  --ads-tree-drop-color: var(--ads-color-primary);
 }
 
 :root[data-theme='dark'] {
@@ -1088,6 +1103,12 @@
   --ads-empty-image-fill: #272727;
   --ads-empty-image-fill-light: #1d1d1d;
   --ads-empty-image-bg: #141414;
+  /*
+   * Tree in the dark theme; its other colors follow the shared ones. The selected node is brighter than the #111a2c of
+   * Ant Design, which showed less than a hovered node.
+   */
+  --ads-tree-node-hover-bg: rgba(255, 255, 255, 0.08);
+  --ads-tree-node-selected-bg: #15325b;
 }
 
 /*
@@ -1135,5 +1156,7 @@
     --ads-pagination-item-size-lg: 32px;
     --ads-pagination-gap-lg: 2px;
     --ads-modal-padding: 14px 16px;
+    /* Deep trees stay inside a small screen. */
+    --ads-tree-indent: 16px;
   }
 }

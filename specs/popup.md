@@ -332,6 +332,10 @@ as the React demo has. Chromium 90 and WebKit 15.4 do not know the property (Chr
 scrollbar; nothing else changes. The same run found that WebKit 15.4 gives a button a margin of its own, which was fixed in
 `Button`: it was no enhancement.
 
+**A fifth enhancement (the maintainer, 2026-12-05).** `overflow-anchor`: the virtual list (`specs/vlist.md`, used by `Tree`)
+turns the browser's own scroll anchoring off, because it keeps the place itself. An engine without the property (WebKit
+15.4) has no such anchoring, so there is nothing to turn off and nothing is lost.
+
 **Since 2026-11-29** the CI runs `npm run test:floor` on every pushed branch (job `floor` of `.github/workflows/ci.yml`),
 and a release waits for it. A local run is for reproducing a red job or for a change of the smoke.
 
