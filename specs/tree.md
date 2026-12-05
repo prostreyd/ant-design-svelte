@@ -2,8 +2,8 @@
 
 Status: **agreed with the maintainer on 2026-12-04 (workflow stage 2 done): Q1 A, Q2 B, Q3 A, P1 to P9 accepted** (see
 "Agreed decisions"). **Implemented, tested and documented on 2026-12-04** (stages 3 to 6) together with the virtual list
-([vlist.md](vlist.md)), on one branch: the maintainer asked for it so that the list could be fixed while the Tree used it. Not
-committed: it waits for the maintainer's "запуш". What implementation found is in "Implementation notes". Agreed before the
+([vlist.md](vlist.md)), on one branch: the maintainer asked for it so that the list could be fixed while the Tree used it.
+**Released in 0.23.0 (2026-12-05).** What implementation found is in "Implementation notes". Agreed before the
 specification (step 0, 2026-12-04): virtual scrolling is built **now**, in 1.0; the logic of a tree and the box of a checkbox
 become internal parts.
 
@@ -352,7 +352,7 @@ the hover 1.23). In forced colors, selection, the drop line and the highlight us
   `FolderOutlined`, `FolderOpenOutlined`, `PlusSquareOutlined`, `MinusSquareOutlined`, `LoadingOutlined`. A new entry
   `Tree` → `Icon` in `DEPENDENCIES` of `scripts/check-architecture.mjs`.
 - **Parts (`internal/`):**
-  - `vlist/`, new: virtual scrolling ([vlist.md](vlist.md)), built first, on its own branch.
+  - `vlist/`, new: virtual scrolling ([vlist.md](vlist.md)), built with this component, on the same branch.
   - `tree-core/`, new, built with this component: nodes from the data, the visible rows with level and position, expansion,
     check passing, ranges, typeahead, drop places. No Svelte markup. `TreeSelect` will use it.
   - `checkbox-box/`, new, taken out of `Checkbox`: the drawn box and its states, used by `Checkbox` and `Tree`. `Checkbox` keeps

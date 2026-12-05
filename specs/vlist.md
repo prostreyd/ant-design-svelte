@@ -1,7 +1,7 @@
 # Virtual list specification (internal primitive)
 
 Status: **implemented and tested on 2026-12-04**; the maintainer decided that virtual scrolling is built now, and then that it
-goes together with `Tree` on one branch (`feat/tree`), not into `main` first. Not committed. Not exported: no public API,
+goes together with `Tree` on one branch (`feat/tree`), not into `main` first. Released with `Tree` in 0.23.0 (2026-12-05). Not exported: no public API,
 changes need no major version.
 
 The source code of Ant Design (React, Vue, Angular) was **not read**. Used: documentation, changelogs, issue trackers and
@@ -101,8 +101,6 @@ without the property (Safari 15.4) has no such anchoring, so it loses nothing. T
 the floor on 2026-12-05 (recorded in [popup.md](popup.md)). The floor itself runs on GitHub (job `floor`), not locally.
 
 ## Quality matrix
-
-Proposed. The test files are created with the implementation.
 
 | Row | Status | Where |
 |---|---|---|
