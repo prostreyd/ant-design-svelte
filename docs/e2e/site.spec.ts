@@ -22,6 +22,7 @@ import { demos as timePickerDemos } from '../src/docs/data/time-picker.ts';
 import { demos as spaceDemos } from '../src/docs/data/space.ts';
 import { demos as spinDemos } from '../src/docs/data/spin.ts';
 import { demos as emptyDemos } from '../src/docs/data/empty.ts';
+import { demos as treeDemos } from '../src/docs/data/tree.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
@@ -250,6 +251,7 @@ const EXAMPLES = [
   ['form', formDemos],
   ['empty', emptyDemos],
   ['tooltip', tooltipDemos],
+  ['tree', treeDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -426,7 +428,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Empty', 'Tooltip', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Empty', 'Tooltip', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
     const PLANNED = ['Table'];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
@@ -609,10 +611,11 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(15)).toContainText('dependencies');
     await expect(now.locator('.chips').nth(16)).toContainText('imageAlt');
     await expect(now.locator('.chips').nth(17)).toContainText('placement');
-    await expect(now.locator('.chips').nth(18)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(19)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(20)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(21)).toContainText('stack');
+    await expect(now.locator('.chips').nth(18)).toContainText('treeData');
+    await expect(now.locator('.chips').nth(19)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(20)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(21)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(22)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -4640,6 +4643,87 @@ test.describe('Empty page', () => {
     test(`passes axe in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await open(page, 'components/empty/');
+      expect(await accessibilityViolations(page)).toEqual([]);
+    });
+  }
+});
+
+test.describe('Tree page', () => {
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    // A loop over every example with several browser commands each: WebKit needs about three times the default time.
+    test.slow();
+    await open(page, 'components/tree/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(treeDemos.length);
+
+    for (let i = 0; i < treeDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre [role="tree"]').first()).toBeVisible();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/tree/${String(i + 1).padStart(2, '0')}-${treeDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('the two trees of the checkable demo keep their own checks', async ({ page }) => {
+    await open(page, 'components/tree/');
+    const trees = demoOf(page, 'Checkable').getByRole('tree');
+    const checked = (index: number) => trees.nth(index).locator('[aria-checked="true"]');
+    const before = await checked(1).count();
+    await trees.nth(0).getByRole('treeitem', { name: 'Lake' }).locator('.ads-tree-checkbox').click();
+    await expect(trees.nth(0).getByRole('treeitem', { name: 'Lake' })).toHaveAttribute('aria-checked', 'true');
+    await expect(checked(1)).toHaveCount(before);
+  });
+
+  test('search opens the way to a match and highlights it', async ({ page }) => {
+    await open(page, 'components/tree/');
+    const demo = demoOf(page, 'Searchable');
+    await expect(demo.getByRole('treeitem', { name: 'Tower' })).toHaveCount(0);
+    await demo.getByRole('textbox', { name: 'Search the parks' }).or(demo.getByRole('searchbox', { name: 'Search the parks' })).fill('tow');
+    await expect(demo.getByRole('treeitem', { name: 'Tower' })).toHaveClass(/ads-tree-node-filtered/);
+  });
+
+  test('loading on demand brings the children', async ({ page }) => {
+    await open(page, 'components/tree/');
+    const demo = demoOf(page, 'Load on demand');
+    await demo.getByRole('treeitem', { name: 'Open to load' }).first().locator('.ads-tree-switcher').click();
+    await expect(demo.getByRole('treeitem', { name: 'Child' })).toHaveCount(2);
+  });
+
+  test('the virtual demo draws few rows and scrolls to a node', async ({ page }) => {
+    await open(page, 'components/tree/');
+    const demo = demoOf(page, 'Virtual scrolling');
+    expect(await demo.getByRole('treeitem').count()).toBeLessThan(40);
+    await demo.getByRole('button', { name: 'Scroll to item 100.25' }).click();
+    await expect(demo.getByRole('treeitem', { name: 'Item 100.25' })).toBeInViewport();
+  });
+
+  test('the drag demo moves a node by keyboard and says so', async ({ page }) => {
+    await open(page, 'components/tree/');
+    const demo = demoOf(page, 'Dragging');
+    await demo.getByRole('treeitem', { name: 'Calls' }).focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('Calls moved');
+    await expect(demo.getByRole('treeitem', { name: 'Calls' })).toBeFocused();
+    await expect(demo.getByRole('treeitem', { name: 'Calls' })).toHaveAttribute('aria-posinset', '1');
+  });
+
+  test('nothing is cut off at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/tree/');
+    const wide = await page.locator('.demo-pre').evaluateAll((previews) =>
+      previews.filter((preview) => Array.from(preview.querySelectorAll('.ads-tree-content, .ads-radio-group, .ads-btn')).some((part) => part.getBoundingClientRect().right > preview.getBoundingClientRect().right + 1)).length
+    );
+    expect(wide).toBe(0);
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`passes axe in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await open(page, 'components/tree/');
       expect(await accessibilityViolations(page)).toEqual([]);
     });
   }

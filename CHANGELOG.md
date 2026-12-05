@@ -9,6 +9,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Tree`, with `DirectoryTree` and `TreeNode`: data with levels. Nodes come from `treeData` or as markup; they open and close,
+  are selected (`multiple`), checked (`checkable`, `checkStrictly`), loaded on demand (`loadData`), highlighted
+  (`filterTreeNode`) and dragged (`draggable`, `allowDrop`, `ondrop`), with lines, icons and custom titles. With a `height`
+  only the rows in view are drawn, and `scrollTo` goes to a node. The state is bound (`bind:expandedKeys`,
+  `bind:selectedKeys`, `bind:checkedKeys`). The keyboard follows the WAI-ARIA tree view: arrows, typing, `*`, ranges, and
+  Alt with the arrows to move a node. `Enter` selects (in Ant Design it opens a folder). Not checked with a real screen reader.
+
 ### Changed
 
 - Dark theme: the selected item of a `Menu` (also in a `Dropdown`) is easier to see: `--ads-menu-item-selected-bg` and

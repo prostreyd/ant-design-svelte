@@ -51,6 +51,10 @@
   {:else if name === 'Space'}
     <rect x="14" y="14" width="34" height="18" rx="4" /><rect class="fl" x="62" y="14" width="34" height="18" rx="4" /><rect x="110" y="14" width="34" height="18" rx="4" />
     <path d="M26 46h108v18H26zM62 46v18M98 46v18" />
+  {:else if name === 'Tree'}
+    <path d="M24 12h5M24 30h5M44 46h5M44 62h5M38 12h46M58 30h46M58 46h46M38 62h46" />
+    <rect class="fl" x="56" y="40" width="54" height="12" rx="3" />
+    <path d="M26 18v44M46 36v26" />
   {:else if name === 'Empty'}
     <rect class="fl" x="58" y="8" width="44" height="30" rx="6" /><path d="M50 50h60" /><rect x="64" y="58" width="32" height="12" rx="4" />
   {:else if name === 'DatePicker'}

@@ -27,5 +27,6 @@ export const WIREFRAMES = [
   'Drawer',
   'Pagination',
   'Empty',
+  'Tree',
   'Table'
 ] as const;
