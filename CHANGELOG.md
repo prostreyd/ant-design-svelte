@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-10
+
 ### Added
 
 - `Table`, with `TableColumn`, `TableColumnGroup`, `TableSummary`, `TableSummaryRow` and `TableSummaryCell`: rows of records in
