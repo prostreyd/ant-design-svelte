@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-10
+
 ### Fixed
 
 - `Input`, `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP` in forced-colors modes (Windows High Contrast): a
