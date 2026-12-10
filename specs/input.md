@@ -245,6 +245,10 @@ to measure against, and the column has to be bounded (`grid-template-columns: mi
   dark theme the border of the field against the page, the placeholder against the field (4.5:1), the clear icon
   and the focus ring reach their ratios in the rest, hover and focus states; the default light set is Ant Design's
   own and does not reach them (see "Colors"). Disabled is exempt (WCAG).
+- Forced colors (Windows High Contrast): the mode replaces the border color and drops the shadow ring, which are what
+  show the focus, so a focused field that is not disabled draws a 2px outline in `Highlight`, 1px outside the border
+  (as `Select` and the date fields do). Until 2026-12-10 a focused field looked the same as one at rest in this mode.
+  The colors of `status` are replaced too; the status stays in `aria-invalid` and in the message of a `FormItem`.
 - `prefers-reduced-motion: reduce` disables the border transition and the textarea height animation. The text area had no such
   rule until 2026-12-01: its colors faded for 0.2s also with reduced motion, and the dark-theme contrast test of the
   placeholder, which reads right after the theme is set, once failed on CI with 2.19 (read 130ms into the fade). A browser test
@@ -550,6 +554,18 @@ depends on the code around each mutation, so re-run it after editing a component
   frame now; the e2e test fails without that). The unit tests found an empty paste that removed a character of `InputOTP`.
 - Not covered by an automatic test: a real screen reader and a real IME keyboard (the composition is simulated with the DevTools
   protocol and with composition events); only Chromium is run (as for the other components).
+
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/Input.test.ts`, `tests/InputTextArea.test.ts`, `tests/InputPassword.test.ts`, `tests/InputSearch.test.ts` and `tests/InputOTP.test.ts`: axe without violations, `aria-invalid` for `status="error"` and a soft limit, the count in `aria-describedby` after the consumer's ids, named native buttons, the `role="group"` of `InputOTP` with cells named by their place. The Authoring Practices have no pattern for a text field: the roles are the native ones (`textbox`, `searchbox`, `spinbutton`), which `screen-reader/input.spec.ts` hears from Orca |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Input cases, three engines): a focused field, a text area and a code cell draw an outline in a system color, a field at rest has none; the border keeps a system color |
+| IME | test | `e2e/input-ime.chromium.spec.ts` (composition through the debugging protocol): the limit cuts at the end of a composition, the confirming Enter does not search, a code cell takes its characters when the composition ends; `e2e/input.spec.ts` with composition events in the three engines. A real input method on a real keyboard is **not checked** |
+| Touch | test | `e2e/field-click-touch.chromium.spec.ts`: a tap beside a prefix or on it focuses the field. A real touch device is **not checked**; the page and the README say so |
+| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browser floor | test | `npm run test:floor`: `scripts/floor/smoke.cjs` types into a field and checks the value, and audits the CSS of the fixtures |
+| Screen reader | test | `screen-reader/input.spec.ts` (Orca with Firefox, run on 2026-11-20; see "A11y"). NVDA, JAWS, VoiceOver and a phone are **not checked**; the page and the README say so |
 
 ## Dependencies
 
