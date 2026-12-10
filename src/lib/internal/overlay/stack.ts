@@ -18,6 +18,8 @@ export interface OverlayLayer {
 }
 
 const stack: OverlayLayer[] = [];
+/** When each layer joined, on the clock of `event.timeStamp`. */
+const joined = new WeakMap<OverlayLayer, number>();
 
 /** The open layers, the oldest first. The last one is the topmost. */
 export function openOverlays(): readonly OverlayLayer[] {
@@ -30,6 +32,10 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing) return;
   // The listener exists only while a layer is open.
   const top = stack[stack.length - 1] as OverlayLayer;
+  // A key pressed before the layer existed is not for it: the Escape whose handler opened a dialog reaches this listener
+  // too, because the dialog joins in a microtask, and browsers run those between the listeners of one event. An engine
+  // that counts `timeStamp` from 1970 makes the time larger than any `performance.now()`: nothing is skipped there.
+  if (event.timeStamp <= (joined.get(top) as number)) return;
   if (event.key === 'Escape') {
     if (!top.escape()) return;
     try {
@@ -52,6 +58,7 @@ function onKeyDown(event: KeyboardEvent): void {
  */
 export function registerOverlay(layer: OverlayLayer): () => void {
   stack.push(layer);
+  joined.set(layer, performance.now());
   if (stack.length === 1) window.addEventListener('keydown', onKeyDown);
   return () => {
     const index = stack.indexOf(layer);

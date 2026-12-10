@@ -206,7 +206,10 @@ layer without a mask (a Drawer with no mask) takes only what it needs.
   topmost layer: its `escape()` says whether it closes, and then `dismiss('escape', event)` is called with the key **not yet cancelled** (so a layer can refuse by calling
   `event.preventDefault()` in its handler, which is how the Modal vetoes a close), and the key is cancelled after the call, whether the layer closed or refused; a
   key that was already handled (`defaultPrevented`, which is how a popup says it used Escape) or that ends an IME composition
-  is ignored. The listener is on `window`, so it runs after the document listener of the popups. **Tab** is handled by the
+  is ignored. So is a key older than the topmost layer (its `event.timeStamp` is not later than the moment the layer joined):
+  a layer opened by a handler of that very key (a confirm on Escape) joins in a microtask, which browsers run between the
+  listeners of one event, and would otherwise take the key and close at once (Chromium and WebKit, found with the Table
+  examples). The listener is on `window`, so it runs after the document listener of the popups. **Tab** is handled by the
   topmost layer only, so a second Modal over the first does not have two traps fighting.
 - **O5.** `openOverlay` does these in a fixed order: remember the focused element, join the stack, move focus in, put `inert` on the
   outside, lock the scroll. Focus goes in **before** the page is put out of reach: where the engine does not know `inert` the page gets

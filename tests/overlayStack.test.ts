@@ -49,6 +49,28 @@ describe('the stack (O4)', () => {
     expect(openOverlays()).toEqual([two.layer]);
   });
 
+  it('the key that opened a layer is not for it: an Escape older than the layer reaches no layer and is not cancelled', () => {
+    const lower = open();
+    let upper: ReturnType<typeof open> | undefined;
+    // A handler of the Escape opens the second layer while the key is still on its way to the window.
+    const opener = () => (upper = open());
+    document.body.addEventListener('keydown', opener);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    // The clock of the browsers (time since the page loaded); jsdom counts from 1970.
+    Object.defineProperty(event, 'timeStamp', { value: performance.now() - 1 });
+    document.body.dispatchEvent(event);
+    document.body.removeEventListener('keydown', opener);
+    expect(upper!.layer.dismiss).not.toHaveBeenCalled();
+    expect(lower.layer.dismiss).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+
+    // A later Escape, on the same clock, closes it.
+    const later = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    Object.defineProperty(later, 'timeStamp', { value: performance.now() + 1 });
+    document.body.dispatchEvent(later);
+    expect(upper!.layer.dismiss).toHaveBeenCalledExactlyOnceWith('escape', later);
+  });
+
   it('Escape closes the topmost layer only, and the key is cancelled', () => {
     const lower = open();
     const upper = open();
