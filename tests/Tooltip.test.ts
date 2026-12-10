@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_PRESET_COLORS } from '../src/lib/Tooltip/types';
 import TooltipHarness from './fixtures/TooltipHarness.svelte';
 import TooltipNestedHarness from './fixtures/TooltipNestedHarness.svelte';
+import TooltipStackedHarness from './fixtures/TooltipStackedHarness.svelte';
 import { panelRect, type Place } from './popupHelpers';
 
 // The trigger gets a rectangle and the panel a size, so that the placement has numbers to work with.
@@ -728,6 +729,28 @@ describe('Tooltip: inside another popup (R13)', () => {
     await tick();
     expect(tipOpen()).toBe('true');
     expect(outerOpen()).toBe('true');
+  });
+
+  it('two tooltips on one child: both find the button through the inner wrapper and describe it', async () => {
+    render(TooltipStackedHarness);
+    await tick();
+    const ids = [...document.querySelectorAll('[role="tooltip"]')].map((tip) => tip.id);
+    expect(ids).toHaveLength(2);
+    const described = screen.getByTestId('trigger').getAttribute('aria-describedby')!.split(' ');
+    expect(described.sort()).toEqual([...ids].sort());
+    // Both are placed at the button (above it, centered), not at the inner wrapper, which has no box.
+    const roots = [...document.querySelectorAll<HTMLElement>('.ads-popup')];
+    expect(roots).toHaveLength(2);
+    expect(roots[0].style.transform).toBe(roots[1].style.transform);
+    expect(roots[0].style.transform).not.toBe('');
+  });
+
+  it('a tooltip around a Dropdown is placed at the button, as the menu is', async () => {
+    render(TooltipStackedHarness, { inner: 'dropdown' });
+    await tick();
+    const tip = document.querySelector('[role="tooltip"]')!.closest<HTMLElement>('.ads-popup')!;
+    expect(tip.style.transform).toBe('translate(390px, 258px)');
+    expect(screen.getByTestId('trigger').getAttribute('aria-describedby')).toBe(document.querySelector('[role="tooltip"]')!.id);
   });
 
   it('Escape closes the tip first, and the popup it was opened from on the next one', async () => {

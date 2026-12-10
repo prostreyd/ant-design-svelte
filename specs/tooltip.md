@@ -390,7 +390,7 @@ Rule 5.5 of the rules for AI assistants: what this component uses besides its ow
 
 | Needs | Kind | Why |
 |---|---|---|
-| `internal/popup` | primitive | Places and shows the panel next to the trigger; the primitive is shared with Select and the next anchored components. |
+| `internal/popup` | primitive | Places and shows the panel next to the trigger; the primitive is shared with Select and the next anchored components. Its trigger part (`trigger.ts`) follows the child and links `aria-describedby`. |
 | helpers | helper | `contrast`, `env`, `options`, `semantic` from `src/lib/internal/`. |
 
 ## Quality matrix

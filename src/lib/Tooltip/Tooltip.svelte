@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { contrastText } from '../internal/contrast.js';
-  import { isProduction } from '../internal/env.js';
   import { resolveOption } from '../internal/options.js';
   import Popup from '../internal/popup/Popup.svelte';
+  import { focusTargetOrSelf, linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS } from '../internal/popup/types.js';
   import { classList, styleText } from '../internal/semantic.js';
@@ -109,49 +109,17 @@
     onopenchange?.(next);
   }
 
-  // Follows the first element of the wrapper while it changes (an `{#if}` swaps the child, a list re-renders).
-  function track(node: HTMLElement): () => void {
-    const read = () => {
-      firstElement = node.firstElementChild instanceof HTMLElement ? node.firstElementChild : null;
-      if (!firstElement && !isProduction() && node.textContent?.trim()) {
-        console.warn('Tooltip: the child must be one element; a text-only child cannot be a trigger.');
-      }
-    };
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(node, { childList: true });
-    return () => observer.disconnect();
-  }
-
-  // What can take focus. The description belongs to the element that does: a `Checkbox` is a label with an input inside,
-  // and a screen reader reads the description of the input, not the one of the label around it.
-  const FOCUSABLE =
-    'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
-    'textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable=""], [contenteditable="true"]';
+  const track = trackTrigger('Tooltip', (trigger) => (firstElement = trigger.element));
 
   // `aria-describedby` on the trigger only while the panel exists: a reference to an id that is not on the page is
-  // what accessibility scanners report. The trigger is the first element, or the first focusable element inside it;
-  // a trigger with nothing to focus (a plain `<span>`) gets it itself. A value the consumer already set is kept, and a
-  // rewrite of the attribute by the consumer's own markup is repaired.
+  // what accessibility scanners report. The description belongs to the element that takes focus: a `Checkbox` is a label
+  // with an input inside, and a screen reader reads the description of the input, not the one of the label around it. A
+  // trigger with nothing to focus (a plain `<span>`) gets it itself. A value the consumer already set is kept.
   $effect(() => {
     const anchorTarget = anchorElement;
     if (!popupOpen || panel === null || anchorTarget === null) return;
-    const target = anchorTarget.matches(FOCUSABLE) ? anchorTarget : (anchorTarget.querySelector<HTMLElement>(FOCUSABLE) ?? anchorTarget);
-    const id = panelId;
-    const tokens = () => (target.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
-    const add = () => {
-      const list = tokens();
-      if (!list.includes(id)) target.setAttribute('aria-describedby', [...list, id].join(' '));
-    };
-    add();
-    const observer = new MutationObserver(add);
-    observer.observe(target, { attributes: true, attributeFilter: ['aria-describedby'] });
-    return () => {
-      observer.disconnect();
-      const rest = tokens().filter((token) => token !== id);
-      if (rest.length > 0) target.setAttribute('aria-describedby', rest.join(' '));
-      else target.removeAttribute('aria-describedby');
-    };
+    const target = focusTargetOrSelf(anchorTarget);
+    return linkAttributes(target, { add: [['aria-describedby', panelId]] });
   });
 
   const preset = $derived(
@@ -186,7 +154,7 @@
   );
 </script>
 
-<span class="ads-tooltip-trigger" {@attach track} {@attach popupTriggers({
+<span class="ads-tooltip-trigger" data-ads-trigger {@attach track} {@attach popupTriggers({
     trigger: triggers,
     open: () => open,
     setOpen: (next) => setOpen(next),

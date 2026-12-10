@@ -438,6 +438,28 @@ public; no change for the other users):
 
 Tests: `tests/popupPlacement.test.ts`, `tests/popupTriggers.test.ts`, `tests/Dropdown*.test.ts`, `e2e/dropdown.spec.ts`.
 
+## The trigger (2026-12-10, before the Popover)
+
+Tooltip and Dropdown each had their own copy of the same mechanism: follow the first element of the wrapper, find what
+takes focus in it, and put ARIA attributes on that element. The Popover is its third user, so it was moved into the
+primitive on a separate branch first (`specs/popover.md`, Q1, the maintainer's decision of 2026-12-10). `trigger.ts`:
+
+- **The wrapper** is a `<span>` with `display: contents` and the attribute `data-ads-trigger`.
+- `firstElementIn(wrapper)`: the first element, **looking through the wrappers of other popups**. Before, a Tooltip around a
+  Dropdown (or two Tooltips on one button) was placed at the inner wrapper, which has no box: the panel stood at the
+  corner of the page. Now both find the button. Only wrappers are looked through: a plain `<span>` around a disabled button
+  stays the trigger (the Tooltip advice for such buttons).
+- `trackTrigger(component, onread)`: an attachment for the wrapper that reports the element and its focus target (the
+  `focusableIn` rule of the overlay primitive) now and after every change of the children, of an `href` or of a `tabindex`;
+  a text-only child warns in development with the component's name.
+- `linkAttributes(target, { set, add })`: `set` puts an attribute only where the consumer set none and takes it away only if
+  it still has our value (Dropdown: `aria-haspopup`, `aria-expanded`, `aria-controls`, `id`); `add` merges an id into a
+  list of ids and takes away only that id (Tooltip: `aria-describedby`). Both repair a rewrite by the consumer's markup.
+
+Changed for the Tooltip: the element that gets `aria-describedby` is now found by `focusableIn`, like the Dropdown's. The
+only case that differs is a trigger whose only focusable element is disabled (a `<label>` around a disabled checkbox): the
+description goes on the disabled input instead of the label, which is the element a screen reader reaches.
+
 ## The arrow (changed 2026-11-13 and 2026-11-14, after the Tooltip was looked at)
 
 What the maintainer saw in the Tooltip, in the order it was found, and what the primitive does now:

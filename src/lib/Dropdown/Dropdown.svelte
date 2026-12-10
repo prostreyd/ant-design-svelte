@@ -9,9 +9,10 @@
   import { isProduction } from '../internal/env.js';
   import type { HostedMenu, MenuHost } from '../internal/menuHost.js';
   import { resolveOption } from '../internal/options.js';
-  import { focusableIn, focusQuietly, tabbables } from '../internal/overlay/focus.js';
+  import { focusQuietly, tabbables } from '../internal/overlay/focus.js';
   import Popup from '../internal/popup/Popup.svelte';
   import { isInsideLayer, openLayers } from '../internal/popup/layers.js';
+  import { linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS, type PopupPoint } from '../internal/popup/types.js';
   import { classList } from '../internal/semantic.js';
@@ -111,20 +112,10 @@
   const shown = $derived(open && usable && anchor !== null);
   let panel = $state<HTMLElement | null>(null);
 
-  // Follows the first element of the wrapper while it changes (an `{#if}` swaps the child, a list re-renders).
-  function track(node: HTMLElement): () => void {
-    const read = () => {
-      triggerElement = node.firstElementChild instanceof HTMLElement ? node.firstElementChild : null;
-      focusTarget = triggerElement ? focusableIn(triggerElement) : null;
-      if (!triggerElement && !isProduction() && node.textContent?.trim()) {
-        console.warn('Dropdown: the child must be one element; a text-only child cannot be a trigger.');
-      }
-    };
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'tabindex'] });
-    return () => observer.disconnect();
-  }
+  const track = trackTrigger('Dropdown', (trigger) => {
+    triggerElement = trigger.element;
+    focusTarget = trigger.focusTarget;
+  });
 
   $effect(() => {
     if (!isProduction() && usable && isButton && triggerElement && !focusTarget) {
@@ -146,20 +137,9 @@
     ];
     if (shown && menuId) wanted.push(['aria-controls', menuId]);
     wanted.push(['id', `ads-dropdown-${uid}-trigger`]);
-    // An empty `id` is no `id`.
-    const missing = (name: string) => (name === 'id' ? !target.id : !target.hasAttribute(name));
-    const ours = wanted.filter(([name]) => missing(name));
-    const add = () => {
-      for (const [name, value] of ours) if (missing(name)) target.setAttribute(name, value);
-    };
-    add();
+    const unlink = linkAttributes(target, { set: wanted });
     labelId = target.id;
-    const observer = new MutationObserver(add);
-    observer.observe(target, { attributes: true, attributeFilter: ours.map(([name]) => name) });
-    return () => {
-      observer.disconnect();
-      for (const [name, value] of ours) if (target.getAttribute(name) === value) target.removeAttribute(name);
-    };
+    return unlink;
   });
 
   const isDisabledElement = (element: HTMLElement | null) =>
@@ -425,6 +405,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span
   class="ads-dropdown-trigger"
+  data-ads-trigger
   onclick={handleClick}
   onkeydown={handleKeydown}
   {@attach track}
