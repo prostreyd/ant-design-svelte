@@ -329,6 +329,20 @@ describe('Tooltip: trigger (decision 2, P9)', () => {
     expect(parentOpen()).toBe('false');
   });
 
+  // The tip stands at `anchor`, not at the trigger. A press on the trigger was a press outside: it closed the tip, and the
+  // click after it opened it again.
+  it('trigger: with anchor, a press on the trigger is not outside either, so a second click closes the tip', async () => {
+    await mount({ mode: 'anchored-trigger', trigger: ['click'] });
+    await fireEvent.click(trigger());
+    await tick();
+    press(trigger());
+    await tick();
+    expect(parentOpen()).toBe('true');
+    await fireEvent.click(trigger());
+    await tick();
+    expect(parentOpen()).toBe('false');
+  });
+
   it('trigger: "contextMenu" opens and blocks the browser menu', async () => {
     await mount({ trigger: 'contextMenu' });
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });

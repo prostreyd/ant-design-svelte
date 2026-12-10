@@ -58,8 +58,8 @@
     /** On a viewport narrower than 400 px the panel is kept inside its width, over its anchor if need be. */
     keepInNarrowWidth?: boolean;
     /**
-     * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point): a press on it is
-     * not outside, and a popup that holds it is the parent of this one.
+     * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point or at another
+     * element): a press on it is not outside. Without an anchor, a popup that holds it is the parent of this one.
      */
     owner?: HTMLElement | null;
     /** Mount the panel (hidden) before the first opening instead of at it (Menu `forceSubMenuRender`). Not on the server. */
@@ -205,6 +205,7 @@
       id: frameId,
       panel: () => panel,
       anchor: () => anchorElement ?? owner,
+      owner: () => owner,
       outsidePress: () => dismiss?.outsidePress !== false,
       escape: () => dismiss?.escape !== false,
       dismiss: () => {

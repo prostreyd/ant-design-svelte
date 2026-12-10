@@ -84,6 +84,8 @@
 
   /** The panel (the positioned root of the popup), once it has been created by the first opening. */
   let panel = $state<HTMLElement | null>(null);
+  /** The wrapper of the trigger. With `anchor` it is not the anchor, and a press on it is still not a press outside. */
+  let wrapper = $state<HTMLElement | null>(null);
   /** The first element inside the wrapper: what the tooltip is placed next to, unless `anchor` is given. */
   let firstElement = $state<HTMLElement | null>(null);
 
@@ -149,7 +151,7 @@
   );
 </script>
 
-<span class="ads-tooltip-trigger" data-ads-trigger {@attach track} {@attach popupTriggers({
+<span class="ads-tooltip-trigger" bind:this={wrapper} data-ads-trigger {@attach track} {@attach popupTriggers({
     trigger: triggers,
     open: () => open,
     setOpen: (next) => setOpen(next),
@@ -162,6 +164,7 @@
 <Popup
   bind:open={() => popupOpen, setOpen}
   bind:panel
+  owner={anchor ? wrapper : null}
   anchor={hasTitle ? anchorElement : null}
   placement={resolvedPlacement}
   {autoAdjustOverflow}

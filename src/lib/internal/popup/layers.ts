@@ -20,6 +20,11 @@ export interface Layer {
   panel: () => HTMLElement | null;
   /** The element the popup is anchored to, or `null` for a point or no anchor. A press on it is not outside. */
   anchor: () => HTMLElement | null;
+  /**
+   * Another element the popup belongs to: the trigger of a popup placed at a point or at another element. A press on it is
+   * not outside either.
+   */
+  owner?: () => HTMLElement | null;
   /** Whether an outside press closes this popup. */
   outsidePress: () => boolean;
   /** Whether Escape closes this popup. */
@@ -50,9 +55,9 @@ function parentOf(layer: Layer): Layer | undefined {
   return undefined;
 }
 
-/** Whether `target` belongs to the popup: its panel, its anchor, or any popup opened from it. */
+/** Whether `target` belongs to the popup: its panel, its anchor, its owner, or any popup opened from it. */
 export function isInsideLayer(layer: Layer, target: Node): boolean {
-  if (layer.panel()?.contains(target) || layer.anchor()?.contains(target)) return true;
+  if (layer.panel()?.contains(target) || layer.anchor()?.contains(target) || layer.owner?.()?.contains(target)) return true;
   return stack.some((other) => other !== layer && parentOf(other) === layer && isInsideLayer(other, target));
 }
 

@@ -460,6 +460,14 @@ Changed for the Tooltip: the element that gets `aria-describedby` is now found b
 only case that differs is a trigger whose only focusable element is disabled (a `<label>` around a disabled checkbox): the
 description goes on the disabled input instead of the label, which is the element a screen reader reaches.
 
+**The trigger of a panel placed at another element (2026-12-10, found on the Popover page).** With `anchor`, the panel of a
+Tooltip or a Popover stands at that element, while its trigger stays the child of the wrapper. The layer knew only the
+anchor, so a press on the trigger was a press outside: it closed the panel, and the click right after opened it again,
+and a `click` trigger could never close it. A layer now also has an `owner` (`Popup` passes its `owner` prop to it), and a
+press inside the owner is not outside; the Tooltip and the Popover give their wrapper as the owner when `anchor` is set.
+Without an anchor the owner still stands in for it (the point of a context menu). Tests: `tests/Tooltip.test.ts`,
+`tests/Popover.test.ts`.
+
 ## The arrow (changed 2026-11-13 and 2026-11-14, after the Tooltip was looked at)
 
 What the maintainer saw in the Tooltip, in the order it was found, and what the primitive does now:

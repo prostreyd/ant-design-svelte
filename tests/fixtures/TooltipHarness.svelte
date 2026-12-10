@@ -6,7 +6,7 @@
 
   interface Props extends Omit<ComponentProps<typeof Tooltip>, 'children' | 'anchor'> {
     /** What is inside the tooltip: one button, a button that swaps for a link, text only, nothing (with `anchor`). */
-    mode?: 'button' | 'swap' | 'text' | 'anchor' | 'none' | 'checkbox' | 'veto' | 'snippet' | 'span' | 'loading' | 'select' | 'disabled';
+    mode?: 'button' | 'swap' | 'text' | 'anchor' | 'none' | 'checkbox' | 'veto' | 'snippet' | 'span' | 'loading' | 'select' | 'disabled' | 'anchored-trigger';
     /** An `aria-describedby` written by the consumer's own markup. */
     describedBy?: string;
   }
@@ -33,6 +33,10 @@
   </Tooltip>
 {:else if mode === 'anchor'}
   <Tooltip bind:open {title} anchor={anchorElement} {...rest} />
+{:else if mode === 'anchored-trigger'}
+  <Tooltip bind:open {title} anchor={anchorElement} {...rest}>
+    <button type="button" data-testid="trigger">Trigger</button>
+  </Tooltip>
 {:else if mode === 'none'}
   <Tooltip bind:open {title} {...rest} />
 {:else if mode === 'text'}
