@@ -29,7 +29,7 @@ export const STATUSES = ['test', 'manual', 'manual pending', 'n/a'];
 export const MANUAL_ONLY_ROWS = ['Screen reader', 'IME', 'Touch'];
 
 /** Specifications that predate rule 9.2 (2026-11-13) and have no matrix yet. */
-export const LEGACY = ['button', 'checkbox', 'input', 'popup', 'select', 'switch'];
+export const LEGACY = ['button', 'checkbox', 'popup', 'select', 'switch'];
 
 const MIN_REASON = 15;
 

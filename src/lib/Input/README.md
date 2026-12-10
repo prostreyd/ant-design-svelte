@@ -141,7 +141,10 @@ The dark theme needs no extra file.
 - IME: `onpressenter` and `onsearch` do not fire on the Enter that confirms a candidate; `count.exceedFormatter` cuts the text only when
   the composition ends; a refused edit is put back when it ends.
 - `InputOTP` is a `role="group"` of cells named `Character i of n`; a cell past the first empty one cannot take focus.
-- A visible focus: the border takes the active colour (a borderless field draws an outline), at least 3:1 against the page.
+- A visible focus: the border takes the active colour (a borderless field draws an outline), at least 3:1 against the page. In
+  forced-colors modes (Windows High Contrast) a focused field draws an outline in the system highlight colour.
+- **Not checked:** a screen reader other than Orca with Firefox (NVDA, JAWS, VoiceOver, a phone), a real touch device (touch is
+  tested with emulated taps) and a real input method (IME is tested with composition events).
 - Under `prefers-reduced-motion: reduce` the transitions are disabled. Positions use logical properties, so the fields mirror in
   right-to-left layouts. Changing the text, the status, the visibility or the loading never changes the size of a field or moves its neighbours.
 

@@ -31,6 +31,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   for React. Escape in an edited row opens the question with the focus on "Keep editing", which gives the focus back to the
   field.
 
+## [0.25.1] - 2026-12-10
+
+### Fixed
+
+- `Input`, `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP` in forced-colors modes (Windows High Contrast): a
+  focused field draws an outline in the system highlight color. The mode replaces the border color and drops the shadow
+  ring that show the focus, so a focused field looked the same as one at rest.
+
+### Documentation
+
+- `Input`: the specification has its quality matrix, and the page and the README name what is not checked (screen readers
+  other than Orca, a real touch device, a real input method).
+
 ## [0.25.0] - 2026-12-10
 
 ### Added

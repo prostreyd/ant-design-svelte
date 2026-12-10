@@ -427,6 +427,14 @@
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
     outline-offset: 0;
   }
+
+  /* Forced colors replace the border color and drop the shadow ring that mark the focus, so it gets an outline. */
+  @media (forced-colors: active) {
+    .ads-input:not(.ads-input-disabled):focus-within {
+      outline: var(--ads-focus-outline-width) solid Highlight;
+      outline-offset: 1px;
+    }
+  }
   /* shared-field-styles:end */
 
   .ads-input-group > .ads-input {
