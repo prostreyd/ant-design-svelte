@@ -24,6 +24,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   page, because it took the wrapper of the inner one, which has no box, for its trigger.
 - `Tooltip` with `anchor` and a `click` trigger: a second click on the trigger closes the tip. The click counted as a press
   outside, so the tip closed and opened again at once.
+- `Input`, `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`: a press inside the border of a field but outside its
+  text (the padding, the prefix, the suffix, the count) now puts the caret in the field, as in Ant Design for React. Before, it
+  did nothing, and in a focused field it took the focus away. A focused field keeps its caret; the clear button, the password
+  toggle and buttons or links in a prefix or suffix keep their own press; a disabled field and the addons are unchanged.
 
 ## [0.24.0] - 2026-12-10
 

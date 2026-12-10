@@ -10,6 +10,7 @@
     clipText,
     countText,
     focusField,
+    focusFromBox,
     isOverLimit,
     normalizeSize,
     resolveCount,
@@ -231,7 +232,13 @@
   The root is the bordered box. It holds the textarea, the clear button (laid over its top corner) and the
   count row, so showing or hiding the clear button or the count never moves the textarea.
 -->
-<span class={rootClass} style={styleText(customStyle, styles?.root)}>
+<!-- The press handler only moves the focus to the textarea, which the keyboard reaches by itself. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<span
+  class={rootClass}
+  style={styleText(customStyle, styles?.root)}
+  onmousedown={(event) => focusFromBox(event, area, disabled)}
+>
   <textarea
     {...rest}
     bind:this={area}

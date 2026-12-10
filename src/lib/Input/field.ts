@@ -94,3 +94,29 @@ export function focusField(
     // Some input types (`email`, `number`) have no selection: the caret stays where the browser put it.
   }
 }
+
+/** The elements inside the box of a field that keep a press for themselves instead of passing it to the field. */
+const OWN_PRESS =
+  'a[href], button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+
+/**
+ * A press of the main button on the box of a field, outside its native control, puts the focus in the control
+ * (specs/input.md, "A press on the box focuses the field"). The default of the press is prevented, so a focused
+ * field keeps its focus and its caret and no text gets selected by dragging from the padding. The control itself and
+ * an interactive element inside the box (the clear button, a link or a button of the consumer) keep their press.
+ */
+export function focusFromBox(
+  event: MouseEvent,
+  control: HTMLInputElement | HTMLTextAreaElement | undefined,
+  disabled: boolean
+): void {
+  if (disabled || !control || event.button !== 0 || event.defaultPrevented) return;
+  const box = event.currentTarget;
+  const target = event.target;
+  if (!(box instanceof Element) || !(target instanceof Element) || target === control) return;
+  // Only what lies inside the box counts: the field itself may sit in a dialog or a row with a `tabindex`.
+  const own = target.closest(OWN_PRESS);
+  if (own && own !== box && box.contains(own)) return;
+  event.preventDefault();
+  if (control.ownerDocument.activeElement !== control) control.focus();
+}

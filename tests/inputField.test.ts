@@ -1,10 +1,11 @@
-// The logic that Input and InputTextArea share (src/lib/Input/field.ts): options, counting, caret placement.
+// The logic that Input and InputTextArea share (src/lib/Input/field.ts): options, counting, caret placement, a press on the box.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clipText,
   countOf,
   countText,
   focusField,
+  focusFromBox,
   isOverLimit,
   normalizeSize,
   resolveCount,
@@ -167,5 +168,109 @@ describe('field: focus', () => {
     });
     expect(() => focusField(element, { cursor: 'end' })).not.toThrow();
     expect(element.focus).toHaveBeenCalled();
+  });
+});
+
+describe('field: a press on the box', () => {
+  /** A box with an input, a prefix with an icon, and a suffix with the given inner markup; listens like the field. */
+  function mountBox(suffix = '<span class="icon">*</span>', disabled = false) {
+    const host = document.createElement('div');
+    host.innerHTML = `<span class="box"><span class="prefix"><svg></svg></span><input value="abcdef" /><span class="suffix">${suffix}</span></span>`;
+    document.body.append(host);
+    const box = host.querySelector('.box') as HTMLElement;
+    const input = host.querySelector('input') as HTMLInputElement;
+    box.addEventListener('mousedown', (event) => focusFromBox(event, input, disabled));
+    return { host, box, input };
+  }
+  const press = (target: Element, init: MouseEventInit = {}) => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('a press on the box, the prefix or the suffix focuses the input and prevents the default', () => {
+    const { host, box, input } = mountBox();
+    for (const target of [box, host.querySelector('.prefix svg')!, host.querySelector('.suffix .icon')!]) {
+      input.blur();
+      const event = press(target);
+      expect(document.activeElement).toBe(input);
+      expect(event.defaultPrevented).toBe(true);
+    }
+  });
+
+  it('a focused input keeps its caret', () => {
+    const { box, input } = mountBox();
+    input.focus();
+    input.setSelectionRange(2, 2);
+    const focus = vi.spyOn(input, 'focus');
+    press(box);
+    expect(focus).not.toHaveBeenCalled();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+  });
+
+  it('a press on the input itself is left to the browser', () => {
+    const { input } = mountBox();
+    expect(press(input).defaultPrevented).toBe(false);
+  });
+
+  it('only the main button', () => {
+    const { box, input } = mountBox();
+    for (const button of [1, 2]) {
+      const event = press(box, { button });
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).not.toBe(input);
+    }
+  });
+
+  it('nothing while disabled', () => {
+    const { box, input } = mountBox(undefined, true);
+    const event = press(box);
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('a press already handled by a part (the clear button) is left alone', () => {
+    const { host, input } = mountBox('<span class="own">x</span>');
+    host.querySelector('.own')!.addEventListener('mousedown', (event) => event.preventDefault());
+    press(host.querySelector('.own')!);
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it.each([
+    ['a button', '<button type="button">Go</button>', 'button'],
+    ['a link', '<a href="#x">Go</a>', 'a'],
+    ['an element with a tabindex', '<span tabindex="0">Go</span>', 'span'],
+    ['the inside of a button', '<button type="button"><svg></svg></button>', 'svg']
+  ])('%s in the suffix keeps its own press', (_name, markup, selector) => {
+    const { host, input } = mountBox(markup);
+    const event = press(host.querySelector(`.suffix ${selector}`)!);
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('a container with a tabindex around the field (a dialog) does not count', () => {
+    const dialog = document.createElement('div');
+    dialog.tabIndex = -1;
+    document.body.append(dialog);
+    const { host, box, input } = mountBox();
+    dialog.append(host);
+    press(box);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('no input yet: nothing happens', () => {
+    const box = document.createElement('span');
+    document.body.append(box);
+    let prevented = false;
+    box.addEventListener('mousedown', (event) => {
+      focusFromBox(event, undefined, false);
+      prevented = event.defaultPrevented;
+    });
+    press(box);
+    expect(prevented).toBe(false);
   });
 });

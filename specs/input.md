@@ -209,6 +209,15 @@ to measure against, and the column has to be bounded (`grid-template-columns: mi
   take focus from the input; after the click the input is focused. Enter or Space on the focused button clicks it.
   Hidden with `visibility`, so it is out of the Tab order and the accessibility tree while hidden and the layout
   does not move.
+- **A press on the box focuses the field.** The box draws the border and the padding around the native control, so
+  the control is smaller than the box. A press of the main button anywhere in the box outside the control (the
+  padding, the gap between the parts, the prefix, the suffix, the count) puts the focus in the control, as React
+  does (observed on its page, 2026-12-10; Vue and Angular leave the focus where it was and drop it from a focused
+  field). A focused field keeps its focus and its caret. An interactive element inside the box (the clear button,
+  the password toggle, a button or a link of the consumer in a prefix or suffix) keeps its own press. A disabled
+  field does nothing; a read-only one takes the focus. The addons are outside the box and take no part. Applies to
+  `Input`, `InputTextArea`, and through them `InputPassword`, `InputSearch` and the cells of `InputOTP`. Until
+  0.24.0 such a press did nothing and took the focus away from a focused field.
 - **Count.** The default count is the length of the string in Unicode code points (an emoji outside the Basic
   Multilingual Plane counts 1, a combined emoji sequence counts as several); `count.strategy` replaces it. Over a
   soft `count.max` the count part gets the error class.
@@ -466,6 +475,9 @@ Input (and what InputTextArea shares with it, each repeated in the textarea file
 - `allowClear`: off by default; named native button hidden but in place while empty; a click empties, keeps focus, calls
   `onchange` then `onclear`; a press does not take focus; Enter and Space; not while disabled or read-only; the object form;
   a refused clear keeps the text; Tab order.
+- A press on the box: the padding, the prefix, the suffix and the count focus the control; a focused field keeps its focus and
+  caret; the clear button, a consumer button or link in the prefix or suffix and the password toggle keep their own press;
+  only the main button; nothing while disabled; a read-only field takes the focus; an addon does not focus.
 - `showCount`, `maxlength`, `count` (`max` soft limit, `strategy`, `show`, `exceedFormatter`) and `aria-describedby`.
 - `onchange` (once per edit, value and event, a paste is one edit, `oninput` first), `onpressenter`, native handlers.
 - IME: edits reported as they come; Enter not taken while composing; cutting and write-back at the end of a composition;
@@ -503,6 +515,12 @@ boundary, the placeholder, the count, the over-limit count and the icons reach t
 filled, filled on hover, error, warning) in the light theme with the accessible file and in the dark theme; the defaults are
 below the ratios (the reason for the file); the dark theme defines the input colours again. The two copies of the shared style
 block are equal (`tests/internal.test.ts`).
+
+Browser (Playwright, `e2e/field-click.spec.ts`): a real press on every side of the box of `Input` (sizes, prefix, suffix,
+clear, count, addon, read-only, disabled), `InputPassword`, `InputSearch`, `InputTextArea` with a count and a cell of `InputOTP`
+focuses the control and keeps the focus and the caret of a focused one, in the three engines;
+`e2e/field-click-touch.chromium.spec.ts`: a tap beside and on a prefix focuses the field (Chromium moves a tap beside plain
+text onto the field by itself, so that case does not show the defect).
 
 Browser (Playwright, `e2e/input.spec.ts`): visual states against the tokens (rest, hover, focus, borderless outline, variants,
 status, disabled, read-only, placeholder and count colours, addons, reduced motion, right-to-left); the clear button with the mouse
