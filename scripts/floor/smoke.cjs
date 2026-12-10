@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Popover lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -394,6 +394,62 @@ async function tooltipPage(context) {
     });
     await page.evaluate(() => window.__tooltipLab.set({ open: false, color: undefined }));
     return [painted.background === 'rgb(135, 208, 104)' && painted.color === 'rgb(0, 0, 0)', `${painted.background} with ${painted.color}`];
+  });
+  await page.close();
+}
+
+async function popoverPage(context) {
+  const page = await newPage(context, base + '/#popover');
+  await page.waitForSelector(idOf('main'));
+  await settle(page);
+  const shown = () =>
+    page.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"]')).some((card) => card.getBoundingClientRect().width > 0));
+  const focused = () => page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'));
+
+  await check('popover: hovering the trigger opens the card above it, white, with the shadow filter, and nothing moves', async () => {
+    const before = [await rectOf(page, idOf('main')), await rectOf(page, idOf('neighbor'))];
+    const trigger = before[0];
+    await page.mouse.move(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2);
+    await settle(page);
+    if (!(await shown())) return 'the card did not open on hover';
+    const card = await rectOf(page, `${PANEL} .ads-popover`);
+    const look = await page.evaluate(() => {
+      const card = document.querySelector('.ads-popup:not([hidden]) .ads-popover');
+      return { background: getComputedStyle(card).backgroundColor, filter: getComputedStyle(card.closest('.ads-popup')).filter };
+    });
+    const during = [await rectOf(page, idOf('main')), await rectOf(page, idOf('neighbor'))];
+    await page.mouse.move(900, 700);
+    await settle(page);
+    const above = card.bottom <= trigger.y + 0.5;
+    const white = look.background === 'rgb(255, 255, 255)';
+    const shadow = look.filter.includes('drop-shadow');
+    const moved = before.some((r, i) => Math.abs(r.x - during[i].x) > 0.01 || Math.abs(r.y - during[i].y) > 0.01);
+    return [above && white && shadow && !moved, `above ${above}, ${look.background}, filter ${look.filter.slice(0, 30)}, moved ${moved}`];
+  });
+
+  await check('popover: Enter on a click trigger moves focus into the card, Escape gives it back', async () => {
+    await page.focus(idOf('click'));
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const inside = (await focused()) === 'first';
+    const expanded = await attributeOf(page, idOf('click'), 'aria-expanded');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const back = (await focused()) === 'click';
+    const closed = !(await shown());
+    return [inside && expanded === 'true' && back && closed, `focus in ${inside}, expanded ${expanded}, focus back ${back}, closed ${closed}`];
+  });
+
+  await check('popover: Tab from a focus trigger goes into the card and on to the element after the trigger', async () => {
+    await page.focus(idOf('main'));
+    await settle(page);
+    await page.keyboard.press('Tab');
+    const first = await focused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await settle(page);
+    const after = await focused();
+    return [first === 'first' && after === 'neighbor', `first ${first}, then ${after}`];
   });
   await page.close();
 }
@@ -2258,6 +2314,7 @@ async function timePickerPage(context) {
     await homePage(context);
     await selectPage(context);
     await tooltipPage(context);
+    await popoverPage(context);
     await radioPage(context);
     await gridPage(context);
     await messagePage(context);

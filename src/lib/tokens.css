@@ -140,6 +140,22 @@
   --ads-tooltip-min-height: 32px;
   --ads-tooltip-max-width: 250px;
 
+  /*
+   * Popover: the values measured on the Ant Design demo (React 6.7.3, 2026-12-10, light theme): a white card, radius 8,
+   * padding 12, a title of weight 600 at least 177 px wide with 8 px below it, the text of the page, and the elevated shadow
+   * of Ant Design drawn as a filter on the whole panel, so that it falls from the arrow too. The text is 16.6:1 on the card.
+   */
+  --ads-popover-bg: #ffffff;
+  --ads-popover-color: rgba(0, 0, 0, 0.88);
+  --ads-popover-title-color: rgba(0, 0, 0, 0.88);
+  --ads-popover-radius: 8px;
+  --ads-popover-padding: 12px;
+  --ads-popover-title-min-width: 177px;
+  --ads-popover-title-gap: 8px;
+  --ads-popover-shadow:
+    drop-shadow(0 6px 16px rgba(0, 0, 0, 0.08)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.12))
+    drop-shadow(0 9px 28px rgba(0, 0, 0, 0.05));
+
   /* Switch */
   --ads-switch-height: 22px;
   --ads-switch-height-sm: 16px;
@@ -974,6 +990,15 @@
   --ads-form-success-icon: #49aa19;
   --ads-form-warning-icon: #faad14;
   --ads-form-error-icon: #ff7875;
+
+  /* Popover: the elevated card of the dark theme, measured on the Ant Design demo (2026-12-10). Its own shadow is a white haze
+     that cannot be seen; the dark shadow of the Select list is used instead, so the card stands off the page. */
+  --ads-popover-bg: #1f1f1f;
+  --ads-popover-color: rgba(255, 255, 255, 0.85);
+  --ads-popover-title-color: rgba(255, 255, 255, 0.85);
+  --ads-popover-shadow:
+    drop-shadow(0 6px 16px rgba(0, 0, 0, 0.32)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.48))
+    drop-shadow(0 9px 28px rgba(0, 0, 0, 0.2));
 
   --ads-tooltip-bg: #424242;
   --ads-tooltip-color: #ffffff;

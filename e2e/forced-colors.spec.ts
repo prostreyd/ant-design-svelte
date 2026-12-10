@@ -367,6 +367,30 @@ test.describe('Forced colors: Tooltip (specs/tooltip.md)', () => {
   });
 });
 
+test.describe('Forced colors: Popover (specs/popover.md)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#popover');
+    await page.waitForFunction(() => Boolean((window as unknown as { __popoverLab?: unknown }).__popoverLab));
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    await page.evaluate(() => (window as unknown as { __popoverLab: { set(p: unknown): void } }).__popoverLab.set({ open: true }));
+    await expect(page.locator('.ads-popover:visible')).toBeVisible();
+  });
+
+  test('the card has a border in a system color, so it does not melt into the page', async ({ page }) => {
+    const card = page.locator('.ads-popover:visible');
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await computed(card, 'border-top-width')).toBe('1px');
+    expect(await computed(card, 'border-top-style')).toBe('solid');
+    expect(await computed(card, 'border-top-color')).not.toBe(canvas);
+  });
+
+  test('the arrow is filled with the color of the border', async ({ page }) => {
+    const arrow = page.locator('.ads-popup-popover:visible .ads-popup-arrow > span');
+    expect(await computed(arrow, 'background-color')).toBe(await computed(page.locator('.ads-popover:visible'), 'border-top-color'));
+  });
+});
+
 test.describe('Forced colors: Form', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#form');

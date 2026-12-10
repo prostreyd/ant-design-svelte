@@ -26,6 +26,7 @@ import SelectLab from './SelectLab.svelte';
 import SpinLab from './SpinLab.svelte';
 import EmptyLab from './EmptyLab.svelte';
 import TooltipLab from './TooltipLab.svelte';
+import PopoverLab from './PopoverLab.svelte';
 import TypographyLab from './TypographyLab.svelte';
 import VirtualListLab from './VirtualListLab.svelte';
 import TreeLab from './TreeLab.svelte';
@@ -38,7 +39,7 @@ if (!target) {
 }
 
 // `/#popup` opens the lab of the popup primitive, `/#select` the one of the Select, `/#tooltip` the one of the
-// Tooltip, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
+// Tooltip, `/#popover` the one of the Popover, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
 // Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty, `/#vlist` the one of the virtual list, `/#tree` the one of the Tree, `/#table` the one of the Table (`/#table-speech` its small one for the screen reader), `/#narrow` the one of controls with less room than they ask for; every other URL is the component page.
 const pages: Record<string, typeof App> = {
   '#vlist': VirtualListLab,
@@ -51,6 +52,7 @@ const pages: Record<string, typeof App> = {
   '#popup': PopupLab,
   '#select': SelectLab,
   '#tooltip': TooltipLab,
+  '#popover': PopoverLab,
   '#radio': RadioLab,
   '#grid': GridLab,
   '#menu': MenuLab,

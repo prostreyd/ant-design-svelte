@@ -13,6 +13,7 @@ export { default as Select } from './Select/Select.svelte';
 export { default as SelectOption } from './Select/SelectOption.svelte';
 export { default as SelectOptGroup } from './Select/SelectOptGroup.svelte';
 export { default as Tooltip } from './Tooltip/Tooltip.svelte';
+export { default as Popover } from './Popover/Popover.svelte';
 export { default as Modal } from './Modal/Modal.svelte';
 export { default as ModalHost } from './Modal/ModalHost.svelte';
 export { modal } from './Modal/modal.js';
@@ -297,6 +298,17 @@ export type {
   TooltipStyles,
   TooltipTrigger
 } from './Tooltip/types.js';
+export type {
+  PopoverArrow,
+  PopoverClassNames,
+  PopoverContainer,
+  PopoverPlacement,
+  PopoverPresetColor,
+  PopoverSemanticName,
+  PopoverStyles,
+  PopoverText,
+  PopoverTrigger
+} from './Popover/types.js';
 export type {
   MenuClassNames,
   MenuClickInfo,
