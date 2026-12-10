@@ -9,6 +9,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Popconfirm`: a question with OK and Cancel next to the control that starts an action: `title`, `description`, an `icon`
+  (or none), the texts, `okType` and the props of both buttons, `showCancel`, `disabled`, and every placement, color and
+  trigger of `Popover`, whose card it is. `onconfirm` may return a Promise: OK loads until it settles, a resolve closes the
+  question and a reject keeps it open; `closeWhilePending={false}` (our addition, not in Ant Design) keeps a press outside
+  and `Escape` from closing it meanwhile. The card is an alert dialog named by the question and described by the description;
+  a click or a key opens it with the focus on Cancel, and OK, Cancel and `Escape` give the focus back to the trigger. Ant
+  Design marks the card as a tooltip and leaves the keyboard outside. Not checked with a screen reader or on a real touch
+  device.
+
+### Fixed
+
+- `Select`, `Dropdown`, `Tooltip`, `Popover` and the other popups: a popup opened by a handler of `Escape` no longer closes on
+  that same key. It closed at once in Chromium and Safari, as a dialog did before 0.24.0.
+
+### Documentation
+
+- The Table examples "Editable cells" and "Editable rows" ask with `Popconfirm` instead of `modal.confirm`, as in Ant Design
+  for React. Escape in an edited row opens the question with the focus on "Keep editing", which gives the focus back to the
+  field.
+
 ## [0.25.0] - 2026-12-10
 
 ### Added

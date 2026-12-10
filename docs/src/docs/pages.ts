@@ -53,6 +53,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/switch/', section: 'components', title: 'sw.title', description: 'seo.switch' },
   { path: '/components/time-picker/', section: 'components', title: 'tp.title', description: 'seo.timepicker' },
   { path: '/components/popover/', section: 'components', title: 'po.title', description: 'seo.popover' },
+  { path: '/components/popconfirm/', section: 'components', title: 'pc.title', description: 'seo.popconfirm' },
   { path: '/components/tooltip/', section: 'components', title: 'tt.title', description: 'seo.tooltip' },
   { path: '/components/tree/', section: 'components', title: 'tr.title', description: 'seo.tree' },
   { path: '/components/table/', section: 'components', title: 'tb.title', description: 'seo.table' },
@@ -131,6 +132,7 @@ export const componentGroups: ComponentGroup[] = [
     items: [
       { name: 'Spin', note: 'n.spin', phase: 'now', path: '/components/spin/' },
       { name: 'Modal', note: 'n.modal', phase: 'now', path: '/components/modal/' },
+      { name: 'Popconfirm', note: 'n.popconfirm', phase: 'now', path: '/components/popconfirm/' },
       { name: 'Drawer', note: 'n.drawer', phase: 'now', path: '/components/drawer/' },
       { name: 'Message', note: 'n.message', phase: 'now', path: '/components/message/' },
       { name: 'Notification', note: 'n.notification', phase: 'now', path: '/components/notification/' }

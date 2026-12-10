@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Input, Table, modal, type TableColumnsType } from 'svelte-ant-design';
+  import { Input, Popconfirm, Table, type TableColumnsType } from 'svelte-ant-design';
 
   interface Person {
     key: number;
@@ -67,19 +67,26 @@
     close(key);
   }
 
-  /** Cancel and Escape ask first, as in React; "Keep editing" leaves the row open. */
-  async function cancel() {
+  /** Discard was confirmed in the Popconfirm of Cancel. */
+  function discard() {
     if (editingKey === null) return;
-    const key = editingKey;
-    const name = rows.find((row) => row.key === key)!.name;
-    const sure = await modal.confirm({
-      title: `Discard the changes to ${name}?`,
-      okText: 'Discard',
-      cancelText: 'Keep editing'
-    });
-    if (!sure || editingKey !== key) return;
     said = 'Not saved';
-    close(key);
+    close(editingKey);
+  }
+
+  /** The field that "Keep editing" gives the focus back to: the one where Escape was pressed, else the first. */
+  let returnTo: Field = 'name';
+
+  /** Escape in a field asks too, as in React: it presses Cancel, so the question opens with the focus on "Keep editing". */
+  function askToCancel(name: Field) {
+    returnTo = name;
+    find('[data-cancel]')?.click();
+  }
+
+  /** "Keep editing": back to the field, before the question would give the focus to Cancel. */
+  function keepEditing() {
+    find(`[data-field="${returnTo}"] input`)?.focus();
+    returnTo = 'name';
   }
 
   /** Another page drops the changes without a question: the row is gone from view. */
@@ -113,7 +120,7 @@
           save();
         }}
         onkeydown={(event) => {
-          if (event.key === 'Escape') cancel();
+          if (event.key === 'Escape') askToCancel(name);
         }}
       />
     </div>
@@ -129,7 +136,10 @@
   {#if editingKey === record.key}
     <span class="links">
       <button type="button" class="link" aria-label="Save {record.name}" onclick={save}>Save</button>
-      <button type="button" class="link" aria-label="Cancel editing {record.name}" onclick={cancel}>Cancel</button>
+      <!-- Cancel asks first; "Keep editing" leaves the row open and gives the focus back to the field. -->
+      <Popconfirm title="Discard the changes to {record.name}?" okText="Discard" cancelText="Keep editing" onconfirm={discard} oncancel={keepEditing}>
+        <button type="button" class="link" data-cancel aria-label="Cancel editing {record.name}">Cancel</button>
+      </Popconfirm>
     </span>
   {:else}
     <!-- One row at a time: the other Edits wait until it is saved or cancelled. -->

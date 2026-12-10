@@ -254,9 +254,11 @@ describe('Table page: examples', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add a row' }));
     expect(screen.getByRole('status')).toHaveTextContent('Added Edward King 2');
-    // Delete asks first; Cancel keeps the row.
+    // Delete asks first, in a Popconfirm next to it (not a modal dialog); Cancel keeps the row.
     await user.click(screen.getByRole('button', { name: 'Delete Edward King 0' }));
-    expect(await screen.findByRole('alertdialog', { name: 'Delete Edward King 0?' })).toBeInTheDocument();
+    const question = await screen.findByRole('alertdialog', { name: 'Delete Edward King 0?' });
+    expect(question).toHaveClass('ads-popover');
+    expect(question).not.toHaveAttribute('aria-modal');
     await answer('Cancel');
     expect(screen.getByRole('status')).toHaveTextContent('Kept Edward King 0');
     expect(screen.getByRole('button', { name: 'Delete Edward King 0' })).toBeInTheDocument();
@@ -309,10 +311,15 @@ describe('Table page: examples', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Not saved');
     expect(screen.getByRole('button', { name: 'Edit Edward 2' })).toBeEnabled();
 
-    // Escape asks too.
+    // Escape asks too, with the focus on "Keep editing", which gives the focus back to the field of the Escape.
     await user.click(screen.getByRole('button', { name: 'Edit Edward 3' }));
+    await user.click(screen.getByRole('textbox', { name: 'Address' }));
     await user.keyboard('{Escape}');
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog')).toHaveClass('ads-popover');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus());
+    await answer('Keep editing');
+    expect(screen.getByRole('textbox', { name: 'Address' })).toHaveFocus();
+    await user.keyboard('{Escape}');
     await answer('Discard');
     expect(screen.queryByRole('textbox')).toBeNull();
 

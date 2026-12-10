@@ -77,6 +77,10 @@
   {:else if name === 'Popover'}
     <rect x="30" y="4" width="100" height="40" rx="6" /><path class="acc" d="M42 16h36" /><path d="M42 30h64M72 44l8 7 8-7" />
     <rect x="62" y="56" width="36" height="16" rx="5" />
+  {:else if name === 'Popconfirm'}
+    <rect x="30" y="2" width="100" height="44" rx="6" /><circle class="acc" cx="42" cy="13" r="4" /><path d="M52 13h40M72 46l8 7 8-7" />
+    <rect x="84" y="26" width="18" height="11" rx="3" /><rect class="fl" x="106" y="26" width="18" height="11" rx="3" />
+    <rect x="62" y="58" width="36" height="16" rx="5" />
   {:else if name === 'Spin'}
     <circle class="fl" cx="80" cy="14" r="6" /><circle class="acc" cx="94" cy="28" r="6" /><circle cx="80" cy="42" r="6" /><circle cx="66" cy="28" r="6" />
     <path d="M58 62h44" />

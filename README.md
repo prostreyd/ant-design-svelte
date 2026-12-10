@@ -20,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.25.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.25.0`. Available components: `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -83,6 +83,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [TimePicker](https://prostreyd.github.io/ant-design-svelte/components/time-picker/),
 [Tooltip](https://prostreyd.github.io/ant-design-svelte/components/tooltip/),
 [Popover](https://prostreyd.github.io/ant-design-svelte/components/popover/),
+[Popconfirm](https://prostreyd.github.io/ant-design-svelte/components/popconfirm/),
 [Typography](https://prostreyd.github.io/ant-design-svelte/components/typography/),
 [Message](https://prostreyd.github.io/ant-design-svelte/components/message/),
 [Modal](https://prostreyd.github.io/ant-design-svelte/components/modal/),
@@ -106,6 +107,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/TimePicker/README.md`](./src/lib/TimePicker/README.md),
 [`src/lib/Tooltip/README.md`](./src/lib/Tooltip/README.md),
 [`src/lib/Popover/README.md`](./src/lib/Popover/README.md),
+[`src/lib/Popconfirm/README.md`](./src/lib/Popconfirm/README.md),
 [`src/lib/Typography/README.md`](./src/lib/Typography/README.md),
 [`src/lib/Message/README.md`](./src/lib/Message/README.md),
 [`src/lib/Modal/README.md`](./src/lib/Modal/README.md),

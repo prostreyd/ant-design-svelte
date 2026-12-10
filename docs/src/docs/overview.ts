@@ -29,5 +29,6 @@ export const WIREFRAMES = [
   'Pagination',
   'Empty',
   'Tree',
-  'Table'
+  'Table',
+  'Popconfirm'
 ] as const;

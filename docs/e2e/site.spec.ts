@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demos } from '../src/docs/data/button.ts';
 import { demos as checkboxDemos } from '../src/docs/data/checkbox.ts';
 import { demos as dropdownDemos } from '../src/docs/data/dropdown.ts';
+import { demos as popconfirmDemos } from '../src/docs/data/popconfirm.ts';
 import { demos as drawerDemos } from '../src/docs/data/drawer.ts';
 import { demos as formDemos } from '../src/docs/data/form.ts';
 import { demos as gridDemos } from '../src/docs/data/grid.ts';
@@ -438,7 +439,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -602,11 +603,12 @@ test.describe('home page', () => {
     await expect(now).toContainText('Form');
     await expect(now).toContainText('Spin');
     await expect(now).toContainText('Modal');
+    await expect(now).toContainText('Popconfirm');
     await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
     await expect(now).toContainText('Table');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Spin, Modal, Drawer, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Spin, Modal, Popconfirm, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -629,8 +631,9 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(20)).toContainText('treeData');
     await expect(now.locator('.chips').nth(21)).toContainText('spinning');
     await expect(now.locator('.chips').nth(22)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(23)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(24)).toContainText('stack');
+    await expect(now.locator('.chips').nth(23)).toContainText('onconfirm');
+    await expect(now.locator('.chips').nth(24)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(25)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -2058,6 +2061,105 @@ test.describe('Popover page on a touch screen', () => {
     await expect(actions).toBeHidden();
     await page.waitForTimeout(300);
     await expect(hint).toBeHidden();
+  });
+});
+
+test.describe('Popconfirm page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/popconfirm/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(popconfirmDemos.length);
+    for (let i = 0; i < popconfirmDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre .ads-popover-trigger').first()).toBeAttached();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/popconfirm/${String(i + 1).padStart(2, '0')}-${popconfirmDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('basic example: Enter opens the question with the focus on Cancel, Tab and Enter on OK answer, the focus comes back', async ({ page }) => {
+    await open(page, 'components/popconfirm/');
+    const demo = demoOf(page, 'Basic').locator('.demo-pre');
+    const trigger = demo.getByRole('button', { name: 'Delete' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const question = page.getByRole('alertdialog', { name: 'Delete the task' });
+    await expect(question).toBeVisible();
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(question).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(demo.getByRole('status')).toHaveText('onconfirm: deleted');
+  });
+
+  test('promise example: OK loads, a refusal keeps the question open, a success closes it', async ({ page }) => {
+    await open(page, 'components/popconfirm/');
+    const demo = demoOf(page, 'Waiting for the answer').locator('.demo-pre');
+    await demo.getByRole('switch').first().click();
+    await demo.getByRole('button', { name: 'Send' }).click();
+    const question = page.getByRole('alertdialog', { name: 'Send the report?' });
+    await question.getByRole('button', { name: 'OK' }).click();
+    await expect(question.getByRole('button', { name: 'OK' })).toHaveAttribute('aria-busy', 'true');
+    await expect(demo.getByRole('status')).toHaveText('the server refused: try again or cancel');
+    await expect(question).toBeVisible();
+    // The switches are outside the question: pressing one closes it.
+    await demo.getByRole('switch').first().click();
+    await expect(question).toBeHidden();
+    await demo.getByRole('button', { name: 'Send' }).click();
+    await question.getByRole('button', { name: 'OK' }).click();
+    await expect(demo.getByRole('status')).toHaveText('sent');
+    await expect(question).toBeHidden();
+
+    // Keep it open while waiting: a press outside does not close it, the answer does.
+    await demo.getByRole('switch').nth(1).click();
+    await demo.getByRole('button', { name: 'Send' }).click();
+    await question.getByRole('button', { name: 'OK' }).click();
+    await expect(question.getByRole('button', { name: 'OK' })).toHaveAttribute('aria-busy', 'true');
+    await demo.locator('.caption').click();
+    await expect(question).toBeVisible();
+    await expect(demo.getByRole('status')).toHaveText('sent');
+    await expect(question).toBeHidden();
+  });
+
+  test('conditional example: with the switch off the button deletes at once, without a question', async ({ page }) => {
+    await open(page, 'components/popconfirm/');
+    const demo = demoOf(page, 'Conditional question').locator('.demo-pre');
+    await demo.getByRole('switch').click();
+    await demo.getByRole('button', { name: 'Delete' }).click();
+    await expect(demo.getByRole('status')).toHaveText('deleted at once');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('control example: the switch opens it without a report, the user closing it is reported', async ({ page }) => {
+    await open(page, 'components/popconfirm/');
+    const demo = demoOf(page, 'Open from the parent').locator('.demo-pre');
+    await demo.getByRole('switch').click();
+    const question = page.getByRole('alertdialog', { name: 'Close the issue?' });
+    await expect(question).toBeVisible();
+    await expect(demo.getByRole('status')).toHaveText('no change yet');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(question).toBeHidden();
+    await expect(demo.getByRole('status')).toHaveText('onopenchange(false)');
+    await expect(demo.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('behavior example: the question of the box opens inside the box', async ({ page }) => {
+    await open(page, 'components/popconfirm/');
+    const demo = demoOf(page, 'Behavior').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Clear' }).click();
+    const question = page.getByRole('alertdialog', { name: 'Clear the box?' });
+    await expect(question).toBeVisible();
+    expect(await question.evaluate((node) => Boolean(node.closest('.box')))).toBe(true);
   });
 });
 
@@ -4959,8 +5061,8 @@ test.describe('Table page', () => {
     await expect(demo.getByRole('textbox')).toHaveCount(0);
   });
 
-  // The dialog joins in a microtask, while the Escape that opened it is still on its way to the window: it must not take it
-  // and close at once (specs/overlay.md, O4).
+  // The question joins the layers while the Escape that opened it is still on its way to the window: it must not take it
+  // and close at once (specs/overlay.md, O4). It is the Popconfirm of Cancel, and "Keep editing" gives the focus back to the field.
   test('Escape in an editable row opens the question, which stays open', async ({ page }) => {
     await open(page, 'components/table/');
     const demo = demoOf(page, 'Editable rows');
@@ -4970,6 +5072,7 @@ test.describe('Table page', () => {
     await expect(question).toBeVisible();
     await page.waitForTimeout(300);
     await expect(question).toBeVisible();
+    await expect(question.getByRole('button', { name: 'Keep editing' })).toBeFocused();
     await question.getByRole('button', { name: 'Keep editing' }).click();
     await expect(demo.getByRole('textbox', { name: 'Name' })).toBeFocused();
   });

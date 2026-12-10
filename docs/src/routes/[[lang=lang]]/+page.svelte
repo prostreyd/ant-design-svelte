@@ -47,6 +47,7 @@
     Popover: ['title', 'content', 'trigger', 'placement', 'open', 'color', 'classNames'],
     Message: ['open', 'type', 'duration', 'key', 'closable', 'stack', 'classNames'],
     Modal: ['open', 'title', 'footer', 'closeOnOk', 'mask', 'centered', 'width', 'focusable', 'modal.confirm'],
+    Popconfirm: ['title', 'description', 'onconfirm', 'okText', 'okButtonProps', 'showCancel', 'disabled'],
     Drawer: ['open', 'placement', 'size', 'extra', 'mask', 'push', 'resizable', 'container', 'classNames'],
     Notification: ['title', 'description', 'placement', 'duration', 'key', 'actions', 'stack', 'showProgress'],
     Spin: ['spinning', 'delay', 'size', 'description', 'percent', 'fullscreen', 'classNames'],

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Button, Input, Table, modal, type TableColumnsType } from 'svelte-ant-design';
+  import { Button, Input, Popconfirm, Table, type TableColumnsType } from 'svelte-ant-design';
 
   interface Place {
     key: number;
@@ -68,18 +68,8 @@
     said = `Added Edward King ${key}`;
   }
 
+  /** Called when the deletion was confirmed in the Popconfirm of the row. */
   async function remove(record: Place) {
-    // As in React, a deletion is confirmed first. The dialog gives the focus back to Delete when it closes.
-    const sure = await modal.confirm({
-      title: `Delete ${record.name}?`,
-      content: 'The row cannot be brought back.',
-      okText: 'Delete',
-      okButtonProps: { danger: true }
-    });
-    if (!sure) {
-      said = `Kept ${record.name}`;
-      return;
-    }
     const at = rows.findIndex((row) => row.key === record.key);
     rows = rows.filter((row) => row.key !== record.key);
     said = `Deleted ${record.name}`;
@@ -127,7 +117,17 @@
 {#snippet name({ record }: { record: Place })}{@render cell(record, 'name', 'Name')}{/snippet}
 {#snippet address({ record }: { record: Place })}{@render cell(record, 'address', 'Address')}{/snippet}
 {#snippet operation({ record }: { record: Place })}
-  <button type="button" class="link" data-delete aria-label="Delete {record.name}" onclick={() => remove(record)}>Delete</button>
+  <!-- As in React, a deletion is confirmed first. Cancel gives the focus back to Delete. -->
+  <Popconfirm
+    title="Delete {record.name}?"
+    description="The row cannot be brought back."
+    okText="Delete"
+    okButtonProps={{ danger: true }}
+    onconfirm={() => void remove(record)}
+    oncancel={() => (said = `Kept ${record.name}`)}
+  >
+    <button type="button" class="link" data-delete aria-label="Delete {record.name}">Delete</button>
+  </Popconfirm>
 {/snippet}
 
 <div class="stack" bind:this={area}>
