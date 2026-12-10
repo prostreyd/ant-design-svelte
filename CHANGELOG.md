@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-10
+
 ### Added
 
 - `Popconfirm`: a question with OK and Cancel next to the control that starts an action: `title`, `description`, an `icon`
