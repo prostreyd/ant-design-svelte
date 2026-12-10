@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Tooltip` around another `Tooltip` or a `Dropdown` on the same child is placed at the child. It stood at the corner of the
+  page, because it took the wrapper of the inner one, which has no box, for its trigger.
+
 ## [0.24.0] - 2026-12-10
 
 ### Added
