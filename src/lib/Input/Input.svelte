@@ -10,6 +10,7 @@
     clipText,
     countText,
     focusField,
+    focusFromBox,
     isOverLimit,
     normalizeSize,
     resolveCount,
@@ -183,7 +184,13 @@
   while at least one addon is set.
 -->
 {#snippet field(extraClass?: string, extraStyle?: string)}
-  <span class={classList('ads-input', lookClass, extraClass)} style={extraStyle}>
+  <!-- The press handler only moves the focus to the input, which the keyboard reaches by itself. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <span
+    class={classList('ads-input', lookClass, extraClass)}
+    style={extraStyle}
+    onmousedown={(event) => focusFromBox(event, input, disabled)}
+  >
     {#if prefix}
       <span class={classList('ads-input-prefix', classNames?.prefix)} style={styleText(styles?.prefix)}
         >{@render content(prefix)}</span
