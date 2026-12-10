@@ -11,6 +11,7 @@ const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..'
 const tooltipSource = read('src/lib/Tooltip/Tooltip.svelte');
 const popupSource = read('src/lib/internal/popup/Popup.svelte');
 const typesSource = read('src/lib/Tooltip/types.ts');
+const presetSource = read('src/lib/internal/presetColors.ts');
 const popupTypes = read('src/lib/internal/popup/types.ts');
 const tokensCss = read('src/lib/tokens.css');
 
@@ -73,8 +74,9 @@ describe('Tooltip page: API table', () => {
     });
 
     it('color: the description names the 13 presets of the component', () => {
-      const presets = /TOOLTIP_PRESET_COLORS = \[([^\]]+)\] as const/.exec(typesSource)?.[1];
-      expect(presets, 'TOOLTIP_PRESET_COLORS not found in types.ts').toBeDefined();
+      expect(typesSource).toContain('TOOLTIP_PRESET_COLORS = PRESET_COLORS');
+      const presets = /PRESET_COLORS = \[([^\]]+)\] as const/.exec(presetSource)?.[1];
+      expect(presets, 'PRESET_COLORS not found in internal/presetColors.ts').toBeDefined();
       const description = apiRows.find((r) => r.name === 'color')!.description.en;
       for (const name of values(presets!)) expect(description, name).toContain(`<code>${name}</code>`);
     });

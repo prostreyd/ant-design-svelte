@@ -6,14 +6,13 @@
   import { focusTargetOrSelf, linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS } from '../internal/popup/types.js';
+  import { customColor, presetColor } from '../internal/presetColors.js';
   import { classList, styleText } from '../internal/semantic.js';
   import {
-    TOOLTIP_PRESET_COLORS,
     type TooltipArrow,
     type TooltipClassNames,
     type TooltipContainer,
     type TooltipPlacement,
-    type TooltipPresetColor,
     type TooltipStyles,
     type TooltipTrigger
   } from './types.js';
@@ -122,13 +121,9 @@
     return linkAttributes(target, { add: [['aria-describedby', panelId]] });
   });
 
-  const preset = $derived(
-    color !== undefined && (TOOLTIP_PRESET_COLORS as readonly string[]).includes(color) ? (color as TooltipPresetColor) : null
-  );
+  const preset = $derived(presetColor(color));
   /** A color that is not a preset, and that the browser understands. Anything else leaves the default box. */
-  const custom = $derived(
-    color && preset === null && typeof CSS !== 'undefined' && CSS.supports('color', color) ? color : null
-  );
+  const custom = $derived(customColor(color));
 
   // The text of a custom color: black or white, whichever contrasts more, read from the color the browser resolved
   // on the visible box (so `rgb()`, `hsl()` and `var(--x)` all work). A preset has its text in a token.

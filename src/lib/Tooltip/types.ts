@@ -1,4 +1,5 @@
 import type { PopupArrow, PopupContainer, PopupPlacement, PopupTrigger } from '../internal/popup/types.js';
+import { PRESET_COLORS, type PresetColor } from '../internal/presetColors.js';
 import type { SemanticStyle } from '../internal/semantic.js';
 
 /** The 12 placements: the side of the trigger plus the alignment (`topLeft`: above, left edges aligned). */
@@ -14,23 +15,9 @@ export type TooltipArrow = PopupArrow;
 export type TooltipContainer = PopupContainer;
 
 /** The 13 preset colors of the Ant Design palette. */
-export const TOOLTIP_PRESET_COLORS = [
-  'pink',
-  'red',
-  'yellow',
-  'orange',
-  'cyan',
-  'green',
-  'blue',
-  'purple',
-  'geekblue',
-  'magenta',
-  'volcano',
-  'gold',
-  'lime'
-] as const;
+export const TOOLTIP_PRESET_COLORS = PRESET_COLORS;
 
-export type TooltipPresetColor = (typeof TOOLTIP_PRESET_COLORS)[number];
+export type TooltipPresetColor = PresetColor;
 
 /** The named parts that `classNames` and `styles` address. */
 export type TooltipSemanticName = 'root' | 'container' | 'arrow';
