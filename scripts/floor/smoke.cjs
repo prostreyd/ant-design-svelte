@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Popover lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -450,6 +450,62 @@ async function popoverPage(context) {
     await settle(page);
     const after = await focused();
     return [first === 'first' && after === 'neighbor', `first ${first}, then ${after}`];
+  });
+  await page.close();
+}
+
+async function popconfirmPage(context) {
+  const page = await newPage(context, base + '/#popconfirm');
+  await page.waitForSelector(idOf('main'));
+  await settle(page);
+  const shown = () =>
+    page.evaluate(() => Array.from(document.querySelectorAll('[role="alertdialog"]')).some((card) => card.getBoundingClientRect().width > 0));
+  const focusedPart = () =>
+    page.evaluate(() => {
+      const active = document.activeElement;
+      if (!active) return null;
+      if (active.hasAttribute('data-ads-popconfirm-ok')) return 'ok';
+      if (active.hasAttribute('data-ads-popconfirm-cancel')) return 'cancel';
+      return active.getAttribute('data-testid');
+    });
+
+  await check('popconfirm: the mark sits left of the question, the buttons below it at the end, and nothing moves', async () => {
+    const before = [await rectOf(page, idOf('main')), await rectOf(page, idOf('neighbor'))];
+    await page.evaluate(() => window.__popconfirmLab.set({ open: true }));
+    await settle(page);
+    if (!(await shown())) return 'the card did not open';
+    const parts = await page.evaluate(() => {
+      const card = document.querySelector('.ads-popup:not([hidden]) .ads-popover');
+      const box = (selector) => {
+        const r = card.querySelector(selector).getBoundingClientRect();
+        return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+      };
+      const c = card.getBoundingClientRect();
+      return { card: { right: c.right }, icon: box('.ads-popconfirm-icon'), title: box('.ads-popconfirm-title'), ok: box('[data-ads-popconfirm-ok]'), cancel: box('[data-ads-popconfirm-cancel]') };
+    });
+    const during = [await rectOf(page, idOf('main')), await rectOf(page, idOf('neighbor'))];
+    await page.evaluate(() => window.__popconfirmLab.set({ open: false }));
+    await settle(page);
+    const left = parts.icon.right <= parts.title.x && Math.abs(parts.icon.y - parts.title.y) < 8;
+    const below = parts.ok.y >= parts.title.bottom && Math.abs(parts.ok.y - parts.cancel.y) < 0.5 && parts.cancel.right <= parts.ok.x;
+    const end = Math.abs(parts.card.right - parts.ok.right - 12) < 1;
+    const moved = before.some((r, i) => Math.abs(r.x - during[i].x) > 0.01 || Math.abs(r.y - during[i].y) > 0.01);
+    return [left && below && end && !moved, `icon left ${left}, buttons below ${below}, at the end ${end}, moved ${moved}`];
+  });
+
+  await check('popconfirm: Enter opens it with focus on Cancel, Tab reaches OK, Enter answers and gives focus back', async () => {
+    await page.focus(idOf('main'));
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const first = await focusedPart();
+    await page.keyboard.press('Tab');
+    const second = await focusedPart();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const back = await focusedPart();
+    const closed = !(await shown());
+    const answer = await page.evaluate(() => document.querySelector('[data-testid="answers"]').textContent);
+    return [first === 'cancel' && second === 'ok' && back === 'main' && closed && answer === 'ok', `first ${first}, then ${second}, back ${back}, closed ${closed}, answer ${answer}`];
   });
   await page.close();
 }
@@ -2315,6 +2371,7 @@ async function timePickerPage(context) {
     await selectPage(context);
     await tooltipPage(context);
     await popoverPage(context);
+    await popconfirmPage(context);
     await radioPage(context);
     await gridPage(context);
     await messagePage(context);

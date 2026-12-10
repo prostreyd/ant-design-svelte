@@ -391,6 +391,33 @@ test.describe('Forced colors: Popover (specs/popover.md)', () => {
   });
 });
 
+test.describe('Forced colors: Popconfirm (specs/popconfirm.md)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#popconfirm');
+    await page.waitForFunction(() => Boolean((window as unknown as { __popconfirmLab?: unknown }).__popconfirmLab));
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    await page.evaluate(() => (window as unknown as { __popconfirmLab: { set(p: unknown): void } }).__popconfirmLab.set({ open: true }));
+    await expect(page.locator('.ads-popover:visible')).toBeVisible();
+  });
+
+  test('the card has a border and the warning mark is drawn in a system color, not the page color', async ({ page }) => {
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const card = page.locator('.ads-popover:visible');
+    expect(await computed(card, 'border-top-style')).toBe('solid');
+    expect(await computed(card, 'border-top-color')).not.toBe(canvas);
+    expect(await computed(card.locator('.ads-popconfirm-icon svg'), 'fill')).not.toBe(canvas);
+    const system = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = 'CanvasText';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(await computed(card.locator('.ads-popconfirm-icon'), 'color')).toBe(system);
+  });
+});
+
 test.describe('Forced colors: Form', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#form');

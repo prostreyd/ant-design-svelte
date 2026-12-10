@@ -43,6 +43,8 @@ export const DEPENDENCIES = [
   { from: 'Pagination', to: 'Grid', why: '`responsive` reads the width of the window from the public `Breakpoints` class' },
   { from: 'Pagination', to: 'Icon', why: 'the arrows and the ellipsis are the ready icons of the Icon family, the same drawings the user sees elsewhere' },
   { from: 'Pagination', to: 'Select', why: 'the size changer is the Select the user sees elsewhere, set with the same props (`showSizeChanger`)' },
+  { from: 'Popconfirm', to: 'Button', why: 'OK and Cancel are the Button the user sees elsewhere, set with the same props (`okButtonProps`)' },
+  { from: 'Popconfirm', to: 'Popover', why: 'the card is the Popover the user sees elsewhere, set with the same props (placement, trigger, arrow, color)' },
   { from: 'Select', to: 'Empty', why: 'a list with no option shows the Empty the user sees elsewhere (`image="simple"`), set with its tokens' },
   { from: 'Table', to: 'Button', why: 'the OK and Reset of a filter panel are the Button the user sees elsewhere' },
   { from: 'Table', to: 'Checkbox', why: 'the selection boxes of the rows and of the page are the Checkbox the user sees elsewhere, set with the same props (`getCheckboxProps`)' },

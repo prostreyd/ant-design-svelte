@@ -115,6 +115,7 @@
 
   /* Popup layers (internal popup primitive): the order of the Ant Design token table. */
   --ads-popover-z-index: 1030;
+  --ads-popconfirm-z-index: 1060;
   --ads-dropdown-z-index: 1050;
   --ads-tooltip-z-index: 1070;
 
@@ -155,6 +156,17 @@
   --ads-popover-shadow:
     drop-shadow(0 6px 16px rgba(0, 0, 0, 0.08)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.12))
     drop-shadow(0 9px 28px rgba(0, 0, 0, 0.05));
+
+  /*
+   * Popconfirm: a Popover card with a question (React 6.7.3 demo, 2026-12-10): the filled warning mark of 14 px in the warning
+   * color left of the text, 4 px between the title and the description, the small buttons at the end, 8 px apart. Its layer
+   * (1060, the React token and the Vue demo) is between the dropdown and the tooltip layers.
+   */
+  --ads-popconfirm-icon-color: #faad14;
+  --ads-popconfirm-icon-gap: 8px;
+  --ads-popconfirm-description-gap: 4px;
+  --ads-popconfirm-gap: 8px;
+  --ads-popconfirm-buttons-gap: 8px;
 
   /* Switch */
   --ads-switch-height: 22px;
@@ -999,6 +1011,8 @@
   --ads-popover-shadow:
     drop-shadow(0 6px 16px rgba(0, 0, 0, 0.32)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.48))
     drop-shadow(0 9px 28px rgba(0, 0, 0, 0.2));
+  /* Popconfirm: the warning color of the dark theme, as the mark of a confirm dialog. */
+  --ads-popconfirm-icon-color: #d89614;
 
   --ads-tooltip-bg: #424242;
   --ads-tooltip-color: #ffffff;

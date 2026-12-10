@@ -468,6 +468,17 @@ press inside the owner is not outside; the Tooltip and the Popover give their wr
 Without an anchor the owner still stands in for it (the point of a context menu). Tests: `tests/Tooltip.test.ts`,
 `tests/Popover.test.ts`.
 
+## Added for the Popconfirm (2026-12-10): the dialog of a card, the key that opened a popup
+
+- **The dialog of a card** (`dialog.ts`, `specs/popconfirm.md` Q1): a component built on Popover gives the card its role,
+  its name, its description and `disabled` through a context; Popover takes it and hides it from what it renders, so a
+  Popover inside the content is a plain one. No prop of Popover changes.
+- **An Escape older than the popup is not for it** (R9). A handler of an Escape may open a popup (the Table example: Escape in
+  an edited row asks with a Popconfirm), and the same event goes on to the listener of the layers on `document`, which closed
+  the new popup at once (Chromium and WebKit; the site test caught it). The registry keeps the time each popup joined and
+  ignores a key whose `timeStamp` is not later, as the overlay stack does (`specs/overlay.md`, O4). The key is then not
+  cancelled and closes nothing below. `tests/popupLayers.test.ts` fails without it.
+
 ## The arrow (changed 2026-11-13 and 2026-11-14, after the Tooltip was looked at)
 
 What the maintainer saw in the Tooltip, in the order it was found, and what the primitive does now:

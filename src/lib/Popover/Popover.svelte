@@ -8,6 +8,7 @@
   import { resolveOption } from '../internal/options.js';
   import { focusableIn, focusQuietly, tabbables } from '../internal/overlay/focus.js';
   import Popup from '../internal/popup/Popup.svelte';
+  import { takePopupDialog } from '../internal/popup/dialog.js';
   import { linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS } from '../internal/popup/types.js';
@@ -63,6 +64,8 @@
   };
 
   const uid = $props.id();
+  /** Set by a component built on this one (Popconfirm): the role, the name, the description, whether the user may open it. */
+  const dialog = takePopupDialog();
 
   let {
     title,
@@ -104,6 +107,9 @@
   /** There is something to show. An empty popover never opens and puts nothing on its trigger. */
   const usable = $derived(hasTitle || hasContent);
   const popupOpen = $derived(open && usable);
+  /** The user may open it: the trigger works and announces its state. */
+  const userCanOpen = $derived(usable && !(dialog?.disabled() ?? false));
+  const labelledBy = $derived(hasTitle ? titleId : dialog?.labelledby());
 
   /** The positioned root of the popup, once the first opening created it. */
   let panel = $state<HTMLElement | null>(null);
@@ -237,7 +243,7 @@
   // what the consumer set is kept.
   $effect(() => {
     const target = triggerTarget;
-    if (!target || !usable) return;
+    if (!target || !userCanOpen) return;
     const expanded = popupOpen && panel !== null;
     const set: Array<[string, string]> = [
       ['aria-haspopup', 'dialog'],
@@ -291,7 +297,7 @@
     mouseEnterDelay,
     mouseLeaveDelay,
     panel: () => panel,
-    disabled: !usable
+    disabled: !userCanOpen
   })}>{@render children?.()}</span>
 
 <Popup
@@ -316,10 +322,11 @@
   <div
     class={classList('ads-popover', classNames?.container)}
     style={styleText(styles?.container)}
-    role="dialog"
+    role={dialog?.role() ?? 'dialog'}
     id={cardId}
     tabindex="-1"
-    aria-labelledby={hasTitle ? titleId : undefined}
+    aria-labelledby={labelledBy}
+    aria-describedby={dialog?.describedby()}
     onkeydown={handleCardKeydown}
     bind:this={card}
   >
