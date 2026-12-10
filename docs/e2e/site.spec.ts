@@ -23,10 +23,11 @@ import { demos as spaceDemos } from '../src/docs/data/space.ts';
 import { demos as spinDemos } from '../src/docs/data/spin.ts';
 import { demos as emptyDemos } from '../src/docs/data/empty.ts';
 import { demos as treeDemos } from '../src/docs/data/tree.ts';
+import { demos as tableDemos } from '../src/docs/data/table.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
-import { allPages, localize, type SitePath } from '../src/docs/pages.ts';
+import { allPages, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -147,11 +148,15 @@ test.describe('navigation', () => {
     });
   }
 
-  test('components that are not ready are listed but are not links', async ({ page }) => {
+  test('components that are not ready are listed but are not links, and the ready ones are links', async ({ page }) => {
     await open(page, 'components/');
     const side = page.getByRole('navigation', { name: 'Components' });
-    await expect(side.getByText('Table')).toBeVisible();
-    await expect(side.getByRole('link', { name: /Table/ })).toHaveCount(0);
+    // From the list of the site: none may be planned (every component of the list is ready).
+    for (const name of [...componentsIn('next'), ...componentsIn('later')]) {
+      await expect(side.getByText(name, { exact: true }), name).toBeVisible();
+      await expect(side.getByRole('link', { name: new RegExp(`^${name}\\b`) }), name).toHaveCount(0);
+    }
+    for (const name of componentsIn('now')) await expect(side.getByRole('link', { name: new RegExp(`^${name}\\b`) }).first(), name).toBeVisible();
   });
 
   test('switching the language keeps it on every page and updates <html lang> without a reload', async ({ page }) => {
@@ -249,6 +254,7 @@ const EXAMPLES = [
   ['date-picker', datePickerDemos],
   ['time-picker', timePickerDemos],
   ['form', formDemos],
+  ['table', tableDemos],
   ['empty', emptyDemos],
   ['tooltip', tooltipDemos],
   ['tree', treeDemos],
@@ -277,6 +283,8 @@ test.describe('the table of contents lists the examples', () => {
 
   for (const [slug, list] of EXAMPLES) {
     test(`${slug}: under "Examples" there is one link for each example, in the order of the page, in every language`, async ({ page }) => {
+      // The Table page is the heaviest of the site (25 tables, one of 10 000 rows): three loads took WebKit over 30 s.
+      test.slow(slug === 'table');
       for (const lang of LANGS) {
         await open(page, rel(`/components/${slug}/`, lang));
         const links = contents(page).locator('li:has(> a[href="#examples"]) li a');
@@ -428,8 +436,9 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Empty', 'Tooltip', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
-    const PLANNED = ['Table'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    // From the list of the site; it may be empty, when every component is ready.
+    const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
     test('a ready card is a link with a blue silhouette and its name, and nothing else is written on it', async ({ page }) => {
       await open(page, 'components/');
@@ -450,6 +459,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
 
     test('a planned card is not a link: a grey dashed silhouette and its name', async ({ page }) => {
       await open(page, 'components/');
+      await expect(page.locator('div.card.soon')).toHaveCount(PLANNED.length);
       for (const name of PLANNED) {
         const card = page.locator(`div.card.soon[data-component="${name}"]`);
         await expect(card.locator('.nm'), name).toHaveText(name);
@@ -593,7 +603,8 @@ test.describe('home page', () => {
     await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Empty, Tooltip, Spin, Modal, Drawer, Message, Notification.
+    await expect(now).toContainText('Table');
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Spin, Modal, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -609,13 +620,14 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(13)).toContainText('showTime');
     await expect(now.locator('.chips').nth(14)).toContainText('changeOnScroll');
     await expect(now.locator('.chips').nth(15)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(16)).toContainText('imageAlt');
-    await expect(now.locator('.chips').nth(17)).toContainText('placement');
-    await expect(now.locator('.chips').nth(18)).toContainText('treeData');
-    await expect(now.locator('.chips').nth(19)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(20)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(21)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(22)).toContainText('stack');
+    await expect(now.locator('.chips').nth(16)).toContainText('rowSelection');
+    await expect(now.locator('.chips').nth(17)).toContainText('imageAlt');
+    await expect(now.locator('.chips').nth(18)).toContainText('placement');
+    await expect(now.locator('.chips').nth(19)).toContainText('treeData');
+    await expect(now.locator('.chips').nth(20)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(21)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(22)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(23)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -4727,6 +4739,105 @@ test.describe('Tree page', () => {
       expect(await accessibilityViolations(page)).toEqual([]);
     });
   }
+});
+
+test.describe('Table page', () => {
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('the field of the own filter panel lies inside the panel, so its focus ring is whole', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Own filter panel');
+    await demo.getByRole('button', { name: 'Filter menu: Name' }).click();
+    const field = page.getByRole('textbox', { name: 'Search names' });
+    await field.focus();
+    const panel = await page.locator('.ads-table-filter-dropdown').boundingBox();
+    // The border and the ring belong to the box around the text: the parent of the input.
+    const box = await field.locator('xpath=..').boundingBox();
+    // The ring is drawn outside the border: without a padding of its own the panel cuts it off at the edges.
+    expect(box!.x - panel!.x).toBeGreaterThanOrEqual(4);
+    expect(panel!.x + panel!.width - (box!.x + box!.width)).toBeGreaterThanOrEqual(4);
+    expect(box!.y - panel!.y).toBeGreaterThanOrEqual(4);
+  });
+
+  test('Edit in the fixed columns example is a link that tells which row', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Fixed columns and header');
+    const edit = demo.getByRole('button', { name: 'Edit Edward 2', exact: true });
+    const colors = await edit.evaluate((node) => [getComputedStyle(node).color, getComputedStyle(node.closest('td')!).color]);
+    expect(colors[0]).not.toBe(colors[1]);
+    await edit.click();
+    await expect(demo.locator('.output')).toHaveText('Edit Edward 2');
+  });
+
+  // A browser hands the rest of an Enter to the element that takes the focus: the editor must not open again.
+  test('Enter in an editable cell saves it and gives the focus back to the cell', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Editable cells');
+    await demo.getByRole('button', { name: 'Edit name: Edward King 1' }).click();
+    const field = demo.getByRole('textbox', { name: 'Name' });
+    await expect(field).toBeFocused();
+    await field.fill('Ann');
+    await field.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Edit name: Ann' })).toBeFocused();
+    await expect(demo.getByRole('textbox')).toHaveCount(0);
+  });
+
+  test('Enter in an editable row saves it and gives the focus back to its Edit', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Editable rows');
+    await demo.getByRole('button', { name: 'Edit Edward 1' }).click();
+    const name = demo.getByRole('textbox', { name: 'Name' });
+    await expect(name).toBeFocused();
+    await name.fill('Bob');
+    await name.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Edit Bob' })).toBeFocused();
+    await expect(demo.getByRole('textbox')).toHaveCount(0);
+  });
+
+  // The dialog joins in a microtask, while the Escape that opened it is still on its way to the window: it must not take it
+  // and close at once (specs/overlay.md, O4).
+  test('Escape in an editable row opens the question, which stays open', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Editable rows');
+    await demo.getByRole('button', { name: 'Edit Edward 1' }).click();
+    await demo.getByRole('textbox', { name: 'Name' }).press('Escape');
+    const question = page.getByRole('alertdialog', { name: 'Discard the changes to Edward 1?' });
+    await expect(question).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(question).toBeVisible();
+    await question.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(demo.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  });
+
+  test('the Ajax example asks the server again for a filter, and the filter comes from the server', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Ajax');
+    const said = demo.locator('.output');
+    await expect(said).toHaveText('Loaded page 1 of 9');
+    await demo.getByRole('button', { name: 'Filter menu: Gender' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Female' }).click();
+    await page.locator('.ads-table-filter-buttons').getByRole('button', { name: 'OK' }).click();
+    await expect(said).toHaveText('Loaded page 1 of 3, female');
+    await expect(demo.locator('tbody tr.ads-table-row')).toHaveCount(10);
+    const genders = await demo.locator('tbody tr.ads-table-row td:nth-child(2)').allTextContents();
+    expect(new Set(genders.map((text) => text.trim()))).toEqual(new Set(['female']));
+  });
+
+  test('the Ajax example: the switch makes the server fail, and Try again turns it off and loads', async ({ page }) => {
+    await open(page, 'components/table/');
+    const demo = demoOf(page, 'Ajax');
+    await expect(demo.locator('.output')).toHaveText('Loaded page 1 of 9');
+    const failing = demo.getByRole('switch', { name: /Server fails/ });
+    await failing.click();
+    await demo.getByRole('button', { name: 'Page 3' }).click();
+    await expect(demo.getByRole('alert')).toHaveText(/Page 3 did not load: the server did not answer\./);
+    await expect(demo.locator('.ads-table-pagination')).toHaveCount(0);
+    await expect(demo.getByRole('button', { name: 'Try again' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(failing).not.toBeChecked();
+    await expect(demo.locator('.output')).toHaveText('Loaded page 3 of 9');
+    await expect(demo.getByRole('alert')).toHaveCount(0);
+  });
 });
 
 // A date or time field beside two other controls: the example keeps its placeholder whole in a narrow column too.

@@ -50,6 +50,7 @@
     Notification: ['title', 'description', 'placement', 'duration', 'key', 'actions', 'stack', 'showProgress'],
     Spin: ['spinning', 'delay', 'size', 'description', 'percent', 'fullscreen', 'classNames'],
     Empty: ['image', 'description', 'imageAlt', 'classNames', 'styles'],
+    Table: ['columns', 'rowSelection', 'expandable', 'pagination', 'scroll', 'virtual', 'resizable'],
     Tree: ['treeData', 'checkable', 'draggable', 'height', 'loadData', 'DirectoryTree', 'classNames'],
     Icon: ['icon', 'spin', 'rotate', 'twoToneColor', 'label', 'component', 'createFromIconfontCN'],
     Typography: ['type', 'copyable', 'editable', 'ellipsis', 'level', 'shimmer', 'classNames']

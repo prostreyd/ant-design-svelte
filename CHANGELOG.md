@@ -9,6 +9,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Table`, with `TableColumn`, `TableColumnGroup`, `TableSummary`, `TableSummaryRow` and `TableSummaryCell`: rows of records in
+  columns, from `columns` or written as markup. Cells are drawn by a `render` snippet, by the text of `customRender`, or by the
+  table-wide `bodyCell` and `headerCell` snippets. Rows are sorted (several columns with `sorter.multiple`), filtered (a menu,
+  a tree, a search field, or a panel of your own), split into pages by `Pagination`, selected (`rowSelection`: boxes, radios,
+  the menu of `selections`, Shift for a range, tree data linked with `checkStrictly: false`) and expanded (`expandable`: a row
+  of details, tree data, expand all). The header and columns stay while the body scrolls (`scroll`, `fixed`, `sticky`), a
+  `virtual` table keeps only the rows in view in the page, and columns can be resized with the pointer or the keys
+  (`resizable`, as in Ant Design Vue). Values given in the objects (`selectedRowKeys`, `sortOrder`, `filteredValue`, …) are the
+  starting ones and are followed when they change; the `default…` names of React are accepted too. `error`, our own prop, shows a failure (a
+  request that failed) in place of the rows, drawn by a snippet with a button of your own to load again. One native `<table>` in
+  every mode; every control is reachable with Tab, the filter included. Checked with Orca and Firefox by an automated test;
+  not with NVDA, JAWS or VoiceOver.
+- The constants `SELECTION_COLUMN`, `EXPAND_COLUMN`, `SELECTION_ALL`, `SELECTION_INVERT`, `SELECTION_NONE` and the texts
+  `TABLE_LOCALE`.
+
+### Fixed
+
+- A `Modal`, a `Drawer` or a `modal.confirm` dialog opened by a handler of Escape no longer closes at once on that same key
+  (Chromium and WebKit).
+
+### Changed
+
+- `Radio` draws its circle with an internal part that the filter of a `Table` shares. Its look and API are unchanged.
+
 ### Documentation
 
 - The rules for AI assistants were reorganised, and their sections were numbered anew, without letters or gaps. The
