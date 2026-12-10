@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-10
+
 ### Added
 
 - `Popover`: a card with a `title` and `content` next to an element, opened by hover, focus, click or the context menu, with
