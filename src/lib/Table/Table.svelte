@@ -1,0 +1,2379 @@
+<script lang="ts" generics="T">
+  /**
+   * The Table (specs/table.md): rows of records in columns, sorted, filtered, split into pages, selected and expanded, in
+   * one native `<table>` whatever scrolls (P2, T35).
+   */
+  import { untrack, type Snippet } from 'svelte';
+  import Checkbox from '../Checkbox/Checkbox.svelte';
+  import Dropdown from '../Dropdown/Dropdown.svelte';
+  import Empty from '../Empty/Empty.svelte';
+  import { Breakpoints } from '../Grid/Breakpoints.js';
+  import CaretDownOutlined from '../Icon/icons/CaretDownOutlined.svelte';
+  import CaretUpOutlined from '../Icon/icons/CaretUpOutlined.svelte';
+  import DownOutlined from '../Icon/icons/DownOutlined.svelte';
+  import { isProduction } from '../internal/env.js';
+  import { createMarkupRegistry } from '../internal/markup/registry.svelte.js';
+  import { resolveOption } from '../internal/options.js';
+  import { classList, styleText, type SemanticStyle } from '../internal/semantic.js';
+  import { buildModel, type TreeSource } from '../internal/tree-core/model.js';
+  import { VirtualWindow } from '../internal/vlist/window.svelte.js';
+  import { createAttachmentKey } from 'svelte/attachments';
+  import { completeChecked, orderedKeys, toggleChecked } from '../internal/tree-core/check.js';
+  import { rowsBetween } from '../internal/tree-core/move.js';
+  import type { MenuItems } from '../Menu/types.js';
+  import Pagination from '../Pagination/Pagination.svelte';
+  import { PAGINATION_LOCALE } from '../Pagination/locale.js';
+  import Radio from '../Radio/Radio.svelte';
+  import Spin from '../Spin/Spin.svelte';
+  import Tooltip from '../Tooltip/Tooltip.svelte';
+  import {
+    allDataColumns,
+    buildColumnTree,
+    cssLength,
+    fixedOffsets,
+    headerRowsOf,
+    leavesOf,
+    type HeaderCell,
+    type LeafColumn
+  } from './columns.js';
+  import { SELECTION_ALL, SELECTION_INVERT, SELECTION_NONE, TABLE_SIZES } from './constants.js';
+  import { setColumnRegistry, setSummaryTable, type ColumnEntry } from './context.js';
+  import {
+    childrenOf,
+    filterRecords,
+    flattenAll,
+    keyOf,
+    multipleOf,
+    pageCount,
+    pageOf,
+    sortRecords,
+    valueAt,
+    type ActiveFilter,
+    type ActiveSorter
+  } from './data.js';
+  import FilterPanel from './FilterPanel.svelte';
+  import { FollowedValue, FollowedValues } from './followed.svelte.js';
+  import { TABLE_LOCALE } from './locale.js';
+  import type {
+    TableCellAttributes,
+    TableColumnGroupType,
+    TableColumnsType,
+    TableColumnType,
+    TableExpandIconProps,
+    TableFilterKey,
+    TableFilters,
+    TableKey,
+    TablePaginationPlacement,
+    TableProps,
+    TableScrollToOptions,
+    TableSelectionChangeType,
+    TableSelectionItem,
+    TableSortColumn,
+    TableSortDirection,
+    TableSorterResult,
+    TableSortOrder
+  } from './types.js';
+
+  let {
+    dataSource = [],
+    columns = undefined,
+    rowKey = 'key',
+    size = 'large',
+    bordered = false,
+    showHeader = true,
+    loading = false,
+    error = undefined,
+    title = undefined,
+    footer = undefined,
+    summary = undefined,
+    pagination = undefined,
+    rowSelection = undefined,
+    expandable = undefined,
+    scroll = undefined,
+    sticky = false,
+    tableLayout = undefined,
+    sortDirections = ['ascend', 'descend'],
+    showSorterTooltip = { target: 'full-header' },
+    rowClassName = undefined,
+    rowHoverable = true,
+    onRow = undefined,
+    onHeaderRow = undefined,
+    column: sharedColumn = undefined,
+    components = undefined,
+    container = undefined,
+    locale: givenLocale = undefined,
+    virtual = false,
+    bodyCell = undefined,
+    headerCell = undefined,
+    children = undefined,
+    classNames = undefined,
+    styles = undefined,
+    class: customClass = undefined,
+    style: customStyle = undefined,
+    onchange = undefined,
+    onscroll = undefined,
+    onresizecolumn = undefined,
+    ...rest
+  }: TableProps<T> = $props();
+
+  const uid = $props.id();
+
+  // ---- Options --------------------------------------------------------------------------------------------------
+
+  const locale = $derived({ ...TABLE_LOCALE, ...givenLocale });
+  const sizeName = $derived.by(() => {
+    const resolved = resolveOption('Table', 'size', size, TABLE_SIZES, 'large');
+    return resolved === 'middle' ? 'medium' : resolved;
+  });
+  /** `aria-*` go to the `<table>` (P11); everything else to the root. */
+  const tableAria = $derived(Object.fromEntries(Object.entries(rest).filter(([name]) => name.startsWith('aria-'))));
+  const rootRest = $derived(Object.fromEntries(Object.entries(rest).filter(([name]) => !name.startsWith('aria-'))));
+
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read by no template: the warnings said already
+  const warned = new Set<string>();
+  function warnOnce(message: string): void {
+    if (isProduction() || warned.has(message)) return;
+    warned.add(message);
+    console.warn(`Table: ${message}`);
+  }
+
+  // ---- Columns ---------------------------------------------------------------------------------------------------
+
+  const registry = createMarkupRegistry<ColumnEntry>();
+  setColumnRegistry(registry);
+  let markupHost: HTMLElement | undefined = $state();
+  // After the mount, so the element of the markup is there.
+  $effect(() => registry.watch(markupHost!));
+
+  const markupColumns = $derived.by((): TableColumnsType<T> => {
+    const entries = registry.entries();
+    const build = (parent: ColumnEntry | undefined): (TableColumnType<T> | TableColumnGroupType<T>)[] =>
+      entries
+        .filter((entry) => entry.parent === parent)
+        .map((entry) =>
+          entry.group
+            ? ({ ...entry.props(), children: build(entry) } as TableColumnGroupType<T>)
+            : (entry.props() as TableColumnType<T>)
+        );
+    return build(undefined);
+  });
+
+  const sourceColumns = $derived.by((): TableColumnsType<T> => {
+    if (columns) {
+      if (registry.entries().length > 0) warnOnce('both `columns` and column markup are given; the markup is ignored (T2).');
+      return columns;
+    }
+    return markupColumns;
+  });
+
+  const screens = new Breakpoints({ fallback: 'lg' });
+  function visible(column: TableColumnType<T> | TableColumnGroupType<T>): boolean {
+    if (column.hidden) return false;
+    const breakpoints = column.responsive;
+    return !breakpoints || breakpoints.length === 0 || breakpoints.some((breakpoint) => screens[breakpoint]);
+  }
+
+  const childrenName = $derived(expandable?.childrenColumnName ?? 'children');
+  const indentSize = $derived(expandable?.indentSize ?? 15);
+  const rowExpandMode = $derived(expandable?.expandedRowRender !== undefined);
+  const showExpandColumn = $derived(rowExpandMode && expandable?.showExpandColumn !== false);
+  const isTree = $derived(dataSource.some((record) => (childrenOf(record, childrenName)?.length ?? 0) > 0));
+
+  const selectionColumn = $derived.by((): TableColumnType<T> | undefined => {
+    if (!rowSelection) return undefined;
+    return {
+      key: '__selection',
+      // A menu of choices beside the header box makes the column wider (as React).
+      width:
+        rowSelection.columnWidth ??
+        (rowSelection.selections && rowSelection.type !== 'radio' && !rowSelection.hideSelectAll
+          ? 'calc(var(--ads-table-selection-width) + var(--ads-table-selection-extra-width))'
+          : 'var(--ads-table-selection-width)'),
+      align: rowSelection.align ?? 'center'
+    };
+  });
+  const expandColumn = $derived.by((): TableColumnType<T> | undefined => {
+    if (!showExpandColumn) return undefined;
+    return { key: '__expand', width: expandable?.columnWidth ?? 'var(--ads-table-expand-width)', align: 'center' };
+  });
+
+  const columnTree = $derived(
+    buildColumnTree(sourceColumns, {
+      shared: sharedColumn,
+      visible,
+      selection: selectionColumn
+        ? { column: selectionColumn, fixed: rowSelection?.fixed ? 'start' : undefined }
+        : undefined,
+      expand: expandColumn
+        ? {
+            column: expandColumn,
+            fixed:
+              expandable?.fixed === 'end' || expandable?.fixed === 'right'
+                ? 'end'
+                : expandable?.fixed
+                  ? 'start'
+                  : undefined
+          }
+        : undefined
+    })
+  );
+  const leaves = $derived(leavesOf(columnTree));
+  const headerRows = $derived(headerRowsOf(columnTree));
+  /** Every data column, drawn or not: sort and filter states are kept for all (T13). */
+  const stateColumns = $derived(allDataColumns(sourceColumns, sharedColumn));
+  /** The column that holds the expand button of tree data: the first data column. */
+  const treeColumnKey = $derived(isTree ? leaves.find((leaf) => leaf.kind === 'data')?.key : undefined);
+
+  // ---- Keys of the records ---------------------------------------------------------------------------------------
+
+  /** The key of a record; a missing one warns and falls back to its place (T4). */
+  function recordKey(record: T, index: number, place: string): TableKey {
+    const key = keyOf(record, index, rowKey);
+    if (key !== undefined) return key;
+    warnOnce('a record has no key; give each record a `key` or set `rowKey` (T4).');
+    return `__row-${place}`;
+  }
+
+  interface RecordInfo {
+    record: T;
+    key: TableKey;
+    parent: TableKey | undefined;
+    children: TableKey[];
+  }
+
+  /** Every record of the data by key, the original objects (not the sorted copies). */
+  const known = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
+    const byKey = new Map<TableKey, RecordInfo>();
+    const walk = (list: readonly T[], parent: TableKey | undefined, prefix: string): TableKey[] =>
+      list.map((record, index) => {
+        const place = prefix ? `${prefix}-${index}` : String(index);
+        const key = recordKey(record, index, place);
+        if (byKey.has(key)) warnOnce(`two records have the key "${String(key)}"; keys must be unique (T4).`);
+        const info: RecordInfo = { record, key, parent, children: [] };
+        if (!byKey.has(key)) byKey.set(key, info);
+        const kids = childrenOf(record, childrenName);
+        if (kids) info.children = walk(kids, key, place);
+        return key;
+      });
+    walk(dataSource, undefined, '');
+    return byKey;
+  });
+
+  // Records seen once stay known for the callbacks of a kept selection (React #59449). Not reactive: a cache.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache read by callbacks, not by a template
+  const seen = new Map<TableKey, T>();
+  $effect.pre(() => {
+    for (const [key, info] of known) seen.set(key, info.record);
+  });
+  const recordOf = (key: TableKey): T | undefined => known.get(key)?.record ?? seen.get(key);
+
+  // ---- Sorting and filtering -------------------------------------------------------------------------------------
+
+  const sortValues = new FollowedValues<TableSortOrder>();
+  const filterValues = new FollowedValues<readonly TableFilterKey[] | null>();
+
+  function orderOf(leaf: LeafColumn<T>): TableSortOrder {
+    if (!leaf.column.sorter) return null;
+    return sortValues.get(leaf.key, leaf.column.sortOrder, () => leaf.column.defaultSortOrder ?? null) ?? null;
+  }
+
+  const filterable = (column: TableColumnType<T>) =>
+    Boolean(column.filters || column.filterDropdown || column.filterIcon || column.onFilter);
+
+  function appliedOf(leaf: LeafColumn<T>): readonly TableFilterKey[] | null {
+    return filterValues.get(leaf.key, leaf.column.filteredValue, () => leaf.column.defaultFilteredValue ?? null);
+  }
+
+  // A change of the columns drops the states of the columns that are gone (T12, React #59763).
+  $effect(() => {
+    const keys = new Set(stateColumns.map((leaf) => leaf.key));
+    untrack(() => {
+      sortValues.retain(keys);
+      filterValues.retain(keys);
+    });
+  });
+
+  const sortedColumns = $derived.by(() => {
+    const sorted = stateColumns
+      .map((leaf) => ({ leaf, order: orderOf(leaf) }))
+      .filter((entry): entry is { leaf: LeafColumn<T>; order: TableSortDirection } => entry.order !== null);
+    // Several sorters: a larger `multiple` is compared first (observed in the React demo, 2026-12-07).
+    return sorted.sort((a, b) => (multipleOf(b.leaf.column.sorter) ?? 0) - (multipleOf(a.leaf.column.sorter) ?? 0));
+  });
+
+  const activeSorters = $derived<ActiveSorter<T>[]>(
+    sortedColumns.map(({ leaf, order }) => ({ column: leaf.column, order }))
+  );
+
+  const activeFilters = $derived<ActiveFilter<T>[]>(
+    stateColumns
+      .filter((leaf) => filterable(leaf.column))
+      .map((leaf) => ({ column: leaf.column, values: appliedOf(leaf) ?? [] }))
+  );
+
+  const filtersRecord = $derived.by((): TableFilters => {
+    const result: TableFilters = {};
+    for (const leaf of stateColumns) {
+      if (!filterable(leaf.column)) continue;
+      const values = appliedOf(leaf);
+      result[leaf.key] = values && values.length > 0 ? [...values] : null;
+    }
+    return result;
+  });
+
+  const processed = $derived(
+    sortRecords(filterRecords(dataSource, activeFilters, childrenName), activeSorters, childrenName)
+  );
+
+  // ---- Pages -----------------------------------------------------------------------------------------------------
+
+  const paging = $derived(pagination === false ? undefined : (pagination ?? {}));
+  const pageValue = new FollowedValue<number>(
+    () => paging?.current,
+    () => paging?.defaultCurrent ?? 1
+  );
+  const sizeValue = new FollowedValue<number>(
+    () => paging?.pageSize,
+    () => paging?.defaultPageSize ?? 10
+  );
+  const pageSize = $derived(Math.max(1, sizeValue.current));
+  const total = $derived(paging?.total ?? processed.length);
+  /** The data is the page itself when a server says there are more records than it gave (T11). */
+  const serverPage = $derived(paging?.total !== undefined && processed.length <= pageSize);
+  const current = $derived(paging ? Math.min(Math.max(1, pageValue.current), pageCount(total, pageSize)) : 1);
+  /** A failure the app reports: it takes the place of the records and of the pages (T36). An empty string is none. */
+  const failed = $derived(error !== undefined && error !== '');
+  const pageData = $derived(failed ? [] : !paging || serverPage ? processed : pageOf(processed, current, pageSize));
+
+  const placements = $derived.by((): TablePaginationPlacement[] => {
+    // No records, no pages: React draws no Pagination under an empty table (observed 2026-12-09).
+    if (!paging || total === 0 || failed) return [];
+    const given = paging.placement ?? ['bottomEnd'];
+    return given.filter((placement) => placement !== 'none');
+  });
+
+  // ---- Rows ------------------------------------------------------------------------------------------------------
+
+  const expandedValue = new FollowedValue<readonly TableKey[]>(
+    () => expandable?.expandedRowKeys,
+    () =>
+      expandable?.defaultExpandedRowKeys ??
+      (expandable?.defaultExpandAllRows ? [...known.values()].filter((info) => canExpand(info.record)).map((info) => info.key) : [])
+  );
+  const expandedSet = $derived(new Set(expandedValue.current));
+
+  function canExpand(record: T): boolean {
+    if (rowExpandMode) return expandable?.rowExpandable ? expandable.rowExpandable(record) : true;
+    return (childrenOf(record, childrenName)?.length ?? 0) > 0;
+  }
+
+  interface Row {
+    record: T;
+    key: TableKey;
+    /** Unique among the rows, for the keyed list. */
+    id: string;
+    level: number;
+    index: number;
+    expandable: boolean;
+    expanded: boolean;
+    hasChildren: boolean;
+  }
+
+  const rows = $derived.by(() => {
+    const result: Row[] = [];
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
+    const ids = new Set<string>();
+    const walk = (list: readonly T[], level: number, prefix: string) => {
+      list.forEach((processedRecord, index) => {
+        const place = prefix ? `${prefix}-${index}` : String(index);
+        const key = recordKey(processedRecord, index, place);
+        let id = `${typeof key}:${String(key)}`;
+        if (ids.has(id)) id = `${id}\u0000${place}`;
+        ids.add(id);
+        // The app's own object, not the sorted copy; a record without a key of its own has only its place, which sorting
+        // changes, so it is drawn as it comes.
+        const record = keyOf(processedRecord, index, rowKey) === undefined ? processedRecord : known.get(key)!.record;
+        const kids = childrenOf(processedRecord, childrenName);
+        const hasChildren = (kids?.length ?? 0) > 0;
+        const expanded = expandedSet.has(key);
+        result.push({ record, key, id, level, index, expandable: canExpand(processedRecord), expanded, hasChildren });
+        if (!rowExpandMode && hasChildren && expanded) walk(kids!, level + 1, place);
+      });
+    };
+    walk(pageData, 0, '');
+    return result;
+  });
+
+  /** What the body draws, in order: rows, and the expanded content after its row. */
+  interface Item {
+    id: string;
+    row: Row;
+    expandedContent: boolean;
+  }
+
+  const items = $derived.by(() => {
+    const list: Item[] = [];
+    for (const row of rows) {
+      list.push({ id: row.id, row, expandedContent: false });
+      if (rowExpandMode && row.expandable && (row.expanded || expandable?.forceRender)) {
+        list.push({ id: `${row.id}\u0000expanded`, row, expandedContent: true });
+      }
+    }
+    return list;
+  });
+
+  // ---- Selection -------------------------------------------------------------------------------------------------
+
+  const selectedValue = new FollowedValue<readonly TableKey[]>(
+    () => rowSelection?.selectedRowKeys,
+    () => rowSelection?.defaultSelectedRowKeys ?? []
+  );
+  const radio = $derived(rowSelection?.type === 'radio');
+
+  const boxProps = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
+    const map = new Map<TableKey, ReturnType<NonNullable<NonNullable<typeof rowSelection>['getCheckboxProps']>>>();
+    if (!rowSelection?.getCheckboxProps) return map;
+    for (const [key, info] of known) map.set(key, rowSelection.getCheckboxProps(info.record) ?? {});
+    return map;
+  });
+  const disabledKey = (key: TableKey) => Boolean(boxProps.get(key)?.disabled);
+
+  /** Parents and children selected together (`checkStrictly: false` with tree data, T18). */
+  const linked = $derived(Boolean(rowSelection) && rowSelection?.checkStrictly === false && isTree && !radio);
+  const model = $derived.by(() => {
+    if (!linked) return undefined;
+    const toSource = (record: T, index: number, place: string): TreeSource => {
+      const key = recordKey(record, index, place);
+      const kids = childrenOf(record, childrenName);
+      return {
+        key,
+        disabled: disabledKey(key),
+        children: kids?.map((child, childIndex) => toSource(child, childIndex, `${place}-${childIndex}`))
+      };
+    };
+    return buildModel(dataSource.map((record, index) => toSource(record, index, String(index))));
+  });
+
+  const checkState = $derived.by(() => {
+    const keys = selectedValue.current;
+    if (model) return completeChecked(model, keys);
+    return { checked: new Set(keys), half: new Set<TableKey>() };
+  });
+
+  /** Every record of the page, children included, in the order of the page. */
+  const pageRecords = $derived.by(() => {
+    const all = flattenAll(pageData, childrenName);
+    return all.map((record, index) => recordKey(record, index, `page-${index}`));
+  });
+  const pageKeys = $derived(rowSelection && isTree ? pageRecords : rows.map((row) => row.key));
+  const changeablePage = $derived(pageKeys.filter((key) => !disabledKey(key)));
+  const allPageSelected = $derived(changeablePage.length > 0 && changeablePage.every((key) => checkState.checked.has(key)));
+  const somePageSelected = $derived(
+    !allPageSelected && changeablePage.some((key) => checkState.checked.has(key) || checkState.half.has(key))
+  );
+
+  let lastSelected: TableKey | undefined;
+  let shiftHeld = false;
+
+  function commitSelection(
+    next: readonly TableKey[],
+    type: TableSelectionChangeType,
+    single?: { record: T; selected: boolean; event: Event }
+  ): void {
+    let keys = [...next];
+    if (!rowSelection?.preserveSelectedRowKeys) keys = keys.filter((key) => known.has(key));
+    selectedValue.current = keys;
+    const selectedRows = keys.map(recordOf).filter((record): record is T => record !== undefined);
+    if (single) rowSelection?.onselect?.(single.record, single.selected, selectedRows, single.event);
+    rowSelection?.onchange?.(keys, selectedRows, { type });
+  }
+
+  function selectRow(row: Row, on: boolean, event: Event): void {
+    if (radio) {
+      lastSelected = row.key;
+      commitSelection([row.key], 'single', { record: row.record, selected: true, event });
+      return;
+    }
+    const checked = checkState.checked;
+    if (shiftHeld && lastSelected !== undefined && lastSelected !== row.key && pageKeys.includes(lastSelected)) {
+      const range = rowsBetween(pageKeys, lastSelected, row.key).filter((key) => !disabledKey(key));
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
+      let next = new Set(checked);
+      if (model) {
+        // Every key of the page has an entity: the model is made from the same records.
+        for (const key of range) next = toggleChecked(next, model.byKey.get(key)!, on);
+      } else {
+        for (const key of range) {
+          if (on) next.add(key);
+          else next.delete(key);
+        }
+      }
+      lastSelected = row.key;
+      commitSelection(orderedOrPlain(next), 'multiple');
+      return;
+    }
+    lastSelected = row.key;
+    let next: TableKey[];
+    if (model) {
+      next = orderedOrPlain(toggleChecked(checked, model.byKey.get(row.key)!, on));
+    } else {
+      next = on
+        ? [...selectedValue.current.filter((key) => key !== row.key), row.key]
+        : selectedValue.current.filter((key) => key !== row.key);
+    }
+    commitSelection(next, 'single', { record: row.record, selected: on, event });
+  }
+
+  /** Keys in the order of the tree when linked, else the old ones first and the new ones after. */
+  function orderedOrPlain(keys: Set<TableKey>): TableKey[] {
+    if (model) return orderedKeys(model, completeChecked(model, keys).checked, selectedValue.current);
+    const old = selectedValue.current.filter((key) => keys.has(key));
+    return [...old, ...[...keys].filter((key) => !old.includes(key))];
+  }
+
+  function selectPage(on: boolean): void {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
+    const next = new Set(checkState.checked);
+    for (const key of changeablePage) {
+      if (on) next.add(key);
+      else next.delete(key);
+    }
+    commitSelection(orderedOrPlain(next), on ? 'all' : 'none');
+  }
+
+  const selectionItems = $derived.by((): TableSelectionItem[] => {
+    const given = rowSelection?.selections;
+    if (!given) return [];
+    return given === true ? [SELECTION_ALL, SELECTION_INVERT, SELECTION_NONE] : [...given];
+  });
+
+  function runSelection(item: TableSelectionItem): void {
+    if (item === SELECTION_ALL) {
+      // Every record that can change, children of tree data included; disabled ones keep their state (React #59342, #58843).
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
+      const next = new Set(checkState.checked);
+      for (const key of known.keys()) if (!disabledKey(key)) next.add(key);
+      commitSelection(orderedOrPlain(next), 'all');
+    } else if (item === SELECTION_INVERT) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
+      const next = new Set(checkState.checked);
+      for (const key of changeablePage) {
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+      }
+      commitSelection(orderedOrPlain(next), 'invert');
+    } else if (item === SELECTION_NONE) {
+      commitSelection(
+        selectedValue.current.filter((key) => disabledKey(key)),
+        'none'
+      );
+    } else {
+      item.onselect?.([...changeablePage]);
+    }
+  }
+
+  const selectionMenu = $derived.by((): MenuItems =>
+    selectionItems.map((item, index) => {
+      // The key is the place of the choice: a click finds it again.
+      const key = String(index);
+      if (item === SELECTION_ALL) return { key, label: locale.selectionAll };
+      if (item === SELECTION_INVERT) return { key, label: locale.selectInvert };
+      if (item === SELECTION_NONE) return { key, label: locale.selectNone };
+      return { key, label: item.text };
+    })
+  );
+
+  // ---- Expansion -------------------------------------------------------------------------------------------------
+
+  function setExpanded(keys: TableKey[]): void {
+    expandedValue.current = keys;
+    expandable?.onexpandedrowschange?.(keys);
+  }
+
+  function toggleExpand(row: Row): void {
+    const on = !row.expanded;
+    const keys = on
+      ? [...expandedValue.current.filter((key) => key !== row.key), row.key]
+      : expandedValue.current.filter((key) => key !== row.key);
+    expandedValue.current = keys;
+    expandable?.onexpand?.(on, row.record);
+    expandable?.onexpandedrowschange?.(keys);
+  }
+
+  const expandablePage = $derived(rows.filter((row) => row.expandable).map((row) => row.key));
+  const allExpanded = $derived(expandablePage.length > 0 && expandablePage.every((key) => expandedSet.has(key)));
+
+  function toggleExpandAll(): void {
+    const on = !allExpanded;
+    const keys = on
+      ? [...expandedValue.current, ...expandablePage.filter((key) => !expandedSet.has(key))]
+      : expandedValue.current.filter((key) => !expandablePage.includes(key));
+    expandable?.onexpandall?.(on);
+    setExpanded(keys);
+  }
+
+  // ---- What `onchange` reports -----------------------------------------------------------------------------------
+
+  function sorterResult(): TableSorterResult<T> | TableSorterResult<T>[] {
+    const results = sortedColumns.map(({ leaf, order }) => ({
+      column: leaf.column,
+      columnKey: leaf.column.key ?? leaf.key,
+      field: leaf.column.dataIndex,
+      order
+    }));
+    if (results.length > 1) return results;
+    return results[0] ?? { column: undefined, columnKey: undefined, field: undefined, order: null };
+  }
+
+  function emitChange(action: 'paginate' | 'sort' | 'filter'): void {
+    onchange?.({ current, pageSize, total }, filtersRecord, sorterResult(), {
+      currentDataSource: [...processed],
+      action
+    });
+    if (scroll?.scrollToFirstRowOnChange) contentElement!.scrollTop = 0;
+  }
+
+  function toggleSort(leaf: LeafColumn<T>): void {
+    const directions = leaf.column.sortDirections ?? sortDirections;
+    const now = orderOf(leaf);
+    const at = now ? directions.indexOf(now) : -1;
+    const next: TableSortOrder = directions[at + 1] ?? null;
+    const many = multipleOf(leaf.column.sorter) !== undefined;
+    for (const other of stateColumns) {
+      if (other.key === leaf.key || orderOf(other) === null) continue;
+      if (!(many && multipleOf(other.column.sorter) !== undefined)) sortValues.set(other.key, other.column.sortOrder, null);
+    }
+    sortValues.set(leaf.key, leaf.column.sortOrder, next);
+    if (paging) pageValue.current = 1;
+    emitChange('sort');
+  }
+
+  function applyFilter(leaf: LeafColumn<T>, values: TableFilterKey[] | null): void {
+    filterValues.set(leaf.key, leaf.column.filteredValue, values);
+    if (paging) pageValue.current = 1;
+    emitChange('filter');
+  }
+
+  function changePage(page: number, size: number, info?: { recommendPage: number }): void {
+    pageValue.current = page;
+    sizeValue.current = size;
+    paging?.onchange?.(page, size, info);
+    emitChange('paginate');
+  }
+
+  // ---- Layout: widths, fixed columns, scrolling ------------------------------------------------------------------
+
+  let rootElement: HTMLDivElement | undefined = $state();
+  let contentElement: HTMLDivElement | undefined = $state();
+  let tableElement: HTMLTableElement | undefined = $state();
+
+  /** Widths of the leaf columns as drawn, px. */
+  let measured: number[] = $state([]);
+  /** The top of each header row, px, for a header that sticks. */
+  let headTops: number[] = $state([]);
+  let headHeight = $state(0);
+
+  const resizedWidths = new FollowedValues<number | undefined>();
+  function widthOf(leaf: LeafColumn<T>): number | string | undefined {
+    const given = leaf.column.width;
+    if (!leaf.column.resizable) return given;
+    return resizedWidths.get(leaf.key, typeof given === 'number' ? given : undefined, () => undefined) ?? given;
+  }
+
+  const givenWidths = $derived(leaves.map((leaf) => {
+    const width = widthOf(leaf);
+    return typeof width === 'number' ? width : 0;
+  }));
+  const offsets = $derived(
+    fixedOffsets(
+      leaves,
+      leaves.map((_, index) => measured[index] || givenWidths[index])
+    )
+  );
+  const hasFixed = $derived(leaves.some((leaf) => leaf.fixed));
+  /** The width of the area the table is seen in, px; 0 before it is measured. */
+  let areaWidth = $state(0);
+  /**
+   * Fixed columns that would take more than half of the area are not fixed: on a phone they would hide every column that
+   * scrolls (found on 320 px, 2026-12-09). They scroll with the others; nothing is fixed before the area is measured.
+   */
+  const fixingOff = $derived.by(() => {
+    if (!hasFixed || areaWidth === 0) return false;
+    const fixedWidth = leaves.reduce((sum, leaf, index) => sum + (leaf.fixed ? measured[index] || givenWidths[index] : 0), 0);
+    return fixedWidth > areaWidth / 2;
+  });
+  const lastStart = $derived(leaves.reduce((last, leaf, index) => (leaf.fixed === 'start' ? index : last), -1));
+  const firstEnd = $derived(leaves.findIndex((leaf) => leaf.fixed === 'end'));
+
+  const scrollX = $derived(scroll?.x);
+  const scrollY = $derived(scroll?.y);
+  const stickyOptions = $derived(typeof sticky === 'object' ? sticky : sticky ? {} : undefined);
+  /** The header sticks to the page with CSS when nothing between the table and the page scrolls. */
+  const pageSticky = $derived(stickyOptions !== undefined && scrollY === undefined);
+  const stickyShifted = $derived(pageSticky && scrollX !== undefined);
+  const hasEllipsis = $derived(leaves.some((leaf) => leaf.column.ellipsis));
+  const layout = $derived(
+    tableLayout ?? (hasFixed || scrollY !== undefined || hasEllipsis ? 'fixed' : 'auto')
+  );
+
+  let scrollLeft = $state(0);
+  /** The area scrolls: it takes the keyboard focus, so that the keys can scroll it (WCAG 2.1.1). */
+  let scrollable = $state(false);
+  /** The writing direction, read when the table is measured: the shadows of fixed columns face the other way. */
+  let rtl = $state(false);
+  let scrollMax = $state(0);
+  const pingStart = $derived(Math.abs(scrollLeft) > 0.5);
+  const pingEnd = $derived(Math.abs(scrollLeft) < scrollMax - 0.5);
+
+  /** Called once the table is in the page. */
+  function readScroll(): void {
+    const content = contentElement!;
+    scrollLeft = content.scrollLeft;
+    scrollMax = Math.max(0, content.scrollWidth - content.clientWidth);
+    scrollable = scrollMax > 0.5 || content.scrollHeight - content.clientHeight > 0.5;
+    areaWidth = content.clientWidth;
+    if (stickyBar) stickyBar.scrollLeft = content.scrollLeft;
+  }
+
+  function measure(): void {
+    if (!tableElement) return;
+    const next: number[] = [];
+    const cells = tableElement.querySelectorAll<HTMLElement>(
+      showHeader ? ':scope > thead > tr > [data-leaf]' : ':scope > tbody > tr:first-child > [data-leaf]'
+    );
+    for (const cell of cells) {
+      const index = Number(cell.dataset.leaf);
+      if (Number(cell.getAttribute('colspan') ?? 1) === 1) next[index] = cell.getBoundingClientRect().width;
+    }
+    if (next.length !== measured.length || next.some((width, index) => Math.abs(width - measured[index]) > 0.25)) {
+      measured = next;
+    }
+    const headRows = tableElement.querySelectorAll<HTMLElement>(':scope > thead > tr');
+    const tops: number[] = [];
+    let top = 0;
+    for (const row of headRows) {
+      tops.push(top);
+      top += row.getBoundingClientRect().height;
+    }
+    if (tops.join() !== headTops.join()) headTops = tops;
+    if (Math.abs(top - headHeight) > 0.25) headHeight = top;
+    rtl = getComputedStyle(tableElement).direction === 'rtl';
+    readScroll();
+  }
+
+  $effect(() => {
+    if (!tableElement || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(tableElement);
+    observer.observe(contentElement!);
+    return () => observer.disconnect();
+  });
+
+  // Draws that change the columns or the rows are measured again.
+  $effect(() => {
+    void leaves;
+    void items;
+    void showHeader;
+    untrack(() => measure());
+  });
+
+  // ---- A header that sticks to the page while the table scrolls sideways ----------------------------------------
+
+  let headShift = $state(0);
+  $effect(() => {
+    if (!stickyShifted || !tableElement) {
+      headShift = 0;
+      return;
+    }
+    const given = stickyOptions?.container;
+    const scroller = typeof given === 'function' ? given() : given;
+    const target: EventTarget = scroller ?? window;
+    const table = tableElement;
+    const update = () => {
+      const top = (scroller ? scroller.getBoundingClientRect().top : 0) + (stickyOptions?.offsetHeader ?? 0);
+      const box = table.getBoundingClientRect();
+      headShift = Math.max(0, Math.min(top - box.top, box.height - headHeight));
+    };
+    update();
+    target.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      target.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  });
+
+  /** A horizontal bar that sticks to the bottom while the table is longer than the view (`sticky`, T25). */
+  let stickyBar: HTMLDivElement | undefined = $state();
+  const showStickyBar = $derived(stickyOptions !== undefined && scrollX !== undefined && scrollMax > 0);
+  let scrollWidth = $state(0);
+  $effect(() => {
+    if (showStickyBar) scrollWidth = contentElement!.scrollWidth;
+  });
+
+  function handleContentScroll(event: Event): void {
+    view.scrolled((event.currentTarget as HTMLElement).scrollTop);
+    readScroll();
+    onscroll?.(event);
+  }
+
+  // ---- Virtual rows (V1 to V7) -----------------------------------------------------------------------------------
+
+  /** The id of the row that holds the focus: it stays in the page when scrolled away (V5). */
+  let focusedId: string | undefined = $state();
+  const virtualHeight = $derived(virtual && typeof scrollY === 'number' ? scrollY : undefined);
+  const view = new VirtualWindow<Item>({
+    items: () => items,
+    getKey: (item) => item.id,
+    height: () => virtualHeight,
+    virtual: () => virtual,
+    itemHeight: () => undefined,
+    keep: () => (focusedId === undefined ? [] : [focusedId]),
+    scroller: () => contentElement,
+    // Asked only by the effects of the window, once the table is in the page.
+    rowElements: () => [...tableElement!.querySelectorAll<HTMLElement>(':scope > tbody > tr[data-vlist-index]')],
+    origin: () => (showHeader ? headHeight : 0),
+    // A sort or a filter shows the same place of the list, not the row that was at the top.
+    anchor: 'position'
+  });
+  const windowed = $derived(view.windowed);
+  const watchRow = createAttachmentKey();
+
+  function trackFocus(event: FocusEvent): void {
+    const row = (event.target as Element | null)?.closest<HTMLElement>('tbody > tr[data-row-id]');
+    focusedId = row?.dataset.rowId;
+  }
+
+  // ---- Cells -----------------------------------------------------------------------------------------------------
+
+  /** Classes and style of a cell spanning leaves `first` to `last`, for fixed columns (T24). */
+  function fixedCell(first: number, last: number): { class: string | undefined; style: string | undefined } {
+    if (fixingOff) return { class: undefined, style: undefined };
+    const startLeaf = leaves[first];
+    const endLeaf = leaves[last];
+    if (startLeaf?.fixed === 'start') {
+      return {
+        class: classList(
+          'ads-table-cell-fix ads-table-cell-fix-start',
+          last === lastStart && 'ads-table-cell-fix-start-last'
+        ),
+        style: `inset-inline-start: ${offsets[first]}px`
+      };
+    }
+    if (endLeaf?.fixed === 'end') {
+      return {
+        class: classList('ads-table-cell-fix ads-table-cell-fix-end', first === firstEnd && 'ads-table-cell-fix-end-first'),
+        style: `inset-inline-end: ${offsets[last]}px`
+      };
+    }
+    return { class: undefined, style: undefined };
+  }
+
+  setSummaryTable({
+    cell: (index, colSpan) => fixedCell(index, Math.min(leaves.length - 1, index + Math.max(1, colSpan) - 1))
+  });
+
+  function alignClass(column: TableColumnType<T> | TableColumnGroupType<T>): string | undefined {
+    return column.align ? `ads-table-cell-align-${column.align}` : undefined;
+  }
+
+  function ellipsisOf(column: TableColumnType<T>): { on: boolean; showTitle: boolean } {
+    const ellipsis = column.ellipsis;
+    if (!ellipsis) return { on: false, showTitle: false };
+    return { on: true, showTitle: typeof ellipsis === 'object' ? ellipsis.showTitle !== false : true };
+  }
+
+  /** The text of a title, for names. */
+  function titleText(column: TableColumnType<T> | TableColumnGroupType<T>): string {
+    const own = column.title;
+    if (typeof own === 'string' || typeof own === 'number') return String(own);
+    const dataIndex = (column as TableColumnType<T>).dataIndex;
+    return typeof dataIndex === 'string' ? dataIndex : '';
+  }
+
+  function spanOf(attributes: TableCellAttributes | undefined, name: 'colSpan' | 'rowSpan'): number | undefined {
+    if (!attributes) return undefined;
+    const lower = name === 'colSpan' ? attributes.colspan : attributes.rowspan;
+    const value = attributes[name] ?? lower;
+    return value === undefined || value === null ? undefined : Number(value);
+  }
+
+  function cellAttributes(attributes: TableCellAttributes | undefined): Record<string, unknown> {
+    if (!attributes) return {};
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the spans are written by the table
+    const { colSpan, rowSpan, colspan, rowspan, class: _class, style: _style, ...others } = attributes;
+    return others;
+  }
+
+  const sortColumns = $derived<TableSortColumn<T>[]>(
+    sortedColumns.map(({ leaf, order }) => ({ column: leaf.column, order }))
+  );
+
+  function nextSortHint(leaf: LeafColumn<T>): string {
+    const directions = leaf.column.sortDirections ?? sortDirections;
+    const now = orderOf(leaf);
+    const next = directions[(now ? directions.indexOf(now) : -1) + 1] ?? null;
+    if (next === 'ascend') return locale.triggerAsc;
+    if (next === 'descend') return locale.triggerDesc;
+    return locale.cancelSort;
+  }
+
+  function tooltipOf(leaf: LeafColumn<T>): { on: boolean; props: Record<string, unknown>; target: 'full-header' | 'sorter-icon' } {
+    const given = leaf.column.showSorterTooltip ?? showSorterTooltip;
+    if (given === false) return { on: false, props: {}, target: 'full-header' };
+    if (given === true) return { on: true, props: {}, target: 'full-header' };
+    const { target = 'full-header', ...props } = given;
+    return { on: true, props, target };
+  }
+
+  // ---- The hint of sorting on a touch screen ------------------------------------------------------------------
+
+  /**
+   * The sort button that a finger pressed: its hint stays closed while it keeps the focus. A tap leaves the focus on the
+   * button and the hint would cover the table until a tap somewhere else (found 2026-12-09); the mouse and the keys keep it.
+   */
+  let touchedSort: string | undefined = $state();
+  let tips: Record<string, boolean> = $state({});
+  const tipShown = (key: string) => touchedSort !== key && tips[key] === true;
+  function showTip(key: string, next: boolean): void {
+    if (next && touchedSort === key) return;
+    tips = { ...tips, [key]: next };
+  }
+
+  // ---- Column resizing (R1, R2, A10) -----------------------------------------------------------------------------
+
+  const minOf = (leaf: LeafColumn<T>) => leaf.column.minWidth ?? 50;
+  const maxOf = (leaf: LeafColumn<T>) => leaf.column.maxWidth ?? Number.POSITIVE_INFINITY;
+
+  function currentWidth(leaf: LeafColumn<T>, index: number): number {
+    const width = widthOf(leaf);
+    return typeof width === 'number' ? width : Math.round(measured[index] ?? 0);
+  }
+
+  function resizeTo(leaf: LeafColumn<T>, width: number): void {
+    const next = Math.round(Math.min(maxOf(leaf), Math.max(minOf(leaf), width)));
+    const given = leaf.column.width;
+    resizedWidths.set(leaf.key, typeof given === 'number' ? given : undefined, next);
+    onresizecolumn?.(next, leaf.column);
+  }
+
+  let resizing: string | undefined = $state();
+
+  function startResize(event: PointerEvent, leaf: LeafColumn<T>, index: number): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const handle = event.currentTarget as HTMLElement;
+    handle.setPointerCapture?.(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = currentWidth(leaf, index);
+    const direction = rootElement && getComputedStyle(rootElement).direction === 'rtl' ? -1 : 1;
+    resizing = leaf.key;
+    const move = (moved: PointerEvent) => resizeTo(leaf, startWidth + (moved.clientX - startX) * direction);
+    const end = () => {
+      resizing = undefined;
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
+
+  function resizeKey(event: KeyboardEvent, leaf: LeafColumn<T>, index: number): void {
+    const width = currentWidth(leaf, index);
+    const step = event.shiftKey ? 50 : 10;
+    const rtl = rootElement && getComputedStyle(rootElement).direction === 'rtl';
+    let next: number | undefined;
+    if (event.key === 'ArrowRight') next = width + (rtl ? -step : step);
+    else if (event.key === 'ArrowLeft') next = width - (rtl ? -step : step);
+    else if (event.key === 'Home') next = minOf(leaf);
+    else if (event.key === 'End' && Number.isFinite(maxOf(leaf))) next = maxOf(leaf);
+    if (next === undefined) return;
+    event.preventDefault();
+    resizeTo(leaf, next);
+  }
+
+  // ---- Rows: events ----------------------------------------------------------------------------------------------
+
+  const INTERACTIVE = 'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [contenteditable]';
+
+  function rowClick(event: MouseEvent, row: Row): void {
+    if (!expandable?.expandRowByClick || !row.expandable) return;
+    const target = event.target as Element | null;
+    if (target?.closest(INTERACTIVE) && target.closest(INTERACTIVE) !== event.currentTarget) return;
+    toggleExpand(row);
+  }
+
+  // ---- Methods ---------------------------------------------------------------------------------------------------
+
+  /** Scrolls the body (with `scroll.y`) or the page to a row or a position. */
+  export function scrollTo(options: TableScrollToOptions): void {
+    const content = contentElement!;
+    if (options.top !== undefined && options.index === undefined && options.key === undefined) {
+      content.scrollTop = options.top;
+      return;
+    }
+    const key = options.key ?? (options.index !== undefined ? rows[options.index]?.key : undefined);
+    if (key === undefined) return;
+    const row = rows.find((each) => each.key === key);
+    if (!row) return;
+    if (windowed) {
+      const align = options.align === 'start' ? 'top' : options.align === 'end' ? 'bottom' : 'auto';
+      view.scrollTo({ key: row.id, align: options.offset !== undefined ? 'top' : align, offset: options.offset ?? 0 });
+      return;
+    }
+    const element = tableElement?.querySelector<HTMLElement>(`tbody > tr[data-row-id="${CSS.escape(row.id)}"]`);
+    if (!element) return;
+    if (scrollY === undefined) {
+      element.scrollIntoView({ block: options.align === 'center' ? 'center' : options.align === 'end' ? 'end' : options.align === 'start' ? 'start' : 'nearest' });
+      return;
+    }
+    const top = element.offsetTop - headHeight;
+    const visible = content.clientHeight - headHeight;
+    const size = element.offsetHeight;
+    const align = options.align ?? 'nearest';
+    let position = content.scrollTop;
+    if (options.offset !== undefined) position = top - options.offset;
+    else if (align === 'start') position = top;
+    else if (align === 'end') position = top + size - visible;
+    else if (align === 'center') position = top - (visible - size) / 2;
+    else if (top < position) position = top;
+    else if (top + size > position + visible) position = top + size - visible;
+    content.scrollTop = Math.max(0, position);
+  }
+
+  /** The root element. */
+  export function nativeElement(): HTMLDivElement | undefined {
+    return rootElement;
+  }
+
+  // ---- Derived look ----------------------------------------------------------------------------------------------
+
+  const spinProps = $derived(typeof loading === 'object' ? loading : {});
+  const spinning = $derived(typeof loading === 'object' ? loading.spinning !== false : Boolean(loading));
+  const titleId = `${uid}-title`;
+  const tableId = `${uid}-table`;
+  /** The text that names the table, for the names of its Pagination. */
+  const tableName = $derived(
+    typeof tableAria['aria-label'] === 'string' ? tableAria['aria-label'] : typeof title === 'string' ? title : undefined
+  );
+  const labelledBy = $derived(
+    title !== undefined && tableAria['aria-label'] === undefined && tableAria['aria-labelledby'] === undefined
+      ? titleId
+      : undefined
+  );
+  const emptyGiven = $derived(givenLocale?.emptyText !== undefined);
+  const columnCount = $derived(Math.max(1, leaves.length));
+  const headerRowCount = $derived(showHeader ? headerRows.length : 0);
+  const paginationSize = $derived(sizeName === 'large' ? undefined : 'small');
+  const tableWidth = $derived(
+    scrollX === undefined ? undefined : scrollX === true ? 'auto' : cssLength(scrollX)
+  );
+  const contentStyle = $derived(
+    styleText(
+      scrollY !== undefined && `max-height: ${cssLength(scrollY)}`,
+      styles?.content
+    )
+  );
+
+  /** The props of the table's Pagination, without what the table itself decides. */
+  function paginationProps(): Omit<NonNullable<typeof paging>, 'placement' | 'current' | 'pageSize' | 'defaultCurrent' | 'defaultPageSize' | 'onchange'> {
+    const given: Record<string, unknown> = { ...paging };
+    for (const name of ['placement', 'current', 'pageSize', 'defaultCurrent', 'defaultPageSize', 'onchange']) delete given[name];
+    return given;
+  }
+
+  /**
+   * The name of a Pagination of the table: the name of the table after the one of Pagination, so that every landmark of
+   * the page has a name of its own; with two Paginations, their number too. Without either, Pagination's own name.
+   */
+  function paginationName(number: number): string | undefined {
+    if (tableName === undefined && placements.length < 2) return undefined;
+    const base = paging?.locale?.label ?? PAGINATION_LOCALE.label;
+    const named = tableName === undefined ? base : `${base}: ${tableName}`;
+    return placements.length > 1 ? `${named} ${number}` : named;
+  }
+
+  function partStyle(style: SemanticStyle | undefined, extra?: string | false): string | undefined {
+    return styleText(extra || undefined, style);
+  }
+</script>
+
+<!-- ======================================================================================================== -->
+
+{#snippet titleContent(column: TableColumnType<T> | TableColumnGroupType<T>)}
+  {@const own = column.title}
+  {#if typeof own === 'function'}
+    {@render own({ column, sortColumns, filters: filtersRecord })}
+  {:else if headerCell}
+    {@render headerCell({ column, title: own })}
+  {:else if own !== undefined && own !== null}
+    {own}
+  {/if}
+{/snippet}
+
+{#snippet sorterIcon(leaf: LeafColumn<T>)}
+  {@const order = orderOf(leaf)}
+  {@const directions = leaf.column.sortDirections ?? sortDirections}
+  <span class="ads-table-column-sorter" aria-hidden="true">
+    {#if leaf.column.sortIcon}
+      {@render leaf.column.sortIcon({ sortOrder: order })}
+    {:else}
+      <span class="ads-table-column-sorter-inner">
+        {#if directions.includes('ascend')}
+          <span class={classList('ads-table-column-sorter-up', order === 'ascend' && 'ads-table-column-sorter-active')}
+            ><CaretUpOutlined /></span
+          >
+        {/if}
+        {#if directions.includes('descend')}
+          <span class={classList('ads-table-column-sorter-down', order === 'descend' && 'ads-table-column-sorter-active')}
+            ><CaretDownOutlined /></span
+          >
+        {/if}
+      </span>
+    {/if}
+  </span>
+{/snippet}
+
+{#snippet sortButton(leaf: LeafColumn<T>)}
+  {@const tip = tooltipOf(leaf)}
+  {#snippet button()}
+    <button
+      type="button"
+      class="ads-table-column-sorters"
+      onclick={() => toggleSort(leaf)}
+      onpointerdown={(event) => (touchedSort = event.pointerType === 'touch' ? leaf.key : undefined)}
+      onfocusout={() => {
+        if (touchedSort === leaf.key) touchedSort = undefined;
+      }}
+    >
+      <span class="ads-table-column-title">{@render titleContent(leaf.column)}</span>
+      {#if tip.on && tip.target === 'sorter-icon'}
+        <Tooltip {...tip.props} title={nextSortHint(leaf)} bind:open={() => tipShown(leaf.key), (next) => showTip(leaf.key, next)}
+          >{@render sorterIcon(leaf)}</Tooltip
+        >
+      {:else}
+        {@render sorterIcon(leaf)}
+      {/if}
+    </button>
+  {/snippet}
+  {#if tip.on && tip.target === 'full-header'}
+    <Tooltip {...tip.props} title={nextSortHint(leaf)} bind:open={() => tipShown(leaf.key), (next) => showTip(leaf.key, next)}
+      >{@render button()}</Tooltip
+    >
+  {:else}
+    {@render button()}
+  {/if}
+{/snippet}
+
+{#snippet expandIcon(expanded: boolean, can: boolean, record: T | undefined, label: string, toggle: (event: Event) => void)}
+  {#if components?.ExpandIcon}
+    {@const Custom = components.ExpandIcon}
+    <Custom {...{ expanded, expandable: can, record, label, onexpand: toggle } satisfies TableExpandIconProps<T>} />
+  {:else if can}
+    <button
+      type="button"
+      class={classList('ads-table-row-expand-icon', expanded ? 'ads-table-row-expand-icon-expanded' : 'ads-table-row-expand-icon-collapsed')}
+      aria-label={label}
+      aria-expanded={expanded}
+      onclick={(event) => {
+        event.stopPropagation();
+        toggle(event);
+      }}
+    ></button>
+  {:else}
+    <span class="ads-table-row-expand-icon ads-table-row-expand-icon-spaced" aria-hidden="true"></span>
+  {/if}
+{/snippet}
+
+{#snippet selectionHeader()}
+  {@const titleProps = rowSelection?.getTitleCheckboxProps?.() ?? {}}
+  {#snippet origin()}
+    {#if !radio && !rowSelection?.hideSelectAll}
+      <div class="ads-table-selection">
+        <Checkbox
+          class="ads-table-selection-box"
+          aria-label={locale.selectAll}
+          {...titleProps}
+          checked={allPageSelected}
+          indeterminate={somePageSelected}
+          disabled={titleProps.disabled || changeablePage.length === 0}
+          onchange={(on) => selectPage(on)}
+        />
+        {#if selectionItems.length > 0}
+          <span class="ads-table-selection-extra">
+            <Dropdown
+              trigger={['click']}
+              {container}
+              menu={{
+                items: selectionMenu,
+                onclick: ({ key }) => runSelection(selectionItems[Number(key)])
+              }}
+            >
+              <button type="button" class="ads-table-selection-down" aria-label={locale.selectionMenu}><DownOutlined /></button>
+            </Dropdown>
+          </span>
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+  {@const columnTitle = rowSelection?.columnTitle}
+  {#if typeof columnTitle === 'string'}
+    {columnTitle}
+  {:else if columnTitle}
+    {@render columnTitle({ origin })}
+  {:else if radio || rowSelection?.hideSelectAll}
+    <!-- A header cell is never empty for a screen reader. -->
+    <span class="ads-table-hidden">{locale.selectRow}</span>
+  {:else}
+    {@render origin()}
+  {/if}
+{/snippet}
+
+{#snippet expandHeader()}
+  {#snippet expandAll()}
+    {@render expandIcon(allExpanded, expandablePage.length > 0, undefined, allExpanded ? locale.collapseAll : locale.expandAll, () =>
+      toggleExpandAll()
+    )}
+  {/snippet}
+  {@const columnTitle = expandable?.columnTitle}
+  {#if typeof columnTitle === 'string'}
+    {columnTitle}
+  {:else if columnTitle}
+    {@render columnTitle({ expandAll: expandable?.showExpandAll ? expandAll : undefined })}
+  {:else if expandable?.showExpandAll}
+    {@render expandAll()}
+  {:else}
+    <span class="ads-table-hidden">{locale.expand}</span>
+  {/if}
+{/snippet}
+
+{#snippet headerCellContent(cell: HeaderCell<T>)}
+  {@const node = cell.node}
+  {#if node.kind === 'selection'}
+    {@render selectionHeader()}
+  {:else if node.kind === 'expand'}
+    {@render expandHeader()}
+  {:else if node.children}
+    {@render titleContent(node.column)}
+  {:else}
+    {@const leaf = leaves[cell.first]}
+    {@const column = node.column as TableColumnType<T>}
+    {#if column.sorter || filterable(column)}
+      <div class="ads-table-filter-column">
+        {#if column.sorter}
+          {@render sortButton(leaf)}
+        {:else}
+          <span class="ads-table-column-title">{@render titleContent(column)}</span>
+        {/if}
+        {#if filterable(column) && (column.filters || column.filterDropdown)}
+          <FilterPanel
+            {column}
+            label={titleText(column)}
+            applied={appliedOf(leaf)}
+            {locale}
+            {container}
+            onapply={(values) => applyFilter(leaf, values)}
+          />
+        {/if}
+      </div>
+    {:else}
+      {@render titleContent(column)}
+    {/if}
+    {#if column.resizable}
+      {@const width = currentWidth(leaf, cell.first)}
+      <!-- A focusable separator is a control in WAI-ARIA (the window splitter pattern, A10). -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <span
+        class={classList('ads-table-resize-handle', resizing === leaf.key && 'ads-table-resize-handle-active')}
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        aria-label={`${locale.resizeColumn}: ${titleText(column)}`}
+        aria-valuenow={width}
+        aria-valuemin={minOf(leaf)}
+        aria-valuemax={Number.isFinite(maxOf(leaf)) ? maxOf(leaf) : undefined}
+        onpointerdown={(event) => startResize(event, leaf, cell.first)}
+        onkeydown={(event) => resizeKey(event, leaf, cell.first)}
+        onclick={(event) => event.stopPropagation()}
+      ></span>
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet part(
+  Custom: unknown,
+  tag: string,
+  attributes: Record<string, unknown>,
+  content: Snippet<[never]>,
+  argument?: unknown
+)}
+  {@const draw = content as Snippet<[unknown]>}
+  {#if Custom}
+    {@const Given = Custom as import('svelte').Component<Record<string, unknown>>}
+    <Given {...attributes}>{@render draw(argument)}</Given>
+  {:else}
+    <svelte:element this={tag} {...attributes}>{@render draw(argument)}</svelte:element>
+  {/if}
+{/snippet}
+
+{#snippet bodyCellPart(target: { row: Row; leaf: LeafColumn<T>; index: number })}
+  {@render bodyCellContent(target.row, target.leaf)}
+{/snippet}
+
+{#snippet header()}
+  {#snippet headRows()}
+    {#each headerRows as row, rowIndex (rowIndex)}
+      {@const rowAttributes = onHeaderRow?.(row.map((cell) => cell.node.column as TableColumnType<T>), rowIndex) ?? {}}
+      {#snippet headCells()}
+        {#each row as cell (cell.node.key)}
+          {@const node = cell.node}
+          {@const column = node.column}
+          {@const given = column.onHeaderCell?.(column) ?? {}}
+          {@const fixed = fixedCell(cell.first, cell.last)}
+          {@const leafColumn = node.children ? undefined : (column as TableColumnType<T>)}
+          {@const order = leafColumn?.sorter ? orderOf(leaves[cell.first]) : null}
+          {@const sticky = scrollY !== undefined || pageSticky}
+          {@render part(
+            components?.header?.cell,
+            'th',
+            {
+              ...cellAttributes(given),
+              colspan: cell.colSpan > 1 ? cell.colSpan : undefined,
+              rowspan: cell.rowSpan > 1 ? cell.rowSpan : undefined,
+              scope: node.children || cell.colSpan > 1 ? 'colgroup' : 'col',
+              'aria-sort': order === 'ascend' ? 'ascending' : order === 'descend' ? 'descending' : undefined,
+              'data-leaf': node.children ? undefined : cell.first,
+              class: classList(
+                'ads-table-cell',
+                fixed.class,
+                node.kind === 'selection' && 'ads-table-selection-column',
+                node.kind === 'expand' && 'ads-table-row-expand-icon-cell',
+                leafColumn?.sorter && 'ads-table-column-has-sorters',
+                order && 'ads-table-column-sort',
+                leafColumn?.ellipsis && 'ads-table-cell-ellipsis',
+                leafColumn?.resizable && 'ads-table-cell-resizable',
+                sticky && 'ads-table-cell-sticky',
+                alignClass(column),
+                column.class,
+                classNames?.header?.cell,
+                given.class as string | undefined
+              ),
+              style: styleText(
+                fixed.style,
+                sticky && `top: calc(${headTops[rowIndex] ?? 0}px + var(--ads-table-sticky-top, 0px))`,
+                leafColumn?.minWidth !== undefined && `min-width: ${leafColumn.minWidth}px`,
+                styles?.header?.cell,
+                given.style as string | undefined
+              ),
+              onclick: (event: MouseEvent) => {
+                (given.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+                // A click on the padding of a sortable header sorts as the button does.
+                if (leafColumn?.sorter && event.target === event.currentTarget) toggleSort(leaves[cell.first]);
+              }
+            },
+            headerCellContent,
+            cell
+          )}
+        {/each}
+      {/snippet}
+      {@render part(
+        components?.header?.row,
+        'tr',
+        {
+          ...rowAttributes,
+          class: classList(classNames?.header?.row, rowAttributes.class as string | undefined),
+          style: styleText(styles?.header?.row, rowAttributes.style as string | undefined)
+        },
+        headCells
+      )}
+    {/each}
+  {/snippet}
+  {@render part(
+    components?.header?.wrapper,
+    'thead',
+    { class: classList('ads-table-thead', classNames?.header?.wrapper), style: partStyle(styles?.header?.wrapper) },
+    headRows
+  )}
+{/snippet}
+
+{#snippet bodyCellContent(row: Row, leaf: LeafColumn<T>)}
+  {#if leaf.kind === 'selection'}
+    {@const props = boxProps.get(row.key) ?? {}}
+    {@const checked = checkState.checked.has(row.key)}
+    {#snippet origin()}
+      {#if radio}
+        <Radio
+          class="ads-table-selection-box"
+          name={`${uid}-selection`}
+          aria-label={locale.selectRow}
+          {...props}
+          {checked}
+          onchange={(on, event) => on && selectRow(row, true, event)}
+        />
+      {:else}
+        <Checkbox
+          class="ads-table-selection-box"
+          aria-label={locale.selectRow}
+          {...props}
+          {checked}
+          indeterminate={checkState.half.has(row.key)}
+          onchange={(on, event) => selectRow(row, on, event)}
+        />
+      {/if}
+    {/snippet}
+    {#if rowSelection?.renderCell}
+      {@render rowSelection.renderCell({ checked, record: row.record, index: row.index, origin })}
+    {:else}
+      {@render origin()}
+    {/if}
+  {:else if leaf.kind === 'expand'}
+    {@render expandIcon(row.expanded, row.expandable, row.record, row.expanded ? locale.collapse : locale.expand, () =>
+      toggleExpand(row)
+    )}
+  {:else}
+    {@const column = leaf.column}
+    {@const value = valueAt(row.record, column.dataIndex)}
+    {#if leaf.key === treeColumnKey}
+      <span class="ads-table-row-indent" style:padding-inline-start={`${row.level * indentSize}px`}></span>
+      {@render expandIcon(row.expanded, row.hasChildren, row.record, row.expanded ? locale.collapse : locale.expand, () =>
+        toggleExpand(row)
+      )}
+    {/if}
+    {#if column.render}
+      {@render column.render({ value, record: row.record, index: row.index, column })}
+    {:else if column.customRender}
+      {column.customRender({ value, record: row.record, index: row.index, column }) ?? ''}
+    {:else if bodyCell}
+      {@render bodyCell({ value, record: row.record, index: row.index, column })}
+    {:else if value !== undefined && value !== null}
+      {String(value)}
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet bodyRow(row: Row, at: number | undefined)}
+  {@const attributes = onRow?.(row.record, row.index) ?? {}}
+  {@const selected = checkState.checked.has(row.key)}
+  {#snippet cells()}
+    {#each leaves as leaf, index (leaf.key)}
+      {@const given = leaf.kind === 'selection' ? rowSelection?.onCell?.(row.record, row.index) : leaf.kind === 'data' ? leaf.column.onCell?.(row.record, row.index) : undefined}
+      {@const colSpan = spanOf(given, 'colSpan')}
+      {@const rowSpan = spanOf(given, 'rowSpan')}
+      {#if colSpan !== 0 && rowSpan !== 0}
+        {@const last = Math.min(leaves.length - 1, index + Math.max(1, colSpan ?? 1) - 1)}
+        {@const fixed = fixedCell(index, last)}
+        {@const ellipsis = leaf.kind === 'data' ? ellipsisOf(leaf.column) : { on: false, showTitle: false }}
+        {@const value = leaf.kind === 'data' ? valueAt(row.record, leaf.column.dataIndex) : undefined}
+        {@render part(
+          components?.body?.cell,
+          leaf.column.rowScope ? 'th' : 'td',
+          {
+            ...cellAttributes(given),
+            colspan: colSpan !== undefined && colSpan > 1 ? colSpan : undefined,
+            rowspan: rowSpan !== undefined && rowSpan > 1 ? rowSpan : undefined,
+            scope: leaf.column.rowScope,
+            'data-leaf': index,
+            title:
+              ellipsis.showTitle && (typeof value === 'string' || typeof value === 'number') && !leaf.column.render && !leaf.column.customRender
+                ? String(value)
+                : undefined,
+            class: classList(
+              'ads-table-cell',
+              fixed.class,
+              leaf.kind === 'selection' && 'ads-table-selection-column',
+              leaf.kind === 'expand' && 'ads-table-row-expand-icon-cell',
+              leaf.kind === 'data' && orderOf(leaf) && 'ads-table-column-sort',
+              ellipsis.on && 'ads-table-cell-ellipsis',
+              leaf.key === treeColumnKey && 'ads-table-cell-with-append',
+              alignClass(leaf.column),
+              leaf.kind === 'data' && leaf.column.class,
+              classNames?.body?.cell,
+              given?.class as string | undefined
+            ),
+            style: styleText(
+              fixed.style,
+              leaf.kind === 'data' && leaf.column.minWidth !== undefined && `min-width: ${leaf.column.minWidth}px`,
+              styles?.body?.cell,
+              given?.style as string | undefined
+            ),
+            onclick: (event: MouseEvent) => {
+              if (leaf.kind === 'selection') shiftHeld = event.shiftKey;
+              (given?.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+            }
+          },
+          bodyCellPart,
+          { row, leaf, index }
+        )}
+      {/if}
+    {/each}
+  {/snippet}
+  {@render part(
+    components?.body?.row,
+    'tr',
+    {
+      ...attributes,
+      'data-row-key': String(row.key),
+      'data-row-id': row.id,
+      'data-vlist-index': at,
+      'aria-rowindex': at !== undefined ? headerRowCount + at + 1 : undefined,
+      ...(at !== undefined ? { [watchRow]: view.watched } : {}),
+      class: classList(
+        'ads-table-row',
+        `ads-table-row-level-${row.level}`,
+        selected && 'ads-table-row-selected',
+        typeof rowClassName === 'function' ? rowClassName(row.record, row.index, row.level) : rowClassName,
+        classNames?.body?.row,
+        attributes.class as string | undefined
+      ),
+      style: styleText(styles?.body?.row, attributes.style as string | undefined),
+      onclick: (event: MouseEvent) => {
+        (attributes.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+        rowClick(event, row);
+      }
+    },
+    cells
+  )}
+{/snippet}
+
+{#snippet expandedRow(row: Row, at: number | undefined)}
+  {@const extra =
+    typeof expandable?.expandedRowClassName === 'function'
+      ? expandable.expandedRowClassName(row.record, row.index, row.level)
+      : expandable?.expandedRowClassName}
+  <tr
+    class={classList('ads-table-expanded-row', `ads-table-expanded-row-level-${row.level + 1}`, extra)}
+    hidden={!row.expanded}
+    data-row-id={`${row.id}\u0000expanded`}
+    data-vlist-index={at}
+    aria-rowindex={at !== undefined ? headerRowCount + at + 1 : undefined}
+    {@attach at !== undefined ? view.watched : undefined}
+  >
+    <td class="ads-table-cell" colspan={columnCount}>
+      <!-- Drawn only with an expandedRowRender. -->
+      {@render expandable!.expandedRowRender!({ record: row.record, index: row.index, indent: row.level, expanded: row.expanded })}
+    </td>
+  </tr>
+{/snippet}
+
+{#snippet spacer(height: number)}
+  <tr class="ads-table-virtual-space" aria-hidden="true">
+    <td colspan={columnCount} style:height={`${height}px`}></td>
+  </tr>
+{/snippet}
+
+{#snippet body()}
+  {#snippet bodyRows()}
+    {#if items.length === 0}
+      <tr class="ads-table-placeholder">
+        <td class="ads-table-cell" colspan={columnCount}>
+          {#if failed}
+            <!-- An alert: the failure is said when it comes, wherever the focus is. -->
+            <div class="ads-table-error" role="alert">
+              {#if typeof error === 'string'}{error}{:else}{@render error!()}{/if}
+            </div>
+          {:else if emptyGiven}
+            {#if typeof locale.emptyText === 'string'}{locale.emptyText}{:else}{@render locale.emptyText()}{/if}
+          {:else}
+            <Empty image="simple" description={locale.emptyText as string} />
+          {/if}
+        </td>
+      </tr>
+    {:else if windowed}
+      {#each view.drawn.rows as { index, before } (items[index].id)}
+        {#if before > 0}{@render spacer(before)}{/if}
+        {#if items[index].expandedContent}
+          {@render expandedRow(items[index].row, index)}
+        {:else}
+          {@render bodyRow(items[index].row, index)}
+        {/if}
+      {/each}
+      {#if view.drawn.after > 0}{@render spacer(view.drawn.after)}{/if}
+    {:else}
+      {#each items as item (item.id)}
+        {#if item.expandedContent}
+          {@render expandedRow(item.row, undefined)}
+        {:else}
+          {@render bodyRow(item.row, undefined)}
+        {/if}
+      {/each}
+    {/if}
+  {/snippet}
+  {@render part(
+    components?.body?.wrapper,
+    'tbody',
+    {
+      class: classList('ads-table-tbody', classNames?.body?.wrapper),
+      style: partStyle(styles?.body?.wrapper),
+      onfocusin: trackFocus
+    },
+    bodyRows
+  )}
+{/snippet}
+
+{#snippet tableElementSnippet()}
+  {#snippet tableContent()}
+    <colgroup>
+      {#each leaves as leaf (leaf.key)}
+        <col style:width={cssLength(widthOf(leaf))} />
+      {/each}
+    </colgroup>
+    {#if showHeader}{@render header()}{/if}
+    {@render body()}
+    {#if summary}
+      <tfoot class="ads-table-summary">{@render summary(pageData)}</tfoot>
+    {/if}
+  {/snippet}
+  {#if components?.table}
+    {@const Custom = components.table as import('svelte').Component<Record<string, unknown>>}
+    <Custom
+      {...tableAria}
+      aria-labelledby={tableAria['aria-labelledby'] ?? labelledBy}
+      aria-busy={spinning ? 'true' : undefined}>{@render tableContent()}</Custom
+    >
+  {:else}
+    <table
+      bind:this={tableElement}
+      id={tableId}
+      {...tableAria}
+      aria-labelledby={(tableAria['aria-labelledby'] as string | undefined) ?? labelledBy}
+      aria-busy={spinning ? 'true' : undefined}
+      aria-rowcount={windowed ? headerRowCount + items.length : undefined}
+      style:table-layout={layout}
+      style:width={tableWidth}
+      style:--ads-table-sticky-top={pageSticky && !stickyShifted ? `${stickyOptions?.offsetHeader ?? 0}px` : undefined}
+      style:--ads-table-head-shift={stickyShifted ? `${headShift}px` : undefined}
+      style:--ads-table-head-height={`${headHeight}px`}
+    >
+      {@render tableContent()}
+    </table>
+  {/if}
+{/snippet}
+
+{#snippet pager(placement: TablePaginationPlacement, number: number)}
+  {@const align = placement.endsWith('Start') ? 'start' : placement.endsWith('Center') ? 'center' : 'end'}
+  {@const given = paginationProps()}
+  {@const named = given['aria-label'] ?? paginationName(number)}
+  <Pagination
+    size={paginationSize}
+    {...given}
+    aria-label={named}
+    {align}
+    {current}
+    {pageSize}
+    {total}
+    class={classList('ads-table-pagination', `ads-table-pagination-${align}`, classNames?.pagination?.root, given.class)}
+    classNames={{ root: undefined, item: classNames?.pagination?.item, ...given.classNames }}
+    styles={{ root: styles?.pagination?.root, item: styles?.pagination?.item, ...given.styles }}
+    onchange={(page, size, info) => changePage(page, size, info)}
+  />
+{/snippet}
+
+<div
+  {...rootRest}
+  bind:this={rootElement}
+  class={classList('ads-table-wrapper', customClass, classNames?.root)}
+  style={styleText(customStyle, styles?.root)}
+>
+  <span hidden bind:this={markupHost}>{@render children?.()}</span>
+  <Spin aria-label={locale.loading} {...spinProps} spinning={spinning}>
+    {#each placements.filter((each) => each.startsWith('top')) as placement, index (placement)}
+      {@render pager(placement, index + 1)}
+    {/each}
+    <div
+      class={classList(
+        'ads-table',
+        `ads-table-${sizeName}`,
+        bordered && 'ads-table-bordered',
+        rowHoverable && 'ads-table-hoverable',
+        hasFixed && 'ads-table-has-fix',
+        pingStart && 'ads-table-ping-start',
+        pingEnd && 'ads-table-ping-end',
+        scrollY !== undefined && 'ads-table-fixed-header',
+        title !== undefined && 'ads-table-has-title',
+        footer !== undefined && 'ads-table-has-footer',
+        !showHeader && 'ads-table-no-header',
+        stickyShifted && 'ads-table-sticky-shifted',
+        rtl && 'ads-table-rtl'
+      )}
+    >
+      {#if title !== undefined}
+        <div id={titleId} class={classList('ads-table-title', classNames?.title)} style={partStyle(styles?.title)}>
+          {#if typeof title === 'string'}{title}{:else}{@render title(pageData)}{/if}
+        </div>
+      {/if}
+      <div class={classList('ads-table-container', classNames?.section)} style={partStyle(styles?.section)}>
+        <!-- A scroll area without a control inside is reached by Tab, named by the table (A1). -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
+          bind:this={contentElement}
+          class={classList(
+            'ads-table-content',
+            scrollY !== undefined && 'ads-table-content-scroll-y',
+            pageSticky && !stickyShifted && 'ads-table-content-visible',
+            showStickyBar && 'ads-table-content-bar-hidden',
+            classNames?.content
+          )}
+          style={contentStyle}
+          tabindex={scrollable ? 0 : undefined}
+          role={scrollable ? 'group' : undefined}
+          aria-labelledby={scrollable ? tableId : undefined}
+          onscroll={handleContentScroll}
+          {@attach view.userInput}
+        >
+          {@render tableElementSnippet()}
+        </div>
+        {#if showStickyBar}
+          <div
+            bind:this={stickyBar}
+            class="ads-table-sticky-scroll"
+            style:bottom={`${stickyOptions?.offsetScroll ?? 0}px`}
+            aria-hidden="true"
+            onscroll={() => (contentElement!.scrollLeft = stickyBar!.scrollLeft)}
+          >
+            <div style:width={`${scrollWidth}px`} style:height="1px"></div>
+          </div>
+        {/if}
+      </div>
+      {#if footer !== undefined}
+        <div class={classList('ads-table-footer', classNames?.footer)} style={partStyle(styles?.footer)}>
+          {#if typeof footer === 'string'}{footer}{:else}{@render footer(pageData)}{/if}
+        </div>
+      {/if}
+    </div>
+    {#each placements.filter((each) => each.startsWith('bottom')) as placement, index (placement)}
+      {@render pager(placement, placements.filter((each) => each.startsWith('top')).length + index + 1)}
+    {/each}
+  </Spin>
+</div>
+
+<style>
+  .ads-table-wrapper {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .ads-table {
+    position: relative;
+    box-sizing: border-box;
+    font-family: var(--ads-font-family);
+    font-size: var(--ads-table-font-size);
+    line-height: var(--ads-table-line-height);
+    color: var(--ads-color-text);
+    background: var(--ads-table-bg);
+    border-radius: var(--ads-table-radius) var(--ads-table-radius) 0 0;
+    --_cell-padding-block: var(--ads-table-cell-padding-block);
+    --_cell-padding-inline: var(--ads-table-cell-padding-inline);
+  }
+
+  .ads-table-medium {
+    --_cell-padding-block: var(--ads-table-cell-padding-block-md);
+    --_cell-padding-inline: var(--ads-table-cell-padding-inline-md);
+  }
+
+  .ads-table-small {
+    --_cell-padding-block: var(--ads-table-cell-padding-block-sm);
+    --_cell-padding-inline: var(--ads-table-cell-padding-inline-sm);
+  }
+
+  .ads-table-container {
+    position: relative;
+    border-radius: inherit;
+  }
+
+  .ads-table-content {
+    position: relative;
+    overflow-x: auto;
+    border-radius: inherit;
+  }
+
+  .ads-table-content-scroll-y {
+    overflow-y: auto;
+  }
+
+  /* A header that sticks to the page needs no scroll area between the table and the page. */
+  .ads-table-content-visible {
+    overflow: visible;
+  }
+
+  .ads-table-content-bar-hidden {
+    scrollbar-width: none;
+  }
+
+  .ads-table-content-bar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ads-table-sticky-scroll {
+    position: sticky;
+    z-index: 4;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  table {
+    width: 100%;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: start;
+    border-radius: inherit;
+  }
+
+  .ads-table-title {
+    padding: var(--_cell-padding-block) var(--_cell-padding-inline);
+    border-radius: var(--ads-table-radius) var(--ads-table-radius) 0 0;
+  }
+
+  .ads-table-has-title .ads-table-container {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .ads-table-footer {
+    padding: var(--_cell-padding-block) var(--_cell-padding-inline);
+    color: var(--ads-color-text);
+    background: var(--ads-table-footer-bg);
+    border-radius: 0 0 var(--ads-table-radius) var(--ads-table-radius);
+  }
+
+  /* ---- Cells: also the parts drawn by the app (components, summary) ---- */
+
+  .ads-table :global(.ads-table-cell) {
+    position: relative;
+    box-sizing: border-box;
+    padding: var(--_cell-padding-block) var(--_cell-padding-inline);
+    overflow-wrap: break-word;
+    border-bottom: var(--ads-border-width) solid var(--ads-table-border-color);
+    text-align: start;
+  }
+
+  .ads-table :global(thead > tr > .ads-table-cell) {
+    font-weight: var(--ads-table-header-font-weight);
+    color: var(--ads-table-header-color);
+    background: var(--ads-table-header-bg);
+    transition: background-color var(--ads-motion-duration) ease;
+  }
+
+  /* The thin line between header cells of a table without borders. */
+  .ads-table:not(.ads-table-bordered) :global(thead > tr > .ads-table-cell:not(:last-child)::before) {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0;
+    width: var(--ads-border-width);
+    height: 1.6em;
+    content: '';
+    background: var(--ads-table-header-split-color);
+    transform: translateY(-50%);
+  }
+
+  .ads-table :global(thead > tr:first-child > .ads-table-cell:first-child) {
+    border-start-start-radius: var(--ads-table-radius);
+  }
+
+  .ads-table :global(thead > tr:first-child > .ads-table-cell:last-child) {
+    border-start-end-radius: var(--ads-table-radius);
+  }
+
+  .ads-table-has-title :global(thead > tr:first-child > .ads-table-cell:first-child),
+  .ads-table-has-title :global(thead > tr:first-child > .ads-table-cell:last-child) {
+    border-radius: 0;
+  }
+
+  .ads-table :global(.ads-table-cell-align-center) {
+    text-align: center;
+  }
+
+  .ads-table :global(.ads-table-cell-align-right) {
+    text-align: end;
+  }
+
+  .ads-table :global(tbody > tr > .ads-table-cell) {
+    background: var(--ads-table-bg);
+    transition: background-color var(--ads-motion-duration) ease;
+  }
+
+  .ads-table-hoverable :global(tbody > tr.ads-table-row:hover > .ads-table-cell) {
+    background: var(--ads-table-row-hover-bg);
+  }
+
+  .ads-table :global(tbody > tr > .ads-table-cell.ads-table-column-sort) {
+    background: var(--ads-table-body-sort-bg);
+  }
+
+  .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell) {
+    background: var(--ads-table-row-selected-bg);
+  }
+
+  .ads-table-hoverable :global(tbody > tr.ads-table-row-selected:hover > .ads-table-cell) {
+    background: var(--ads-table-row-selected-hover-bg);
+  }
+
+  .ads-table :global(.ads-table-expanded-row > .ads-table-cell) {
+    background: var(--ads-table-expanded-row-bg);
+  }
+
+  .ads-table :global(.ads-table-placeholder > .ads-table-cell) {
+    color: var(--ads-color-text-disabled);
+    text-align: center;
+  }
+
+  .ads-table-error {
+    color: var(--ads-color-danger-text);
+  }
+
+  .ads-table-hoverable :global(tbody > tr.ads-table-placeholder:hover > .ads-table-cell) {
+    background: var(--ads-table-bg);
+  }
+
+  .ads-table :global(.ads-table-summary .ads-table-cell) {
+    background: var(--ads-table-bg);
+  }
+
+  .ads-table-virtual-space > td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ads-table :global(.ads-table-cell-ellipsis) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: keep-all;
+  }
+
+  /* ---- Borders ---- */
+
+  .ads-table-bordered .ads-table-container {
+    border-inline-start: var(--ads-border-width) solid var(--ads-table-border-color);
+    border-top: var(--ads-border-width) solid var(--ads-table-border-color);
+  }
+
+  .ads-table-bordered :global(.ads-table-cell) {
+    border-inline-end: var(--ads-border-width) solid var(--ads-table-border-color);
+  }
+
+  .ads-table-bordered .ads-table-title {
+    border: var(--ads-border-width) solid var(--ads-table-border-color);
+    border-bottom: 0;
+  }
+
+  .ads-table-bordered .ads-table-footer {
+    border: var(--ads-border-width) solid var(--ads-table-border-color);
+    border-top: 0;
+  }
+
+  /* ---- A header that stays ---- */
+
+  .ads-table :global(.ads-table-cell-sticky) {
+    position: sticky;
+    z-index: 2;
+  }
+
+  .ads-table-sticky-shifted :global(thead > tr > .ads-table-cell) {
+    z-index: 3;
+    transform: translateY(var(--ads-table-head-shift, 0px));
+  }
+
+  .ads-table :global(.ads-table-summary-fixed-bottom) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+
+  .ads-table :global(.ads-table-summary-fixed-top) {
+    position: sticky;
+    top: var(--ads-table-head-height, 0px);
+    z-index: 2;
+  }
+
+  /* ---- Fixed columns (T24) ---- */
+
+  .ads-table :global(.ads-table-cell-fix) {
+    position: sticky;
+    z-index: 2;
+  }
+
+  .ads-table :global(thead .ads-table-cell-fix.ads-table-cell-sticky) {
+    z-index: 3;
+  }
+
+  .ads-table :global(.ads-table-cell-fix-start-last::after),
+  .ads-table :global(.ads-table-cell-fix-end-first::after) {
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    width: 30px;
+    pointer-events: none;
+    content: '';
+    transition: box-shadow var(--ads-motion-duration);
+  }
+
+  .ads-table :global(.ads-table-cell-fix-start-last::after) {
+    inset-inline-end: 0;
+    transform: translateX(100%);
+  }
+
+  .ads-table :global(.ads-table-cell-fix-end-first::after) {
+    inset-inline-start: 0;
+    transform: translateX(-100%);
+  }
+
+  .ads-table-ping-start :global(.ads-table-cell-fix-start-last::after) {
+    box-shadow: inset 10px 0 8px -8px var(--ads-table-fixed-shadow);
+  }
+
+  .ads-table-ping-end :global(.ads-table-cell-fix-end-first::after) {
+    box-shadow: inset -10px 0 8px -8px var(--ads-table-fixed-shadow);
+  }
+
+  .ads-table-rtl :global(.ads-table-cell-fix-start-last::after) {
+    transform: translateX(-100%);
+  }
+
+  .ads-table-rtl :global(.ads-table-cell-fix-end-first::after) {
+    transform: translateX(100%);
+  }
+
+  .ads-table-rtl.ads-table-ping-start :global(.ads-table-cell-fix-start-last::after) {
+    box-shadow: inset -10px 0 8px -8px var(--ads-table-fixed-shadow);
+  }
+
+  .ads-table-rtl.ads-table-ping-end :global(.ads-table-cell-fix-end-first::after) {
+    box-shadow: inset 10px 0 8px -8px var(--ads-table-fixed-shadow);
+  }
+
+  /* ---- Sorting ---- */
+
+  .ads-table-filter-column {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .ads-table-filter-column > :global(:first-child) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ads-table-column-sorters {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--ads-radius-sm, 4px);
+  }
+
+  .ads-table-column-sorters:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: var(--ads-focus-outline-offset);
+  }
+
+  .ads-table-column-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ads-table-column-sorter {
+    flex: none;
+    margin-inline-start: 4px;
+    color: var(--ads-table-sorter-color);
+    font-size: 0;
+    transition: color var(--ads-motion-duration);
+  }
+
+  .ads-table-column-sorter-inner {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .ads-table-column-sorter-up,
+  .ads-table-column-sorter-down {
+    display: inline-flex;
+    font-size: var(--ads-table-sorter-size);
+    line-height: 1;
+  }
+
+  .ads-table-column-sorter-up + .ads-table-column-sorter-down {
+    margin-top: -0.3em;
+  }
+
+  .ads-table-column-sorter-active {
+    color: var(--ads-color-primary);
+  }
+
+  .ads-table :global(thead > tr > .ads-table-column-has-sorters) {
+    cursor: pointer;
+  }
+
+  .ads-table :global(thead > tr > .ads-table-column-has-sorters:hover) {
+    background: var(--ads-table-header-sort-hover-bg);
+  }
+
+  .ads-table :global(thead > tr > .ads-table-column-sort) {
+    background: var(--ads-table-header-sort-active-bg);
+  }
+
+  /* ---- Filter trigger ---- */
+
+  .ads-table :global(.ads-table-filter-trigger) {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    padding: 0 4px;
+    margin: -4px calc(-1 * var(--_cell-padding-inline) / 2) -4px 4px;
+    font-size: var(--ads-table-filter-icon-size);
+    color: var(--ads-table-sorter-color);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--ads-radius-sm, 4px);
+    transition: all var(--ads-motion-duration);
+  }
+
+  .ads-table :global(.ads-table-filter-trigger:hover) {
+    color: var(--ads-color-text-secondary);
+    background: var(--ads-table-filter-hover-bg);
+  }
+
+  .ads-table :global(.ads-table-filter-trigger-active) {
+    color: var(--ads-color-primary);
+  }
+
+  .ads-table :global(.ads-table-filter-trigger:focus-visible) {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: -2px;
+  }
+
+  /* ---- Selection ---- */
+
+  .ads-table :global(.ads-table-selection-column) {
+    padding-inline: var(--ads-table-selection-padding-inline);
+    text-align: center;
+  }
+
+  /* The box stands at the top of the line, not on its baseline: the row keeps the height of a row of text. */
+  .ads-table :global(.ads-table-selection-box) {
+    vertical-align: top;
+  }
+
+  .ads-table-selection {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ads-table-selection-extra {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    inset-inline-start: 100%;
+    display: flex;
+    transform: translateY(-50%);
+  }
+
+  .ads-table-selection-down {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 2px;
+    margin-inline-start: 2px;
+    font-size: 10px;
+    color: var(--ads-color-text-tertiary);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--ads-radius-sm, 4px);
+  }
+
+  .ads-table-selection-down:hover {
+    color: var(--ads-color-text-secondary);
+  }
+
+  .ads-table-selection-down:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+  }
+
+  /* ---- Expansion ---- */
+
+  .ads-table :global(.ads-table-row-expand-icon-cell) {
+    text-align: center;
+  }
+
+  .ads-table-row-expand-icon {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    width: var(--ads-table-expand-icon-size);
+    height: var(--ads-table-expand-icon-size);
+    padding: 0;
+    margin: 0;
+    vertical-align: -3px;
+    color: inherit;
+    cursor: pointer;
+    background: var(--ads-table-bg);
+    border: var(--ads-border-width) solid var(--ads-table-border-color);
+    border-radius: var(--ads-radius-sm, 4px);
+    transition: all var(--ads-motion-duration);
+  }
+
+  .ads-table-row-expand-icon:hover,
+  .ads-table-row-expand-icon:focus-visible {
+    border-color: currentColor;
+  }
+
+  .ads-table-row-expand-icon:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 1px;
+  }
+
+  .ads-table-row-expand-icon::before,
+  .ads-table-row-expand-icon::after {
+    position: absolute;
+    content: '';
+    background: currentColor;
+    transition: transform var(--ads-motion-duration) ease-out;
+  }
+
+  .ads-table-row-expand-icon::before {
+    top: calc(50% - 0.5px);
+    inset-inline: 3px;
+    height: 1px;
+  }
+
+  .ads-table-row-expand-icon::after {
+    inset-block: 3px;
+    inset-inline-start: calc(50% - 0.5px);
+    width: 1px;
+    transform: rotate(90deg);
+  }
+
+  .ads-table-row-expand-icon-collapsed::before {
+    transform: rotate(-180deg);
+  }
+
+  .ads-table-row-expand-icon-collapsed::after {
+    transform: rotate(0deg);
+  }
+
+  .ads-table-row-expand-icon-spaced {
+    visibility: hidden;
+    border: 0;
+  }
+
+  .ads-table-row-expand-icon-spaced::before,
+  .ads-table-row-expand-icon-spaced::after {
+    display: none;
+  }
+
+  .ads-table :global(.ads-table-cell-with-append .ads-table-row-expand-icon) {
+    margin-inline-end: 8px;
+  }
+
+  .ads-table-row-indent {
+    display: inline-block;
+    height: 1px;
+  }
+
+  /* ---- Resizing ---- */
+
+  .ads-table-resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-end: -5px;
+    z-index: 1;
+    width: 10px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .ads-table-resize-handle::after {
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    inset-inline-start: 4px;
+    width: 2px;
+    content: '';
+    background: transparent;
+    border-radius: 1px;
+    transition: background-color var(--ads-motion-duration);
+  }
+
+  .ads-table-resize-handle:hover::after,
+  .ads-table-resize-handle-active::after,
+  .ads-table-resize-handle:focus-visible::after {
+    background: var(--ads-color-primary);
+  }
+
+  .ads-table-resize-handle:focus-visible {
+    outline: none;
+  }
+
+  /* Read by a screen reader, not shown. */
+  .ads-table-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .ads-table-content:focus-visible {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: calc(-1 * var(--ads-focus-outline-width));
+  }
+
+  /* ---- Pagination ---- */
+
+  .ads-table-wrapper :global(.ads-table-pagination) {
+    margin: var(--ads-table-pagination-margin) 0;
+  }
+
+  /* ---- Forced colors: states that are shown by a fill keep a mark ---- */
+
+  @media (forced-colors: active) {
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell) {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .ads-table-column-sorter-active {
+      color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .ads-table :global(.ads-table-filter-trigger-active) {
+      color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .ads-table-row-expand-icon::before,
+    .ads-table-row-expand-icon::after {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+  }
+</style>

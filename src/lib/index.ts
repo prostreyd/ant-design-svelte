@@ -459,3 +459,61 @@ export type {
   SpaceSize,
   SpaceStyles
 } from './Space/types.js';
+export { default as Table } from './Table/Table.svelte';
+export { default as TableColumn } from './Table/TableColumn.svelte';
+export { default as TableColumnGroup } from './Table/TableColumnGroup.svelte';
+export { default as TableSummary } from './Table/TableSummary.svelte';
+export { default as TableSummaryRow } from './Table/TableSummaryRow.svelte';
+export { default as TableSummaryCell } from './Table/TableSummaryCell.svelte';
+export { TABLE_LOCALE } from './Table/locale.js';
+export { EXPAND_COLUMN, SELECTION_ALL, SELECTION_COLUMN, SELECTION_INVERT, SELECTION_NONE } from './Table/constants.js';
+export type {
+  TableAlign,
+  TableCellAttributes,
+  TableCellInfo,
+  TableChangeExtra,
+  TableClassNames,
+  TableColumnFilterItem,
+  TableColumnGroupType,
+  TableColumnsType,
+  TableColumnSorter,
+  TableColumnType,
+  TableComponents,
+  TableDataIndex,
+  TableEllipsis,
+  TableExpandable,
+  TableExpandIconProps,
+  TableExpandInfo,
+  TableFilterDropdownProps,
+  TableFilterKey,
+  TableFilters,
+  TableFixed,
+  TableHeaderCellAttributes,
+  TableHeaderCellInfo,
+  TableKey,
+  TableLayout,
+  TableLocale,
+  TablePaginationConfig,
+  TablePaginationPlacement,
+  TablePaginationState,
+  TableProps,
+  TableRowAttributes,
+  TableRowSelection,
+  TableScroll,
+  TableScrollToOptions,
+  TableSelectionBoxProps,
+  TableSelectionCellInfo,
+  TableSelectionChangeType,
+  TableSelectionItem,
+  TableSelectionType,
+  TableShowSorterTooltip,
+  TableSize,
+  TableSortColumn,
+  TableSortDirection,
+  TableSorterObject,
+  TableSorterResult,
+  TableSortOrder,
+  TableSticky,
+  TableStyles,
+  TableTitleInfo
+} from './Table/types.js';

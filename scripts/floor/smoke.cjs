@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab and the Tree lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -71,7 +71,7 @@ const ENHANCEMENTS = [
   [/^forced-color-adjust:/, 'it only occurs inside the forced-colors block above'],
   [/^color-scheme:/, 'dark native controls: Firefox before 96 keeps the light ones in the dark theme'],
   [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16'],
-  [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one'],
+  [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker, and the scrollbar of a Table hidden under its sticky one: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one (the Table hides it there with ::-webkit-scrollbar)'],
   [/^overflow-anchor:/, 'the virtual list keeps the place itself: an engine without the property (WebKit 15.4) has no anchoring of its own to turn off']
 ];
 
@@ -785,6 +785,58 @@ async function virtualListPage(context) {
     return [id === 'row 5003', `focus on ${id}`];
   });
 
+  await page.close();
+}
+
+async function tablePage(context) {
+  const page = await newPage(context, base + '/#table');
+  await page.waitForSelector(idOf('basic') + ' table');
+  await settle(page);
+  const near = (a, b) => Math.abs(a - b) < 0.6;
+
+  await check('table: a large row is 55px, a cell has 16px of padding', async () => {
+    const row = await rectOf(page, idOf('basic') + ' tbody > tr');
+    const padding = await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).paddingTop, idOf('basic') + ' tbody td:nth-child(2)');
+    return [near(row.height, 55) && padding === '16px', `row ${row.height}, padding ${padding}`];
+  });
+
+  await check('table: a click on a sortable header sorts and the header says so', async () => {
+    await page.click(idOf('basic') + ' th:nth-child(3) .ads-table-column-sorters');
+    await settle(page);
+    const sort = await attributeOf(page, idOf('basic') + ' th:nth-child(3)', 'aria-sort');
+    return [sort === 'ascending', `aria-sort ${sort}`];
+  });
+
+  await check('table: fixed columns stay at their edge while the body scrolls sideways', async () => {
+    const area = idOf('fixed') + ' .ads-table-content';
+    await page.evaluate((sel) => {
+      const element = document.querySelector(sel);
+      element.scrollLeft = 300;
+      element.scrollTop = 120;
+    }, area);
+    await settle(page);
+    const box = await rectOf(page, area);
+    const name = await rectOf(page, idOf('fixed') + ' tbody td');
+    const head = await rectOf(page, idOf('fixed') + ' thead th');
+    return [near(name.x, box.x) && near(head.y, box.y), `name ${name.x} / ${box.x}, header ${head.y} / ${box.y}`];
+  });
+
+  await check('table: a virtual table of 10 000 rows draws few of them', async () => {
+    const count = await page.evaluate((sel) => document.querySelectorAll(sel).length, idOf('virtual') + ' tbody > tr.ads-table-row');
+    return [count > 0 && count < 60, `rows ${count}`];
+  });
+
+  await check('table: the filter opens its panel and OK applies it', async () => {
+    await page.click(idOf('basic') + ' [aria-label="Filter menu: City"]');
+    await settle(page);
+    await page.evaluate(() => document.querySelectorAll('[role="menuitemcheckbox"]')[1].click());
+    await page.evaluate(() => document.querySelector('.ads-table-filter-buttons button:last-child').click());
+    await settle(page);
+    const status = await page.evaluate((sel) => document.querySelector(sel).textContent, idOf('basic-status'));
+    return [status.includes('"city":["Paris"]'), status];
+  });
+
+  await page.screenshot({ path: path.join(outDir, `${engine}-table.png`) });
   await page.close();
 }
 
@@ -2214,6 +2266,7 @@ async function timePickerPage(context) {
     await emptyPage(context);
     await virtualListPage(context);
     await treePage(context);
+    await tablePage(context);
     await typographyPage(context);
     await iconPage(context);
     await menuPage(context);

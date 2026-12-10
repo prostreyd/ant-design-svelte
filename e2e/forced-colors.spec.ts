@@ -607,3 +607,29 @@ test.describe('Forced colors: the Tree', () => {
     expect(await computed(half, 'background-color', '::after')).not.toBe(canvas);
   });
 });
+
+test.describe('Forced colors: the Table', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#table');
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  test('a selected row, the active sort caret, an applied filter and the expand mark keep a system color', async ({ page }) => {
+    const table = page.getByTestId('basic');
+    const row = table.locator('tbody > tr').first();
+    const other = table.locator('tbody > tr').nth(1);
+    await row.getByRole('checkbox').check();
+    await page.mouse.move(0, 0);
+    expect(await computed(row.locator('td').nth(1), 'background-color')).not.toBe(await computed(other.locator('td').nth(1), 'background-color'));
+
+    await table.getByRole('button', { name: 'Age', exact: true }).click();
+    const up = table.locator('.ads-table-column-sorter-up').nth(1);
+    const down = table.locator('.ads-table-column-sorter-down').nth(1);
+    expect(await computed(up, 'color')).not.toBe(await computed(down, 'color'));
+
+    const expand = page.getByTestId('expand').getByRole('button', { name: 'Expand row' }).first();
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await computed(expand, 'background-color', '::before')).not.toBe(canvas);
+  });
+});

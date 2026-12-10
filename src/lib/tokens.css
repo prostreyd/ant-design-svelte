@@ -794,6 +794,43 @@
   --ads-tree-line-color: var(--ads-color-border);
   --ads-tree-filter-color: var(--ads-color-primary-text);
   --ads-tree-drop-color: var(--ads-color-primary);
+
+  /* Table: rows of records (specs/table.md); the sizes and colors of the public React demo (measured 2026-12-07). */
+  --ads-table-font-size: var(--ads-font-size);
+  --ads-table-line-height: 1.5714285714285714;
+  --ads-table-bg: var(--ads-color-bg-container);
+  --ads-table-radius: var(--ads-radius-lg);
+  --ads-table-cell-padding-block: 16px;
+  --ads-table-cell-padding-inline: 16px;
+  --ads-table-cell-padding-block-md: 12px;
+  --ads-table-cell-padding-inline-md: 8px;
+  --ads-table-cell-padding-block-sm: 8px;
+  --ads-table-cell-padding-inline-sm: 8px;
+  --ads-table-border-color: var(--ads-color-border-secondary);
+  --ads-table-header-bg: #fafafa;
+  --ads-table-header-color: var(--ads-color-text);
+  --ads-table-header-font-weight: 600;
+  --ads-table-header-split-color: #f0f0f0;
+  --ads-table-header-sort-active-bg: #f0f0f0;
+  --ads-table-header-sort-hover-bg: #f0f0f0;
+  --ads-table-body-sort-bg: #fafafa;
+  --ads-table-row-hover-bg: #fafafa;
+  --ads-table-row-selected-bg: #e6f4ff;
+  --ads-table-row-selected-hover-bg: #bae0ff;
+  --ads-table-expanded-row-bg: rgba(0, 0, 0, 0.02);
+  --ads-table-footer-bg: #fafafa;
+  --ads-table-sorter-color: rgba(0, 0, 0, 0.29);
+  --ads-table-sorter-size: 12px;
+  --ads-table-filter-icon-size: 12px;
+  --ads-table-filter-hover-bg: rgba(0, 0, 0, 0.06);
+  --ads-table-fixed-shadow: rgba(5, 5, 5, 0.06);
+  --ads-table-selection-width: 32px;
+  --ads-table-selection-extra-width: 18px;
+  --ads-table-selection-padding-inline: 8px;
+  --ads-table-expand-width: 48px;
+  --ads-table-expand-icon-size: 17px;
+  --ads-table-pagination-margin: 16px;
+  --ads-table-filter-min-width: 120px;
 }
 
 :root[data-theme='dark'] {
@@ -1109,6 +1146,21 @@
    */
   --ads-tree-node-hover-bg: rgba(255, 255, 255, 0.08);
   --ads-tree-node-selected-bg: #15325b;
+
+  /* Table in the dark theme; the selected row is the brighter blue of the selected tree node. */
+  --ads-table-header-bg: #1d1d1d;
+  --ads-table-header-split-color: #303030;
+  --ads-table-header-sort-active-bg: #262626;
+  --ads-table-header-sort-hover-bg: #262626;
+  --ads-table-body-sort-bg: #1d1d1d;
+  --ads-table-row-hover-bg: #1d1d1d;
+  --ads-table-row-selected-bg: #15325b;
+  --ads-table-row-selected-hover-bg: #1b3d6d;
+  --ads-table-expanded-row-bg: rgba(255, 255, 255, 0.04);
+  --ads-table-footer-bg: #1d1d1d;
+  --ads-table-sorter-color: rgba(255, 255, 255, 0.35);
+  --ads-table-filter-hover-bg: rgba(255, 255, 255, 0.12);
+  --ads-table-fixed-shadow: rgba(0, 0, 0, 0.45);
 }
 
 /*
@@ -1158,5 +1210,11 @@
     --ads-modal-padding: 14px 16px;
     /* Deep trees stay inside a small screen. */
     --ads-tree-indent: 16px;
+    /* A large table keeps its rows on a small screen. */
+    --ads-table-cell-padding-block: 12px;
+    --ads-table-cell-padding-inline: 8px;
+    --ads-table-cell-padding-block-md: 8px;
+    --ads-table-cell-padding-inline-md: 6px;
+    --ads-table-cell-padding-inline-sm: 6px;
   }
 }

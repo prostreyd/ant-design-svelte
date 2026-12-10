@@ -3,7 +3,7 @@
 Tests that drive a real screen reader, Orca with Firefox, through [Guidepup](https://www.guidepup.dev/) and assert on
 what it says: the name and the state of a control and how the state changes after Space. They cover the Switch and the
 Checkbox on the e2e fixtures (`e2e/fixtures`), the Radio on its lab (`/#radio`): one test, because Orca keeps its state
-from one test to the next, the Modal on its lab (`/#modal`), the Drawer on its lab (`/#drawer`), the Form on its lab (`/#form`), the Message (`/#message`), the Notification (`/#notification`), the Icon (`/#icon`) the Typography (`/#typography`) and the Empty (`/#empty`): one test each. The Button, the Input, the Select, the Tooltip, the Menu, the Spin, the DatePicker (`/#date-picker`), the TimePicker (`/#time-picker`) and the Pagination (`/#pagination`) have tests of their own too. Orca says nothing for a one-letter name, so the lab uses words. This folder has its own `package.json`; it is not part of `npm test`.
+from one test to the next, the Modal on its lab (`/#modal`), the Drawer on its lab (`/#drawer`), the Form on its lab (`/#form`), the Message (`/#message`), the Notification (`/#notification`), the Icon (`/#icon`) the Typography (`/#typography`) and the Empty (`/#empty`): one test each. The Button, the Input, the Select, the Tooltip, the Menu, the Spin, the DatePicker (`/#date-picker`), the TimePicker (`/#time-picker`), the Pagination (`/#pagination`) and the Table (`/#table-speech`) have tests of their own too. Orca says nothing for a one-letter name, so the lab uses words. This folder has its own `package.json`; it is not part of `npm test`.
 
 A change of a live region (`role="status"`) was spoken in this setup only right after a key press: 4 s after it, even a plain status on a bare page stays
 silent (checked 2026-11-25), so such a silence says nothing about a component.
@@ -26,6 +26,11 @@ docker run --rm --network host --ipc=host -v "$PWD":/project -w /project/screen-
 
 If `xvfb-run` waits for ever inside the container (it did once, with the test never starting), start the display by hand instead:
 `bash -c "(Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp &) ; sleep 3; export DISPLAY=:99; dbus-run-session -- npx playwright test"`.
+
+If `npm ci` times out inside the container (it did on 2026-12-09 while `curl` in the same container reached the registry), install the
+packages on the machine in a folder outside the repository (`npm ci` with this `package.json` and `package-lock.json`) and mount
+its `node_modules` over `/project/screen-reader/node_modules`; give the browsers a Docker volume (`-v name:/browsers -e
+PLAYWRIGHT_BROWSERS_PATH=/browsers`), so that nothing owned by root is left in the working copy.
 
 Not port 4190: Firefox blocks it. `@guidepup/playwright` 0.21.0 does not work with `@guidepup/guidepup` 0.40.0 for
 `navigateToWebContent()`, so `helpers.ts` has its own `toWebContent()`.
