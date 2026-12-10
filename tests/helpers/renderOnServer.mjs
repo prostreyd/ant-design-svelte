@@ -8,13 +8,16 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const cases = JSON.parse(process.argv[2]);
 
-// ADS_SSR_CACHE_DIR gives a run of its own the pre-bundled dependencies of its own (a mutation run, or any run that
-// shares the machine with other Vite processes): the default cache is shared by every checkout and every chat.
-const cacheDir = process.env.ADS_SSR_CACHE_DIR;
+// The pre-bundled dependencies live in the checkout itself (`tmp/` is ignored by git), not in Vite's default
+// `node_modules/.vite`: a second working copy links `node_modules` to the first one, so that cache was shared, and
+// the copies, whose `$lib` points to different folders, rebuilt it under each other's running processes
+// (`ERR_OUTDATED_OPTIMIZED_DEP`, or a test past its time while it waited). The processes of one copy agree on the
+// cache and share it safely. ADS_SSR_CACHE_DIR gives a run a cache of its own (a mutation run).
+const cacheDir = process.env.ADS_SSR_CACHE_DIR ?? fileURLToPath(new URL('../../tmp/vite-ssr', import.meta.url));
 
 const server = await createServer({
   root,
-  ...(cacheDir ? { cacheDir } : {}),
+  cacheDir,
   configFile: false,
   appType: 'custom',
   logLevel: 'silent',
