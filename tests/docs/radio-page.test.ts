@@ -9,6 +9,8 @@ import { apiRows, buttonApiRows, demos, groupApiRows, methodRows, optionRows, to
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const radioSource = read('src/lib/Radio/Radio.svelte');
+// The circle is drawn by a part that Radio shares with the filter of a Table.
+const boxSource = read('src/lib/internal/radio-box/RadioBox.svelte');
 const buttonSource = read('src/lib/Radio/RadioButton.svelte');
 const groupSource = read('src/lib/Radio/RadioGroup.svelte');
 const typesSource = read('src/lib/Radio/types.ts');
@@ -144,7 +146,7 @@ describe('Radio page: methods table', () => {
 describe('Radio page: design tokens table', () => {
   const light = /:root\s*\{([\s\S]*?)\n\}/.exec(tokensCss)?.[1] ?? '';
   const tokens = new Map([...light.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
-  const sources = radioSource + buttonSource + groupSource;
+  const sources = radioSource + boxSource + buttonSource + groupSource;
 
   for (const row of tokenRows) {
     it(`${row.name}: exists in tokens.css with the documented default`, () => {

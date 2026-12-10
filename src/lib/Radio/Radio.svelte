@@ -2,6 +2,7 @@
   import { onDestroy, type Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import type { RadioClassNames, RadioStyles, RadioValue } from './types.js';
+  import RadioBox from '../internal/radio-box/RadioBox.svelte';
   import { getRadioGroup } from './context.js';
   import { isNone } from './options.js';
   import { isProduction } from '../internal/env.js';
@@ -104,7 +105,8 @@
       group?.classNames?.item
     )
   );
-  const iconClass = $derived(classList('ads-radio-icon', classNames?.icon, group?.classNames?.itemIcon));
+  // The circle adds its own `ads-radio-icon` class.
+  const iconClass = $derived(classList(classNames?.icon, group?.classNames?.itemIcon));
   const labelClass = $derived(classList('ads-radio-label', classNames?.label, group?.classNames?.itemLabel));
 
   const rootStyle = $derived(styleText(group?.styles?.item, customStyle, styles?.root));
@@ -168,7 +170,7 @@
       value={isNone(value) ? 'on' : String(value)}
       onchange={handleChange}
     />
-    <span class={iconClass} style={iconStyle} aria-hidden="true"></span>
+    <RadioBox checked={isChecked} disabled={isDisabled} class={iconClass} style={iconStyle} />
   </span>
   {#if children}
     <span class={labelClass} style={labelStyle}>{@render children()}</span>
@@ -183,9 +185,6 @@
    */
   .ads-radio {
     --_size: var(--ads-radio-size);
-    --_border: var(--ads-radio-border);
-    --_bg: var(--ads-radio-bg);
-    --_dot: var(--ads-radio-dot-color);
 
     position: relative;
     display: inline-flex;
@@ -221,59 +220,13 @@
     cursor: inherit;
   }
 
-  .ads-radio-icon {
-    position: absolute;
-    inset: 0;
-    box-sizing: border-box;
-    border: var(--ads-radio-border-width) solid var(--_border);
-    border-radius: 50%;
-    background-color: var(--_bg);
-    transition:
-      border-color var(--ads-motion-duration) ease,
-      background-color var(--ads-motion-duration) ease;
-  }
-
-  /* The dot is drawn inside the mark and only scaled, so selecting never changes the size of anything. */
-  .ads-radio-icon::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    box-sizing: border-box;
-    width: var(--ads-radio-dot-size);
-    height: var(--ads-radio-dot-size);
-    border-radius: 50%;
-    background-color: var(--_dot);
-    transform: translate(-50%, -50%) scale(0);
-    opacity: 0;
-    transition:
-      opacity var(--ads-motion-duration) ease,
-      transform var(--ads-motion-duration-slow) var(--ads-motion-ease-in-out-circ);
-  }
-
-  .ads-radio-checked .ads-radio-icon {
-    --_border: var(--ads-radio-checked-bg);
-    --_bg: var(--ads-radio-checked-bg);
-  }
-
-  .ads-radio-checked .ads-radio-icon::after {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-
   /* Hover anywhere over the label, mark or text. */
-  .ads-radio:not(.ads-radio-disabled):hover .ads-radio-icon {
-    --_border: var(--ads-radio-border-hover);
+  .ads-radio:not(.ads-radio-disabled):hover {
+    --_radio-hover-border: var(--ads-radio-border-hover);
   }
 
-  .ads-radio-checked:not(.ads-radio-disabled):hover .ads-radio-icon {
-    --_border: var(--ads-radio-checked-bg-hover);
-    --_bg: var(--ads-radio-checked-bg-hover);
-  }
-
-  .ads-radio-input:focus-visible + .ads-radio-icon {
-    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: var(--ads-focus-outline-offset);
+  .ads-radio-checked:not(.ads-radio-disabled):hover {
+    --_radio-hover-bg: var(--ads-radio-checked-bg-hover);
   }
 
   .ads-radio-label {
@@ -302,48 +255,10 @@
     cursor: not-allowed;
   }
 
-  .ads-radio-disabled .ads-radio-icon {
-    --_border: var(--ads-radio-disabled-border);
-    --_bg: var(--ads-radio-disabled-bg);
-    --_dot: var(--ads-radio-disabled-dot-color);
-  }
-
-  /*
-   * Forced colors (Windows High Contrast): the system replaces the author's backgrounds, and the dot is a
-   * background, so it would vanish and a checked radio would look unchecked. The ring and the dot take system
-   * colors: unchecked and checked differ by the dot (and the ring color), disabled uses GrayText.
-   */
+  /* The circle draws its own forced colors (`internal/radio-box`); the text of a disabled radio is GrayText. */
   @media (forced-colors: active) {
-    .ads-radio-icon {
-      border-color: ButtonText;
-    }
-
-    .ads-radio-checked .ads-radio-icon {
-      border-color: Highlight;
-    }
-
-    .ads-radio-icon::after {
-      background-color: Highlight;
-    }
-
     .ads-radio-disabled {
       color: GrayText;
-    }
-
-    .ads-radio-disabled .ads-radio-icon,
-    .ads-radio-disabled.ads-radio-checked .ads-radio-icon {
-      border-color: GrayText;
-    }
-
-    .ads-radio-disabled .ads-radio-icon::after {
-      background-color: GrayText;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ads-radio-icon,
-    .ads-radio-icon::after {
-      transition: none;
     }
   }
 </style>

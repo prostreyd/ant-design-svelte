@@ -16,11 +16,19 @@ It is not a table, not a grid, not horizontal virtualization.
 
 ## Who needs it
 
-`Tree` now. Later `Select` (`virtual`, reserved for 1.1), `TreeSelect`, `Table`.
+`Tree` and `Table` (since the Table, 2026-12-07). Later `Select` (`virtual`, reserved for 1.1), `TreeSelect`.
 
 ## What the owner gives it
 
-`src/lib/internal/vlist/`: `VirtualList.svelte` and `geometry.ts` (the arithmetic, no DOM).
+`src/lib/internal/vlist/`: `VirtualList.svelte`, `window.svelte.ts` and `geometry.ts` (the arithmetic, no DOM).
+
+`window.svelte.ts` (the class `VirtualWindow`) holds what does not depend on the markup: which rows are drawn, the measured
+heights, keeping the place, scrolling to a row. It was taken out of `VirtualList.svelte` for the `Table` ([table.md](table.md),
+V1 to V7), whose rows are `tr` elements and cannot carry the margins of the list: the Table draws spacer rows instead and gives
+the height of its sticky header (`origin`) so that the view is what the header leaves of the area. `VirtualList.svelte` draws
+`div` rows with it and kept its behavior; the `Tree` tests passed unchanged. Its option `anchor` says what stays when the rows
+change: `'row'` (the default, VL5) or `'position'` (the Table: a sort shows the same place of the list); a new height of a row
+above the view keeps the row in its place either way (VL4).
 
 | Prop | Meaning |
 |---|---|

@@ -422,7 +422,7 @@ a day, the page and its examples one day, tests alongside (the e2e and Orca ones
 
 Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-None. Radio, RadioButton and RadioGroup draw everything themselves (the group shares state through its own context). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
+No component. One part: **`internal/radio-box`**, the drawn circle of a radio (the ring, the dot and their states), taken out of Radio on 2026-12-07 so that the filter of a `Table` draws the same circle ([table.md](table.md), Q7). The look and the API of Radio did not change; RadioButton draws no circle. The group shares state through its own context. Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
 
 ## Quality matrix
 
