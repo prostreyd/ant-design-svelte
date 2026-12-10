@@ -657,3 +657,34 @@ test.describe('Forced colors: the Table', () => {
     expect(await computed(expand, 'background-color', '::before')).not.toBe(canvas);
   });
 });
+
+test.describe('Forced colors: Input (specs/input.md)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto('/#field-click');
+    await expect(page.locator('[data-case="plain"] input')).toBeVisible();
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  const boxOf = (page: Page, name: string) => page.locator(`[data-case="${name}"] .ads-input`).first();
+
+  // At rest the focus is told by the border color and a shadow ring, which this mode replaces and drops.
+  test('a focused field, a text area and a code cell draw an outline in a system color; a field at rest does not', async ({ page }) => {
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    for (const name of ['plain', 'prefix', 'textarea', 'otp']) {
+      const box = boxOf(page, name);
+      expect(await computed(box, 'outline-style'), name).toBe('none');
+      await box.locator('input, textarea').first().focus();
+      expect(await computed(box, 'outline-style'), name).toBe('solid');
+      expect(await computed(box, 'outline-width'), name).toBe('2px');
+      expect(await computed(box, 'outline-color'), name).not.toBe(canvas);
+    }
+  });
+
+  test('a field keeps its border in a system color, so it does not melt into the page', async ({ page }) => {
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const box = boxOf(page, 'plain');
+    expect(await computed(box, 'border-top-width')).toBe('1px');
+    expect(await computed(box, 'border-top-color')).not.toBe(canvas);
+  });
+});
