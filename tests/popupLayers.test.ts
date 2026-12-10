@@ -222,6 +222,29 @@ describe('layer registry: Escape (R9, R13)', () => {
     expect(a.dismiss).not.toHaveBeenCalled();
   });
 
+  it('the key that opened a popup is not for it: an Escape older than the popup closes nothing and is not cancelled', () => {
+    const lower = layer('lower', el('div'), el('button'));
+    let upper: ReturnType<typeof layer> | undefined;
+    // A handler of the Escape opens the popup while the key is still on its way to the document (a Popconfirm asking
+    // whether to drop the changes of a field).
+    const opener = () => (upper = layer('upper', el('div'), el('button')));
+    document.body.addEventListener('keydown', opener);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    // The clock of the browsers (time since the page loaded); jsdom counts from 1970.
+    Object.defineProperty(event, 'timeStamp', { value: performance.now() - 1 });
+    document.body.dispatchEvent(event);
+    document.body.removeEventListener('keydown', opener);
+    expect(upper!.dismiss).not.toHaveBeenCalled();
+    expect(lower.dismiss).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+
+    // A later Escape, on the same clock, closes it.
+    const later = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    Object.defineProperty(later, 'timeStamp', { value: performance.now() + 1 });
+    document.body.dispatchEvent(later);
+    expect(upper!.dismiss).toHaveBeenCalledExactlyOnceWith('escape');
+  });
+
   it('does nothing, and does not reach below, when the topmost popup ignores Escape', () => {
     const a = layer('a', el('div'), el('button'));
     const b = layer('b', el('div'), el('button'), { escape: () => false });

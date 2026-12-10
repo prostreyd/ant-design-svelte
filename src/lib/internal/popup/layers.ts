@@ -34,6 +34,8 @@ export interface Layer {
 }
 
 const stack: Layer[] = [];
+/** When each popup joined, on the clock of `event.timeStamp`. */
+const joined = new WeakMap<Layer, number>();
 
 /** The open popups, the oldest first. The last one is the topmost. */
 export function openLayers(): readonly Layer[] {
@@ -128,6 +130,10 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
   const top = topmostLayer();
   if (!top || !top.escape()) return;
+  // An Escape pressed before the popup existed is not for it: a handler of that Escape opened it (a Popconfirm asking
+  // whether to drop the changes of a field), and the same event goes on to this listener. As the overlay stack
+  // (specs/overlay.md, O4); an engine that counts `timeStamp` from 1970 skips nothing.
+  if (event.timeStamp <= (joined.get(top) as number)) return;
   // The key did its job: stop it from also clearing a search field or closing something below.
   event.preventDefault();
   top.dismiss('escape');
@@ -147,6 +153,7 @@ function unlisten(): void {
 /** Adds a popup to the stack as the topmost one. Returns the function that removes it. */
 export function registerLayer(layer: Layer): () => void {
   stack.push(layer);
+  joined.set(layer, performance.now());
   if (stack.length === 1) listen();
   return () => {
     const index = stack.indexOf(layer);
