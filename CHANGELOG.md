@@ -9,10 +9,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Popover`: a card with a `title` and `content` next to an element, opened by hover, focus, click or the context menu, with
+  the 12 placements, the arrow, the 13 preset colors of Tooltip or any CSS color, and `classNames` / `styles` for five parts.
+  The card is a non-modal dialog named by its title, and its trigger says so (`aria-haspopup`, `aria-expanded`). Opened by a
+  click or a key it takes focus (`autofocus`, else the first control); Tab from the trigger reaches it and Tab past its end
+  goes on after the trigger; `Escape` gives focus back. Ant Design marks the card as a tooltip and leaves the keyboard
+  outside. Not checked with a screen reader or on a real touch device.
+
 ### Fixed
 
 - `Tooltip` around another `Tooltip` or a `Dropdown` on the same child is placed at the child. It stood at the corner of the
   page, because it took the wrapper of the inner one, which has no box, for its trigger.
+- `Tooltip` with `anchor` and a `click` trigger: a second click on the trigger closes the tip. The click counted as a press
+  outside, so the tip closed and opened again at once.
 
 ## [0.24.0] - 2026-12-10
 

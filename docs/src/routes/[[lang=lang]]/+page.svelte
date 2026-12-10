@@ -44,6 +44,7 @@
     Pagination: ['total', 'showSizeChanger', 'showQuickJumper', 'simple', 'showTotal', 'itemRender', 'classNames'],
     Form: ['name', 'rules', 'layout', 'labelCol', 'validateTrigger', 'hasFeedback', 'dependencies', 'scrollToFirstError'],
     Tooltip: ['title', 'placement', 'trigger', 'arrow', 'color', 'open', 'classNames'],
+    Popover: ['title', 'content', 'trigger', 'placement', 'open', 'color', 'classNames'],
     Message: ['open', 'type', 'duration', 'key', 'closable', 'stack', 'classNames'],
     Modal: ['open', 'title', 'footer', 'closeOnOk', 'mask', 'centered', 'width', 'focusable', 'modal.confirm'],
     Drawer: ['open', 'placement', 'size', 'extra', 'mask', 'push', 'resizable', 'container', 'classNames'],

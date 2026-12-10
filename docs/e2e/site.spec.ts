@@ -26,6 +26,7 @@ import { demos as treeDemos } from '../src/docs/data/tree.ts';
 import { demos as tableDemos } from '../src/docs/data/table.ts';
 import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
+import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { allPages, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
@@ -257,6 +258,7 @@ const EXAMPLES = [
   ['table', tableDemos],
   ['empty', emptyDemos],
   ['tooltip', tooltipDemos],
+  ['popover', popoverDemos],
   ['tree', treeDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
@@ -436,7 +438,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Spin', 'Modal', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -604,7 +606,7 @@ test.describe('home page', () => {
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
     await expect(now).toContainText('Table');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Spin, Modal, Drawer, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Spin, Modal, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -623,11 +625,12 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(16)).toContainText('rowSelection');
     await expect(now.locator('.chips').nth(17)).toContainText('imageAlt');
     await expect(now.locator('.chips').nth(18)).toContainText('placement');
-    await expect(now.locator('.chips').nth(19)).toContainText('treeData');
-    await expect(now.locator('.chips').nth(20)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(21)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(22)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(23)).toContainText('stack');
+    await expect(now.locator('.chips').nth(19)).toContainText('content');
+    await expect(now.locator('.chips').nth(20)).toContainText('treeData');
+    await expect(now.locator('.chips').nth(21)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(22)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(23)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(24)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -1893,6 +1896,168 @@ test.describe('Radio page', () => {
     // Back into the first group with Shift+Tab: the focus lands on the checked radio, not on the first.
     await page.keyboard.press('Shift+Tab');
     await expect(first.getByRole('radio', { name: 'Pear' })).toBeFocused();
+  });
+});
+
+test.describe('Popover page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/popover/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(popoverDemos.length);
+
+    for (let i = 0; i < popoverDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre .ads-popover-trigger').first()).toBeAttached();
+
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/popover/${String(i + 1).padStart(2, '0')}-${popoverDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('keyboard example: Enter puts focus in the field, Escape gives it back, Save reports and closes', async ({ page }) => {
+    await open(page, 'components/popover/');
+    const demo = demoOf(page, 'Keyboard and focus').locator('.demo-pre');
+    const rename = demo.getByRole('button', { name: 'Rename' });
+    await rename.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Rename' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('textbox', { name: 'New name' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(rename).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Draft');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(demo.getByRole('status')).toHaveText('saved: Draft');
+  });
+
+  test('controlled example: the Close button in the card closes it, and the status shows only the changes of the user', async ({ page }) => {
+    await open(page, 'components/popover/');
+    const demo = demoOf(page, 'Controlling the close').locator('.demo-pre');
+    await demo.getByRole('button', { name: 'Click me' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Title' });
+    await expect(dialog).toBeVisible();
+    await expect(demo.getByRole('status')).toHaveText('onopenchange(true)');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(demo.getByRole('status')).toHaveText('onopenchange(true)');
+  });
+
+  // The example is about one thing: with an edge placement the card stays, and only the arrow moves to the middle of the trigger.
+  test('arrow example: the two cards stand alike, and only pointAtCenter points the arrow at the middle of the trigger', async ({ page }) => {
+    await open(page, 'components/popover/');
+    const triggers = demoOf(page, 'Arrow').locator('.demo-pre').getByRole('button', { name: 'A wide trigger' });
+    const measure = async (index: number) => {
+      const trigger = triggers.nth(index);
+      await trigger.hover();
+      const card = page.locator('.ads-popup:not([hidden])').filter({ has: page.getByRole('dialog') });
+      await expect(card).toBeVisible();
+      const box = (await trigger.boundingBox())!;
+      const arrow = (await card.locator('.ads-popup-arrow').boundingBox())!;
+      const frame = (await card.locator('.ads-popover').boundingBox())!;
+      await page.mouse.move(2, 2);
+      await expect(card).toBeHidden();
+      return { offset: frame.x - box.x, arrow: arrow.x + arrow.width / 2 - (box.x + box.width / 2) };
+    };
+    const plain = await measure(0);
+    const centered = await measure(1);
+    expect(Math.abs(plain.offset)).toBeLessThan(1);
+    expect(Math.abs(centered.offset)).toBeLessThan(1);
+    expect(plain.arrow).toBeLessThan(-60);
+    expect(Math.abs(centered.arrow)).toBeLessThan(1);
+  });
+
+  // The outline of the classNames example was an outline of the card: the arrow, next to the card, had none. It is drawn on the
+  // root now, through the shadow token, and goes round the arrow (a class cannot change the filter: it is an inline style).
+  test('parts example: the outline set by classNames goes round the arrow too', async ({ page }) => {
+    await open(page, 'components/popover/');
+    await demoOf(page, 'Parts: classNames and styles').locator('.demo-pre').getByRole('button', { name: 'classNames' }).hover();
+    const root = page.locator('.ads-popup.po-demo-root');
+    await expect(root).toBeVisible();
+    // The wrapper of the arrow has no box; the square inside it is what is drawn.
+    const arrow = (await root.locator('.ads-popup-arrow > span').boundingBox())!;
+    // The lower half of the arrow and a little below it: no part of the card is there.
+    const shot = await page.screenshot({ clip: { x: arrow.x - 3, y: arrow.y + arrow.height / 2, width: arrow.width + 6, height: arrow.height / 2 + 4 } });
+    const yellow = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 220 && pixels[i + 1] > 140 && pixels[i + 1] < 200 && pixels[i + 2] < 80) count++;
+      return count;
+    }, shot.toString('base64'));
+    expect(yellow).toBeGreaterThan(10);
+  });
+
+  // The button of the anchor example is outside the card: a press on it is an outside press. A toggle there closed the card
+  // on the press and opened it again on the click, so "Hide" never hid it.
+  test('anchor example: the button shows the card at the tag, a second press and a press outside leave it closed', async ({ page }) => {
+    await open(page, 'components/popover/');
+    const demo = demoOf(page, 'Behavior').locator('.demo-pre');
+    const button = demo.getByRole('button', { name: /at the tag/ });
+    const dialog = page.getByRole('dialog', { name: 'Anchored' });
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await button.click();
+    await expect(dialog).toBeHidden();
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+  });
+
+  // On a phone the card of the anchor example covered the tag it points at and the button next to it: at the side of the
+  // tag there is no room for it, on either side.
+  test('anchor example on a phone: the card covers neither the tag nor the button', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await open(page, 'components/popover/');
+    const demo = demoOf(page, 'Behavior').locator('.demo-pre');
+    const button = demo.getByRole('button', { name: /at the tag/ });
+    await button.click();
+    const card = page.getByRole('dialog', { name: 'Anchored' });
+    await expect(card).toBeVisible();
+    const box = (await card.boundingBox())!;
+    for (const other of [button, demo.locator('.tag')]) {
+      const b = (await other.boundingBox())!;
+      const overlaps = box.x < b.x + b.width && b.x < box.x + box.width && box.y < b.y + b.height && b.y < box.y + box.height;
+      expect(overlaps).toBe(false);
+    }
+  });
+});
+
+test.describe('Popover page on a touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  // A tap also sends the mouse events of a hover. The second tap closed the card of actions and opened the hint in its place.
+  test('hover with click example: a tap opens the actions only, the next tap leaves both closed', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/popover/');
+    const button = page.locator('section.demo').filter({ has: page.getByRole('heading', { name: 'Hover with click popover', exact: true }) }).getByRole('button', { name: 'Hover and click' });
+    const actions = page.getByRole('dialog', { name: 'Click title' });
+    const hint = page.getByRole('dialog', { name: 'Hover title' });
+    await button.tap();
+    await expect(actions).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(hint).toBeHidden();
+    await button.tap();
+    await expect(actions).toBeHidden();
+    await page.waitForTimeout(300);
+    await expect(hint).toBeHidden();
   });
 });
 

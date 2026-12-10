@@ -74,6 +74,9 @@
   {:else if name === 'Tooltip'}
     <rect class="fl" x="38" y="8" width="84" height="26" rx="6" /><path d="M50 21h40M72 34l8 7 8-7" />
     <rect x="62" y="48" width="36" height="18" rx="5" />
+  {:else if name === 'Popover'}
+    <rect x="30" y="4" width="100" height="40" rx="6" /><path class="acc" d="M42 16h36" /><path d="M42 30h64M72 44l8 7 8-7" />
+    <rect x="62" y="56" width="36" height="16" rx="5" />
   {:else if name === 'Spin'}
     <circle class="fl" cx="80" cy="14" r="6" /><circle class="acc" cx="94" cy="28" r="6" /><circle cx="80" cy="42" r="6" /><circle cx="66" cy="28" r="6" />
     <path d="M58 62h44" />

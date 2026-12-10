@@ -52,6 +52,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/spin/', section: 'components', title: 'spn.title', description: 'seo.spin' },
   { path: '/components/switch/', section: 'components', title: 'sw.title', description: 'seo.switch' },
   { path: '/components/time-picker/', section: 'components', title: 'tp.title', description: 'seo.timepicker' },
+  { path: '/components/popover/', section: 'components', title: 'po.title', description: 'seo.popover' },
   { path: '/components/tooltip/', section: 'components', title: 'tt.title', description: 'seo.tooltip' },
   { path: '/components/tree/', section: 'components', title: 'tr.title', description: 'seo.tree' },
   { path: '/components/table/', section: 'components', title: 'tb.title', description: 'seo.table' },
@@ -121,6 +122,7 @@ export const componentGroups: ComponentGroup[] = [
       { name: 'Table', note: 'n.table', phase: 'now', path: '/components/table/' },
       { name: 'Empty', note: 'n.empty', phase: 'now', path: '/components/empty/' },
       { name: 'Tooltip', note: 'n.tooltip', phase: 'now', path: '/components/tooltip/' },
+      { name: 'Popover', note: 'n.popover', phase: 'now', path: '/components/popover/' },
       { name: 'Tree', note: 'n.tree', phase: 'now', path: '/components/tree/' }
     ]
   },
