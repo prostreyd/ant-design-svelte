@@ -33,10 +33,10 @@
     <InputOTP separator={dash} aria-label="Separated by a snippet" length={4} />
   </div>
 
-  <!-- size, variant and status apply to every cell; autocomplete helps the browser fill a code. -->
+  <!-- size, variant and status apply to every cell. The cells ask for a one-time code by default; autocomplete="off" turns that off. -->
   <div class="field">
-    <span class="caption">size, variant, status</span>
-    <InputOTP size="large" variant="filled" status="error" autocomplete="one-time-code" aria-label="Large, filled, error" length={4} />
+    <span class="caption">size, variant, status, autocomplete</span>
+    <InputOTP size="large" variant="filled" status="error" autocomplete="off" aria-label="Large, filled, error" length={4} />
   </div>
   <div class="field">
     <span class="caption">size, variant</span>
