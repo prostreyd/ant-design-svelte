@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-11
+
 ### Changed
 
 - The cells of `InputOTP` have `autocomplete="one-time-code"` by default, so that a device can offer a code from a message.
