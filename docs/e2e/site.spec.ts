@@ -29,6 +29,7 @@ import { demos as switchDemos } from '../src/docs/data/switch.ts';
 import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
+import { demos as tagDemos } from '../src/docs/data/tag.ts';
 import { allPages, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -262,6 +263,7 @@ const EXAMPLES = [
   ['popconfirm', popconfirmDemos],
   ['popover', popoverDemos],
   ['tree', treeDemos],
+  ['tag', tagDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -440,7 +442,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -605,11 +607,12 @@ test.describe('home page', () => {
     await expect(now).toContainText('Spin');
     await expect(now).toContainText('Modal');
     await expect(now).toContainText('Popconfirm');
+    await expect(now).toContainText('Tag');
     await expect(now).toContainText('Drawer');
     await expect(now).toContainText('Message');
     await expect(now).toContainText('Notification');
     await expect(now).toContainText('Table');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Spin, Modal, Popconfirm, Drawer, Message, Notification.
+    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Tag, Spin, Modal, Popconfirm, Drawer, Message, Notification.
     await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
     await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
     await expect(now.locator('.chips').nth(3)).toContainText('gutter');
@@ -630,11 +633,12 @@ test.describe('home page', () => {
     await expect(now.locator('.chips').nth(18)).toContainText('placement');
     await expect(now.locator('.chips').nth(19)).toContainText('content');
     await expect(now.locator('.chips').nth(20)).toContainText('treeData');
-    await expect(now.locator('.chips').nth(21)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(22)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(23)).toContainText('onconfirm');
-    await expect(now.locator('.chips').nth(24)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(25)).toContainText('stack');
+    await expect(now.locator('.chips').nth(21)).toContainText('CheckableTagGroup');
+    await expect(now.locator('.chips').nth(22)).toContainText('spinning');
+    await expect(now.locator('.chips').nth(23)).toContainText('closeOnOk');
+    await expect(now.locator('.chips').nth(24)).toContainText('onconfirm');
+    await expect(now.locator('.chips').nth(25)).toContainText('resizable');
+    await expect(now.locator('.chips').nth(26)).toContainText('stack');
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
   });
@@ -2062,6 +2066,82 @@ test.describe('Popover page on a touch screen', () => {
     await expect(actions).toBeHidden();
     await page.waitForTimeout(300);
     await expect(hint).toBeHidden();
+  });
+});
+
+test.describe('Tag page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+  test('every example is the real component and shows its own source', async ({ page }) => {
+    test.slow();
+    await open(page, 'components/tag/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(tagDemos.length);
+    for (let i = 0; i < tagDemos.length; i++) {
+      const demo = examples.nth(i);
+      await expect(demo.locator('.demo-pre').locator('.ads-tag, .ads-tag-checkable').first()).toBeAttached();
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      const file = new URL(`../src/docs/examples/tag/${String(i + 1).padStart(2, '0')}-${tagDemos[i].slug}.svelte`, import.meta.url);
+      expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
+    }
+  });
+
+  test('basic example: the cross removes the tag and reports it; preventDefault keeps the other', async ({ page }) => {
+    await open(page, 'components/tag/');
+    const demo = demoOf(page, 'Basic').locator('.demo-pre');
+    await demo.locator('.ads-tag', { hasText: 'Tag 2' }).getByRole('button', { name: 'Close' }).click();
+    await expect(demo.locator('.ads-tag', { hasText: 'Tag 2' })).toHaveCount(0);
+    await expect(demo.getByRole('status')).toHaveText('onClose: Tag 2');
+    await demo.locator('.ads-tag', { hasText: 'Prevent Default' }).getByRole('button', { name: 'Close' }).click();
+    await expect(demo.locator('.ads-tag', { hasText: 'Prevent Default' })).toHaveCount(1);
+  });
+
+  test('add and remove example: removing a tag by keyboard gives the focus to the next cross, then to the button', async ({ page }) => {
+    await open(page, 'components/tag/');
+    const demo = demoOf(page, 'Add and remove').locator('.demo-pre');
+    const field = demo.getByRole('textbox', { name: 'New tag' });
+    await field.fill('Books');
+    await field.press('Enter');
+    await expect(demo.getByRole('status')).toHaveText('4 tags');
+    await demo.getByRole('button', { name: 'Remove Tag 2' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Remove Tag 3' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Remove Books' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Add' })).toBeFocused();
+    await expect(demo.getByRole('status')).toHaveText('1 tags');
+  });
+
+  test('group example: the two groups keep their own values', async ({ page }) => {
+    await open(page, 'components/tag/');
+    const demo = demoOf(page, 'Checkable group').locator('.demo-pre');
+    const one = demo.getByRole('group', { name: 'Favorite' });
+    const many = demo.getByRole('group', { name: 'Interests' });
+    await one.getByRole('button', { name: 'Music' }).click();
+    await expect(demo.getByRole('status').first()).toHaveText('value: "Music"');
+    await expect(demo.getByRole('status').nth(1)).toHaveText('value: ["Movies","Music"]');
+    await many.getByRole('button', { name: 'Sports' }).click();
+    await expect(demo.getByRole('status').nth(1)).toHaveText('value: ["Movies","Music","Sports"]');
+    await expect(demo.getByRole('status').first()).toHaveText('value: "Music"');
+  });
+
+  test('long text example: the tags stay inside their boxes', async ({ page }) => {
+    await open(page, 'components/tag/');
+    const boxes = demoOf(page, 'Long text').locator('.box');
+    for (let i = 0; i < 2; i++) {
+      const fits = await boxes.nth(i).evaluate((box) => {
+        const tag = box.querySelector('.ads-tag')!.getBoundingClientRect();
+        const outer = box.getBoundingClientRect();
+        return tag.right <= outer.right && tag.left >= outer.left;
+      });
+      expect(fits).toBe(true);
+    }
   });
 });
 

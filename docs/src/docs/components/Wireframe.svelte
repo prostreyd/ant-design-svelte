@@ -81,6 +81,10 @@
     <rect x="30" y="2" width="100" height="44" rx="6" /><circle class="acc" cx="42" cy="13" r="4" /><path d="M52 13h40M72 46l8 7 8-7" />
     <rect x="84" y="26" width="18" height="11" rx="3" /><rect class="fl" x="106" y="26" width="18" height="11" rx="3" />
     <rect x="62" y="58" width="36" height="16" rx="5" />
+  {:else if name === 'Tag'}
+    <rect x="14" y="16" width="38" height="16" rx="4" /><rect class="fl" x="58" y="16" width="38" height="16" rx="4" />
+    <rect x="102" y="16" width="44" height="16" rx="4" /><path class="acc" d="M134 21l6 6M140 21l-6 6" />
+    <rect x="14" y="44" width="50" height="16" rx="4" /><rect class="fl" x="70" y="44" width="34" height="16" rx="4" />
   {:else if name === 'Spin'}
     <circle class="fl" cx="80" cy="14" r="6" /><circle class="acc" cx="94" cy="28" r="6" /><circle cx="80" cy="42" r="6" /><circle cx="66" cy="28" r="6" />
     <path d="M58 62h44" />

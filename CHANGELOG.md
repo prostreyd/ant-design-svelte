@@ -9,6 +9,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Tag`: a small label with text, an optional `icon` before it and an optional close button after it. `color` takes the 13
+  presets (`pink` and `yellow` too), the statuses `success`, `processing`, `warning`, `error`, `default`, or any CSS color;
+  `variant` is `filled` (default), `solid` or `outlined`. `closable` (also as an object with the icon, `disabled` and the
+  accessible name of the button), `closeIcon`, `onClose` (the tag removes itself unless `event.preventDefault()` is
+  called), `disabled`, `href` and `target`, `classNames` and `styles` for `root`, `icon`, `content`, `close`. Long text
+  stays on one line with an ellipsis. The close button is a real button; a closable link keeps a `<span>` around the link
+  and the button. The text on a full fill is black or white, whichever contrasts more (Ant Design writes white).
+- `CheckableTag`: a tag that toggles like a button (`aria-pressed`), with `bind:checked`, `onChange` and an `icon`.
+- `CheckableTagGroup`: one CheckableTag per option, one value (`null` for none) or, with `multiple`, an array in the order
+  of the options; `bind:value`, `onChange`, `disabled`, `classNames` and `styles` for `root` and `item`.
+- Tokens `--ads-tag-*`: the sizes measured on the Ant Design demo and five colors for every preset and status, in the
+  light and in the dark theme; `tokens-accessible.css` darkens the texts below 4.5:1. Not checked with a screen reader or
+  on a real touch device.
+
 ## [0.26.1] - 2026-12-11
 
 ### Fixed
