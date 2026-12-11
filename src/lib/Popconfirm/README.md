@@ -24,7 +24,7 @@ import 'svelte-ant-design/tokens.css';
 
 The child is **one element** (the trigger). A click on it opens the question. OK calls `onconfirm` and closes it; Cancel
 calls `oncancel` and closes it. `Escape` and a press outside close it without calling `oncancel`; `onopenchange(false)`
-reports every close the user causes.
+reports every close the user causes. With `trigger={[]}` (only the parent opens it) a press outside leaves it open.
 
 Return a Promise from `onconfirm` to keep OK loading until the work is done: a resolve closes the question, a reject keeps it
 open. With `closeWhilePending={false}` a press outside and `Escape` leave it open while OK waits (Cancel still closes it).

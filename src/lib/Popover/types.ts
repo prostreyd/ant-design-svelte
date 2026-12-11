@@ -6,7 +6,7 @@ import type { SemanticStyle } from '../internal/semantic.js';
 /** The 12 placements: the side of the trigger plus the alignment (`topLeft`: above, left edges aligned). */
 export type PopoverPlacement = PopupPlacement;
 
-/** What opens the popover. An array combines them; an empty array means the popover is only controlled. */
+/** What opens the popover. An array combines them; an empty array means it is only controlled (no outside press). */
 export type PopoverTrigger = PopupTrigger;
 
 /** `true` shows the arrow; `{ pointAtCenter: true }` points it at the middle of the trigger instead of its aligned edge. */

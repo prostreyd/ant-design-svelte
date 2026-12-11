@@ -45,6 +45,9 @@ Close it from inside with `bind:open`; `onopenchange` reports the changes the us
 </Popover>
 ```
 
+With `trigger={[]}` only the parent opens it, and a press outside does not close it, so a button of the page can show and
+hide it. `Escape` still closes it.
+
 ## Props
 
 | Prop | Type | Default |

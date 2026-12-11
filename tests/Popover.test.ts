@@ -221,6 +221,30 @@ describe('Popover: trigger (Q3)', () => {
     expect(parentOpen()).toBe('false');
   });
 
+  it('an empty array: a press outside does not close it, so a button outside can show and hide it', async () => {
+    const onopenchange = vi.fn();
+    await mount({ trigger: [], onopenchange });
+    const toggle = screen.getByTestId('toggle');
+    await fireEvent.click(toggle);
+    await settle();
+    press(toggle);
+    await settle();
+    expect(parentOpen()).toBe('true');
+    await fireEvent.click(toggle);
+    await settle();
+    expect(parentOpen()).toBe('false');
+    expect(onopenchange).not.toHaveBeenCalled();
+  });
+
+  it('an empty array: Escape still closes it and is reported', async () => {
+    const onopenchange = vi.fn();
+    await mountOpen({ trigger: [], onopenchange });
+    key(document.body, 'Escape');
+    await settle();
+    expect(parentOpen()).toBe('false');
+    expect(onopenchange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('an unknown value throws outside production and falls back to hover in production', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(mount({ trigger: 'press' })).rejects.toThrow(/Popover.*trigger/);

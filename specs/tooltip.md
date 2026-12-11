@@ -58,7 +58,7 @@ Names follow React (the reference, CLAUDE.md section 5.4). The Svelte type is in
 | `open` | `boolean` (`$bindable`) | `false` | `bind:open` for controlled use; a plain `open={x}` is the initial value (the Switch and Select rule; no `defaultOpen`). See P3. |
 | `onopenchange` | `(open: boolean) => void` | — | Called once per change caused by the user (trigger, Escape, outside press), not for a change made by the parent. Same name and meaning as in Select. |
 | `placement` | the 12 placements of the primitive | `'top'` | Mirrors in right-to-left layouts, flips at the screen edge. |
-| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'`, or an array of them | `['hover', 'focus']` | Decision 2 (React: `'hover'`). An empty array means controlled only (Angular `null`). React spelling `contextMenu`. |
+| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'`, or an array of them | `['hover', 'focus']` | Decision 2 (React: `'hover'`). An empty array means controlled only (Angular `null`): a press outside does not close the tip (`specs/popup.md`, 2026-12-11). React spelling `contextMenu`. |
 | `mouseEnterDelay` | `number` (seconds) | `0.1` | React and Vue default. Angular: 0.15. |
 | `mouseLeaveDelay` | `number` (seconds) | `0.1` | The pointer may cross the gap to the panel and stay in it (see Behavior). |
 | `arrow` | `boolean \| { pointAtCenter: boolean }` | `true` | React and Vue default to `true`. |
@@ -84,7 +84,8 @@ primitive follows the layout by itself, R3 of the popup specification).
   (all three libraries do this; measured below; WCAG 1.4.13). The hover bridge of the primitive does it.
 - **Dismissable.** Escape closes it while focus or the pointer is on the element or in the panel (WCAG 1.4.13). React
   has done this by default since 6.2.0 (changelog #56492); Angular closes it too; Vue does not (measured). A press
-  outside closes a tooltip opened by click. A press on the trigger does not close a hover tooltip.
+  outside closes a tooltip opened by click. A press on the trigger does not close a hover tooltip. With `trigger={[]}` a
+  press outside closes nothing; Escape still does (`specs/popup.md`, 2026-12-11).
 - **Never takes focus** and is not in the Tab order. Moving focus into the panel is not a case: it has no focusable
   content (`title` is text; interactive content is a Popover).
 - **Empty title:** nothing is rendered and no `aria-describedby` is set; the trigger works as if there were no tooltip.
@@ -497,7 +498,7 @@ need a real browser in `e2e/tooltip.spec.ts` (three engines).
 - `anchor`: the panel is placed at the given element.
 - `open`: controlled and initial value; `onopenchange` once per user change, not for a parent change; a function binding.
 - `placement`: the 12 values (the primitive tests it; here: the right side for each, mirrored in RTL, flipped at the edge).
-- `trigger`: each value, an array, `[]`, one value; default is hover and focus; hover delays; a pass shorter than
+- `trigger`: each value, an array, `[]` (also: a press outside leaves it, Escape closes it), one value; default is hover and focus; hover delays; a pass shorter than
   `mouseEnterDelay` opens nothing; `mouseLeaveDelay` applies on leaving the panel too; click toggles; contextMenu opens
   and blocks the browser menu.
 - Hoverable: the pointer into the panel keeps it open and leaving closes it.

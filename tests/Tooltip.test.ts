@@ -376,6 +376,30 @@ describe('Tooltip: trigger (decision 2, P9)', () => {
     expect(panelOf()).not.toBeNull();
   });
 
+  it('trigger={[]}: a press outside does not close it, so a button outside can show and hide it', async () => {
+    const onopenchange = vi.fn();
+    await mount({ trigger: [], onopenchange });
+    const toggle = screen.getByTestId('toggle');
+    await fireEvent.click(toggle);
+    await tick();
+    press(toggle);
+    await tick();
+    expect(parentOpen()).toBe('true');
+    await fireEvent.click(toggle);
+    await tick();
+    expect(parentOpen()).toBe('false');
+    expect(onopenchange).not.toHaveBeenCalled();
+  });
+
+  it('trigger={[]}: Escape still closes it and is reported', async () => {
+    const onopenchange = vi.fn();
+    await mountOpen({ trigger: [], onopenchange });
+    keydown('Escape');
+    await tick();
+    expect(parentOpen()).toBe('false');
+    expect(onopenchange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('trigger: changing it while mounted re-binds the listeners', async () => {
     vi.useFakeTimers();
     const { rerender } = await mount({ trigger: 'hover' });

@@ -25,7 +25,8 @@ import 'svelte-ant-design/tokens.css';
 The child is **one element**. The tooltip wraps it in an element that has no box of its own (`display: contents`), so
 the layout does not change; the tip is placed next to the first element inside. Text alone cannot be a trigger.
 
-Control it from the parent with `bind:open`; `onopenchange` reports the changes the user causes:
+Control it from the parent with `bind:open`; `onopenchange` reports the changes the user causes. A press outside closes
+the tip before the click of an outside button arrives, so such a button sets a value (`open = !open` would open it again):
 
 ```svelte
 <script lang="ts">
@@ -33,9 +34,19 @@ Control it from the parent with `bind:open`; `onopenchange` reports the changes 
 </script>
 
 <Tooltip bind:open title="Controlled" onopenchange={(next) => console.log(next)}>
-  <Button>Hover, focus or press the other button</Button>
+  <Button>Hover or focus me</Button>
 </Tooltip>
-<Button onclick={() => (open = !open)}>Toggle</Button>
+<Button onclick={() => (open = true)}>Show</Button>
+```
+
+With `trigger={[]}` only the parent decides: a press outside leaves the tip alone, so a button can show and hide it.
+`Escape` still closes it.
+
+```svelte
+<Tooltip bind:open title="Controlled" trigger={[]}>
+  <span>Total: 42</span>
+</Tooltip>
+<Button onclick={() => (open = !open)}>Explain</Button>
 ```
 
 With no child, `anchor` places the tip at an element you hold:
@@ -53,7 +64,7 @@ With no child, `anchor` places the tip at an element you hold:
 | `open` | `boolean` (`$bindable`) | `false` | Whether the tip is shown. `bind:open` for two-way use; a plain value is the initial state. |
 | `onopenchange` | `(open: boolean) => void` | — | Called once per change the user causes (trigger, `Escape`, press outside), not for a change the parent makes. |
 | `placement` | `'top' \| 'topLeft' \| 'topRight' \| 'bottom' \| 'bottomLeft' \| 'bottomRight' \| 'left' \| 'leftTop' \| 'leftBottom' \| 'right' \| 'rightTop' \| 'rightBottom'` | `'top'` | The side of the trigger plus the alignment. Mirrored in right-to-left layouts, flipped at the edge of the screen. |
-| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'`, or an array of them | `['hover', 'focus']` | What opens it. An empty array means it is only controlled. |
+| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'`, or an array of them | `['hover', 'focus']` | What opens it. An empty array means it is only controlled: a press outside does not close it, `Escape` does. |
 | `mouseEnterDelay` | `number` | `0.1` | Seconds before it shows on hover. |
 | `mouseLeaveDelay` | `number` | `0.1` | Seconds before it hides after the pointer left. The pointer may move into the tip and rest in it. |
 | `arrow` | `boolean \| { pointAtCenter: boolean }` | `true` | Shows an arrow; `pointAtCenter` points it at the middle of the trigger. |

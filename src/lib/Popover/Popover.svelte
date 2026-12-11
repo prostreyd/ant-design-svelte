@@ -37,7 +37,10 @@
     onopenchange?: (open: boolean) => void;
     /** Preferred placement. Mirrored in right-to-left layouts, flipped at the edge of the screen. */
     placement?: PopoverPlacement;
-    /** What opens it: one value or several. An empty array means it is only controlled. Default hover and focus. */
+    /**
+     * What opens it: one value or several. Default hover and focus. An empty array means it is only controlled: a press
+     * outside does not close it either, so that a button of the page can show and hide it. Escape still closes it.
+     */
     trigger?: PopoverTrigger | readonly PopoverTrigger[];
     /** Delay before it shows on hover, in seconds. */
     mouseEnterDelay?: number;
@@ -312,6 +315,7 @@
   {zIndex}
   {destroyOnHidden}
   layer="popover"
+  dismiss={{ outsidePress: triggers.length > 0 }}
   keepInNarrowWidth
   style={frameStyle}
   rootClass={classNames?.root}

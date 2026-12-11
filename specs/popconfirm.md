@@ -98,7 +98,7 @@ Methods: none.
   waiting (React, measured).
 - **Cancel.** Calls `cancelButtonProps.onclick`, then `oncancel`, then closes.
 - **Escape, outside press, Tab out:** close it as Popover (Escape from the trigger and from inside); `oncancel` is not called
-  (Q3); `onopenchange(false)` is.
+  (Q3); `onopenchange(false)` is. With `trigger={[]}` a press outside does not close it (`specs/popup.md`, 2026-12-11).
 - **Focus.** Opening by a press moves focus into the card (Popover Q5): an element with `autofocus` (for example
   `okButtonProps={{ autofocus: true }}`), else the first focusable element, which is **Cancel**: the least destructive answer,
   as the WAI-ARIA alert dialog pattern asks. Without Cancel it is OK. After OK, Cancel or Escape with focus inside, focus goes

@@ -59,7 +59,10 @@ export type PopconfirmProps = {
   open?: boolean;
   /** Called once per change caused by the user (trigger, OK, Cancel, Escape, outside press, Tab), not for a change made by the parent. */
   onopenchange?: (open: boolean) => void;
-  /** What opens it: one value or several. An empty array means it is only controlled. Default `'click'`. */
+  /**
+   * What opens it: one value or several. Default `'click'`. An empty array means it is only controlled: a press outside
+   * does not close it either. Escape, OK and Cancel still do.
+   */
   trigger?: PopoverTrigger | readonly PopoverTrigger[];
   /** Preferred placement. Default `'top'`. */
   placement?: PopoverPlacement;

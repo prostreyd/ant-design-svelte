@@ -468,6 +468,28 @@ press inside the owner is not outside; the Tooltip and the Popover give their wr
 Without an anchor the owner still stands in for it (the point of a context menu). Tests: `tests/Tooltip.test.ts`,
 `tests/Popover.test.ts`.
 
+## A popup with no triggers stays on a press outside (2026-12-11, maintainer's decision)
+
+**The problem.** A Tooltip, a Popover or a Popconfirm with `trigger={[]}` is opened only by the page, but a press anywhere
+outside still closed it: a tip given `open` for good vanished at the first press on the page, and a button of the page that
+toggled it could not close it (the press closed it, the click right after opened it again). The Dropdown already had the
+rule (`specs/dropdown.md`, 2026-11-30).
+
+**The rule.** With an empty `trigger` the Tooltip, the Popover and the Popconfirm give `dismiss={{ outsidePress: false }}`.
+`Escape` still closes them (WCAG 1.4.13) and is reported by `onopenchange(false)`; otherwise the parent closes them. With
+any trigger nothing changes, so a button outside such a popup sets `open` to a value rather than flipping it.
+
+**With it, the shift along the edge (R2, R3).** A panel without an alignment was moved into the viewport even when its anchor
+had been scrolled out of it, and stayed at the edge of the window. A popup that no press closes would have stayed there for
+good. The shift now stops at the anchor: the panel leaves the screen with it; with a part of the anchor still on the screen
+nothing changed. Tests: `tests/popupPlacement.test.ts`.
+
+**Not covered.** The popup does not notice that its anchor is no longer drawn (a card or a Modal around it closed): the
+parent closes the popup then.
+
+Tests: `tests/Tooltip.test.ts`, `tests/Popover.test.ts`, `tests/Popconfirm.test.ts`, the Tooltip page in
+`docs/e2e/site.spec.ts`.
+
 ## Added for the Popconfirm (2026-12-10): the dialog of a card, the key that opened a popup
 
 - **The dialog of a card** (`dialog.ts`, `specs/popconfirm.md` Q1): a component built on Popover gives the card its role,

@@ -55,7 +55,7 @@ and behavior.
 | `open` | `boolean`, `$bindable` | `false` | As Tooltip. |
 | `onopenchange` | `(open: boolean) => void` | — | As Tooltip. |
 | `placement` | the 12 placements | `'top'` | As Tooltip. |
-| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'` or an array | `['hover', 'focus']` | Q3, as our Tooltip (React: `'hover'`). `[]` = controlled only. |
+| `trigger` | `'hover' \| 'focus' \| 'click' \| 'contextMenu'` or an array | `['hover', 'focus']` | Q3, as our Tooltip (React: `'hover'`). `[]` = controlled only: a press outside does not close it (`specs/popup.md`, 2026-12-11). |
 | `mouseEnterDelay`, `mouseLeaveDelay` | `number`, seconds | `0.1`, `0.1` | As React and Vue (Angular 0.15 and 0.1). |
 | `arrow` | `boolean \| { pointAtCenter: boolean }` | `true` | As Tooltip. |
 | `autoAdjustOverflow` | `boolean` | `true` | As Tooltip. |
@@ -112,7 +112,7 @@ purpose (decision Q2).
     (its first focusable element), and Tab from the last element of the card leaves to the element after the trigger;
     Shift+Tab from the first element of the card goes back to the trigger. As the native `popover` attribute (measured).
 - **Closing.** Escape from the trigger or from inside the card closes it; if focus was inside the card it returns to the
-  trigger. A press outside closes it and leaves focus where the press put it. Tab out of the card (past the last element
+  trigger. A press outside closes it (not with `trigger={[]}`, `specs/popup.md`, 2026-12-11) and leaves focus where the press put it. Tab out of the card (past the last element
   or Shift+Tab before the first) closes a Popover whose `trigger` has `focus` or `click` (focus left both the trigger and the
   card) and leaves the hover-only one to the pointer rules. Closing by the parent with focus inside returns focus to the
   trigger (focus would be lost on the removed card otherwise).
@@ -300,7 +300,7 @@ branch `refactor/popup-trigger` (popup.md, "The trigger").
   becoming empty while open; a change while open.
 - `open`, `onopenchange`: initial value; parent opens and closes; once per user change, not for a parent change; a refusing
   function binding.
-- `trigger`: default hover and focus with the delays; click toggles; contextMenu opens and blocks the menu; `[]`; an unknown
+- `trigger`: default hover and focus with the delays; click toggles; contextMenu opens and blocks the menu; `[]` (a press outside leaves it, Escape closes it); an unknown
   value throws in development and falls back in production.
 - Dialog and trigger attributes: role, name, no `aria-modal`, `tabindex`; `aria-haspopup`, `aria-expanded`, `aria-controls`
   closed and open; the consumer's value kept; on the input of a checkbox label; on a span; on `anchor`; after the trigger is

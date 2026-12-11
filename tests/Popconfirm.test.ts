@@ -240,6 +240,24 @@ describe('Popconfirm: OK and Cancel', () => {
     expect(oncancel).not.toHaveBeenCalled();
     expect(onopenchange.mock.calls).toEqual([[true], [false], [true], [false]]);
   });
+
+  it('trigger={[]}: a press outside does not close it; Escape and the buttons do', async () => {
+    const onopenchange = vi.fn();
+    await mountOpen({ trigger: [], onopenchange });
+    screen.getByTestId('before').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await settle();
+    expect(parentOpen()).toBe('true');
+    expect(onopenchange).not.toHaveBeenCalled();
+    key(document.body, 'Escape');
+    await settle();
+    expect(parentOpen()).toBe('false');
+    await fireEvent.click(screen.getByTestId('toggle'));
+    await settle();
+    await fireEvent.click(cancelButton()!);
+    await settle();
+    expect(parentOpen()).toBe('false');
+    expect(onopenchange.mock.calls).toEqual([[false], [false]]);
+  });
 });
 
 describe('Popconfirm: a Promise from onconfirm (Q2)', () => {
