@@ -87,7 +87,7 @@
     border: 0;
     background: #fff;
     color: #000;
-    font: 14px/24px sans-serif;
+    font: 14px/24px var(--ads-font-family);
     text-align: start;
   }
 

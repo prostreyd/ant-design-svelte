@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- The test stands draw their text in Roboto, taken from a development dependency, so that a width measured on one machine is
+  the width measured on another. The library and the documentation site keep their system fonts.
+
 ## [0.26.1] - 2026-12-11
 
 ### Fixed
