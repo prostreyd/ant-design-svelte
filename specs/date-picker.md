@@ -147,7 +147,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it, and take a
   typed date as F2 says.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
-  it is hidden, so the field does not change size.
+  it is hidden, so the field does not change size. Below 400 px a range field has one place for it and for the suffix icon
+  ([narrow-screens.md](narrow-screens.md), N6).
 - **F6.** A change of `value` from outside is shown at once; it calls nothing.
 - **F7.** The panel follows the field (the popup primitive): flips at the window edge, takes the other alignment or moves in
   when it would stick out at a side, and stays with a scrolling parent.

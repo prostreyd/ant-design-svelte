@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- On a screen narrower than 400 px the placeholders of `DateRangePicker` and `TimeRangePicker` are whole: the clear button
+  takes the place of the calendar or clock icon instead of standing beside it, and the icon is shown while there is nothing
+  to clear. The longest Russian placeholder was cut at 320 px.
+
 ## [0.26.1] - 2026-12-11
 
 ### Fixed

@@ -313,6 +313,20 @@
     color: var(--ads-color-text-disabled);
   }
 
+  /*
+   * A range field on a screen narrower than 400 px: the clear button and the icon share one place, so that the two inputs get
+   * the room (specs/narrow-screens.md, N6). The icon is shown while there is nothing to clear.
+   */
+  @media (max-width: 399.98px) {
+    .ads-picker-range .ads-picker-clear + .ads-picker-suffix {
+      margin-inline-start: calc(-1 * var(--ads-input-icon-size));
+    }
+
+    .ads-picker-range .ads-picker-clear:not(.ads-picker-clear-hidden) + .ads-picker-suffix {
+      visibility: hidden;
+    }
+  }
+
   @media (forced-colors: active) {
     .ads-picker:not(.ads-picker-disabled):focus-within,
     .ads-picker.ads-picker-open:not(.ads-picker-disabled) {
