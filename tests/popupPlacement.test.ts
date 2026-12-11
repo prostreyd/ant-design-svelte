@@ -134,6 +134,14 @@ describe('placement: overflow (R2)', () => {
     expect(side.y).toBe(800 - 100 - EDGE_GAP);
   });
 
+  it('R3: the shift never goes past the anchor, so a panel leaves the screen with an anchor that was scrolled away', () => {
+    expect(at({ placement: 'right', anchor: { left: 400, top: -500, width: 40, height: 40 } }).y).toBe(-460 + EDGE_GAP);
+    expect(at({ placement: 'right', anchor: { left: 400, top: 1500, width: 40, height: 40 } }).y).toBe(1500 - 100 - EDGE_GAP);
+    expect(at({ placement: 'top', anchor: { left: -600, top: 300, width: 40, height: 40 } }).x).toBe(-560 + EDGE_GAP);
+    // With a part of the anchor still on the screen the panel stays inside it, as before.
+    expect(at({ placement: 'right', anchor: { left: 400, top: -30, width: 40, height: 40 } }).y).toBe(EDGE_GAP);
+  });
+
   it('a panel too wide for both gaps keeps what is left on each side; one wider than the viewport starts at 0', () => {
     expect(at({ placement: 'top', panel: { width: 990, height: 100 }, anchor: { left: 5, top: 300, width: 20, height: 40 } }).x).toBe(5);
     expect(at({ placement: 'top', panel: { width: 1000, height: 100 }, anchor: { left: 950, top: 300, width: 20, height: 40 } }).x).toBe(0);

@@ -170,6 +170,14 @@ function inside(start: number, size: number, room: number): number {
   return clamp(start, gap, room - size - gap);
 }
 
+/**
+ * The shift of `inside`, but never past the anchor: a panel whose anchor was scrolled out of the viewport leaves with it and
+ * does not stay behind at the edge (specs/popup.md, R3). While any part of the anchor is in the viewport this changes nothing.
+ */
+function beside(start: number, size: number, room: number, anchorStart: number, anchorSize: number): number {
+  return clamp(inside(start, size, room), anchorStart - size - EDGE_GAP, anchorStart + anchorSize + EDGE_GAP);
+}
+
 export function computePlacement(input: PlacementInput): PlacementResult {
   const requested = input.rtl ? mirrorPlacement(input.placement) : input.placement;
   const parsed = PARSED[requested];
@@ -196,8 +204,9 @@ export function computePlacement(input: PlacementInput): PlacementResult {
     }
     // A placement without alignment also shifts along the edge; an aligned one only flips, unless it may adjust.
     if (align === 'center' || input.adjustAlign) {
-      if (side === 'top' || side === 'bottom') at = { x: inside(at.x, input.panel.width, input.viewport.width), y: at.y };
-      else at = { x: at.x, y: inside(at.y, input.panel.height, input.viewport.height) };
+      const { anchor, panel, viewport } = input;
+      if (side === 'top' || side === 'bottom') at = { x: beside(at.x, panel.width, viewport.width, anchor.left, anchor.width), y: at.y };
+      else at = { x: at.x, y: beside(at.y, panel.height, viewport.height, anchor.top, anchor.height) };
     }
     if (input.keepInWidth) {
       const shift = input.shiftX ?? 0;
