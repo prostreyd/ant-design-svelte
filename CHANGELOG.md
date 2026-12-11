@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-12
+
 ### Fixed
 
 - `Tooltip`, `Popover` and `Popconfirm` with `trigger={[]}` are not closed by a press outside any more, as `Dropdown`
