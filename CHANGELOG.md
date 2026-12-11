@@ -20,6 +20,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   takes the place of the calendar or clock icon instead of standing beside it, and the icon is shown while there is nothing
   to clear. The longest Russian placeholder was cut at 320 px.
 
+### Tests
+
+- The test stands draw their text in Roboto, taken from a development dependency, so that a width measured on one machine is
+  the width measured on another. The library and the documentation site keep their system fonts.
+
 ## [0.26.1] - 2026-12-11
 
 ### Fixed

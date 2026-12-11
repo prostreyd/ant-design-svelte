@@ -2,6 +2,7 @@ import '$lib/tokens.css';
 // The contrast tests need the accessible colors: the default light tokens are Ant Design's own and do not
 // reach WCAG AA for text (see tokens-accessible.css).
 import '$lib/tokens-accessible.css';
+import { fontsReady } from './font';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import DropdownLab from './DropdownLab.svelte';
@@ -75,4 +76,5 @@ const pages: Record<string, typeof App> = {
   '#dropdown': DropdownLab,
   '#field-click': FieldClickLab
 };
-mount(pages[location.hash] ?? App, { target });
+// After the font is loaded (font.ts): a width must not change under a running test.
+fontsReady.then(() => mount(pages[location.hash] ?? App, { target }));

@@ -86,7 +86,7 @@
   .host {
     width: 360px;
     margin: 16px;
-    font-family: sans-serif;
+    font-family: var(--ads-font-family);
   }
 
   .content {

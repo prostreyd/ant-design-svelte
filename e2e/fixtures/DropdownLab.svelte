@@ -89,7 +89,7 @@
   </div>
 {/snippet}
 
-<div style="min-height: {state.tall ? 2400 : 720}px; position: relative; font-family: sans-serif">
+<div style="min-height: {state.tall ? 2400 : 720}px; position: relative; font-family: var(--ads-font-family)">
   <div style="position: absolute; left: {state.left}px; top: {state.top}px; display: flex; gap: 12px; align-items: start">
     <Dropdown
       menu={{ items, onclick, selectable: state.selectable, multiple: state.multiple, theme: state.menuDark ? 'dark' : 'light' }}
