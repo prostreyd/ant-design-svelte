@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EDGE_GAP,
   computePlacement,
   formatPlacement,
   mirrorPlacement,
@@ -124,13 +125,18 @@ describe('placement: overflow (R2)', () => {
     expect([result.x, result.y]).toEqual([-85, -94]);
   });
 
-  it('shifts an unaligned placement along the edge', () => {
+  it('shifts an unaligned placement along the edge, 8 px from it (EDGE_GAP)', () => {
     const left = at({ placement: 'top', anchor: { left: 5, top: 300, width: 20, height: 40 } });
-    expect(left.x).toBe(0);
+    expect(left.x).toBe(EDGE_GAP);
     const right = at({ placement: 'top', anchor: { left: 950, top: 300, width: 40, height: 40 } });
-    expect(right.x).toBe(800);
+    expect(right.x).toBe(1000 - 200 - EDGE_GAP);
     const side = at({ placement: 'left', anchor: { left: 400, top: 790, width: 40, height: 20 } });
-    expect(side.y).toBe(700);
+    expect(side.y).toBe(800 - 100 - EDGE_GAP);
+  });
+
+  it('a panel too wide for both gaps keeps what is left on each side; one wider than the viewport starts at 0', () => {
+    expect(at({ placement: 'top', panel: { width: 990, height: 100 }, anchor: { left: 5, top: 300, width: 20, height: 40 } }).x).toBe(5);
+    expect(at({ placement: 'top', panel: { width: 1000, height: 100 }, anchor: { left: 950, top: 300, width: 20, height: 40 } }).x).toBe(0);
   });
 
   it('an aligned placement only flips: it is not shifted', () => {
@@ -158,9 +164,9 @@ describe('placement: arrow (R6)', () => {
   });
 
   it('after a shift it still points at the anchor', () => {
-    const result = at({ placement: 'top', arrow, anchor: { left: 5, top: 300, width: 20, height: 40 } });
-    expect(result.x).toBe(0);
-    expect(result.arrow).toBe(15);
+    const result = at({ placement: 'top', arrow, anchor: { left: 25, top: 300, width: 40, height: 40 } });
+    expect(result.x).toBe(EDGE_GAP);
+    expect(result.arrow).toBe(45 - EDGE_GAP);
   });
 
   it('an aligned placement keeps the arrow at the edge distance', () => {
@@ -263,7 +269,7 @@ describe('placement: the other alignment (`adjustAlign`)', () => {
     const low = { left: 400, top: 760, width: 100, height: 40 };
     const result = at({ placement: 'rightTop', anchor: low, adjustAlign: true });
     expect(result.placement).toBe('rightBottom');
-    expect(result.y).toBe(700);
+    expect(result.y).toBe(800 - 100 - EDGE_GAP);
   });
 
   it('the arrow follows the alignment that was taken', () => {
@@ -284,7 +290,7 @@ describe('placement: kept inside the width of the viewport (`keepInWidth`)', () 
 
   it('a panel that fits on neither side of its anchor is moved over it', () => {
     const result = at({ ...phone, placement: 'rightTop', keepInWidth: true });
-    expect(result.x).toBe(160);
+    expect(result.x).toBe(320 - 160 - EDGE_GAP);
     expect(result.y).toBe(100);
   });
 
@@ -294,12 +300,12 @@ describe('placement: kept inside the width of the viewport (`keepInWidth`)', () 
 
   it('a panel below its anchor that sticks out along the edge is moved in', () => {
     const result = at({ ...phone, anchor: { left: 280, top: 100, width: 40, height: 40 }, placement: 'bottomLeft', keepInWidth: true });
-    expect(result.x).toBe(160);
+    expect(result.x).toBe(320 - 160 - EDGE_GAP);
   });
 
   it('counts what is added to x afterwards, so a shifted panel stays inside too', () => {
-    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: 24 }).x + 24).toBe(160);
-    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: -400 }).x - 400).toBe(0);
+    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: 24 }).x + 24).toBe(320 - 160 - EDGE_GAP);
+    expect(at({ ...phone, placement: 'rightTop', keepInWidth: true, shiftX: -400 }).x - 400).toBe(EDGE_GAP);
   });
 
   it('a panel that fits is where it would be', () => {

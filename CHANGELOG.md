@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`, `Select`, `Menu`, `DatePicker`, `TimePicker` and the other popups: a
+  panel moved in from the edge of the screen keeps 8 px from it. On a phone a card next to a button near the edge touched
+  the edge with its corner and shadow. A panel as wide as the screen still fills it.
+
 ## [0.26.0] - 2026-12-10
 
 ### Added

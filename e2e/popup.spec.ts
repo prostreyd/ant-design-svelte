@@ -96,12 +96,12 @@ test.describe('placement (R1, R2, R4)', () => {
     expect((await rect(frame(page))).y).toBeLessThan(0);
   });
 
-  test('an unaligned placement shifts along the edge', async ({ page }) => {
+  test('an unaligned placement shifts along the edge, 8 px from it', async ({ page }) => {
     await lab(page, { placement: 'top', anchorLeft: 5, anchorWidth: 20, open: true });
-    near((await rect(frame(page))).x, 0);
+    near((await rect(frame(page))).x, 8);
     await lab(page, { anchorLeft: 1250 });
     const panel = await rect(frame(page));
-    near(panel.x + panel.width, await viewportWidth(page));
+    near(panel.x + panel.width, (await viewportWidth(page)) - 8);
   });
 
   test('an aligned placement only flips: it is not shifted', async ({ page }) => {
@@ -426,9 +426,9 @@ test.describe('arrow (R6)', () => {
   });
 
   test('stays on the anchor after the panel was shifted', async ({ page }) => {
-    await lab(page, { placement: 'bottom', arrow: true, anchorLeft: 5, anchorWidth: 20, open: true });
-    near((await rect(frame(page))).x, 0);
-    near((await rect(arrowOf(page))).x, 15);
+    await lab(page, { placement: 'bottom', arrow: true, anchorLeft: 25, anchorWidth: 20, open: true });
+    near((await rect(frame(page))).x, 8);
+    near((await rect(arrowOf(page))).x, 35);
   });
 
   test('moves to the other edge when the panel flips', async ({ page }) => {

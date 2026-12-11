@@ -304,8 +304,9 @@ describe('Dropdown: context menu (R4, P9)', () => {
       await fireEvent.contextMenu(trigger(), { clientX: 500, clientY: 90 });
       await settle();
       expect(visible()).toBe(true);
-      // At the element (jsdom: its corner, 0 by 0, and the gap below it), not at the point of the event.
-      expect(panel()!.style.transform).toBe('translate(0px, 4px)');
+      // At the element (jsdom: its corner, 0 by 0, and the gap below it), not at the point of the event; 8 px from the edge
+      // of the viewport (EDGE_GAP of the placement).
+      expect(panel()!.style.transform).toBe('translate(8px, 4px)');
       expect(document.activeElement).toBe(item('a'));
       view.unmount();
       document.body.innerHTML = '';

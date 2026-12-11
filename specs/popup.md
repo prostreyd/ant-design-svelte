@@ -479,6 +479,15 @@ Without an anchor the owner still stands in for it (the point of a context menu)
   ignores a key whose `timeStamp` is not later, as the overlay stack does (`specs/overlay.md`, O4). The key is then not
   cancelled and closes nothing below. `tests/popupLayers.test.ts` fails without it.
 
+## A gap from the edge of the viewport (2026-12-11, maintainer's decision)
+
+A panel moved along the edge (an unaligned placement, `adjustAlign`, `keepInNarrowWidth`) used to stop at the edge itself: on a
+phone the card of a Popconfirm next to a button near the left edge started at x = 0, its corner and shadow against the edge.
+It now stops `EDGE_GAP` = 8 px from it (`placement.ts`). A panel wider than the viewport less the two gaps keeps what is left
+on each side (it is centered), and one wider than the viewport starts at 0 as before (a Select list as wide as the phone). The
+arrow still points at the anchor (clamped to its own margin in the corner). Every popup takes it: Tooltip, Popover,
+Popconfirm, Dropdown, Select, Menu, DatePicker, TimePicker. Tests: `tests/popupPlacement.test.ts`, `e2e/popup.spec.ts`.
+
 ## The arrow (changed 2026-11-13 and 2026-11-14, after the Tooltip was looked at)
 
 What the maintainer saw in the Tooltip, in the order it was found, and what the primitive does now:

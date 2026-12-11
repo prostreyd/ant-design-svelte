@@ -158,6 +158,18 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }
 
+/** The space a panel moved along the edge keeps from the edge of the viewport, so its corner and shadow do not touch it. */
+export const EDGE_GAP = 8;
+
+/**
+ * Moves the start of a panel of `size` into a room of `room` px, `EDGE_GAP` from both ends. A panel wider than the room less
+ * the two gaps gets what is left on each side (centered); one wider than the room starts at 0, as before.
+ */
+function inside(start: number, size: number, room: number): number {
+  const gap = Math.min(EDGE_GAP, Math.max(0, (room - size) / 2));
+  return clamp(start, gap, room - size - gap);
+}
+
 export function computePlacement(input: PlacementInput): PlacementResult {
   const requested = input.rtl ? mirrorPlacement(input.placement) : input.placement;
   const parsed = PARSED[requested];
@@ -184,12 +196,12 @@ export function computePlacement(input: PlacementInput): PlacementResult {
     }
     // A placement without alignment also shifts along the edge; an aligned one only flips, unless it may adjust.
     if (align === 'center' || input.adjustAlign) {
-      if (side === 'top' || side === 'bottom') at = { x: clamp(at.x, 0, input.viewport.width - input.panel.width), y: at.y };
-      else at = { x: at.x, y: clamp(at.y, 0, input.viewport.height - input.panel.height) };
+      if (side === 'top' || side === 'bottom') at = { x: inside(at.x, input.panel.width, input.viewport.width), y: at.y };
+      else at = { x: at.x, y: inside(at.y, input.panel.height, input.viewport.height) };
     }
     if (input.keepInWidth) {
       const shift = input.shiftX ?? 0;
-      at = { x: clamp(at.x + shift, 0, input.viewport.width - input.panel.width) - shift, y: at.y };
+      at = { x: inside(at.x + shift, input.panel.width, input.viewport.width) - shift, y: at.y };
     }
   }
 
