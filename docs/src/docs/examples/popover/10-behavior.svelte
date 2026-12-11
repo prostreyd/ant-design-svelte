@@ -16,7 +16,7 @@
   </div>
 
   <!-- anchor: the card stands at another element than its child (here, the tag next to the button). With trigger={[]} only
-       the parent opens it. The button is the child, so a press on it is not a press outside, and it gets aria-expanded. -->
+       the parent opens it, and a press outside does not close it. The button is the child, so it gets aria-expanded. -->
   <div class="field">
     <span class="caption">anchor</span>
     <div class="row">

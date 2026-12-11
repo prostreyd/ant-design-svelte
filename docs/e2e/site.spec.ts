@@ -1414,6 +1414,23 @@ test.describe('Select page', () => {
     });
   }
 
+  test('the list example: the button of the page opens the list, a press elsewhere closes it and is reported', async ({ page }) => {
+    await open(page, 'components/select/');
+    const demo = demoOf(page, 'The list').locator('.demo-pre');
+    const button = demo.getByRole('button', { name: 'Open from the page' });
+    const field = demo.getByRole('combobox', { name: 'Controlled list' });
+    await button.click();
+    await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await expect(demo.getByRole('status')).toHaveText('nothing yet');
+    await page.locator('h1').click();
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+    await expect(demo.getByRole('status')).toHaveText('onopenchange(false)');
+    await button.click();
+    await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await button.click();
+    await expect(field).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('every example is the real component and shows its own source', async ({ page }) => {
     // A loop over every example with several browser commands each: WebKit needs about three times the default time.
     test.slow();
@@ -2023,7 +2040,7 @@ test.describe('Popover page', () => {
 
   // The button of the anchor example is outside the card: a press on it is an outside press. A toggle there closed the card
   // on the press and opened it again on the click, so "Hide" never hid it.
-  test('anchor example: the button shows the card at the tag, a second press and a press outside leave it closed', async ({ page }) => {
+  test('anchor example: the button shows and hides the card at the tag; with trigger={[]} a press outside leaves it', async ({ page }) => {
     await open(page, 'components/popover/');
     const demo = demoOf(page, 'Behavior').locator('.demo-pre');
     const button = demo.getByRole('button', { name: /at the tag/ });
@@ -2035,6 +2052,8 @@ test.describe('Popover page', () => {
     await button.click();
     await expect(dialog).toBeVisible();
     await page.mouse.click(5, 5);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   });
 
@@ -2232,17 +2251,22 @@ test.describe('Popconfirm page', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
-  test('control example: the switch opens it without a report, the user closing it is reported', async ({ page }) => {
+  test('control example: the button of the parent opens it without a report, the user closing it is reported', async ({ page }) => {
     await open(page, 'components/popconfirm/');
     const demo = demoOf(page, 'Open from the parent').locator('.demo-pre');
-    await demo.getByRole('switch').click();
+    const ask = demo.getByRole('button', { name: 'Ask from the parent' });
+    await ask.click();
     const question = page.getByRole('alertdialog', { name: 'Close the issue?' });
     await expect(question).toBeVisible();
     await expect(demo.getByRole('status')).toHaveText('no change yet');
     await question.getByRole('button', { name: 'Cancel' }).click();
     await expect(question).toBeHidden();
     await expect(demo.getByRole('status')).toHaveText('onopenchange(false)');
-    await expect(demo.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    // The press outside closes before the click arrives: a button that toggled would open the question again.
+    await ask.click();
+    await expect(question).toBeVisible();
+    await ask.click();
+    await expect(question).toBeVisible();
   });
 
   test('behavior example: the question of the box opens inside the box', async ({ page }) => {
@@ -2372,6 +2396,49 @@ test.describe('Tooltip page', () => {
       expect(painted.ratio, `${name} contrast`).toBeGreaterThanOrEqual(4.5);
       expect(painted.same, `${name} arrow`).toBe(true);
     }
+  });
+
+  test('control example: the button of the parent shows the tip and never hides it, a press elsewhere does', async ({ page }) => {
+    await open(page, 'components/tooltip/');
+    const demo = demoOf(page, 'Control by the parent').locator('.demo-pre');
+    const show = demo.getByRole('button', { name: 'Show from the parent' });
+    const tip = page.getByRole('tooltip', { name: 'Controlled tooltip' });
+    await show.click();
+    await expect(tip).toBeVisible();
+    await expect(demo.getByRole('status')).toHaveText('no change yet');
+    await page.locator('h1').click();
+    await expect(tip).toBeHidden();
+    await expect(demo.getByRole('status')).toHaveText('onopenchange(false)');
+    await show.click();
+    await expect(tip).toBeVisible();
+    await show.click();
+    await expect(tip).toBeVisible();
+    // trigger={[]}: none of those presses closed the tip that the page keeps open.
+    const always = page.getByRole('tooltip', { name: 'Always open' });
+    await expect(always).toBeVisible();
+    // Scrolled away with its button, it does not stay behind at the edge of the window.
+    await expect(always).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(always).not.toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(always).not.toBeInViewport();
+  });
+
+  test('components example: the anchored tip stays on a press elsewhere, and after Escape one click shows it again', async ({ page }) => {
+    await open(page, 'components/tooltip/');
+    const demo = demoOf(page, 'Around other components').locator('.demo-pre');
+    const button = demo.getByRole('button', { name: 'Anchor: click me' });
+    const tip = page.getByRole('tooltip', { name: 'Placed at the button on the left' });
+    await button.click();
+    await expect(tip).toBeVisible();
+    await page.locator('h1').click();
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await button.click();
+    await expect(tip).toBeVisible();
+    await button.click();
+    await expect(tip).toBeHidden();
   });
 });
 

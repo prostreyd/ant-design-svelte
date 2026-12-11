@@ -30,6 +30,13 @@ Chromium 90, the nearest build to Chrome 89 that is available, Firefox 85 and We
 devices. A newer feature that an older browser lacks falls back to the plain look: the high-contrast block (before
 Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-behavior` (before Safari 16).
 
+## Screen readers
+
+Most components have automated tests with a real screen reader, Orca with Firefox on Linux (`screen-reader/`), and a
+release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Popconfirm`,
+`Popover`, `Tag` and `Tree`. `Grid` adds nothing to be read. Not checked at all: NVDA, JAWS, VoiceOver and the screen
+readers of phones.
+
 ## Installation
 
 ```sh

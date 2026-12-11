@@ -9,6 +9,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Tooltip`, `Popover` and `Popconfirm` with `trigger={[]}` are not closed by a press outside any more, as `Dropdown`
+  already was not. Before, such a popup vanished at the first press anywhere on the page, and a button of the page that
+  toggled it could not close it. `Escape` still closes it. A page that relied on the press outside closes the popup
+  itself (`open`).
+- A tooltip, popover or other popup that is centered on its anchor no longer stays at the edge of the window after the
+  anchor has been scrolled out of it: it leaves the screen with the anchor.
+
+### Documentation
+
+- The examples of `Tooltip`, `Popconfirm` and `Select` that are controlled from outside work with the mouse and with
+  touch: a press outside closed the popup and the click of the same button or switch opened it again. The outside control
+  now only opens it.
+- The README says what is and is not checked with a screen reader.
+
 ## [0.27.0] - 2026-12-11
 
 ### Added

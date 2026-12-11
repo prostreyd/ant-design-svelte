@@ -40,7 +40,8 @@
 />
 <span>scroll events: {scrolled}</span>
 
-<!-- bind:open controls the list; onopenchange reports the changes the user makes. -->
+<!-- bind:open controls the list; onopenchange reports the changes the user makes. A press outside closes the list before
+     the click of an outside button arrives, so that button sets a value: `open = !open` would open it again. -->
 <Select
   bind:open
   aria-label="Controlled list"
@@ -49,7 +50,7 @@
   onopenchange={(value) => (log = `onopenchange(${value})`)}
   style="width: 200px"
 />
-<Button onclick={() => (open = !open)}>{open ? 'Close' : 'Open'} from the page</Button>
+<Button onclick={() => (open = true)}>Open from the page</Button>
 <span role="status">{log}</span>
 
 <!-- container: where the panel is put. Here, into a box of the page instead of the end of the body. -->

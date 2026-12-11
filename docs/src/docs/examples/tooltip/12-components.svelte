@@ -25,7 +25,7 @@
 
 <!-- anchor places the tip at an element that you hold, with no wrapper around it. -->
 <button type="button" class="native" bind:this={target} onclick={() => (on = !on)}>Anchor: click me</button>
-<Tooltip title="Placed at the button on the left" anchor={target} open={on} trigger={[]} placement="bottom" />
+<Tooltip title="Placed at the button on the left" anchor={target} bind:open={on} trigger={[]} placement="bottom" />
 
 <style>
   .native {
