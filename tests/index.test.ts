@@ -3,6 +3,6 @@ import { VERSION } from '../src/lib/index';
 
 describe('library entry', () => {
   it('exposes a version', () => {
-    expect(VERSION).toBe('0.26.2');
+    expect(VERSION).toBe('0.27.0');
   });
 });

@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-11
+
 ### Added
 
 - `Tag`: a small label with text, an optional `icon` before it and an optional close button after it. `color` takes the 13
