@@ -54,6 +54,22 @@ export type {
 } from './Tree/types.js';
 export { default as Empty } from './Empty/Empty.svelte';
 export type { EmptyClassNames, EmptyDescription, EmptyImage, EmptySemanticName, EmptyStyles } from './Empty/types.js';
+export { default as Tag } from './Tag/Tag.svelte';
+export { default as CheckableTag } from './Tag/CheckableTag.svelte';
+export { default as CheckableTagGroup } from './Tag/CheckableTagGroup.svelte';
+export type {
+  CheckableTagGroupClassNames,
+  CheckableTagGroupSemanticName,
+  CheckableTagGroupStyles,
+  CheckableTagOption,
+  CheckableTagValue,
+  TagClassNames,
+  TagClosable,
+  TagSemanticName,
+  TagStatus,
+  TagStyles,
+  TagVariant
+} from './Tag/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';

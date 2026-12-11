@@ -1,0 +1,57 @@
+<script lang="ts">
+  import { CheckableTag, CheckableTagGroup, Tag } from '$lib';
+
+  // The lab of the Tag (specs/tag.md): fixed scenes the tests find by `data-testid`. `before` and `after` are neighbors
+  // whose position must not move when a tag changes its state.
+  let happy = $state(false);
+  let sad = $state(false);
+  let group = $state<string | number | Array<string | number> | null>(['Books']);
+  let closes = $state(0);
+
+  document.body.style.background = 'var(--ads-color-bg-container)';
+  document.body.style.color = 'var(--ads-color-text)';
+</script>
+
+{#snippet star()}<svg data-testid="star" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" /></svg>{/snippet}
+
+<main style="display: grid; gap: 12px; padding: 16px; justify-items: start; font-family: var(--ads-font-family)">
+  <div style="display: flex; gap: 8px; align-items: center">
+    <Tag data-testid="plain">Tag 1</Tag>
+    <Tag data-testid="closable" closable onClose={() => closes++}>Closable</Tag>
+    <span data-testid="after-closable">after</span>
+    <output data-testid="closes">{closes}</output>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center">
+    <Tag data-testid="icon" icon={star}>Twitter</Tag>
+    <Tag data-testid="red" color="red">red</Tag>
+    <Tag data-testid="red-solid" color="red" variant="solid">red</Tag>
+    <Tag data-testid="red-outlined" color="red" variant="outlined" closable>red</Tag>
+    <Tag data-testid="success" color="success">success</Tag>
+    <Tag data-testid="custom" color="hsl(20, 100%, 50%)">#f50</Tag>
+    <Tag data-testid="custom-solid" color="hsl(20, 100%, 50%)" variant="solid">#f50</Tag>
+    <Tag data-testid="custom-dark-solid" color="rgb(20, 20, 120)" variant="solid" closable>dark</Tag>
+    <Tag data-testid="disabled" disabled closable>Disabled</Tag>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center">
+    <Tag data-testid="link" href="#tag">Link</Tag>
+    <Tag data-testid="link-closable" href="#tag" closable>Link</Tag>
+  </div>
+  <div data-testid="narrow" style="width: 120px; border: 1px dashed gray">
+    <Tag data-testid="long" closable>A very long tag text that does not fit</Tag>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center">
+    <span data-testid="before">before</span>
+    <CheckableTag data-testid="happy" bind:checked={happy}>Happy</CheckableTag>
+    <CheckableTag data-testid="sad" bind:checked={sad}>Sad, very sad</CheckableTag>
+    <CheckableTag data-testid="chk-disabled" disabled>Off</CheckableTag>
+    <span data-testid="after">after</span>
+  </div>
+  <CheckableTagGroup
+    data-testid="group"
+    aria-label="Categories"
+    options={['Movies', 'Books', 'Music']}
+    multiple
+    bind:value={group}
+  />
+  <output data-testid="group-value">{JSON.stringify(group)}</output>
+</main>

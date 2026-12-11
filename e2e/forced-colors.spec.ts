@@ -715,3 +715,45 @@ test.describe('Forced colors: Input (specs/input.md)', () => {
     expect(await computed(box, 'border-top-color')).not.toBe(canvas);
   });
 });
+
+// A tag is drawn with a fill the system drops: its border shows instead, a checked CheckableTag is the system highlight and
+// an unchecked one is not, a disabled tag is GrayText (specs/tag.md).
+test.describe('Forced colors: Tag', () => {
+  const system = (page: Page, keyword: string) =>
+    page.evaluate((name) => {
+      const probe = document.createElement('div');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.color = name;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, keyword);
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#tag');
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  test('a tag shows its border in the text color', async ({ page }) => {
+    const tag = page.getByTestId('red');
+    expect(await computed(tag, 'border-top-color')).toBe(await system(page, 'CanvasText'));
+    expect(await computed(tag, 'border-top-width')).toBe('1px');
+  });
+
+  test('a checked CheckableTag is the highlight, an unchecked one is not', async ({ page }) => {
+    await page.getByTestId('happy').click();
+    await page.mouse.move(0, 0);
+    const highlight = await system(page, 'Highlight');
+    expect(await computed(page.getByTestId('happy'), 'background-color')).toBe(highlight);
+    expect(await computed(page.getByTestId('sad'), 'background-color')).not.toBe(highlight);
+    expect(await computed(page.getByTestId('sad'), 'border-top-color')).not.toBe(await system(page, 'Canvas'));
+  });
+
+  test('a disabled tag and a disabled CheckableTag are GrayText', async ({ page }) => {
+    const gray = await system(page, 'GrayText');
+    expect(await computed(page.getByTestId('disabled'), 'color')).toBe(gray);
+    expect(await computed(page.getByTestId('chk-disabled'), 'color')).toBe(gray);
+  });
+});

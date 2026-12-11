@@ -183,6 +183,16 @@ const OPERATORS = [
   { id: 'empty-simple-url', description: 'the keyword simple is taken for an address', pattern: /image === 'simple' \? 'simple' : 'url'/g, replace: "'url'" },
   { id: 'empty-no-string', description: 'an empty string is an address', pattern: /\|\| image === ''/g, replace: '' },
 
+  // Tag
+  { id: 'tag-class', description: 'corrupt a Tag class name', pattern: /'ads-tag[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
+  { id: 'tag-prevent', description: 'preventDefault no longer keeps the tag', pattern: /if \(!event\.defaultPrevented\) closed = true;/g, replace: 'closed = true;' },
+  { id: 'tag-close-hidden', description: 'closeIcon false no longer hides the button', pattern: /closeIcon === false \|\| closeIcon === null \? false : /g, replace: '' },
+  { id: 'tag-close-guard', description: 'a disabled close button closes on a script click', pattern: /if \(closeDisabled\) return;/g, replace: '' },
+  { id: 'tag-link-inside', description: 'a closable link puts the button inside the link', pattern: /isLink && !linkInside \? 'a' : 'span'/g, replace: "isLink ? 'a' : 'span'" },
+  { id: 'tag-checkable-guard', description: 'a disabled CheckableTag toggles on a script click', pattern: /if \(disabled\) return;/g, replace: '' },
+  { id: 'tag-group-null', description: 'a second press in a single group keeps the value', pattern: /next = checked \? item : null;/g, replace: 'next = item;' },
+  { id: 'tag-group-order', description: 'a multiple group keeps the order of the presses', pattern: /next = items\.map\(\(option\) => option\.value\)\.filter\(\(other\) => chosen\.includes\(other\)\);/g, replace: 'next = chosen;' },
+
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },

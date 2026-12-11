@@ -8,7 +8,8 @@
  * Button (not dimmed while loading), for the Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
  * (the group label and the empty-result text of its list), for the Form (help, extra, warning, icons), for the Message (the
  * success and warning icons), for the Spin (the description and the fullscreen mask) and for the DatePicker (the days of other
- * months, the week numbers, the icons), for the Pagination (the ellipsis) and for the Empty (the description):
+ * months, the week numbers, the icons), for the Pagination (the ellipsis), for the Empty (the description) and for the Tag (the
+ * text on the light fill of a preset or a status):
  *
  *   import 'svelte-ant-design/tokens.css';
  *   import 'svelte-ant-design/tokens-accessible.css';
@@ -159,4 +160,16 @@
   --ads-pagination-ellipsis-color: #737373;
   /* Empty: the description is text (5.3:1 against a white page). */
   --ads-empty-description-color: #6b6b6b;
+  /* Tag: the text on the light fill of a preset or a status keeps 4.5:1 (the next darker step of the palette). */
+  --ads-tag-yellow-color: #876800;
+  --ads-tag-orange-color: #ad4e00;
+  --ads-tag-cyan-color: #006d75;
+  --ads-tag-green-color: #237804;
+  --ads-tag-volcano-color: #ad2102;
+  --ads-tag-gold-color: #874d00;
+  --ads-tag-lime-color: #3f6600;
+  --ads-tag-success-color: #237804;
+  --ads-tag-processing-color: #0958d9;
+  --ads-tag-warning-color: #874d00;
+  --ads-tag-error-color: #cf1322;
 }

@@ -262,8 +262,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination and empty tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color)$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination, empty and tag tokens, and nothing else', () => {
+    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color|tag-[a-z]+-color)$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -1417,5 +1417,68 @@ describe('a screen narrower than 400 px (specs/narrow-screens.md)', () => {
   it('is not more specific than the first :root, so a token set by an application in :root wins', () => {
     expect(media).not.toBeNull();
     expect(source.indexOf(media![0])).toBeGreaterThan(source.indexOf(":root[data-theme='dark']"));
+  });
+});
+
+describe('tag tokens: contrast (specs/tag.md, Q3)', () => {
+  const names = ['pink', 'red', 'yellow', 'orange', 'cyan', 'green', 'blue', 'purple', 'geekblue', 'magenta', 'volcano', 'gold', 'lime', 'success', 'processing', 'warning', 'error'];
+  const themes: Array<[string, Map<string, string>]> = [
+    ['light', light],
+    ['light with tokens-accessible.css', lightAccessible],
+    ['dark', darkTheme]
+  ];
+
+  it('every preset and status has its five colors in the light and in the dark theme', () => {
+    for (const name of [...names, 'default']) {
+      for (const part of ['bg', 'border', 'color', 'solid-bg', 'solid-color']) {
+        expect(light.has(`--ads-tag-${name}-${part}`), `${name}-${part}`).toBe(true);
+      }
+    }
+    for (const name of names) {
+      for (const part of ['bg', 'border', 'color', 'solid-bg', 'solid-color']) {
+        expect(dark.has(`--ads-tag-${name}-${part}`), `dark ${name}-${part}`).toBe(true);
+      }
+    }
+  });
+
+  it('the light fills, borders and texts are the palette of Ant Design (as measured on its demo)', () => {
+    expect([light.get('--ads-tag-red-bg'), light.get('--ads-tag-red-border'), light.get('--ads-tag-red-color')]).toEqual(['#fff1f0', '#ffa39e', '#cf1322']);
+    expect([light.get('--ads-tag-success-bg'), light.get('--ads-tag-success-border'), light.get('--ads-tag-success-color')]).toEqual(['#f6ffed', '#b7eb8f', '#52c41a']);
+    expect(light.get('--ads-tag-blue-solid-bg')).toBe('#1677ff');
+    expect([dark.get('--ads-tag-red-bg'), dark.get('--ads-tag-red-border'), dark.get('--ads-tag-red-color')]).toEqual(['#2a1215', '#58181c', '#e84749']);
+  });
+
+  for (const [theme, tokens] of themes) {
+    it(`${theme}: the text on every full fill reaches 4.5:1`, () => {
+      for (const name of names) {
+        expect(ratio(tokens, `--ads-tag-${name}-solid-color`, `--ads-tag-${name}-solid-bg`), name).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  for (const [theme, tokens] of themes.slice(1)) {
+    it(`${theme}: the text on every light fill reaches 4.5:1`, () => {
+      for (const name of names) {
+        expect(ratio(tokens, `--ads-tag-${name}-color`, `--ads-tag-${name}-bg`), name).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it('light: some texts of Ant Design are below 4.5:1, which is why the accessible file darkens them', () => {
+    for (const name of ['gold', 'lime', 'success', 'warning']) {
+      expect(ratio(light, `--ads-tag-${name}-color`, `--ads-tag-${name}-bg`), name).toBeLessThan(4.5);
+      expect(accessible.has(`--ads-tag-${name}-color`), name).toBe(true);
+    }
+  });
+
+  it('dark: white stands on the blue and red full fills, as everywhere in this theme', () => {
+    for (const name of ['red', 'blue', 'processing', 'error']) {
+      expect(darkTheme.get(`--ads-tag-${name}-solid-color`), name).toBe('#ffffff');
+    }
+  });
+
+  it('the cross of a default tag reaches 3:1 on its fill, in both themes', () => {
+    expect(ratio(light, '--ads-tag-close-color', '--ads-tag-default-bg')).toBeGreaterThanOrEqual(3);
+    expect(ratio(darkTheme, '--ads-tag-close-color', '--ads-tag-default-bg')).toBeGreaterThanOrEqual(3);
   });
 });
