@@ -885,6 +885,15 @@ test.describe('Switch page', () => {
 });
 
 test.describe('Input page', () => {
+  test('the InputOTP table does not scroll sideways because of the default of autocomplete', async ({ page }) => {
+    for (const width of [768, 1100]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'components/input/');
+      const table = page.locator('.tbl-wrap').filter({ hasText: "'one-time-code'" });
+      await expect.poll(() => table.evaluate((box) => box.scrollWidth - box.clientWidth), `at ${width} px`).toBe(0);
+    }
+  });
+
   /** The example section with the given title. */
   const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
