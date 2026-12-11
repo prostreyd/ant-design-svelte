@@ -48,8 +48,9 @@ different from Ant Design on purpose.
 - **N6. Layouts that change**, each in the specification of its component:
   - a compact block with a date or time field and three controls or more takes a column ([space.md](space.md), C17);
   - the total of a `Pagination` takes a line of its own ([pagination.md](pagination.md), R16);
-  - the separator of a range field takes less room (4 px at each side), so that the longest placeholders of the languages of
-    the site are whole in 288 px;
+  - the separator of a range field takes less room (4 px at each side), and the clear button takes the place of the calendar or
+    clock icon (the icon is shown while there is nothing to clear). The two inputs of a field of 288 px are then 114 px wide, and
+    the longest placeholders of the languages of the site are whole also in a wider system font (Roboto, Noto Sans);
   - an `inline` form becomes vertical ([form.md](form.md), FORM-3);
   - the popups of a menu stay inside the width of the screen, over the menu if need be ([menu.md](menu.md), [popup.md](popup.md)).
 - **N7. At any width** (defects found on the way, not part of the narrow look): a width asked of a popup in numbers is not taken past

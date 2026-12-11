@@ -209,11 +209,51 @@ test.describe('what fits at 320 px', () => {
         const computed = getComputedStyle(input);
         canvas.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
         const need = canvas.measureText(input.placeholder).width;
-        const room = input.clientWidth - parseFloat(computed.paddingLeft) - parseFloat(computed.paddingRight);
-        return need > room + 1 ? [`${input.placeholder}: ${Math.round(room)} of ${Math.round(need)} px`] : [];
+        // The width as it is, not `clientWidth`, which rounds: the browser cuts a text that is wider by a part of a pixel.
+        const room = input.getBoundingClientRect().width - parseFloat(computed.paddingLeft) - parseFloat(computed.paddingRight);
+        return need > room ? [`${input.placeholder}: ${room.toFixed(1)} of ${need.toFixed(1)} px`] : [];
       });
     });
     expect(cut).toEqual([]);
+    // The fonts of the systems differ in width: the longest of these placeholders takes 108 px in Roboto and 114 px in Noto Sans.
+    for (const input of await page.getByTestId('ranges').locator('input').all()) {
+      expect((await box(input)).width).toBeGreaterThanOrEqual(114);
+    }
+  });
+
+  test('a range field gives the clear button the place of its icon below 400 px, and nothing moves', async ({ page }) => {
+    await open(page);
+    const field = page.getByTestId('ranges').locator('.ads-picker-range').last();
+    const [start, end] = [field.locator('input').first(), field.locator('input').last()];
+    const icon = field.locator('.ads-picker-suffix');
+    const clear = field.getByRole('button', { name: 'Clear' });
+    await expect(icon).toBeVisible();
+    await expect(clear).toBeHidden();
+    // Where the second input stands inside the field, and how large the field is: the page may scroll to the panel.
+    const place = async () => {
+      const [outer, inner] = [await box(field), await box(end)];
+      return { x: inner.x - outer.x, y: inner.y - outer.y, input: inner.width, width: outer.width, height: outer.height };
+    };
+    const empty = await place();
+
+    await start.click();
+    await start.fill('10:00:00');
+    await start.press('Enter');
+    await end.fill('11:00:00');
+    await end.press('Enter');
+    await expect(end).toHaveValue('11:00:00');
+    await expect(clear).toBeVisible();
+    await expect(icon).toBeHidden();
+    expect(await place()).toEqual(empty);
+
+    await clear.click();
+    await expect(end).toHaveValue('');
+    await expect(icon).toBeVisible();
+
+    // From 400 px on, each of the two keeps a place of its own.
+    await page.setViewportSize({ width: 400, height: 900 });
+    const clearEnds = await field.locator('.ads-picker-clear').evaluate((node) => node.getBoundingClientRect().right);
+    expect(clearEnds).toBeLessThanOrEqual((await box(icon)).x);
   });
 
   test('a list that is asked to be wider than the screen', async ({ page }) => {

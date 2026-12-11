@@ -25,6 +25,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   light and in the dark theme; `tokens-accessible.css` darkens the texts below 4.5:1. Not checked with a screen reader or
   on a real touch device.
 
+## [0.26.2] - 2026-12-11
+
+### Changed
+
+- The cells of `InputOTP` have `autocomplete="one-time-code"` by default, so that a device can offer a code from a message.
+  Pass `autocomplete="off"` to keep the old behavior.
+
+### Fixed
+
+- On a screen narrower than 400 px the placeholders of `DateRangePicker` and `TimeRangePicker` are whole: the clear button
+  takes the place of the calendar or clock icon instead of standing beside it, and the icon is shown while there is nothing
+  to clear. The longest Russian placeholder was cut at 320 px.
+
+### Tests
+
+- The test stands draw their text in Roboto, taken from a development dependency, so that a width measured on one machine is
+  the width measured on another. The library and the documentation site keep their system fonts.
+
 ## [0.26.1] - 2026-12-11
 
 ### Fixed

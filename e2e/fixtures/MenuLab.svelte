@@ -73,7 +73,7 @@
   const note = (text: string) => (log = [...log, text]);
 </script>
 
-<main dir={state.rtl ? 'rtl' : 'ltr'} style="padding: 24px; font-family: sans-serif">
+<main dir={state.rtl ? 'rtl' : 'ltr'} style="padding: 24px; font-family: var(--ads-font-family)">
   <div id="box" style="width: {state.boxWidth}px; margin-inline-start: {state.boxLeft}px">
     {#if state.markup}
       <Menu

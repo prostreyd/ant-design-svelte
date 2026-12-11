@@ -99,7 +99,7 @@
           <th scope="row">{row.name}</th>
           <td><Html html={row.description[lang]} /></td>
           <td><span class="ty">{row.type}</span></td>
-          <td class="df">{row.default}</td>
+          <td class="df" class:long={row.default.length > 12}>{row.default}</td>
         </tr>
       {/each}
     </tbody>
@@ -124,7 +124,7 @@
             <th scope="row">{row.name}</th>
             <td><Html html={row.description[lang]} /></td>
             <td><span class="ty">{row.type}</span></td>
-            <td class="df">{row.default}</td>
+            <td class="df" class:long={row.default.length > 12}>{row.default}</td>
           </tr>
         {/each}
       </tbody>

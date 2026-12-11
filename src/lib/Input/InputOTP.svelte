@@ -34,7 +34,7 @@
     variant?: InputVariant;
     /** Validation look of the cells. */
     status?: InputStatus;
-    /** Native `autocomplete` of every cell; `one-time-code` enables autofill of a code. */
+    /** Native `autocomplete` of every cell. The default, `one-time-code`, lets a device offer a code from a message; `off` turns it off. */
     autocomplete?: HTMLInputAttributes['autocomplete'];
     /** Called when every cell is filled, with the whole text. */
     onchange?: (value: string) => void;
@@ -60,7 +60,7 @@
     size = 'medium',
     variant = 'outlined',
     status = undefined,
-    autocomplete = undefined,
+    autocomplete = 'one-time-code',
     onchange,
     oninput,
     classNames,
