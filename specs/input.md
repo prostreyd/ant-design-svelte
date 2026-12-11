@@ -40,6 +40,10 @@ our own, based on the native `<input>` / `<textarea>` and WAI-ARIA, not copied f
    `classNames` / `styles` exist for all five components, `InputSearch` with one `button` part, the nested button
    parts reserved for v1.1.
 
+8. **Default of `InputOTP` `autocomplete`:** `one-time-code`, so that autofill of a code works without knowing about the
+   prop; `off` turns it off. It differs from React, which only forwards a value, and changes what a released component does
+   for those who pass nothing. Maintainer's answer, 2026-12-11. Not checked on a real phone.
+
 Status line above: stage 2 is complete; the draft is the agreed spec.
 
 ## Elements
@@ -165,7 +169,7 @@ All of `Input` stays. Extra:
 | `formatter` | `(value: string) => string` | — | Maps the whole text to the displayed text; cell `i` shows the `i`-th character of the result (a shorter result leaves the rest empty, a longer one is cut to the cells). The pages of React and Angular only say that the display is formatted and blank cells get a placeholder; this is our reading. The mask wins over it. |
 | `separator` | `string \| Snippet<[index: number]>` | — | Rendered after the cell at `index`; the snippet form covers the static and the function form of React. |
 | `disabled`, `size`, `variant`, `status` | as in `Input` | | Applied to every cell. |
-| `autocomplete` | `string` | — | Forwarded to the cells (React 6.3.0); `one-time-code` enables autofill. |
+| `autocomplete` | `string` | `'one-time-code'` | Forwarded to the cells (React 6.3.0). **The default is ours** (React only forwards a value): a device can offer a code from a message; `off` turns it off. |
 | `onchange` | `(value: string) => void` | — | Called when every cell is filled (React: "all fields filled"). |
 | `oninput` | `(values: string[]) => void` | — | Called on each change, with one entry per cell (React 5.22.0). |
 | `classNames`, `styles` | parts `root`, `input`, `separator` | — | As for `Input`. |

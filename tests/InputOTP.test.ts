@@ -529,9 +529,15 @@ describe('InputOTP', () => {
     expect(() => render(InputOTP, { props: { ...named, status: 'info' as never } })).toThrow(RangeError);
   });
 
-  it('autocomplete: is forwarded to every cell', () => {
-    render(InputOTP, { props: { ...named, length: 3, autocomplete: 'one-time-code' } });
+  it('autocomplete: every cell asks for a one-time code by default', () => {
+    render(InputOTP, { props: { ...named, length: 3 } });
+    expect(cells()).toHaveLength(3);
     cells().forEach((cell) => expect(cell).toHaveAttribute('autocomplete', 'one-time-code'));
+  });
+
+  it('autocomplete: another value is forwarded to every cell, "off" turns the default off', () => {
+    render(InputOTP, { props: { ...named, length: 3, autocomplete: 'off' } });
+    cells().forEach((cell) => expect(cell).toHaveAttribute('autocomplete', 'off'));
   });
 
   // --- IME ---

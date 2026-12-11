@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- The cells of `InputOTP` have `autocomplete="one-time-code"` by default, so that a device can offer a code from a message.
+  Pass `autocomplete="off"` to keep the old behavior.
+
 ### Fixed
 
 - On a screen narrower than 400 px the placeholders of `DateRangePicker` and `TimeRangePicker` are whole: the clear button
