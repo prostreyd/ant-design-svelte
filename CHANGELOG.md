@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-11
+
 ### Fixed
 
 - `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`, `Select`, `Menu`, `DatePicker`, `TimePicker` and the other popups: a
