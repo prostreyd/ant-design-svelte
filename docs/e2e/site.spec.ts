@@ -259,6 +259,7 @@ const EXAMPLES = [
   ['table', tableDemos],
   ['empty', emptyDemos],
   ['tooltip', tooltipDemos],
+  ['popconfirm', popconfirmDemos],
   ['popover', popoverDemos],
   ['tree', treeDemos],
   ['spin', spinDemos],
@@ -2125,7 +2126,9 @@ test.describe('Popconfirm page', () => {
     await demo.getByRole('button', { name: 'Send' }).click();
     await question.getByRole('button', { name: 'OK' }).click();
     await expect(question.getByRole('button', { name: 'OK' })).toHaveAttribute('aria-busy', 'true');
-    await demo.locator('.caption').click();
+    // A press on the page title: the card never covers it (WebKit placed the card over the caption of the example, and the
+    // click waited until the answer had closed it).
+    await page.locator('h1').click();
     await expect(question).toBeVisible();
     await expect(demo.getByRole('status')).toHaveText('sent');
     await expect(question).toBeHidden();
