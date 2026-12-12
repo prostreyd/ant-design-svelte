@@ -1,11 +1,10 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import { VERSION } from 'svelte-ant-design';
-  import { localHref } from '#docs/href';
+  import { Menu } from 'svelte-ant-design';
   import { useT } from '#docs/i18n/use-t';
-  import { componentGroups, componentPages, docsPages, logicalPath, sectionOf } from '#docs/pages';
-  import { CHANGELOG } from '#docs/site';
+  import { componentItems, docsItems, sectionItems } from '#docs/nav-menu';
+  import { logicalPath, sectionOf } from '#docs/pages';
   import Icon from './Icon.svelte';
 
   const t = useT();
@@ -30,30 +29,17 @@
 </button>
 
 <nav class="mnav" id="mobile-nav" aria-label={t('hdr.nav')} hidden={!open}>
-  <div class="primary-links">
-    <!-- The header shows no logo while this menu is there, so home is the first link. -->
-    <a href={localHref('/')} class:active={section === 'home'}>{t('nav.home')}</a>
-    <a href={localHref('/docs/')} class:active={section === 'docs'}>{t('nav.docs')}</a>
-    <a href={localHref('/components/')} class:active={section === 'components'}>{t('nav.components')}</a>
-    <a href={CHANGELOG}>{t('nav.changelog')}<span class="ver">{VERSION}</span></a>
-  </div>
-  {#if section === 'docs'}
-    <div class="side-title">{t('nav.docs')}</div>
-    {#each docsPages as p (p.path)}
-      <a href={localHref(p.path)} class:active={p.path === current}>{t(p.title)}</a>
-    {/each}
-  {:else if section === 'components'}
-    <div class="side-title">{t('nav.components')}</div>
-    <a href={localHref(componentPages[0].path)} class:active={current === componentPages[0].path}>{t('c.overview')}</a>
-    {#each componentGroups as group (group.title)}
-      <div class="grp">{t(group.title)}</div>
-      {#each group.items as item (item.name)}
-        {#if item.path}
-          <a href={localHref(item.path)} class:active={item.path === current}>{item.name}</a>
-        {:else}
-          <span class="item soon">{item.name}<span class="pillsoon">{t('soon')}</span></span>
-        {/if}
-      {/each}
-    {/each}
+  <!-- The header shows no logo while this menu is there, so home is the first item. -->
+  <Menu mode="inline" class="site-menu primary-links" items={sectionItems(t)} selectedKeys={[section]} />
+  {#if section === 'docs' || section === 'components'}
+    {@const title = t(section === 'docs' ? 'nav.docs' : 'nav.components')}
+    <div class="side-title">{title}</div>
+    <Menu
+      mode="inline"
+      class="site-menu"
+      items={section === 'docs' ? docsItems(t) : componentItems(t, false)}
+      selectedKeys={[current]}
+      aria-label={title}
+    />
   {/if}
 </nav>

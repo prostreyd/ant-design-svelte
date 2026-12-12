@@ -126,13 +126,13 @@ test.describe('navigation', () => {
   test('docs and components have separate sidebars', async ({ page }) => {
     await open(page, 'docs/');
     const docsSide = page.getByRole('navigation', { name: 'Documentation sections' });
-    await expect(docsSide.getByRole('link', { name: 'Getting started' })).toBeVisible();
-    await expect(docsSide.getByRole('link', { name: 'Button' })).toHaveCount(0);
+    await expect(docsSide.getByRole('menuitem', { name: 'Getting started' })).toBeVisible();
+    await expect(docsSide.getByRole('menuitem', { name: 'Button' })).toHaveCount(0);
 
     await open(page, 'components/');
     const componentsSide = page.getByRole('navigation', { name: 'Components' });
-    await expect(componentsSide.getByRole('link', { name: /^Button/ })).toBeVisible();
-    await expect(componentsSide.getByRole('link', { name: 'Getting started' })).toHaveCount(0);
+    await expect(componentsSide.getByRole('menuitem', { name: /^Button/ })).toBeVisible();
+    await expect(componentsSide.getByRole('menuitem', { name: 'Getting started' })).toHaveCount(0);
   });
 
   for (const lang of LANGS) {
@@ -140,8 +140,8 @@ test.describe('navigation', () => {
       await open(page, rel('/components/button/', lang));
       const side = page.getByRole('navigation', { name: /Components|Компоненты|组件/ });
       // Only the English name, in every language: no translated note next to it.
-      await expect(side.getByRole('link', { name: 'Button', exact: true })).toBeVisible();
-      await expect(side.getByRole('link', { name: 'Radio', exact: true })).toBeVisible();
+      await expect(side.getByRole('menuitem', { name: 'Button', exact: true })).toBeVisible();
+      await expect(side.getByRole('menuitem', { name: 'Radio', exact: true })).toBeVisible();
       // A component that is not ready shows its name and the "soon" mark, but no translation.
       const planned = side.getByText('Table').first();
       await expect(planned).toBeVisible();
@@ -151,15 +151,36 @@ test.describe('navigation', () => {
     });
   }
 
-  test('components that are not ready are listed but are not links, and the ready ones are links', async ({ page }) => {
+  test('the sidebar is the library Menu: Tab lands on the current page, the arrows move, Enter opens the page', async ({ page }) => {
+    await open(page, 'components/button/');
+    const side = page.getByRole('navigation', { name: 'Components' });
+    const current = side.getByRole('menuitem', { name: 'Button', exact: true });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    // One tab stop for the whole menu: the current page holds it.
+    await expect(side.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(current).toHaveAttribute('tabindex', '0');
+    await current.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(side.getByRole('menuitem', { name: 'Typography', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/components\/typography\/$/);
+    await expect(side.getByRole('menuitem', { name: 'Typography', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(current).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('components that are not ready are listed but lead nowhere, and the ready ones are links', async ({ page }) => {
     await open(page, 'components/');
     const side = page.getByRole('navigation', { name: 'Components' });
     // From the list of the site: none may be planned (every component of the list is ready).
     for (const name of [...componentsIn('next'), ...componentsIn('later')]) {
-      await expect(side.getByText(name, { exact: true }), name).toBeVisible();
-      await expect(side.getByRole('link', { name: new RegExp(`^${name}\\b`) }), name).toHaveCount(0);
+      const item = side.getByRole('menuitem', { name: new RegExp(`^${name}\\b`) });
+      await expect(item, name).toBeVisible();
+      await expect(item, name).toHaveAttribute('aria-disabled', 'true');
+      await expect(item, name).not.toHaveAttribute('href', /./);
     }
-    for (const name of componentsIn('now')) await expect(side.getByRole('link', { name: new RegExp(`^${name}\\b`) }).first(), name).toBeVisible();
+    for (const name of componentsIn('now')) {
+      await expect(side.getByRole('menuitem', { name: new RegExp(`^${name}\\b`) }).first(), name).toHaveAttribute('href', /\/components\//);
+    }
   });
 
   test('switching the language keeps it on every page and updates <html lang> without a reload', async ({ page }) => {
@@ -413,7 +434,7 @@ test.describe('the logo in the header', () => {
       await open(page, rel('/', lang));
       await page.getByRole('button', { name: /^(Menu|Меню|菜单)$/ }).click();
       await expect(page.locator('#mobile-nav .primary-links a').first()).toHaveText(name);
-      await expect(page.locator('#mobile-nav .primary-links a').first()).toHaveClass(/active/);
+      await expect(page.locator('#mobile-nav .primary-links a').first()).toHaveAttribute('aria-current', 'page');
     }
   });
 });
@@ -427,7 +448,7 @@ test.describe('mobile', () => {
     await expect(menu).toBeHidden();
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Getting started' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Getting started' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
   });
@@ -438,7 +459,7 @@ test.describe('mobile', () => {
       await page.getByRole('button', { name: /^(Menu|Меню|菜单)$/ }).click();
       const menu = page.locator('#mobile-nav');
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('link', { name: 'Radio', exact: true })).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Radio', exact: true })).toBeVisible();
       for (const translated of ['Кнопка', 'Флажок', 'Радиокнопка', 'Выбор', '按钮', '多选框', '单选框', '选择器']) {
         await expect(menu.getByText(translated)).toHaveCount(0);
       }
@@ -465,14 +486,14 @@ test.describe('mobile', () => {
       }));
       expect(reach.bottom, `${path} the panel reaches the bottom of the screen`).toBe(reach.viewport);
       for (const link of reach.links) expect(link.pressed, `${path} ${link.name}`).toBe(true);
-      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '')).slice(0, 4), path).toEqual(['Home', 'Docs', 'Components', 'Changelog']);
+      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '').trim()).slice(0, 4), path).toEqual(['Home', 'Docs', 'Components', 'Changelog']);
     }
   });
 
   test('the menu has the link to the page with the list of components, and it opens that page', async ({ page }) => {
     await open(page, '');
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Components' }).click();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('menuitem', { name: 'Components', exact: true }).click();
     await expect(page).toHaveURL(/components\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Components overview');
   });
@@ -945,7 +966,7 @@ test.describe('Switch page', () => {
 
   test('is listed in the components menu', async ({ page }) => {
     await open(page, 'components/');
-    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: /^Switch/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('menuitem', { name: /^Switch/ })).toBeVisible();
   });
 });
 
@@ -1021,7 +1042,7 @@ test.describe('Input page', () => {
 
   test('is listed in the components menu', async ({ page }) => {
     await open(page, 'components/');
-    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: /^Input/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('menuitem', { name: /^Input/ })).toBeVisible();
   });
 
   test('basic demo: typing updates the bound text and onchange reports each edit', async ({ page }) => {
@@ -1522,7 +1543,7 @@ test.describe('Select page', () => {
 
   test('is listed in the components menu', async ({ page }) => {
     await open(page, 'components/');
-    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: /^Select/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('menuitem', { name: /^Select/ })).toBeVisible();
   });
 
   test('the responsive tags example: one row that follows the width of the field, on a desktop and a phone', async ({ page }) => {
@@ -1782,7 +1803,7 @@ test.describe('Checkbox page', () => {
 
   test('is listed in the components menu', async ({ page }) => {
     await open(page, 'components/');
-    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: /^Checkbox/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('menuitem', { name: /^Checkbox/ })).toBeVisible();
   });
 });
 
@@ -2636,7 +2657,7 @@ test.describe('Grid page', () => {
 
   test('is listed in the components menu', async ({ page }) => {
     await open(page, 'components/');
-    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: 'Grid', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Components' }).getByRole('menuitem', { name: 'Grid', exact: true })).toBeVisible();
   });
 
   test('the API tables name the props of Row, Col and Breakpoints', async ({ page }) => {
@@ -4336,8 +4357,8 @@ test.describe('Icon page: the site around it', () => {
   test('the left menu has the Icon link after Button and Typography, in General, and the page title names it', async ({ page }) => {
     await open(page, 'components/icon/');
     const side = page.getByRole('navigation', { name: 'Components' });
-    await expect(side.getByRole('link', { name: 'Icon', exact: true })).toHaveAttribute('href', /\/components\/icon\/$/);
-    const names = await side.getByRole('link').allTextContents();
+    await expect(side.getByRole('menuitem', { name: 'Icon', exact: true })).toHaveAttribute('href', /\/components\/icon\/$/);
+    const names = (await side.getByRole('menuitem').allTextContents()).map((name) => name.trim());
     const first = names.indexOf('Button');
     expect(names.slice(first, first + 3)).toEqual(['Button', 'Typography', 'Icon']);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Icon');

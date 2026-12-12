@@ -20,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - A new logo: four rounded tiles laid in an S along the diagonal, the last one red. It is in the header (42 px on a
   wide screen, 34 px below 1100 px), the footer, the tab icon and the link preview image. While the header shows the menu
   button (960 px and narrower), it shows neither the logo nor the name, and the menu starts with a link to the home page.
+- The sidebar and the phone menu of the site are the library `Menu` now, not markup of their own. The whole menu is one
+  `Tab` stop that lands on the current page; the arrow keys move between pages and `Enter` opens one.
 
 ## [0.27.1] - 2026-12-12
 
