@@ -31,6 +31,8 @@
 
 <nav class="mnav" id="mobile-nav" aria-label={t('hdr.nav')} hidden={!open}>
   <div class="primary-links">
+    <!-- The header shows no logo while this menu is there, so home is the first link. -->
+    <a href={localHref('/')} class:active={section === 'home'}>{t('nav.home')}</a>
     <a href={localHref('/docs/')} class:active={section === 'docs'}>{t('nav.docs')}</a>
     <a href={localHref('/components/')} class:active={section === 'components'}>{t('nav.components')}</a>
     <a href={CHANGELOG}>{t('nav.changelog')}<span class="ver">{VERSION}</span></a>

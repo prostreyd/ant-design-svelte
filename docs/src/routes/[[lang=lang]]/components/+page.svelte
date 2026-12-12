@@ -1,21 +1,75 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { Input } from 'svelte-ant-design';
   import Crumbs from '#docs/components/Crumbs.svelte';
+  import Icon from '#docs/components/Icon.svelte';
   import Seo from '#docs/components/Seo.svelte';
   import T from '#docs/components/T.svelte';
   import Wireframe from '#docs/components/Wireframe.svelte';
   import { localHref } from '#docs/href';
   import { useT } from '#docs/i18n/use-t';
-  import { componentGroups } from '#docs/pages';
+  import { componentGroups, type ComponentItem } from '#docs/pages';
 
   const t = useT();
+
+  let query = $state('');
+  let field = $state<ReturnType<typeof Input>>();
+
+  // "date picker", "date-picker" and "DatePicker" find the same component; so does its translated name.
+  const squash = (text: string) => text.toLowerCase().replace(/[\s\-_]/g, '');
+  const matches = (item: ComponentItem) => {
+    const q = squash(query);
+    return !q || squash(item.name).includes(q) || squash(t(item.note)).includes(q);
+  };
+  const groups = $derived(componentGroups.map((group) => ({ ...group, items: group.items.filter(matches) })).filter((group) => group.items.length));
+  const first = $derived(groups.flatMap((group) => group.items).find((item) => item.path));
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' && query.trim() && first?.path) {
+      event.preventDefault();
+      void goto(localHref(first.path));
+    } else if (event.key === 'Escape' && query) {
+      query = '';
+    }
+  }
+
+  // The field takes the focus so a component is a few keys away. Not on touch screens: there the focus
+  // would open the on-screen keyboard over the list.
+  onMount(() => {
+    if (matchMedia('(pointer: fine)').matches) field?.focus();
+  });
 </script>
+
+{#snippet searchIcon()}<Icon name="search" />{/snippet}
 
 <Seo path="/components/" />
 <Crumbs items={[{ label: t('nav.components'), href: localHref('/components/') }, { label: t('c.overview') }]} />
 <h1><T k="c.overview" /></h1>
 <p class="lede"><T k="ov.lead" /></p>
 
-{#each componentGroups as group (group.title)}
+<div class="ov-find">
+  <Input
+    bind:this={field}
+    bind:value={query}
+    type="search"
+    size="large"
+    allowClear
+    prefix={searchIcon}
+    aria-label={t('ov.find')}
+    aria-describedby="ov-find-hint"
+    placeholder={t('ov.find')}
+    {onkeydown}
+  />
+  <p id="ov-find-hint" class="ov-hint">{t('ov.hint')}</p>
+</div>
+
+<p class="sr-only" role="status">{query.trim() && !groups.length ? t('ov.none') : ''}</p>
+{#if !groups.length}
+  <p class="ov-none" aria-hidden="true">{t('ov.none')}</p>
+{/if}
+
+{#each groups as group (group.title)}
   <h2 id={group.title.replace('.', '-')}><T k={group.title} /></h2>
   <div class="ov">
     {#each group.items as item (item.name)}
@@ -36,3 +90,26 @@
     {/each}
   </div>
 {/each}
+
+<style>
+  .ov-find {
+    display: grid;
+    gap: 6px;
+    max-width: 480px;
+    margin: 20px 0 8px;
+  }
+
+  .ov-find :global(svg.i) {
+    color: var(--ads-color-text-secondary);
+  }
+
+  .ov-hint,
+  .ov-none {
+    font-size: 13px;
+    color: var(--ads-color-text-secondary);
+  }
+
+  .ov-none {
+    margin-top: 24px;
+  }
+</style>

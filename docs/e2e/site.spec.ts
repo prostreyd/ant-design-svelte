@@ -30,7 +30,7 @@ import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
-import { allPages, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
+import { allPages, componentGroups, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -378,6 +378,46 @@ test.describe('the table of contents lists the examples', () => {
   });
 });
 
+test.describe('the logo in the header', () => {
+  const logo = (page: Page) => page.locator('.hdr a.logo');
+
+  for (const [width, size] of [[1440, 42], [1100, 42], [1024, 34], [961, 34]] as const) {
+    test(`at ${width} px the logo and the name are there, the mark is ${size} px, and there is no burger`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, 'docs/');
+      await expect(logo(page)).toBeVisible();
+      await expect(logo(page)).toContainText('svelte-ant-design');
+      const box = (await logo(page).locator('svg').boundingBox())!;
+      expect(Math.round(box.width)).toBe(size);
+      await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
+    });
+  }
+
+  for (const width of [960, 768, 390, 320]) {
+    test(`at ${width} px the burger is there and the logo with the name is not; the menu links home first`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, 'docs/faq/');
+      await expect(logo(page)).toBeHidden();
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      const first = page.locator('#mobile-nav .primary-links a').first();
+      await expect(first).toHaveText('Home');
+      await first.click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator('.home-hero')).toBeVisible();
+    });
+  }
+
+  test('the phone menu marks Home as the current page on the home page, in every language', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [lang, name] of [['en', 'Home'], ['ru', 'Главная'], ['zh', '首页']] as const) {
+      await open(page, rel('/', lang));
+      await page.getByRole('button', { name: /^(Menu|Меню|菜单)$/ }).click();
+      await expect(page.locator('#mobile-nav .primary-links a').first()).toHaveText(name);
+      await expect(page.locator('#mobile-nav .primary-links a').first()).toHaveClass(/active/);
+    }
+  });
+});
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -425,7 +465,7 @@ test.describe('mobile', () => {
       }));
       expect(reach.bottom, `${path} the panel reaches the bottom of the screen`).toBe(reach.viewport);
       for (const link of reach.links) expect(link.pressed, `${path} ${link.name}`).toBe(true);
-      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '')).slice(0, 3), path).toEqual(['Docs', 'Components', 'Changelog']);
+      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '')).slice(0, 4), path).toEqual(['Home', 'Docs', 'Components', 'Changelog']);
     }
   });
 
@@ -549,6 +589,46 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
   });
 }
 
+test.describe('components overview search', () => {
+  const field = (page: Page) => page.getByRole('searchbox', { name: 'Find a component' });
+
+  test('the field has the focus on arrival, so typing filters the cards at once', async ({ page }) => {
+    await open(page, 'components/');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type('pick');
+    await expect(page.locator('.ov .card')).toHaveCount(2);
+    await expect(page.locator('a.card[data-component="DatePicker"]')).toBeVisible();
+    await expect(page.locator('a.card[data-component="TimePicker"]')).toBeVisible();
+    // A group with no match is hidden with its title.
+    await expect(page.locator('.art h2')).toHaveText(['Data entry']);
+  });
+
+  test('Enter opens the first match; spaces, hyphens and case do not matter', async ({ page }) => {
+    await open(page, 'components/');
+    await field(page).fill('date-PICK');
+    await field(page).press('Enter');
+    await expect(page).toHaveURL(/\/components\/date-picker\/$/);
+  });
+
+  test('the translated name finds the component too', async ({ page }) => {
+    await open(page, 'ru/components/');
+    await page.getByRole('searchbox', { name: 'Найти компонент' }).fill('таблица');
+    await expect(page.locator('.ov .card')).toHaveCount(1);
+    await expect(page.locator('a.card[data-component="Table"]')).toBeVisible();
+  });
+
+  test('no match says so, and Escape brings every card back', async ({ page }) => {
+    await open(page, 'components/');
+    const all = await page.locator('.ov .card').count();
+    await field(page).fill('zzz');
+    await expect(page.locator('.ov .card')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'No component matches.' })).toHaveCount(1);
+    await field(page).press('Escape');
+    await expect(field(page)).toHaveValue('');
+    await expect(page.locator('.ov .card')).toHaveCount(all);
+  });
+});
+
 test.describe('the sidebar and the table of contents, with a header that scrolls away', () => {
   test.use({ viewport: VIEWPORTS.wide });
 
@@ -576,71 +656,52 @@ test.describe('home page', () => {
   for (const lang of LANGS) {
     test(`"Browse components" opens the page with the list of components, not the first component (${lang})`, async ({ page }) => {
       await open(page, rel('/', lang));
-      await page.locator('.hero .cta').getByRole('link', { name: BROWSE[lang] }).click();
+      await page.locator('.home-hero .home-cta').getByRole('link', { name: BROWSE[lang] }).click();
       await expect(page).toHaveURL(new RegExp(`/${rel('/components/', lang)}$`));
       await expect(page.locator('a.card[data-component="Button"]')).toBeVisible();
     });
   }
 
-  test('the roadmap lists every ready component, and no alpha label is left', async ({ page }) => {
+  test('the catalogue links every ready component to its page, in the order of the sidebar', async ({ page }) => {
     await open(page, '');
-    const now = page.locator('.road .card').first();
-    await expect(now).toContainText('Button');
-    await expect(now).toContainText('Icon');
-    await expect(now).toContainText('Grid');
-    await expect(now).toContainText('Space');
-    await expect(now).toContainText('Menu');
-    await expect(now).toContainText('Dropdown');
-    await expect(now).toContainText('Pagination');
-    await expect(now).toContainText('Input');
-    await expect(now).toContainText('Checkbox');
-    await expect(now).toContainText('Radio');
-    await expect(now).toContainText('Switch');
-    await expect(now).toContainText('Select');
-    await expect(now).toContainText('DatePicker');
-    await expect(now).toContainText('TimePicker');
-    await expect(now).toContainText('Form');
-    await expect(now).toContainText('Tooltip');
-    await expect(now).toContainText('Typography');
-    await expect(now).toContainText('Empty');
-    await expect(now).toContainText('Form');
-    await expect(now).toContainText('Spin');
-    await expect(now).toContainText('Modal');
-    await expect(now).toContainText('Popconfirm');
-    await expect(now).toContainText('Tag');
-    await expect(now).toContainText('Drawer');
-    await expect(now).toContainText('Message');
-    await expect(now).toContainText('Notification');
-    await expect(now).toContainText('Table');
-    // The ready components follow the order of the sidebar: Button, Typography, Icon, Grid, Space, Menu, Dropdown, Pagination, Input, Checkbox, Radio, Switch, Select, DatePicker, TimePicker, Form, Table, Empty, Tooltip, Popover, Tree, Tag, Spin, Modal, Popconfirm, Drawer, Message, Notification.
-    await expect(now.locator('.chips').nth(1)).toContainText('ellipsis');
-    await expect(now.locator('.chips').nth(2)).toContainText('twoToneColor');
-    await expect(now.locator('.chips').nth(3)).toContainText('gutter');
-    await expect(now.locator('.chips').nth(4)).toContainText('SpaceCompact');
-    await expect(now.locator('.chips').nth(5)).toContainText('selectedKeys');
-    await expect(now.locator('.chips').nth(6)).toContainText('popupRender');
-    await expect(now.locator('.chips').nth(7)).toContainText('showQuickJumper');
-    await expect(now.locator('.chips').nth(8)).toContainText('variant');
-    await expect(now.locator('.chips').nth(9)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(10)).toContainText('orientation');
-    await expect(now.locator('.chips').nth(11)).toContainText('classNames');
-    await expect(now.locator('.chips').nth(12)).toContainText('showSearch');
-    await expect(now.locator('.chips').nth(13)).toContainText('showTime');
-    await expect(now.locator('.chips').nth(14)).toContainText('changeOnScroll');
-    await expect(now.locator('.chips').nth(15)).toContainText('dependencies');
-    await expect(now.locator('.chips').nth(16)).toContainText('rowSelection');
-    await expect(now.locator('.chips').nth(17)).toContainText('imageAlt');
-    await expect(now.locator('.chips').nth(18)).toContainText('placement');
-    await expect(now.locator('.chips').nth(19)).toContainText('content');
-    await expect(now.locator('.chips').nth(20)).toContainText('treeData');
-    await expect(now.locator('.chips').nth(21)).toContainText('CheckableTagGroup');
-    await expect(now.locator('.chips').nth(22)).toContainText('spinning');
-    await expect(now.locator('.chips').nth(23)).toContainText('closeOnOk');
-    await expect(now.locator('.chips').nth(24)).toContainText('onconfirm');
-    await expect(now.locator('.chips').nth(25)).toContainText('resizable');
-    await expect(now.locator('.chips').nth(26)).toContainText('stack');
+    const links = page.locator('.home-catalog a');
+    const ready = componentGroups.flatMap((group) => group.items).filter((item) => item.phase === 'now' && item.path);
+    await expect(links).toHaveText(ready.map((item) => item.name));
+    for (const [i, item] of ready.entries()) await expect(links.nth(i)).toHaveAttribute('href', new RegExp(`${item.path}$`));
+    // The number in the title and in the version pill is the number of ready components.
+    await expect(page.locator('.home-pill')).toContainText(`${ready.length} components`);
+    await expect(page.getByRole('heading', { level: 2, name: `${ready.length} components, ready to use` })).toBeVisible();
     // A version number such as 0.1.0-alpha.2 is not a label; only the word on its own counts.
     await expect(page.locator('body')).not.toContainText(/alpha(?!\.\d)/i);
+  });
+
+  test('on a 320 px phone nothing pushes the page sideways (the facts strip did, by 2 px)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const lang of LANGS) {
+      await open(page, rel('/', lang));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), lang).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('the example screen is live: the search and the status filter narrow the table, and its controls are independent', async ({ page }) => {
+    await open(page, '');
+    const example = page.getByRole('region', { name: /orders screen/ });
+    const rows = example.locator('tbody tr');
+    await expect(rows).toHaveCount(5);
+    await expect(example).toContainText('8 of 8');
+
+    await example.getByRole('textbox', { name: 'Search orders' }).fill('mei');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Mei Chen');
+    await expect(example).toContainText('1 of 8');
+    // The menu keeps its own state.
+    await expect(example.getByRole('menuitemradio', { name: 'Orders' })).toBeChecked();
+
+    await example.getByRole('textbox', { name: 'Search orders' }).fill('');
+    await example.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    await expect(rows).toHaveCount(2);
+    await expect(example).toContainText('2 of 8');
   });
 });
 

@@ -9,6 +9,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- A new home page. Under the title, a live orders screen made of the library (menu, search, status filter, date picker
+  and a table with selection and pages) shows what it is for; below it come the main facts, the reasons to use it, a
+  quick start in three steps and the list of ready components by group. The roadmap with its long column is gone.
+- The components overview has a search field. It has the focus when the page opens with a mouse or a keyboard (not on a
+  touch screen, where it would open the keyboard over the list), filters the cards by the English or the translated name
+  as you type, opens the first match with `Enter` and clears with `Escape`.
+- A new logo: four rounded tiles laid in an S along the diagonal, the last one red. It is in the header (42 px on a
+  wide screen, 34 px below 1100 px), the footer, the tab icon and the link preview image. While the header shows the menu
+  button (960 px and narrower), it shows neither the logo nor the name, and the menu starts with a link to the home page.
+
 ## [0.27.1] - 2026-12-12
 
 ### Fixed
