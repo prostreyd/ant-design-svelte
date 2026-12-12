@@ -141,6 +141,10 @@
   /** The panel is visible: open, or still playing its leave animation. */
   let shown = $state(false);
   let frame = $state<HTMLElement | null>(null);
+  /** Kept out of sight while still open: what the panel stands on is not drawn (specs/popup.md, R3). */
+  let away = $state(false);
+  /** What has to be drawn for the panel to be: the anchor, or for a point the element the popup belongs to. */
+  const standsOn = $derived(anchorElement ?? owner);
 
   let leaveCleanup: (() => void) | null = null;
   let lastPlacement: PopupPlacement | null = null;
@@ -158,6 +162,7 @@
   function finishLeave(): void {
     cancelLeave();
     shown = false;
+    away = false;
     if (destroyOnHidden) mounted = false;
     if (panel) {
       delete panel.dataset.positioned;
@@ -193,14 +198,17 @@
         mounted = true;
         shown = true;
       } else if (shown) {
-        beginLeave();
+        // A panel out of sight has no leave animation to play: its end would never be reported.
+        if (away) finishLeave();
+        else beginLeave();
       }
     });
   });
 
-  // Nesting, outside press and Escape (R9, R13) are handled by the registry while the popup is open.
+  // Nesting, outside press and Escape (R9, R13) are handled by the registry while the popup is open. A panel out of sight
+  // is not in it: it must not take an Escape or a press that was meant for what the user sees.
   $effect(() => {
-    if (!open || !shown) return;
+    if (!open || !shown || away) return;
     return registerLayer({
       id: frameId,
       panel: () => panel,
@@ -247,6 +255,15 @@
     return { left: point.x, top: point.y, width: 0, height: 0 };
   }
 
+  /**
+   * Whether `standsOn` has no box on a page that has one: `display: none` on it or above it (a closed Modal, a part of the
+   * page that is not shown), or it was taken out of the page. `visibility: hidden` keeps the box and does not count: the
+   * button of a table row is often hidden that way until the pointer is on the row, also while its question is open.
+   */
+  function undrawn(): boolean {
+    return standsOn !== null && standsOn.getClientRects().length === 0 && document.documentElement.getClientRects().length > 0;
+  }
+
   const round = (value: number) => Math.round(value * 100) / 100;
   /** A transform is not snapped to the pixel grid as a `left` or a `top` is, and text drawn between pixels blurs. */
   const snap = (value: number) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
@@ -289,6 +306,11 @@
   function update(): void {
     const element = panel as HTMLElement;
     const frameElement = frame as HTMLElement;
+    // With nothing to stand at, a panel would go to the corner of the page: it waits out of sight instead.
+    const gone = undrawn();
+    away = gone;
+    element.hidden = gone;
+    if (gone) return;
     const box = measureAnchor();
     const arrowSize = arrowOn ? ARROW_SIZE : 0;
 
@@ -403,7 +425,9 @@
     const watch = () => {
       watching = requestAnimationFrame(watch);
       const box = measureAnchor();
-      if (box.left === last.left && box.top === last.top && box.width === last.width && box.height === last.height) return;
+      const same = box.left === last.left && box.top === last.top && box.width === last.width && box.height === last.height;
+      // A point stays where it is when its element stops being drawn, so that is asked about by itself.
+      if (same && undrawn() === away) return;
       last = box;
       untrack(update);
     };
@@ -432,7 +456,7 @@
 {#if mounted && anchor !== null}
   <!-- data-ads-overlay-keep: the layer of a popup is made once and kept in the body, so a Modal or a Drawer that opens later would put it out of reach (inert)
        before the popup opens from inside it. A popup is shown by something that is reachable, so it is never part of the page behind a layer. -->
-  <div class={panelClass} hidden={!shown} data-ads-overlay-keep="" bind:this={panel} {@attach portal(target)}>
+  <div class={panelClass} hidden={!shown || away} data-ads-overlay-keep="" bind:this={panel} {@attach portal(target)}>
     <div
       {...rest}
       class={classList('ads-popup-frame', customClass)}

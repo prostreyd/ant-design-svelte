@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- A popup (tooltip, popover, popconfirm, the list of a select and the others) whose button is no longer shown, as when a
+  Modal around it closes, does not move to the top left corner of the page any more. It is out of sight while the button
+  is, and comes back with it; `open` does not change.
+
 ## [0.27.1] - 2026-12-12
 
 ### Fixed
