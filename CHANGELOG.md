@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs the browser tests of the library in Firefox in three parts instead of two: a half no longer fitted in the time
+  limit of its job on a slower GitHub runner.
+
 ### Documentation
 
 - A new home page. Under the title, a live orders screen made of the library (menu, search, status filter, date picker
@@ -22,6 +27,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   button (960 px and narrower), it shows neither the logo nor the name, and the menu starts with a link to the home page.
 - The sidebar and the phone menu of the site are the library `Menu` now, not markup of their own. The whole menu is one
   `Tab` stop that lands on the current page; the arrow keys move between pages and `Enter` opens one.
+
+## [0.27.2] - 2026-12-12
+
+### Fixed
+
+- A popup (tooltip, popover, popconfirm, the list of a select and the others) whose button is no longer shown, as when a
+  Modal around it closes, does not move to the top left corner of the page any more. It is out of sight while the button
+  is, and comes back with it; `open` does not change.
 
 ## [0.27.1] - 2026-12-12
 

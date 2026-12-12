@@ -602,6 +602,41 @@ describe('Popover: closing (P4)', () => {
     expect(document.activeElement).toBe(screen.getByTestId('toggle'));
   });
 
+  // jsdom lays nothing out, so `getClientRects` says for this test what is drawn. The fake clock runs the frames in
+  // which the panel watches its anchor.
+  it('out of sight while its trigger is not drawn: still open, takes no Escape, comes back', async () => {
+    vi.useFakeTimers();
+    let drawn = true;
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+      return (this === document.documentElement || drawn ? [{}] : []) as unknown as DOMRectList;
+    });
+    const onopenchange = vi.fn();
+    await mount({ open: true, onopenchange });
+    const frames = async () => {
+      await vi.advanceTimersByTimeAsync(50);
+      await tick();
+    };
+    await frames();
+    drawn = false;
+    await frames();
+    expect(shown()).toBe(false);
+    key(document.body, 'Escape');
+    await frames();
+    expect(parentOpen()).toBe('true');
+    drawn = true;
+    await frames();
+    expect(shown()).toBe(true);
+    expect(onopenchange).not.toHaveBeenCalled();
+    // Closed while out of sight: it does not come back with the trigger.
+    drawn = false;
+    await frames();
+    await fireEvent.click(screen.getByTestId('toggle'));
+    await frames();
+    drawn = true;
+    await frames();
+    expect(shown()).toBe(false);
+  });
+
   it('a press outside closes it; a press inside does not', async () => {
     await clickOpen();
     press(cardOf()!);

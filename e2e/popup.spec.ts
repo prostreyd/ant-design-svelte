@@ -322,6 +322,62 @@ test.describe('layers and container (R10)', () => {
   });
 });
 
+test.describe('an anchor that is not drawn (R3)', () => {
+  test('the panel goes out of sight with it and comes back to the same place', async ({ page }) => {
+    await lab(page, { open: true });
+    const before = await rect(frame(page));
+    await lab(page, { anchorGone: true });
+    await expect(frame(page)).toBeHidden();
+    await lab(page, { anchorGone: false });
+    await expect(frame(page)).toBeVisible();
+    expect(await rect(frame(page))).toEqual(before);
+  });
+
+  test('visibility: hidden keeps the box of the anchor, and the panel with it', async ({ page }) => {
+    await lab(page, { open: true });
+    await lab(page, { anchorInvisible: true });
+    await expect(frame(page)).toBeVisible();
+  });
+
+  test('out of sight it is still open: it takes no Escape and no press outside', async ({ page }) => {
+    await lab(page, { open: true });
+    await lab(page, { anchorGone: true });
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 5);
+    await lab(page, { anchorGone: false });
+    await expect(frame(page)).toBeVisible();
+    // Back on the screen it closes as before.
+    await page.keyboard.press('Escape');
+    await expect(frame(page)).toBeHidden();
+  });
+
+  test('opened before its anchor is drawn, it shows with the anchor', async ({ page }) => {
+    await lab(page, { anchorGone: true });
+    await lab(page, { open: true });
+    await expect(frame(page)).toBeHidden();
+    await lab(page, { anchorGone: false });
+    await expect(frame(page)).toBeVisible();
+    expectPlaced('bottomLeft', await rect(page.getByTestId('anchor')), await rect(frame(page)));
+  });
+
+  test('closed while out of sight, it does not come back', async ({ page }) => {
+    await lab(page, { open: true });
+    await lab(page, { anchorGone: true });
+    await lab(page, { open: false });
+    await lab(page, { anchorGone: false });
+    await expect(frame(page)).toBeHidden();
+  });
+
+  test('a panel at a point goes with the element it belongs to', async ({ page }) => {
+    await lab(page, { pointOpen: true });
+    await expect(frame(page, 'point-frame')).toBeVisible();
+    await lab(page, { anchorGone: true });
+    await expect(frame(page, 'point-frame')).toBeHidden();
+    await lab(page, { anchorGone: false });
+    await expect(frame(page, 'point-frame')).toBeVisible();
+  });
+});
+
 test.describe('dismissal and focus (R9, R12)', () => {
   test('an outside press closes it; a press on the panel or the anchor does not', async ({ page }) => {
     await lab(page, { open: true });

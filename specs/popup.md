@@ -484,8 +484,27 @@ had been scrolled out of it, and stayed at the edge of the window. A popup that 
 good. The shift now stops at the anchor: the panel leaves the screen with it; with a part of the anchor still on the screen
 nothing changed. Tests: `tests/popupPlacement.test.ts`.
 
-**Not covered.** The popup does not notice that its anchor is no longer drawn (a card or a Modal around it closed): the
-parent closes the popup then.
+A popup whose anchor stops being drawn is the next section.
+
+## A panel whose anchor is not drawn is out of sight (2026-12-12, maintainer's decision)
+
+**The problem.** The panel lives in the body and reads the rectangle of its anchor every frame. A Modal that closes keeps
+its content with `display: none`; the anchor then reports a rectangle of zeros, and the panel went to the top left corner of
+the page and stayed there: a tip with `trigger={[]}` after the Modal was closed, a Popover or the question of a Popconfirm
+after a Modal that closed by itself (the answer of a server).
+
+**The rule (R3).** While the anchor has no box (`getClientRects()` is empty: `display: none` on it or above it, or it left
+the page) the panel is hidden. For a panel at a point the element it belongs to (`owner`) is asked.
+
+- **Hidden, not closed:** `open` stays, nothing is reported, the panel comes back with the anchor. Closing would change the
+  state of the parent and lose what the user had open.
+- While hidden it is not in the layer stack: an `Escape` or a press is for what the user sees.
+- `visibility: hidden` keeps the box, and the panel: a button of a table row is often hidden that way until the pointer is
+  on the row, also while its question is open. A button hidden on the same occasion with `display: none` takes its panel along.
+- An element with `display: contents` has no box and cannot carry a panel (the panel was in the corner before).
+- An engine that lays nothing out (jsdom) hides nothing: the page itself has no box there.
+
+Tests: `e2e/popup.spec.ts` ("an anchor that is not drawn"), `tests/Popover.test.ts`.
 
 Tests: `tests/Tooltip.test.ts`, `tests/Popover.test.ts`, `tests/Popconfirm.test.ts`, the Tooltip page in
 `docs/e2e/site.spec.ts`.

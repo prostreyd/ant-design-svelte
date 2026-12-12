@@ -23,9 +23,11 @@ concurrency:
 # site was cut in two parts for Firefox and WebKit (`--shard`). On 2026-11-20 the library became the slowest (WebKit 12.4 and Firefox
 # 10.7 minutes in one run, 8.3 and 8.7 in the one before: the runners vary), and a change that made every page of the browser tests
 # ask the development server for 848 more modules took the library jobs to 13, 19 and more than 25 minutes (Firefox was stopped by
-# the limit). That cause was removed, and the library is cut the same way as the site: ten e2e jobs (five for the library, five for
-# the site) and the fast checks, so that a slow runner or a slow week has room. What a job costs on top of its tests is under a
-# minute (the container, `npm ci`, the build), so a part is cheap. A new component adds to every job.
+# the limit). That cause was removed, and the library was cut the same way as the site, so that a slow runner or a slow week has
+# room. On 2026-12-12 a half of Firefox of the library took 13 to 25 minutes and was twice stopped by the limit with no test red
+# (the later files of a part run slower than the first ones there), so it has three parts: eleven e2e jobs (six for the library,
+# five for the site) and the fast checks. What a job costs on top of its tests is under a minute (the container, `npm ci`, the
+# build), so a part is cheap. A new component adds to every job.
 #
 # Pinned, not `ubuntu-latest`: on 2026-11-17 that label moved to Ubuntu 26.04, where the WebKit of Playwright 1.65 does not
 # start (`libicudata.so.74: cannot open shared object file`, every WebKit test fails). 24.04 is the image the jobs were green on.
@@ -98,8 +100,9 @@ jobs:
         # (tests/ciPlaywright.test.ts checks that the parts of each engine are complete).
         include:
           - { engine: chromium, shard: 1/1 }
-          - { engine: firefox, shard: 1/2 }
-          - { engine: firefox, shard: 2/2 }
+          - { engine: firefox, shard: 1/3 }
+          - { engine: firefox, shard: 2/3 }
+          - { engine: firefox, shard: 3/3 }
           - { engine: webkit, shard: 1/2 }
           - { engine: webkit, shard: 2/2 }
     # The official image of Playwright: the three browsers and all their system packages are already in it, so a job downloads
@@ -108,7 +111,8 @@ jobs:
     # package-lock.json; tests/ciPlaywright.test.ts fails when they differ, so change both together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
-    # About 4 to 6 minutes for the slowest part; a slow runner adds 40% to that, so the limit leaves room for it.
+    # On 2026-12-12 the slowest parts took up to 18 minutes (Chromium, which has one), and runners vary. A part that the limit stops
+    # with no test red needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

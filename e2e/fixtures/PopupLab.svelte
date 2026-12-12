@@ -22,6 +22,9 @@
     rtl: false,
     preventBlur: false,
     destroyOnHidden: false,
+    anchorGone: false,
+    anchorInvisible: false,
+    pointOpen: false,
     container: 'body' as 'body' | 'scroller' | 'shifted',
     secondOpen: false,
     secondLayer: 'tooltip' as PopupLayer,
@@ -52,12 +55,15 @@
 </script>
 
 <div class="lab" dir={cfg.rtl ? 'rtl' : 'ltr'}>
-  <button
-    type="button"
-    data-testid="anchor"
-    style="position: fixed; z-index: 1; left: {cfg.anchorLeft}px; top: {cfg.anchorTop}px; width: {cfg.anchorWidth}px; height: {cfg.anchorHeight}px; margin: 0; padding: 0"
-    bind:this={anchor}>Anchor</button
-  >
+  <!-- anchorGone: the anchor is not drawn, as inside a closed window. anchorInvisible: it keeps its box. -->
+  <div style:display={cfg.anchorGone ? 'none' : 'contents'}>
+    <button
+      type="button"
+      data-testid="anchor"
+      style="position: fixed; z-index: 1; left: {cfg.anchorLeft}px; top: {cfg.anchorTop}px; width: {cfg.anchorWidth}px; height: {cfg.anchorHeight}px; margin: 0; padding: 0; visibility: {cfg.anchorInvisible ? 'hidden' : 'visible'}"
+      bind:this={anchor}>Anchor</button
+    >
+  </div>
 
   <!-- A tall page, so the page itself can scroll under an open popup. -->
   <div style="position: relative; height: 2400px; width: 100%">
@@ -114,6 +120,11 @@
   data-testid="second-frame"
 >
   <div data-testid="second-content" style="width: {cfg.panelWidth}px; height: {cfg.panelHeight}px">Second</div>
+</Popup>
+
+<!-- At a point of the screen, on behalf of the anchor (a context menu). -->
+<Popup bind:open={cfg.pointOpen} anchor={{ x: 200, y: 150 }} owner={anchor} class="lab-frame" data-testid="point-frame">
+  <div style="width: 120px; height: 60px">Point</div>
 </Popup>
 
 <Popup bind:open={cfg.flowOpen} anchor={flowAnchor} placement="bottom" class="lab-frame" data-testid="flow-frame">
