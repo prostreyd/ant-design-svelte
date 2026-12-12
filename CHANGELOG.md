@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-12
+
 ### Fixed
 
 - A popup (tooltip, popover, popconfirm, the list of a select and the others) whose button is no longer shown, as when a
