@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs the browser tests of the library in Firefox in three parts instead of two: a half no longer fitted in the time
+  limit of its job on a slower GitHub runner.
+
 ## [0.27.2] - 2026-12-12
 
 ### Fixed

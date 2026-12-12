@@ -55,7 +55,7 @@ describe('the Playwright image of the CI', () => {
 // The two e2e jobs run once for every engine, at the same time, so a run takes the time of one part and not of all of them
 // (2026-11-19: 16 and 26 minutes one after the other, about a third of that apart). Firefox and WebKit are the slowest engines, so
 // both jobs cut them in two parts (`--shard`): the site since 2026-11-19, the library since 2026-11-20, when its jobs took 13, 19
-// and more than 25 minutes for a while and Firefox was stopped by the limit.
+// and more than 25 minutes for a while and Firefox was stopped by the limit; its Firefox is in three parts since 2026-12-12.
 describe('the e2e jobs of the CI go by engine', () => {
   const configured = (file: string) => [...readFileSync(join(root, file), 'utf8').matchAll(/name:\s*'(\w+)'/g)].map((match) => match[1]);
   // One `{ engine, shard }` line per part in the `include:` of the matrix of a job.
