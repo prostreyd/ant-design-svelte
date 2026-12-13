@@ -2668,9 +2668,9 @@ test.describe('Grid page', () => {
   });
 });
 
-// The demos of a component page stand in two columns in the order of reading (1 | 2, 3 | 4, ...), a demo marked `wide` takes a whole
-// row, and on a phone there is one column. With CSS columns a block jumped to the top of the other column when it did not fit, and
-// the order depended on the heights.
+// The demos of a component page stand in two columns (1, 3, 5, ... on the left, 2, 4, 6, ... on the right) that go down on their
+// own, a demo marked `wide` takes a whole row, and on a phone there is one column. With CSS columns a block jumped to the top of
+// the other column when it did not fit, and the order depended on the heights.
 test.describe('Spin page', () => {
   /** The example section with the given title. */
   const demoOf = (page: Page, title: string) => page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
@@ -3047,44 +3047,64 @@ test.describe('demos of a component page: reading order', () => {
   test.describe('on a laptop', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
     for (const path of componentPaths) {
-      test(`${path}: the demos fill the rows 1 | 2, 3 | 4, ... from the left, and a wide demo takes a row alone`, async ({ page }) => {
+      test(`${path}: odd demos on the left, even ones on the right, each 16 px below the one before it in its column`, async ({ page }) => {
         await open(page, rel(path));
-        const boxes = await boxesOf(page);
-        expect(boxes.length).toBeGreaterThan(1);
-        const left = Math.min(...boxes.map((box) => box.x));
-        // A column is as wide as the widest narrow demo; when every demo is wide (the Menu page), it is half of a row less the gap.
-        const narrow = boxes.filter((box) => !box.wide).map((box) => box.width);
-        const column = narrow.length > 0 ? Math.max(...narrow) : (Math.max(...boxes.map((box) => box.width)) - 16) / 2;
-        let slot = 0; // 0: the next demo opens a row on the left, 1: it completes the row on the right
-        let above = 0; // the bottom of the rows before the current one
-        let rowTop = 0;
-        let rowBottom = 0;
-        boxes.forEach((box, i) => {
-          const name = `demo ${i + 1}`;
-          if (box.wide) {
-            above = Math.max(above, rowBottom);
-            expect(Math.abs(box.x - left), `${name} (wide) starts at the left edge`).toBeLessThan(1);
-            expect(box.width, `${name} (wide) is wider than a column`).toBeGreaterThan(column + 100);
-            expect(box.top, `${name} (wide) starts below the rows before`).toBeGreaterThanOrEqual(above - 1);
-            rowTop = box.top;
-            rowBottom = box.bottom;
-            slot = 0;
-          } else if (slot === 0) {
-            above = Math.max(above, rowBottom);
-            expect(Math.abs(box.x - left), `${name} is in the left column`).toBeLessThan(1);
-            expect(box.top, `${name} starts below the rows before`).toBeGreaterThanOrEqual(above - 1);
-            rowTop = box.top;
-            rowBottom = box.bottom;
-            slot = 1;
-          } else {
-            expect(box.x, `${name} is in the right column`).toBeGreaterThan(left + 100);
-            expect(Math.abs(box.top - rowTop), `${name} starts in the row of the demo before`).toBeLessThan(1);
-            rowBottom = Math.max(rowBottom, box.bottom);
-            slot = 0;
-          }
-        });
+        await expect(page.locator('.demos')).toHaveClass(/packed/);
+        // Read again until it holds: a demo that is still changing its height is placed in the next frame.
+        await expect(async () => {
+          const boxes = await boxesOf(page);
+          expect(boxes.length).toBeGreaterThan(1);
+          const left = Math.min(...boxes.map((box) => box.x));
+          const full = await page.locator('.demos').evaluate((list) => list.getBoundingClientRect().width);
+          const half = (full - 16) / 2;
+          // A narrow demo with no partner between wide ones (or a wide one and an end of the list) takes the whole row.
+          const alone = (i: number) =>
+            !boxes[i].wide && (i === 0 || boxes[i - 1].wide) && (i === boxes.length - 1 || boxes[i + 1].wide);
+          let next: 'left' | 'right' = 'left';
+          let bottomLeft: number | undefined; // the bottom of the last demo of each column
+          let bottomRight: number | undefined;
+          boxes.forEach((box, i) => {
+            const name = `demo ${i + 1}`;
+            if (box.wide || alone(i)) {
+              expect(Math.abs(box.x - left), `${name} (whole row) starts at the left edge`).toBeLessThan(1);
+              expect(Math.abs(box.width - full), `${name} (whole row) is as wide as the list`).toBeLessThan(1);
+              const above = Math.max(bottomLeft ?? -Infinity, bottomRight ?? -Infinity);
+              if (above > -Infinity) expect(Math.abs(box.top - above - 16), `${name} (whole row) is 16 px below both columns`).toBeLessThan(1.5);
+              bottomLeft = bottomRight = box.bottom;
+              next = 'left';
+              return;
+            }
+            expect(Math.abs(box.width - half), `${name} is half of the list`).toBeLessThan(1);
+            if (next === 'left') expect(Math.abs(box.x - left), `${name} is in the left column`).toBeLessThan(1);
+            else expect(Math.abs(box.x - (left + half + 16)), `${name} is in the right column`).toBeLessThan(1);
+            const above = next === 'left' ? bottomLeft : bottomRight;
+            if (above !== undefined) expect(Math.abs(box.top - above - 16), `${name} is 16 px below the demo before it in its column`).toBeLessThan(1.5);
+            if (next === 'left') bottomLeft = box.bottom;
+            else bottomRight = box.bottom;
+            next = next === 'left' ? 'right' : 'left';
+          });
+        }).toPass({ timeout: 5000 });
       });
     }
+
+    // With rows, the open code of a demo made its row taller and left a hole in the other column.
+    test('the code of a demo opens without moving the other column', async ({ page }) => {
+      await open(page, 'components/select/');
+      const demo = (i: number) => page.locator('section.demo').nth(i);
+      const boxes = async () => (await boxesOf(page)).slice(0, 4); // in the page, not in the window: the click may scroll
+      const before = await boxes();
+      await demo(0).getByRole('button', { name: 'Show code' }).click();
+      await expect(demo(0).locator('.demo-code')).toBeVisible();
+      const after = await boxes();
+      const opened = after[0].bottom - before[0].bottom;
+      expect(opened).toBeGreaterThan(100);
+      // Firefox rounds the place in the page after the scroll by a few millionths of a pixel.
+      for (const i of [1, 3]) {
+        expect(Math.abs(after[i].top - before[i].top), `demo ${i + 1} (right column) stays`).toBeLessThan(0.5);
+        expect(Math.abs(after[i].bottom - before[i].bottom), `demo ${i + 1} (right column) keeps its height`).toBeLessThan(0.5);
+      }
+      expect(Math.abs(after[2].top - before[2].top - opened), 'demo 3 moves down by the height of the code').toBeLessThan(1.5);
+    });
   });
 
   test.describe('on a phone', () => {

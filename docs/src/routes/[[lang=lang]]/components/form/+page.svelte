@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { demoColumns } from '#docs/demo-columns';
   import CodeBlock from '#docs/components/CodeBlock.svelte';
   import Crumbs from '#docs/components/Crumbs.svelte';
   import Demo from '#docs/components/Demo.svelte';
@@ -102,7 +103,7 @@
 <div class="callout"><T k="fm.v.note" /></div>
 
 <h2 id="examples"><T k="b.h.ex" /></h2>
-<div class="demos">
+<div class="demos" {@attach demoColumns}>
   {#each demos as demo (demo.slug)}
     {@const example = formExamples.find((item) => item.slug === demo.slug)}
     {#if example}

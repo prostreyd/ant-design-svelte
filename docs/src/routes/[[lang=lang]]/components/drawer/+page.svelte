@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { demoColumns } from '#docs/demo-columns';
   import Crumbs from '#docs/components/Crumbs.svelte';
   import Demo from '#docs/components/Demo.svelte';
   import Html from '#docs/components/Html.svelte';
@@ -48,7 +49,7 @@
 </ul>
 
 <h2 id="examples"><T k="b.h.ex" /></h2>
-<div class="demos">
+<div class="demos" {@attach demoColumns}>
   {#each demos as demo (demo.slug)}
     {@const example = drawerExamples.find((item) => item.slug === demo.slug)}
     {#if example}

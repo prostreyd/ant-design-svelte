@@ -16,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- The examples of a component page stand in two columns that go down on their own: each example is 16 px below the one
+  before it in its column (odd ones on the left, even ones on the right), not below the taller example of a row. A short
+  example no longer leaves a hole under it, opening the code of an example no longer moves the other column, and an
+  example alone between two wide ones takes the whole row. On a phone the examples stay in one column.
 - A new home page. Under the title, a live orders screen made of the library (menu, search, status filter, date picker
   and a table with selection and pages) shows what it is for; below it come the main facts, the reasons to use it, a
   quick start in three steps and the list of ready components by group. The roadmap with its long column is gone.
