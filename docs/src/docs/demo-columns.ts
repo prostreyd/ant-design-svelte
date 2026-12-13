@@ -59,7 +59,10 @@ export function demoColumns(list: HTMLElement): () => void {
   function unpack() {
     list.classList.remove('packed');
     list.style.removeProperty('height');
-    for (const demo of demos()) for (const name of STYLES) demo.style.removeProperty(name);
+    for (const demo of demos()) {
+      for (const name of STYLES) demo.style.removeProperty(name);
+      delete demo.dataset.column;
+    }
   }
 
   function layout() {
@@ -71,6 +74,8 @@ export function demoColumns(list: HTMLElement): () => void {
     );
     items.forEach((demo, i) => {
       const { column, top } = slots[i];
+      // The open code of a narrow demo takes the width of the whole list; site.css needs the column to know which way it grows.
+      demo.dataset.column = column;
       demo.style.position = 'absolute';
       demo.style.top = `${top}px`;
       demo.style.left = column === 'right' ? `calc(50% + ${GAP / 2}px)` : '0';

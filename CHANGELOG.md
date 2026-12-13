@@ -20,6 +20,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   before it in its column (odd ones on the left, even ones on the right), not below the taller example of a row. A short
   example no longer leaves a hole under it, opening the code of an example no longer moves the other column, and an
   example alone between two wide ones takes the whole row. On a phone the examples stay in one column.
+- The code of an example opens across both columns, over the other one, like a list that drops down; its own column moves
+  down under it. While the code is on the screen, a "Hide code" button stays at the bottom of the screen; it closes the
+  code, brings the example back into view and gives the focus back to its code button. `Escape` closes the code too, from
+  the buttons of the example or from the code, but not from a control inside the example, where it belongs to the control.
+  A click outside the code does not close it.
 - A new home page. Under the title, a live orders screen made of the library (menu, search, status filter, date picker
   and a table with selection and pages) shows what it is for; below it come the main facts, the reasons to use it, a
   quick start in three steps and the list of ready components by group. The roadmap with its long column is gone.

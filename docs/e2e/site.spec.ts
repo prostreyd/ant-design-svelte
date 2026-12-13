@@ -741,6 +741,8 @@ test.describe('Button page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      // The open code lies over the other column: closed again, so that it covers no toggle of the next demos.
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/button/${String(i + 1).padStart(2, '0')}-${demos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -862,6 +864,7 @@ test.describe('Switch page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/switch/${String(i + 1).padStart(2, '0')}-${switchDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1024,6 +1027,7 @@ test.describe('Input page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/input/${String(i + 1).padStart(2, '0')}-${inputDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1181,6 +1185,7 @@ test.describe('Space page', () => {
       await expect(demo.locator('.demo-pre :is(.ads-space, .ads-space-compact)').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/space/${String(i + 1).padStart(2, '0')}-${spaceDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1254,6 +1259,7 @@ test.describe('DatePicker page', () => {
       await expect(demo.locator('.demo-pre .ads-picker').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/date-picker/${String(i + 1).padStart(2, '0')}-${datePickerDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1388,6 +1394,7 @@ test.describe('TimePicker page', () => {
       await expect(demo.locator('.demo-pre .ads-time-picker').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/time-picker/${String(i + 1).padStart(2, '0')}-${timePickerDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1527,6 +1534,7 @@ test.describe('Select page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/select/${String(i + 1).padStart(2, '0')}-${selectDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1652,6 +1660,7 @@ test.describe('Checkbox page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/checkbox/${String(i + 1).padStart(2, '0')}-${checkboxDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -1825,6 +1834,7 @@ test.describe('Radio page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/radio/${String(i + 1).padStart(2, '0')}-${radioDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2034,6 +2044,7 @@ test.describe('Popover page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/popover/${String(i + 1).padStart(2, '0')}-${popoverDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2196,6 +2207,7 @@ test.describe('Tag page', () => {
       await expect(demo.locator('.demo-pre').locator('.ads-tag, .ads-tag-checkable').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/tag/${String(i + 1).padStart(2, '0')}-${tagDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2272,6 +2284,7 @@ test.describe('Popconfirm page', () => {
       await expect(demo.locator('.demo-pre .ads-popover-trigger').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/popconfirm/${String(i + 1).padStart(2, '0')}-${popconfirmDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2382,6 +2395,7 @@ test.describe('Tooltip page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/tooltip/${String(i + 1).padStart(2, '0')}-${tooltipDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2547,6 +2561,7 @@ test.describe('Grid page', () => {
       await expect(demo.locator('.demo-pre .ads-row').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/grid/${String(i + 1).padStart(2, '0')}-${gridDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2690,6 +2705,7 @@ test.describe('Spin page', () => {
       else await expect(demo.locator('.demo-pre .ads-spin').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/spin/${String(i + 1).padStart(2, '0')}-${spinDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -2828,6 +2844,7 @@ test.describe('Typography page', () => {
       await expect(demo.locator('.demo-pre .ads-typography').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/typography/${String(i + 1).padStart(2, '0')}-${typographyDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -3105,6 +3122,109 @@ test.describe('demos of a component page: reading order', () => {
       }
       expect(Math.abs(after[2].top - before[2].top - opened), 'demo 3 moves down by the height of the code').toBeLessThan(1.5);
     });
+
+    // The code of a narrow demo drops down over the whole list, from the left column and from the right one alike.
+    for (const index of [0, 1]) {
+      test(`the open code of the ${index ? 'right' : 'left'} demo is as wide as the list and lies over the other column`, async ({ page }) => {
+        await open(page, 'components/select/');
+        const demo = page.locator('section.demo').nth(index);
+        await demo.getByRole('button', { name: 'Show code' }).click();
+        const code = demo.locator('.demo-code');
+        await expect(code).toBeVisible();
+        const list = await page.locator('.demos').boundingBox();
+        const box = await code.boundingBox();
+        expect(Math.abs(box!.x - list!.x), 'the code starts at the left edge of the list').toBeLessThan(1);
+        expect(Math.abs(box!.width - list!.width), 'the code is as wide as the list').toBeLessThan(1);
+        // A point of the code over the other column belongs to the code, not to the demo under it.
+        await code.locator('pre').evaluate((pre) => pre.scrollIntoView({ block: 'center' }));
+        const over = await code.evaluate((panel, right) => {
+          const r = panel.getBoundingClientRect();
+          const x = right ? r.left + r.width * 0.25 : r.left + r.width * 0.75;
+          return panel.contains(document.elementFromPoint(x, Math.min(r.bottom, innerHeight) - 80));
+        }, index === 1);
+        expect(over).toBe(true);
+      });
+    }
+
+    test('the panel opened last lies on top of one opened before it', async ({ page }) => {
+      await open(page, 'components/select/');
+      const demo = (i: number) => page.locator('section.demo').nth(i);
+      // From the keyboard: a toggle may lie under the panel opened before it.
+      const show = async (i: number) => {
+        await demo(i).getByRole('button', { name: 'Show code' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(demo(i).locator('.demo-code')).toBeVisible();
+      };
+      const z = (i: number) => demo(i).evaluate((section) => Number(getComputedStyle(section).zIndex));
+      await show(1);
+      await show(0);
+      expect(await z(0)).toBeGreaterThan(await z(1));
+      await demo(1).locator('.demo-act button[aria-expanded]').focus();
+      await page.keyboard.press('Enter'); // closed
+      await show(1);
+      expect(await z(1)).toBeGreaterThan(await z(0));
+    });
+
+    test('"Hide code" stays at the bottom of the screen inside long code, closes it and gives the focus back to the toggle', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, 'components/select/');
+      const demo = page.locator('section.demo').nth(1);
+      const toggle = demo.locator('.demo-act').getByRole('button', { name: 'Show code' });
+      await toggle.click();
+      const pre = demo.locator('.demo-code pre');
+      // The middle of the code in the middle of the screen: its end is below the screen.
+      await pre.evaluate((element) => {
+        const r = element.getBoundingClientRect();
+        scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
+      });
+      expect(await pre.evaluate((element) => element.getBoundingClientRect().bottom > innerHeight + 100)).toBe(true);
+      const hide = demo.locator('.demo-hide').getByRole('button', { name: 'Hide code' });
+      await expect(async () => {
+        const box = (await hide.boundingBox())!;
+        const height = page.viewportSize()!.height;
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
+        expect(box.y + box.height).toBeGreaterThan(height - 100);
+      }).toPass({ timeout: 3000 });
+      await hide.click();
+      await expect(demo.locator('.demo-code')).toBeHidden();
+      const shown = demo.locator('.demo-act').getByRole('button', { name: 'Show code' });
+      await expect(shown).toBeFocused();
+      await expect(shown).toBeInViewport();
+    });
+
+    test('with only the top of the code on the screen, "Hide code" stays 30 px under the top of the code', async ({ page }) => {
+      await open(page, 'components/select/');
+      const demo = page.locator('section.demo').nth(1);
+      await demo.locator('.demo-act').getByRole('button', { name: 'Show code' }).click();
+      const code = demo.locator('.demo-code');
+      const hide = demo.locator('.demo-hide').getByRole('button', { name: 'Hide code' });
+      // The top of the code 30, 60 and 120 px above the bottom of the screen: the button may be cut by the screen, never
+      // above the code.
+      for (const shown of [30, 60, 120]) {
+        await code.evaluate((panel, shown) => scrollBy(0, panel.getBoundingClientRect().top - innerHeight + shown), shown);
+        await expect(async () => {
+          const top = (await code.boundingBox())!.y;
+          const button = (await hide.boundingBox())!.y;
+          expect(button - top, `${shown} px of the code on the screen`).toBeGreaterThanOrEqual(29.5);
+        }).toPass({ timeout: 3000 });
+      }
+    });
+
+    test('Escape closes the code from its buttons, but not from a control of the example', async ({ page }) => {
+      await open(page, 'components/select/');
+      const demo = page.locator('section.demo').first();
+      const toggle = demo.locator('.demo-act button[aria-expanded]');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      // In the example Escape is the example's own: closing a list, clearing a search.
+      await demo.locator('.demo-pre').getByRole('combobox').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await toggle.focus();
+      await page.keyboard.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggle).toBeFocused();
+    });
   });
 
   test.describe('on a phone', () => {
@@ -3120,6 +3240,18 @@ test.describe('demos of a component page: reading order', () => {
         });
       });
     }
+
+    test('the open code stays inside its demo, with "Hide code" under it', async ({ page }) => {
+      await open(page, 'components/select/');
+      const demo = page.locator('section.demo').nth(1);
+      await demo.getByRole('button', { name: 'Show code' }).click();
+      const outer = (await demo.boundingBox())!;
+      const code = (await demo.locator('.demo-code').boundingBox())!;
+      expect(code.x).toBeGreaterThanOrEqual(outer.x);
+      expect(code.x + code.width).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
+      await demo.locator('.demo-hide').getByRole('button', { name: 'Hide code' }).click();
+      await expect(demo.locator('.demo-code')).toBeHidden();
+    });
   });
 });
 
@@ -3144,6 +3276,7 @@ test.describe('Message page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/message/${String(i + 1).padStart(2, '0')}-${messageDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -3264,6 +3397,7 @@ test.describe('Notification page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/notification/${String(i + 1).padStart(2, '0')}-${notificationDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -3409,6 +3543,7 @@ test.describe('Modal page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/modal/${String(i + 1).padStart(2, '0')}-${modalDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -3650,6 +3785,7 @@ test.describe('Form page', () => {
       await expect(demo.locator('.demo-pre .ads-form').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/form/${String(i + 1).padStart(2, '0')}-${formDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -3881,6 +4017,7 @@ test.describe('Menu page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/menu/${String(i + 1).padStart(2, '0')}-${menuDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -4032,6 +4169,7 @@ test.describe('Icon page', () => {
       await expect(demo.locator('.demo-pre .ads-icon').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = ((await demo.locator('.demo-code pre').textContent()) ?? '').trimEnd();
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/icon/${String(i + 1).padStart(2, '0')}-${iconDemos[i].slug}.svelte`, import.meta.url);
       const own = readFileSync(file, 'utf8').trimEnd();
       if (iconDemos[i].slug === 'component') {
@@ -4421,6 +4559,7 @@ test.describe('Dropdown page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/dropdown/${String(i + 1).padStart(2, '0')}-${dropdownDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -4594,6 +4733,7 @@ test.describe('Drawer page', () => {
 
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/drawer/${String(i + 1).padStart(2, '0')}-${drawerDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -4954,6 +5094,7 @@ test.describe('Pagination page', () => {
       await expect(demo.locator('.demo-pre nav.ads-pagination, .demo-pre button').first()).toBeAttached();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/pagination/${String(i + 1).padStart(2, '0')}-${paginationDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -5113,6 +5254,7 @@ test.describe('Empty page', () => {
       if (!['list', 'select'].includes(emptyDemos[i].slug)) await expect(demo.locator('.demo-pre .ads-empty').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/empty/${String(i + 1).padStart(2, '0')}-${emptyDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
@@ -5203,6 +5345,7 @@ test.describe('Tree page', () => {
       await expect(demo.locator('.demo-pre [role="tree"]').first()).toBeVisible();
       await demo.getByRole('button', { name: 'Show code' }).click();
       const shown = (await demo.locator('.demo-code pre').textContent()) ?? '';
+      await demo.locator('.demo-act').getByRole('button', { name: 'Hide code' }).click();
       const file = new URL(`../src/docs/examples/tree/${String(i + 1).padStart(2, '0')}-${treeDemos[i].slug}.svelte`, import.meta.url);
       expect(shown.trimEnd()).toBe(readFileSync(file, 'utf8').trimEnd());
     }
