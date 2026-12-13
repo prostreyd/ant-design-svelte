@@ -63,6 +63,7 @@
         description={demo.description[lang]}
         code={example.code}
         example={example.component}
+        wide={demo.wide}
       />
     {/if}
   {/each}
