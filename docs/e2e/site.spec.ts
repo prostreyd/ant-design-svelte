@@ -3049,33 +3049,38 @@ test.describe('the footer on the narrowest phone', () => {
   }
 });
 
-test.describe('demos of a component page: on the narrowest phone', () => {
-  const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
-  test.use({ viewport: { width: 320, height: 800 } });
-  for (const path of componentPaths) {
-    test(`${path}: nothing of an example goes out of its box at the sides`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await open(page, rel(path));
-      await expect(page.locator('section.demo').first()).toBeVisible();
-      const out = await page.locator('section.demo .demo-pre').evaluateAll((previews) =>
-        previews.flatMap((preview) => {
-          const box = preview.getBoundingClientRect();
-          const past = (element: Element): boolean => {
-            const style = getComputedStyle(element);
-            // A layer (a popup, a fixed example) is placed on its own.
-            if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') return false;
-            const own = element.getBoundingClientRect();
-            if (own.width > 0 && (own.right > box.right + 1 || own.left < box.left - 1)) return true;
-            // What scrolls or cuts on its own answers for what it holds.
-            return style.overflowX === 'visible' && [...element.children].some(past);
-          };
-          return [...preview.children].some(past) ? [preview.closest('section.demo')?.querySelector('.demo-title')?.textContent] : [];
-        })
-      );
-      expect(out).toEqual([]);
-    });
-  }
-});
+// The six widths of the check by eye (phone 320 and 390, tablet 768 and 1024, desktop 1100 and 1440). The narrowest
+// phone runs in the three engines; the other widths run in Chromium only, so that CI stays within its time.
+for (const width of [320, 390, 768, 1024, 1100, 1440]) {
+  test.describe(width === 320 ? 'demos of a component page: on the narrowest phone' : `demos of a component page: at ${width} px`, () => {
+    const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
+    test.use({ viewport: { width, height: 800 } });
+    test.skip(({ browserName }) => width !== 320 && browserName !== 'chromium', 'widths other than 320 px run in Chromium only');
+    for (const path of componentPaths) {
+      test(`${path}: nothing of an example goes out of its box at the sides`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, rel(path));
+        await expect(page.locator('section.demo').first()).toBeVisible();
+        const out = await page.locator('section.demo .demo-pre').evaluateAll((previews) =>
+          previews.flatMap((preview) => {
+            const box = preview.getBoundingClientRect();
+            const past = (element: Element): boolean => {
+              const style = getComputedStyle(element);
+              // A layer (a popup, a fixed example) is placed on its own.
+              if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') return false;
+              const own = element.getBoundingClientRect();
+              if (own.width > 0 && (own.right > box.right + 1 || own.left < box.left - 1)) return true;
+              // What scrolls or cuts on its own answers for what it holds.
+              return style.overflowX === 'visible' && [...element.children].some(past);
+            };
+            return [...preview.children].some(past) ? [preview.closest('section.demo')?.querySelector('.demo-title')?.textContent] : [];
+          })
+        );
+        expect(out).toEqual([]);
+      });
+    }
+  });
+}
 
 test.describe('demos of a component page: reading order', () => {
   const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
