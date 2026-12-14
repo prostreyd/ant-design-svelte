@@ -16,6 +16,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- A playground. Each example has an "Edit in the playground" link (a lightning glyph) that opens, in a new tab, a page
+  with its code in an editor (CodeMirror 6) and the example running beside it in a frame of its own. The code is
+  compiled in the browser on every change (the Svelte compiler in a worker) and runs with the library of the site
+  itself, so it opens in about a second, needs no install and works for API not yet on npm. A compile error is shown
+  with its file, line and column while the frame keeps the last example that compiled; Reset brings the code back; an
+  example with a part has a tab per file. Tab leaves the editor. Changes stay until the page is reloaded.
+- The playground editor helps with the library. Hovering a component tells how many properties it has and links to its
+  page; hovering a property shows its type, its default and its description in the language of the page, taken from the
+  API tables of the site. Ctrl+Shift+Space shows the same tip at the cursor (Escape hides it). In the tag of a component
+  the list offers its properties with their types first, those set already left out, and the attributes of HTML after
+  them under a heading of their own. A property with a set of values offers them as soon as = is typed and while its
+  value is typed: the string values of its type in their order, and true and false for a boolean. Tab or Enter puts the
+  chosen one in at once, replacing what was typed; with no list open, Tab still leaves the editor.
+- The buttons under an example are in a new order: copy on the left, the playground in the middle, the code toggle on
+  the right. Each is named by a Tooltip of the library on hover and focus, instead of the title of the browser.
 - The examples of a component page stand in two columns that go down on their own: each example is 16 px below the one
   before it in its column (odd ones on the left, even ones on the right), not below the taller example of a row. A short
   example no longer leaves a hole under it, opening the code of an example no longer moves the other column, and an

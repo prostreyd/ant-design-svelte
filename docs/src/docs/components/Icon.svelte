@@ -1,7 +1,7 @@
 <script lang="ts">
   export type IconName =
     | 'search' | 'chevron' | 'globe' | 'moon' | 'sun' | 'menu' | 'copy' | 'check' | 'code' | 'code-slash' | 'github'
-    | 'cube' | 'circle-check' | 'dots' | 'layers' | 'close';
+    | 'cube' | 'circle-check' | 'dots' | 'layers' | 'close' | 'bolt';
 
   let { name, class: className = '' }: { name: IconName; class?: string } = $props();
 </script>
@@ -18,6 +18,7 @@
     {:else if name === 'moon'}<path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z" />
     {:else if name === 'sun'}<circle cx="8" cy="8" r="3" /><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" />
     {:else if name === 'menu'}<path d="M2 4h12M2 8h12M2 12h12" />
+    {:else if name === 'bolt'}<path d="M9.2 1.5 3.6 9h4.1l-1 5.5L12.4 7H8.3l.9-5.5Z" />
     {:else if name === 'close'}<path d="m3.5 3.5 9 9M12.5 3.5l-9 9" />
     {:else if name === 'copy'}<rect x="5" y="5" width="9" height="9" rx="1.5" /><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" />
     {:else if name === 'check'}<path d="M3 8.5 6.5 12 13 4.5" />

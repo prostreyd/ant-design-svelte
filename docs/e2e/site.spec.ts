@@ -1,5 +1,5 @@
 // End-to-end tests of the built documentation site (see playwright.config.ts).
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demos } from '../src/docs/data/button.ts';
@@ -751,7 +751,7 @@ test.describe('Button page', () => {
   test('the code toggle looks different when the code is shown: another glyph and a tinted background', async ({ page }) => {
     await open(page, 'components/button/');
     const demo = page.locator('section.demo').first();
-    const toggle = demo.locator('.demo-act .icon-btn').first();
+    const toggle = demo.locator('.demo-act button[aria-expanded]');
     const glyph = () => toggle.locator('svg path').evaluateAll((paths) => paths.map((path) => path.getAttribute('d')).join('|'));
 
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -775,6 +775,32 @@ test.describe('Button page', () => {
     await page.mouse.move(0, 0);
     await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(toggle).toHaveAccessibleName('Show code');
+  });
+
+  test('the buttons of an example: copy, the playground, then the code on the right, each named by a Tooltip on hover and focus', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/button/');
+    const act = page.locator('section.demo').first().locator('.demo-act');
+    const controls = act.locator('button, a');
+    await expect(controls).toHaveCount(3);
+    await expect(controls.nth(0)).toHaveAccessibleName('Copy code');
+    await expect(controls.nth(1)).toHaveAccessibleName('Edit in the playground (opens in a new tab)');
+    await expect(controls.nth(2)).toHaveAccessibleName('Show code');
+    // The order on the screen is the order in the document (and for Tab).
+    const xs = await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().x));
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    // A Tooltip of the library, not the title of the browser.
+    for (const [i, text] of [[0, 'Copy code'], [1, 'Edit in the playground'], [2, 'Show code']] as const) {
+      await expect(controls.nth(i)).not.toHaveAttribute('title');
+      await controls.nth(i).hover();
+      await expect(page.getByRole('tooltip')).toHaveText(text);
+      await page.mouse.move(0, 0);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+    }
+    await controls.nth(2).focus();
+    await expect(page.getByRole('tooltip')).toHaveText('Show code');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tooltip')).toHaveText('Hide code');
   });
 
   test('copy puts the source of the example on the clipboard', async ({ page, context, browserName }) => {
@@ -3210,7 +3236,7 @@ test.describe('demos of a component page: reading order', () => {
       }
     });
 
-    test('Escape closes the code from its buttons, but not from a control of the example', async ({ page }) => {
+    test('Escape closes the code from its buttons (after their Tooltip), but not from a control of the example', async ({ page }) => {
       await open(page, 'components/select/');
       const demo = page.locator('section.demo').first();
       const toggle = demo.locator('.demo-act button[aria-expanded]');
@@ -3221,6 +3247,11 @@ test.describe('demos of a component page: reading order', () => {
       await page.keyboard.press('Escape');
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await toggle.focus();
+      // The focus shows the Tooltip of the toggle: the first Escape closes it, the nearest popup, and the code stays.
+      await expect(page.getByRole('tooltip')).toHaveText('Hide code');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await page.keyboard.press('Escape');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect(toggle).toBeFocused();
@@ -5536,4 +5567,280 @@ test.describe('the compact block of a date or time page', () => {
       });
     }
   }
+});
+
+// The playground (docs/src/routes/[[lang=lang]]/playground/): the code of an example in an editor, the example running in a frame.
+test.describe('Playground page', () => {
+  const frame = (page: Page) => page.frameLocator('.pl-preview iframe');
+  /** The editor of CodeMirror: its text and the place to type. */
+  const editor = (page: Page) => page.locator('.pl-editor .cm-content');
+
+  test('opens the example of the address and runs it in its frame', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(page.locator('h1')).toContainText('Types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await expect(editor(page)).toContainText('<Button type="primary">Primary</Button>');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Button' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to the page' })).toHaveAttribute('href', /components\/button\/#example-types$/);
+  });
+
+  test('without an address it opens the first example, and an unknown one says so with a way out', async ({ page }) => {
+    await open(page, 'playground/');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await open(page, 'playground/?example=button/nothing');
+    await expect(page.getByRole('alert')).toContainText('There is no such example');
+    await expect(page.getByRole('alert').getByRole('link', { name: 'Components overview' })).toBeVisible();
+    await expect(page.locator('.pl-preview iframe')).toHaveCount(0);
+  });
+
+  test('an edit runs at once; a compile error shows its place and the frame keeps the last example; Reset brings the code back', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await expect(reset).toBeDisabled();
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+    // insertText: typed characters would meet the closing tags the editor adds by itself.
+    await page.keyboard.insertText('\n<Button danger>Edited</Button>');
+    await expect(frame(page).getByRole('button', { name: 'Edited' })).toBeVisible();
+    await expect(reset).toBeEnabled();
+
+    await page.keyboard.insertText('\n<Button');
+    await expect(page.locator('.pl-problem')).toHaveText(/^Compile error \(App\.svelte:\d+:\d+\): /);
+    await expect(frame(page).getByRole('button', { name: 'Edited' })).toBeVisible();
+
+    await reset.click();
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await expect(frame(page).getByRole('button', { name: 'Edited' })).toHaveCount(0);
+    await expect(page.locator('.pl-problem')).toBeHidden();
+    await expect(editor(page)).not.toContainText('Edited');
+    await expect(reset).toBeDisabled();
+  });
+
+  test('an error while the example runs is shown under the editor', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.insertText("\n{(() => { throw new Error('boom'); })()}");
+    await expect(page.locator('.pl-problem')).toHaveText(/^Error in the example: .*boom/);
+  });
+
+  test('an example with a part has a tab per file, and an edit of the part runs too', async ({ page }) => {
+    await open(page, 'playground/?example=icon/component');
+    const tabs = page.getByRole('tablist', { name: 'Files of the example' }).getByRole('tab');
+    await expect(tabs).toHaveText(['App.svelte', 'panda-svg.part.svelte']);
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+    await expect(frame(page).locator('.ads-icon svg')).toHaveCount(3);
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(editor(page)).toContainText('<svg');
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.insertText('\n<b class="added">part</b>');
+    await expect(frame(page).locator('b.added')).toHaveCount(3);
+  });
+
+  test('the frame follows the theme of the site', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    const theme = await page.locator('html').getAttribute('data-theme');
+    await expect(frame(page).locator('html')).toHaveAttribute('data-theme', theme!);
+    await page.getByRole('button', { name: 'Toggle theme' }).first().click();
+    await expect(frame(page).locator('html')).not.toHaveAttribute('data-theme', theme!);
+  });
+
+  test('Tab leaves the editor: the keyboard is never trapped in it, and the focus frames the whole code block', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await editor(page).click();
+    await expect(editor(page)).toBeFocused();
+    // The focus frames the whole code block, the tabs and the messages included.
+    const block = page.locator('.pl-code');
+    await expect(block).not.toHaveCSS('box-shadow', 'none');
+    const before = await editor(page).evaluate((element) => element.textContent);
+    await page.keyboard.press('Tab');
+    await expect(editor(page)).not.toBeFocused();
+    // Nothing was typed into the code.
+    expect(await editor(page).evaluate((element) => element.textContent)).toBe(before);
+    await expect(block).toHaveCSS('box-shadow', 'none');
+  });
+
+  test('hovering a property of a component shows its type, its default and its description, with a link to its page', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    const attribute = page.locator('.pl-editor .cm-line', { hasText: '<Button type="dashed">' }).getByText('type', { exact: true });
+    await attribute.hover();
+    const tip = page.locator('.cm-tooltip-hover .pl-tip');
+    await expect(tip.locator('.pl-tip-name')).toHaveText('type');
+    await expect(tip.locator('.pl-tip-type')).toHaveText("'primary' | 'default' | 'dashed' | 'text' | 'link'");
+    await expect(tip).toContainText('Visual style of the button.');
+    await expect(tip.locator('.pl-tip-default')).toHaveText("Default: 'default'");
+    await expect(tip.getByRole('link', { name: 'Button on its page' })).toHaveAttribute('href', /components\/button\/#api$/);
+  });
+
+  test('hovering a component names it and how many properties it has; plain HTML gets no tip', async ({ page }) => {
+    await open(page, 'playground/?example=select/basic');
+    await expect(frame(page).locator('.ads-select')).toHaveCount(1);
+    await page.locator('.pl-editor .cm-line', { hasText: /^<Select$/ }).getByText('Select', { exact: true }).hover();
+    const tip = page.locator('.cm-tooltip-hover .pl-tip');
+    await expect(tip.locator('.pl-tip-name')).toHaveText('Select');
+    await expect(tip).toContainText(/Properties: \d+/);
+    await page.mouse.move(0, 0);
+    await expect(tip).toHaveCount(0);
+    await page.locator('.pl-editor .cm-line', { hasText: '<span role="status">' }).getByText('span', { exact: true }).first().hover();
+    await page.waitForTimeout(600);
+    await expect(page.locator('.cm-tooltip-hover')).toHaveCount(0);
+  });
+
+  test('the keyboard shows the tip at the cursor with Ctrl+Shift+Space, and Escape hides it', async ({ page }) => {
+    await open(page, 'playground/?example=select/basic');
+    await expect(frame(page).locator('.ads-select')).toHaveCount(1);
+    // A click in the name puts the cursor there; the pointer then leaves, so the tip is the keyboard's, not the hover's.
+    await page.locator('.pl-editor .cm-line', { hasText: 'placeholder=' }).getByText('placeholder', { exact: true }).click();
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Control+Shift+Space');
+    const tip = page.locator('.cm-tooltip .pl-tip');
+    await expect(tip.locator('.pl-tip-name')).toHaveText('placeholder');
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    await expect(editor(page)).toBeFocused();
+  });
+
+  test('the properties of a component complete in its tag, those already set left out, with their types', async ({ page }) => {
+    await open(page, 'playground/?example=select/basic');
+    await expect(frame(page).locator('.ads-select')).toHaveCount(1);
+    await page.locator('.pl-editor .cm-line', { hasText: 'aria-label="City"' }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('mo');
+    const list = page.locator('.cm-tooltip-autocomplete');
+    const first = list.getByRole('option').first();
+    await expect(first).toContainText('mode');
+    await expect(first).toContainText("'multiple' | 'tags' | 'default'");
+    // CodeMirror takes Enter as a new line in the first moments of a list, so a fast typist does not accept by mistake.
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.pl-editor .cm-activeLine')).toHaveText('  mode');
+    // Ctrl+Space lists all of them in an empty place of the tag; a property set already is not offered again.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+Space');
+    await expect(list.getByRole('option').first()).toBeVisible();
+    const labels = await list.locator('.cm-completionLabel').allTextContents();
+    // The properties of Select come first, before the attributes of HTML.
+    const own = labels.slice(0, labels.indexOf('accesskey') === -1 ? labels.length : labels.indexOf('accesskey'));
+    expect(own).toContain('showSearch');
+    expect(own).toContain('allowClear');
+    expect(own).not.toContain('aria-busy');
+    // Set in the example already (and mode just now): not offered again.
+    for (const set of ['options', 'placeholder', 'mode']) expect(labels).not.toContain(set);
+  });
+
+  test('the list of a component tag has its properties in a section, then the attributes of HTML in one of their own', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await page.locator('.pl-editor .cm-line', { hasText: '<Button>Default</Button>' }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('<Button ');
+    await page.keyboard.press('Control+Space');
+    const list = page.locator('.cm-tooltip-autocomplete');
+    await expect(list.locator('completion-section')).toHaveText(['Properties of Button', 'HTML attributes']);
+    const labels = await list.locator('.cm-completionLabel').allTextContents();
+    const html = labels.indexOf('accesskey');
+    expect(html).toBeGreaterThan(0);
+    // Every property of Button comes before the first attribute of HTML.
+    for (const name of ['danger', 'size', 'type', 'loading']) expect(labels.indexOf(name), name).toBeLessThan(html);
+    // An attribute that is a property too is listed once, as the property.
+    expect(labels.filter((label) => label === 'disabled')).toHaveLength(1);
+  });
+
+  test('a property with a set of values offers them after = and inside the quotes, and Tab puts the value in', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await page.locator('.pl-editor .cm-line', { hasText: '<Button>Default</Button>' }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('<Button size');
+    const list = page.locator('.cm-tooltip-autocomplete');
+    // Right after =: the values in the order of the type, written whole with their quotes.
+    await page.keyboard.type('=');
+    await expect(list.locator('.cm-completionLabel')).toHaveText(['large', 'medium', 'middle', 'small']);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.pl-editor .cm-activeLine')).toHaveText('<Button size="large"');
+    // Inside the quotes: typing narrows the list; Tab replaces what was typed.
+    await page.keyboard.press('ArrowLeft');
+    for (let i = 0; i < 'large'.length; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type('sm');
+    await expect(list.locator('.cm-completionLabel')).toHaveText(['small']);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.pl-editor .cm-activeLine')).toHaveText('<Button size="small"');
+    // A boolean: true and false, true first, in braces.
+    await page.keyboard.press('End');
+    await page.keyboard.type(' danger=');
+    await expect(list.locator('.cm-completionLabel')).toHaveText(['true', 'false']);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.pl-editor .cm-activeLine')).toHaveText('<Button size="small" danger={true}');
+    // With no list open, Tab still leaves the editor.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(editor(page)).not.toBeFocused();
+  });
+
+  test('every example of a component page links to its playground', async ({ page }) => {
+    await open(page, 'components/button/');
+    // The name says the link opens a new tab.
+    const links = page.locator('section.demo').getByRole('link', { name: 'Edit in the playground (opens in a new tab)' });
+    await expect(links).toHaveCount(demos.length);
+    for (let i = 0; i < demos.length; i++) {
+      await expect(links.nth(i)).toHaveAttribute('href', new RegExp(`/playground/\\?example=button/${demos[i].slug}$`));
+      await expect(links.nth(i)).toHaveAttribute('target', '_blank');
+      await expect(links.nth(i)).toHaveAttribute('rel', 'noopener');
+    }
+    // A new tab: the page of the component stays where it was.
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), links.nth(1).click()]);
+    await expect(tab).toHaveURL(/playground\/\?example=button\/sizes$/);
+    await expect(frame(tab).locator('.ads-btn').first()).toBeVisible();
+    await expect(page).toHaveURL(/components\/button\/$/);
+  });
+
+  test('every example of the site runs in the frame of the playground', async ({ page }) => {
+    // One frame, every example sent to it in turn: a module the build of the playground left out would fail here.
+    test.slow();
+    const examples = new URL('../src/docs/examples/', import.meta.url);
+    const { compile } = await import('svelte/compiler');
+    const { compileFiles } = await import('../src/docs/playground/compile-files.ts');
+    await open(page, 'playground/frame.html');
+    const failed: string[] = [];
+    let count = 0;
+    for (const component of readdirSync(examples)) {
+      for (const file of readdirSync(new URL(`${component}/`, examples)).filter((name) => /^\d+-[\w-]+\.svelte$/.test(name))) {
+        const source = readFileSync(new URL(`${component}/${file}`, examples), 'utf8');
+        const files: Record<string, string> = { 'App.svelte': source };
+        for (const [, part] of source.matchAll(/from '\.\/([\w.-]+\.part\.svelte)'/g)) files[part] = readFileSync(new URL(`${component}/${part}`, examples), 'utf8');
+        const result = compileFiles(compile, { id: ++count, files });
+        if (!result.ok) {
+          failed.push(`${component}/${file}: ${result.message}`);
+          continue;
+        }
+        const answer = await page.evaluate(
+          ({ app, parts, id }) =>
+            new Promise<{ type: string; message?: string }>((resolve) => {
+              const listen = (event: MessageEvent) => {
+                if (event.data?.type === 'playground:ok' || event.data?.type === 'playground:error') {
+                  removeEventListener('message', listen);
+                  resolve(event.data);
+                }
+              };
+              addEventListener('message', listen);
+              postMessage({ type: 'playground:run', app, parts, id }, location.origin);
+            }),
+          { app: result.app, parts: result.parts, id: count }
+        );
+        if (answer.type !== 'playground:ok') failed.push(`${component}/${file}: ${answer.message}`);
+      }
+    }
+    expect(count).toBeGreaterThan(400);
+    expect(failed).toEqual([]);
+  });
 });

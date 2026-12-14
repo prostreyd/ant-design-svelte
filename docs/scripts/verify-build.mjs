@@ -32,7 +32,10 @@ function* walk(dir) {
 }
 
 const files = [...walk(root)];
-const pages = files.filter((f) => f.endsWith('.html'));
+// The frame of the playground (docs/scripts/build-playground.mjs) is a document the playground page runs an example in, not a page
+// of the site: no title, description or sitemap entry of its own.
+const FRAMES = new Set(['/playground/frame.html']);
+const pages = files.filter((f) => f.endsWith('.html') && !FRAMES.has('/' + relative(root, f).split(sep).join('/')));
 /** '/ru/docs/faq/' for build/ru/docs/faq/index.html */
 const urlOf = (file) => '/' + relative(root, file).split(sep).join('/').replace(/index\.html$/, '');
 const htmlCache = new Map();

@@ -12,6 +12,8 @@ export default tseslint.config(
       'docs/build/**',
       'docs/.svelte-kit/**',
       'docs/test-results/**',
+      // Built by docs/scripts/build-playground.mjs from the library and Svelte.
+      'docs/static/playground/**',
       'coverage/**',
       'node_modules/**',
       '.svelte-kit/**',

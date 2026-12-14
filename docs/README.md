@@ -24,7 +24,7 @@ BASE_PATH=/ant-design-svelte npm run test:docs   # link/SEO check of the build, 
 | `src/docs/examples/<component>/` | One runnable `.svelte` file per example. The code shown on the page is this file. |
 | `src/docs/components/` | Site components (header, sidebar, code blocks, ...). |
 | `src/docs/styles/site.css` | Site styles. They use the library tokens plus a few `--s-*` variables. |
-| `scripts/` | `verify-build.mjs` (checks the build), `serve-build.mjs`, `make-og-image.mjs`. |
+| `scripts/` | `verify-build.mjs` (checks the build), `serve-build.mjs`, `make-og-image.mjs`, `build-playground.mjs` (the runtime of the playground in `static/playground/`, made by `dev` and `build`; its modules are listed in `playground-modules.mjs`). |
 | `e2e/` | Playwright tests of the built site. |
 
 The tests in `../tests/docs/` keep the content honest: the API table must match `Button.svelte`, the token table must

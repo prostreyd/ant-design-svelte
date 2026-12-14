@@ -48,6 +48,17 @@
       ];
     }
     const section = sectionOf(path);
+    // A page of its own outside the two sections (the playground): the site, then the page.
+    if (section === 'home') {
+      return {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: BRAND, item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: title, item: here }
+        ]
+      };
+    }
     const sectionPath: SitePath = section === 'docs' ? '/docs/' : '/components/';
     const trail = [
       { name: BRAND, item: homeUrl },

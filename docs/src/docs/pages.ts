@@ -61,7 +61,10 @@ export const componentPages: PageDef[] = [
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
 ];
 
-export const allPages: PageDef[] = [homePage, ...docsPages, ...componentPages];
+/** The playground: the code of one example in an editor, run beside it. Not in the menus or the search: an example links to it. */
+export const playgroundPage: PageDef = { path: '/playground/', section: 'home', title: 'pl.title', description: 'seo.playground' };
+
+export const allPages: PageDef[] = [homePage, ...docsPages, ...componentPages, playgroundPage];
 
 /** Where a component is on the roadmap: `now` has a page, `next` is the first batch, `later` follows. */
 export type Phase = 'now' | 'next' | 'later';

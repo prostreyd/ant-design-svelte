@@ -8,8 +8,8 @@
     "#docs/*": "./src/docs/*"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "svelte-kit sync && vite build",
+    "dev": "node scripts/build-playground.mjs && vite dev",
+    "build": "svelte-kit sync && node scripts/build-playground.mjs && vite build",
     "preview": "vite preview",
     "serve": "node scripts/serve-build.mjs",
     "verify": "node scripts/verify-build.mjs",
@@ -18,11 +18,17 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
     "@playwright/test": "^1.65.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.1.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "axe-core": "^4.10.3",
+    "codemirror": "^6.0.2",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",

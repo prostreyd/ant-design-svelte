@@ -5,9 +5,13 @@
 
 <script lang="ts">
   import { tick, type Component } from 'svelte';
+  import { page } from '$app/state';
+  import { Tooltip } from 'svelte-ant-design';
   import { highlight } from '#docs/highlight';
   import { createCopier } from '#docs/copy.svelte';
+  import { localHref } from '#docs/href';
   import { useT } from '#docs/i18n/use-t';
+  import { logicalPath } from '#docs/pages';
   import Html from './Html.svelte';
   import Icon from './Icon.svelte';
 
@@ -34,6 +38,8 @@
   } = $props();
 
   const t = useT();
+  /** The component of the page (`button` on /components/button/): the playground finds the example by it and the id. */
+  const component = $derived(logicalPath(page.route.id).split('/')[2]);
   let open = $state(false);
   /** Open panels lie over the other column: the one opened last lies on top, and Escape closes it first. */
   let layer = $state(0);
@@ -82,23 +88,39 @@
     <h3 class="demo-title" id="demo-{id}">{title}</h3>
     <p class="demo-desc"><Html html={description} /></p>
   </div>
+  <!-- Copy, the playground, then the code on the right. Each button names itself in a Tooltip of the library (hover and focus). -->
   <div class="demo-act">
-    <button
-      bind:this={toggle}
-      class="icon-btn"
-      type="button"
-      aria-expanded={open}
-      aria-controls="code-{id}"
-      aria-label={open ? t('demo.hide') : t('demo.show')}
-      title={open ? t('demo.hide') : t('demo.show')}
-      onclick={() => setOpen(!open)}
-    >
-      <!-- Two glyphs, as in the demos of Ant Design: brackets while the code is hidden, brackets with a slash while it is shown. -->
-      <Icon name={open ? 'code-slash' : 'code'} />
-    </button>
-    <button class="icon-btn" type="button" aria-label={t('demo.copy')} title={t('demo.copy')} onclick={() => copier.copy(code)}>
-      <Icon name={copier.copied ? 'check' : 'copy'} />
-    </button>
+    <Tooltip title={copier.copied ? t('copy.done') : t('demo.copy')}>
+      <button class="icon-btn" type="button" aria-label={t('demo.copy')} onclick={() => copier.copy(code)}>
+        <Icon name={copier.copied ? 'check' : 'copy'} />
+      </button>
+    </Tooltip>
+    <!-- The playground opens this example in an editor, with the example running beside it, in a new tab: the page stays as it was. -->
+    <Tooltip title={t('demo.edit')}>
+      <a
+        class="icon-btn"
+        href="{localHref('/playground/')}?example={component}/{id}"
+        target="_blank"
+        rel="noopener"
+        aria-label="{t('demo.edit')} ({t('demo.newtab')})"
+      >
+        <Icon name="bolt" />
+      </a>
+    </Tooltip>
+    <Tooltip title={open ? t('demo.hide') : t('demo.show')}>
+      <button
+        bind:this={toggle}
+        class="icon-btn"
+        type="button"
+        aria-expanded={open}
+        aria-controls="code-{id}"
+        aria-label={open ? t('demo.hide') : t('demo.show')}
+        onclick={() => setOpen(!open)}
+      >
+        <!-- Two glyphs, as in the demos of Ant Design: brackets while the code is hidden, brackets with a slash while it is shown. -->
+        <Icon name={open ? 'code-slash' : 'code'} />
+      </button>
+    </Tooltip>
     <span class="sr-only" role="status">{copier.copied ? t('copy.done') : copier.failed ? t('copy.failed') : ''}</span>
   </div>
   <div class="demo-code" id="code-{id}" hidden={!open}>
