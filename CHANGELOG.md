@@ -16,6 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- A change to a component or to the site is looked at in a browser once its tests and its page are ready, at the
+  widths of a phone (320 and 390 px), a tablet (768 and 1024 px) and a desktop (1100 and 1440 px): every control of
+  every example is pressed and every block of the page is looked at. A fault found there gets a test that fails
+  without the fix. For a new component the result is recorded per example and width in its specification
+  (`## Three views`).
 - A playground. Each example has an "Edit in the playground" link (a lightning glyph) that opens, in a new tab, a page
   with its code in an editor (CodeMirror 6) and the example running beside it in a frame of its own. The code is
   compiled in the browser on every change (the Svelte compiler in a worker) and runs with the library of the site
