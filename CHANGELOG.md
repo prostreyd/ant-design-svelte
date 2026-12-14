@@ -19,8 +19,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - A change to a component or to the site is looked at in a browser once its tests and its page are ready, at the
   widths of a phone (320 and 390 px), a tablet (768 and 1024 px) and a desktop (1100 and 1440 px): every control of
   every example is pressed and every block of the page is looked at. A fault found there gets a test that fails
-  without the fix. For a new component the result is recorded per example and width in its specification
-  (`## Three views`).
+  without the fix. In every example the states are looked at too: the focus ring whole on every side, hover, press,
+  disabled, error and warning. For a new component the result is recorded in `specs/three-views/<component>/`: `blocks.md` per example and width, `api.md` and `methods.md` with the example in
+  which each property and method was seen (or why it shows nothing), and `cases.md` with the scenarios of the check:
+  typical, middle and edge ones, the edge ones naming the attacks they use from a list (a long text, an empty or a
+  wrong value, a paste, quick presses, the keyboard only, a zoom of 200 % and others). An example needs at least 2
+  typical, 1 middle and 3 edge scenarios with 3 different attacks; a property or a method that shows something 1
+  typical and 2 edge ones with 2 attacks. The minimum is of attempts, not of faults found. A fault found is tried on
+  the items like it (other variants, sizes, statuses, components), and its note says where. Their steps are in
+  `steps.mjs`; `npm run three-views:cases` runs them in the ten views and makes a sheet of pictures per scenario. `npm run check:docs`, so CI too, fails when the
+  record misses a block, a property or a method of the page, has an empty cell, an unconfirmed suggestion, a
+  scenario without its result or steps, an item below its minimum of scenarios and attacks, a fault without the
+  places where its attack was tried too, names a
+  test or an example that does not exist, or is older than the files of the component or of an example.
+  `npm run three-views` makes the record, suggests the examples that use each property and stamps it;
+  `npm run three-views:shots` photographs every block in the ten views and notes what a machine can see (content past
+  a side, text cut short, errors of the page). The pages made before this have no record yet.
+- A test holds that every token a component page documents is read by the library, and another that the test of
+  each page reads every table of properties and methods of that page. The site test that no example goes past the
+  sides of its box now runs at 390, 768, 1024, 1100 and 1440 px too (in Chromium), not only at 320 px.
 - A playground. Each example has an "Edit in the playground" link (a lightning glyph) that opens, in a new tab, a page
   with its code in an editor (CodeMirror 6) and the example running beside it in a frame of its own. The code is
   compiled in the browser on every change (the Svelte compiler in a worker) and runs with the library of the site
