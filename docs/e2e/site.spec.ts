@@ -96,6 +96,19 @@ function collectProblems(page: Page): string[] {
   return problems;
 }
 
+/** What every page holds at any width: its language and theme, one heading, no accessibility violation, no scroll sideways, no error. */
+async function expectSoundPage(page: Page, path: SitePath, lang: Lang, theme: 'light' | 'dark') {
+  const problems = collectProblems(page);
+  await open(page, rel(path, lang));
+
+  await expect(page.locator('html')).toHaveAttribute('lang', HTML_LANG[lang]);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator('h1')).toHaveCount(1);
+  expect(await accessibilityViolations(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(problems).toEqual([]);
+}
+
 // The layout changes at several widths (wide, laptop, phone); each one is checked in both themes.
 const VIEWPORTS = { wide: { width: 1440, height: 900 }, laptop: { width: 1100, height: 800 }, phone: { width: 390, height: 844 } };
 
@@ -107,21 +120,25 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
       for (const lang of LANGS) {
         for (const def of allPages) {
           test(`${localize(def.path, lang)} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
-            const problems = collectProblems(page);
-            await open(page, rel(def.path, lang));
-
-            await expect(page.locator('html')).toHaveAttribute('lang', HTML_LANG[lang]);
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            await expect(page.locator('h1')).toHaveCount(1);
-            expect(await accessibilityViolations(page)).toEqual([]);
-            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-            expect(problems).toEqual([]);
+            await expectSoundPage(page, def.path, lang, theme);
           });
         }
       }
     });
   }
 }
+
+// A tablet has the menu of a phone and more room than it. One engine, one language and one theme, so that CI stays within its time.
+test.describe('every page, tablet screen, light theme', () => {
+  test.use({ colorScheme: 'light', viewport: { width: 768, height: 1024 } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'the tablet screen runs in Chromium only');
+
+  for (const def of allPages) {
+    test(`${def.path} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
+      await expectSoundPage(page, def.path, 'en', 'light');
+    });
+  }
+});
 
 test.describe('navigation', () => {
   test('docs and components have separate sidebars', async ({ page }) => {

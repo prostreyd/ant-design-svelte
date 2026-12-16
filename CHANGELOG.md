@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- Every page of the site is checked on the screen of a tablet (768 px) too, in Chromium: no error, no accessibility
+  violation and no scroll sideways. Before, whole pages were checked at 390, 1100 and 1440 px.
+
 ## [0.29.0] - 2026-12-16
 
 ### Added
