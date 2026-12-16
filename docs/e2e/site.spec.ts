@@ -30,6 +30,7 @@ import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
+import { demos as badgeDemos } from '../src/docs/data/badge.ts';
 import { allPages, componentGroups, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -71,7 +72,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tag', '.ads-tag-checkable'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -285,6 +286,7 @@ const EXAMPLES = [
   ['popover', popoverDemos],
   ['tree', treeDemos],
   ['tag', tagDemos],
+  ['badge', badgeDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -503,7 +505,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -2290,6 +2292,80 @@ test.describe('Tag page', () => {
       });
       expect(fits).toBe(true);
     }
+  });
+});
+
+test.describe('Badge page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const demoOf = (page: Page, title: string) =>
+    page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).locator('.demo-pre');
+
+  test('every example is the real component', async ({ page }) => {
+    await open(page, 'components/badge/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(badgeDemos.length);
+    for (let i = 0; i < badgeDemos.length; i++) {
+      await expect(examples.nth(i).locator('.demo-pre').locator('.ads-badge, .ads-badge-ribbon').first()).toBeAttached();
+    }
+  });
+
+  test('dynamic example: the buttons change the number only, the switch the dot only', async ({ page }) => {
+    await open(page, 'components/badge/');
+    const demo = demoOf(page, 'Dynamic');
+    await demo.getByRole('button', { name: 'More' }).click();
+    await expect(demo.locator('.ads-badge-number')).toHaveText('6');
+    for (let i = 0; i < 7; i++) await demo.getByRole('button', { name: 'Less' }).click();
+    await expect(demo.locator('.ads-badge-number')).toHaveCount(0);
+    await expect(demo.locator('.ads-badge-dot')).toHaveCount(1);
+    await demo.getByRole('switch', { name: 'Show the dot' }).click();
+    await expect(demo.locator('.ads-badge-dot')).toHaveCount(0);
+  });
+
+  test('links example: the name of the link has the title or the number', async ({ page }) => {
+    await open(page, 'components/badge/');
+    const demo = demoOf(page, 'Links and buttons');
+    await expect(demo.getByRole('link', { name: 'Inbox 5 unread messages' })).toBeVisible();
+    await expect(demo.getByRole('link', { name: 'Archive 5' })).toBeVisible();
+    await demo.getByRole('button', { name: 'Read all' }).click();
+    await expect(demo.getByRole('status')).toHaveText('unread: 0');
+  });
+
+  // Found in the check in three views: the test of the sides of an example does not look at what stands outside the flow.
+  for (const width of [320, 390, 1440]) {
+    test(`no mark and no ribbon is cut by the side of its example at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'components/badge/');
+      const cut = await page.locator('section.demo .demo-pre').evaluateAll((boxes) =>
+        boxes.flatMap((box) => {
+          const outer = box.getBoundingClientRect();
+          return [...box.querySelectorAll('.ads-badge-indicator, .ads-badge-ribbon-strip')]
+            .map((mark) => mark.getBoundingClientRect())
+            .filter((mark) => mark.left < outer.left || mark.right > outer.right || mark.top < outer.top)
+            .map(() => box.closest('section')!.id);
+        })
+      );
+      expect(cut).toEqual([]);
+    });
+  }
+
+  test('colors example: the presets with a text stand in several columns', async ({ page }) => {
+    await open(page, 'components/badge/');
+    const tops = await demoOf(page, 'Colors').locator('.ads-badge').evaluateAll((all) => all.slice(0, 2).map((one) => one.getBoundingClientRect().top));
+    expect(tops[0]).toBe(tops[1]);
+  });
+
+  test('colors example: a CSS color is drawn after the page comes from the server', async ({ page }) => {
+    await open(page, 'components/badge/');
+    const own = demoOf(page, 'Colors').locator('.ads-badge-number').nth(-2);
+    await expect(own).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    await expect(own).toHaveCSS('color', 'rgb(250, 219, 20)');
+    // White is 1.8:1 on this green and 10.4:1 on this blue.
+    const css = demoOf(page, 'Colors').locator('.ads-badge-number');
+    await expect(css.nth(15)).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(css.nth(16)).toHaveCSS('color', 'rgb(255, 255, 255)');
   });
 });
 

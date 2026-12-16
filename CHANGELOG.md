@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Badge`: a number or a dot on the corner of an element, or, without children, in a line of text. `count` (a number, a
+  text or a snippet), `overflowCount`, `showZero`, `dot`, `status` with a `text`, `color` (the 13 presets or any CSS
+  color), `size`, `offset`, `title`, `classNames` and `styles` for `root` and `indicator`. The digits that change roll,
+  the mark grows and shrinks, and the element under it does not move; nothing moves on the first render or with reduced
+  motion. In RTL the mark goes to the other corner and the number keeps its order. A screen reader reads the whole number once, or the `title` in its place. The text on a fill is white, and
+  black where white is below 3:1 (Ant Design always writes white).
+- `BadgeRibbon`: a strip with a short text on the corner of a card, with `text`, `color`, `placement`, `classNames` and
+  `styles` for `root`, `indicator` and `content`. A long text ends with an ellipsis.
+- Tokens `--ads-badge-*` in both themes; with `tokens-accessible.css` and in the dark theme every text on a preset
+  reaches 4.5:1. Not checked with a screen reader.
+
 ### Changed
 
 - CI runs the browser tests of the library in Firefox in three parts instead of two: a half no longer fitted in the time
@@ -35,6 +48,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   `npm run three-views` makes the record, suggests the examples that use each property and stamps it;
   `npm run three-views:shots` photographs every block in the ten views and notes what a machine can see (content past
   a side, text cut short, errors of the page). The pages made before this have no record yet.
+- The code of a new example puts a tag that stands inside another tag or block on a line of its own, and sets only the
+  properties the example shows or needs. The examples made before this are not changed yet.
 - A test holds that every token a component page documents is read by the library, and another that the test of
   each page reads every table of properties and methods of that page. The site test that no example goes past the
   sides of its box now runs at 390, 768, 1024, 1100 and 1440 px too (in Chromium), not only at 320 px.

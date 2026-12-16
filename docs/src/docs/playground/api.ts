@@ -41,6 +41,8 @@ export const COMPONENT_API: Record<string, Source[]> = {
   ],
   TreeNode: [{ page: 'tree', table: 'nodeRows' }],
   Empty: [{ page: 'empty', table: 'apiRows' }],
+  Badge: [{ page: 'badge', table: 'apiRows' }],
+  BadgeRibbon: [{ page: 'badge', table: 'ribbonRows' }],
   Tag: [{ page: 'tag', table: 'apiRows' }],
   CheckableTag: [{ page: 'tag', table: 'checkableRows' }],
   CheckableTagGroup: [{ page: 'tag', table: 'groupRows' }],
