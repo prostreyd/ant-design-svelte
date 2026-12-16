@@ -22,9 +22,9 @@ for (const [name, file, typeName, rows] of tables) {
   const source = read(file);
   describe(`Badge page: the ${name} table`, () => {
     it('documents every property of the component, the native attributes, and nothing else, once', () => {
-      const body = new RegExp(`type ${typeName} = [\\s\\S]*?& \\{([\\s\\S]*?)\\n {2}\\};`).exec(source)?.[1];
+      const body = new RegExp(`type ${typeName} = [\\s\\S]*?& \\{([\\s\\S]*?)\\n\\};`).exec(typesSource)?.[1];
       expect(body, `${typeName} not found`).toBeDefined();
-      const declared = [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+      const declared = [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
       const documented = rows.map((row) => row.name).filter((row) => row !== 'native attributes');
       expect([...documented].sort()).toEqual(declared.sort());
       expect(rows.map((row) => row.name)).toContain('native attributes');

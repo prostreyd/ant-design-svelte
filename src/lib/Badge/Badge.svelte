@@ -4,47 +4,13 @@
    * the line, with a text after a dot. What is drawn is hidden from a screen reader, which reads one text instead.
    */
   import { untrack, type Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type { BadgeClassNames, BadgeOffset, BadgeSize, BadgeStatus, BadgeStyles } from './types.js';
+  import type { BadgeProps, BadgeSize, BadgeStatus } from './types.js';
   import { fillStyle, resolveBadgeColor, textOn } from './colors.js';
   import { numberOf, shownText } from './number.js';
   import { waitForLeave } from '../internal/anim/leave.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import BadgeNumber from './BadgeNumber.svelte';
-
-  type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class' | 'style' | 'title'> & {
-    /** The number, a short text, or a snippet that replaces the mark. */
-    count?: number | string | Snippet;
-    /** A larger number is shown as `<overflowCount>+`. Default `99`. */
-    overflowCount?: number;
-    /** Shows the mark when `count` is `0`. */
-    showZero?: boolean;
-    /** A dot instead of the number. */
-    dot?: boolean;
-    /** A dot in the color of a status; `processing` pulses. */
-    status?: BadgeStatus;
-    /** The text after a dot that stands alone. */
-    text?: string | Snippet;
-    /** The fill: a preset (`red`, `blue`…) or any CSS color. */
-    color?: string;
-    /** The size of the number. Default `'medium'`. */
-    size?: BadgeSize;
-    /** Moves the mark from its corner: `[towards the end of the line, down]`. */
-    offset?: BadgeOffset;
-    /** The tooltip, and what a screen reader reads instead of the number. `null` and `false` remove the tooltip only. */
-    title?: string | null | false;
-    /** The element that carries the mark. Without it the badge stands alone. */
-    children?: Snippet;
-    /** Extra classes for the `root` and `indicator` parts. */
-    classNames?: BadgeClassNames;
-    /** Inline styles for the two parts; they are written after the token-based values. */
-    styles?: BadgeStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     count = undefined,

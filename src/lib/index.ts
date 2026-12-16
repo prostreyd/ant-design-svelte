@@ -86,8 +86,10 @@ export { default as BadgeRibbon } from './Badge/BadgeRibbon.svelte';
 export type {
   BadgeClassNames,
   BadgeOffset,
+  BadgeProps,
   BadgeRibbonClassNames,
   BadgeRibbonPlacement,
+  BadgeRibbonProps,
   BadgeRibbonSemanticName,
   BadgeRibbonStyles,
   BadgeSemanticName,

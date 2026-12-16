@@ -1,30 +1,9 @@
 <script lang="ts">
   /** The ribbon (specs/badge.md): a strip with a short text over the top corner of a card, with a folded end. */
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type { BadgeRibbonClassNames, BadgeRibbonPlacement, BadgeRibbonStyles } from './types.js';
+  import type { BadgeRibbonPlacement, BadgeRibbonProps } from './types.js';
   import { fillStyle, resolveBadgeColor, textOn } from './colors.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type BadgeRibbonProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style'> & {
-    /** The text of the ribbon; without it no ribbon is drawn. */
-    text?: string | Snippet;
-    /** The fill: a preset (`red`, `blue`…) or any CSS color. */
-    color?: string;
-    /** The side, in the direction of the text. Default `'end'`. */
-    placement?: BadgeRibbonPlacement;
-    /** The card under the ribbon. */
-    children?: Snippet;
-    /** Extra classes for the `root`, `indicator` and `content` parts. */
-    classNames?: BadgeRibbonClassNames;
-    /** Inline styles for the three parts; they are written after the token-based values. */
-    styles?: BadgeRibbonStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     text = undefined,

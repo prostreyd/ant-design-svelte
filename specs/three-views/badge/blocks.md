@@ -52,4 +52,4 @@ five of the component:
   Test: `e2e/forced-colors.spec.ts` ("the number and the ribbon have a border in the text color").
   Also tried: the medium mark, the ribbon, the dots.
 
-<!-- three-views stamp: date=2026-12-16 component=ba15c4101581 sections=c8988084c2ef basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=c8988084c2ef #parts=c8988084c2ef #tokens=c8988084c2ef -->
+<!-- three-views stamp: date=2026-12-16 component=bdb490567c2b sections=c8988084c2ef basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=c8988084c2ef #parts=c8988084c2ef #tokens=c8988084c2ef -->
