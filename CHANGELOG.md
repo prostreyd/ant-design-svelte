@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-16
+
 ### Added
 
 - `Badge`: a number or a dot on the corner of an element, or, without children, in a line of text. `count` (a number, a
