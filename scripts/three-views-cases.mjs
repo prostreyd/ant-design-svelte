@@ -1,26 +1,33 @@
 // Runs the scenarios of the check by eye (specs/three-views/<component>/cases.md, steps in steps.mjs) in the built site:
-// each scenario in the ten views (or the views its steps name), a picture of its example after the steps in each view,
-// the pictures of a scenario packed on one sheet, and what a machine sees: content past the screen or past the box of
-// the example, neighbours that moved during the steps, the focused element, errors of the page. The sheets are looked
-// at by eye and the results written into cases.md; the script judges nothing.
+// each scenario in the ten views (or the views its steps name), in an example of the page or with a code of its own in
+// the playground, a picture after the steps in each view, the pictures of a scenario packed on one sheet, and what a
+// machine sees: content past the screen or past the box of the example, neighbours that moved during the steps, the
+// focused element, errors of the page.
+//
+// A scenario passes when its steps throw nothing and the page reports no error. Then the script writes `ok` (the number of
+// a fault stays) and the code it passed on into cases.md; nobody writes them by hand, and `check:docs` fails when the code
+// has changed since. The sheets are still looked at by eye: the script names the ones that differ from the last run.
 //
 //   npm run build                                           the site, after every change of the component or its page
 //   npm run three-views:cases -- <component> [id...]        all the scenarios, or the ones named
 //
 // Output: test-results/three-views/<component>/cases/<id>.png (the sheets) and report.md.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { FILES, loadPage, loadSteps, parseCases, RECORDS } from './three-views.mjs';
+import { FILES, loadPage, loadSteps, parseCases, recordRuns, RECORDS, runKeys, stepsSource } from './three-views.mjs';
 import { freePort, requireFreshBuild, serve, VIEWS } from './three-views-shots.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** What a machine sees in the live part of an example, run in the page. */
-function seenInPage({ width, before }) {
+/** Scenarios at the same time. */
+const AT_ONCE = 3;
+
+/** What a machine sees in the live part of an example, or in the frame of the playground, run in the page. */
+function seenInPage({ width, before, selector }) {
   const describe = (element) => `${element.tagName.toLowerCase()}${element.classList[0] ? `.${element.classList[0]}` : ''}`;
-  const pre = document.querySelector('[data-three-views-current] .demo-pre');
+  const pre = document.querySelector(selector);
   const box = pre.getBoundingClientRect();
   const notes = [];
   const all = [...pre.querySelectorAll('*')];
@@ -49,16 +56,146 @@ function seenInPage({ width, before }) {
   return { notes: [...new Set(notes)].slice(0, 6), moved, positions, focus };
 }
 
+const EXAMPLE = '[data-three-views-current] .demo-pre';
+const FRAME = '#app';
+const FRAME_HEIGHT = 1800;
+/** The window of the playground: the frame and the header of the page. */
+const WINDOW_HEIGHT = 2400;
+
+/** Opens the example of a scenario on the page of the component. */
+async function openExample(tab, { origin, component, step }) {
+  await tab.goto(`${origin}/components/${component}/`, { waitUntil: 'networkidle' });
+  await tab.evaluate(() => document.fonts.ready);
+  const section = tab.locator(`#example-${step.block}`);
+  await section.evaluate((element) => element.setAttribute('data-three-views-current', ''));
+  await section.scrollIntoViewIfNeeded();
+  return { section, scope: tab, selector: EXAMPLE, picture: (file) => section.locator('.demo-pre').screenshot({ path: file }) };
+}
+
+/** Runs the code of a scenario in the playground, in place of an example of the page. */
+async function openCode(tab, { origin, component, step, example, forced }) {
+  await tab.goto(`${origin}/playground/?example=${component}/${example}`, { waitUntil: 'networkidle' });
+  const iframe = tab.locator('.pl-preview iframe');
+  const frame = iframe.contentFrame();
+  await frame.locator(`${FRAME} > *`).first().waitFor({ state: 'attached', timeout: 20000 });
+  // The frame is as high as its pane, which is low on a phone: here it shows all the code draws.
+  await iframe.evaluate((element, height) => element.style.setProperty('flex', `0 0 ${height}px`), FRAME_HEIGHT);
+  await tab.locator('.pl-editor .cm-content').click();
+  await tab.keyboard.press('ControlOrMeta+A');
+  // insertText: typed characters would meet the closing tags the editor adds by itself. The mark tells that this code runs.
+  const mark = 'three-views-run';
+  await tab.keyboard.insertText(`${step.code.trim()}\n<i id="${mark}" hidden></i>\n`);
+  const problem = tab.locator('.pl-problem.shown');
+  await Promise.any([frame.locator(`#${mark}`), problem].map((one) => one.waitFor({ state: 'attached', timeout: 20000 }))).catch(() => {});
+  if (await problem.count()) throw new Error(`the code does not run: ${(await problem.textContent())?.split('\n')[0]}`);
+  if (!(await frame.locator(`#${mark}`).count())) throw new Error('the code did not run in 20 s');
+  // The code runs: the editor, over the frame on a phone, gives its place to it.
+  await tab.locator('.pl-editor').evaluate((editor) => { (editor.closest('.pl-pane') ?? editor).style.display = 'none'; });
+  if (forced) await tab.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await tab.mouse.move(0, 0);
+  return {
+    section: frame.locator(FRAME),
+    scope: (await iframe.elementHandle().then((handle) => handle.contentFrame())),
+    selector: FRAME,
+    // As high as what is drawn: the frame itself is as high as the window.
+    picture: async (file) => {
+      await iframe.scrollIntoViewIfNeeded();
+      const box = await iframe.boundingBox();
+      if (box.y < 0 || box.y + box.height > WINDOW_HEIGHT) throw new Error('the frame of the playground does not fit in the window');
+      const bottom = await frame.locator('body').evaluate((body) =>
+        Math.max(40, ...[...body.querySelectorAll('#app *, body > :not(#app)')].map((one) => one.getBoundingClientRect().bottom))
+      );
+      // Not `fullPage`: such a picture is drawn without the forced colors. The window is high enough instead.
+      await tab.screenshot({ path: file, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, Math.ceil(bottom) + 16) } });
+    }
+  };
+}
+
+/** The views of a scenario: the ones it names or all ten, and the light ones in forced colors too when it asks. */
+function viewsOf(step) {
+  const views = Array.isArray(step.views) ? VIEWS.filter((view) => step.views.includes(view.name)) : VIEWS;
+  if (!step.forced) return views;
+  return [...views, ...views.filter((view) => view.theme === 'light').map((view) => ({ ...view, name: `${view.name}-forced`, forced: true }))];
+}
+
+async function runScenario(browser, { row, step, component, example, origin, out }) {
+  const pictures = [];
+  const seen = [];
+  for (const view of viewsOf(step)) {
+    // hasTouch without isMobile: with isMobile the pictures of tall elements come out shifted.
+    const viewport = { width: view.width, height: typeof step.code === 'string' ? WINDOW_HEIGHT : 900 };
+    const context = await browser.newContext({ viewport, hasTouch: view.touch, reducedMotion: 'reduce' });
+    await context.addInitScript((theme) => localStorage.setItem('theme', theme), view.theme);
+    const tab = await context.newPage();
+    const errors = [];
+    tab.on('pageerror', (error) => errors.push(error.message));
+    tab.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    const entry = { view: view.name, notes: [], moved: false, focus: 'nothing', errors, failed: null };
+    seen.push(entry);
+    try {
+      const open = typeof step.code === 'string' ? openCode : openExample;
+      const { section, scope, selector, picture } = await open(tab, { origin, component, step, example, forced: view.forced });
+      const width = await scope.evaluate(() => document.documentElement.clientWidth);
+      const { positions } = await scope.evaluate(seenInPage, { width, before: null, selector });
+      const focus = async (locator) => {
+        // A key press first: the browser then treats a focus from script as one from the keyboard (:focus-visible).
+        await tab.keyboard.press('Shift');
+        await locator.focus();
+      };
+      const paste = (text) =>
+        scope.evaluate((value) => {
+          const target = document.activeElement ?? document.body;
+          const data = new DataTransfer();
+          data.setData('text/plain', value);
+          target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        }, text);
+      try {
+        await step.run({ page: tab, section, view, focus, paste });
+      } catch (error) {
+        entry.failed = messageOf(error);
+      }
+      await tab.waitForTimeout(150);
+      const { notes, moved, focus: focused } = await scope.evaluate(seenInPage, { width, before: positions, selector });
+      Object.assign(entry, { notes, moved, focus: focused });
+      const file = join(out, `${row.id}-${view.name}.png`);
+      await picture(file);
+      pictures.push({ view: view.name, file });
+    } catch (error) {
+      entry.failed ??= messageOf(error);
+    }
+    await context.close();
+  }
+  // One sheet per scenario, the pictures at their natural size.
+  const context = await browser.newContext({ viewport: { width: 1560, height: 400 } });
+  const sheet = await context.newPage();
+  const figures = pictures
+    .map(({ view, file }) => `<figure><figcaption>${view}</figcaption><img src="data:image/png;base64,${readFileSync(file).toString('base64')}"></figure>`)
+    .join('');
+  await sheet.setContent(
+    '<style>body{margin:8px;font:12px sans-serif;background:#8a8a8a}div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}' +
+      'figure{margin:0;background:#fff;padding:4px}figcaption{font-weight:bold;margin-bottom:2px}img{display:block}</style>' +
+      `<h3>${row.id} (${row.level}): ${escapeHtml(row.what)}</h3><p>Expected: ${escapeHtml(row.expected)}</p><div>${figures}</div>`
+  );
+  await sheet.screenshot({ path: join(out, `${row.id}.png`), fullPage: true });
+  await context.close();
+  for (const { file } of pictures) rmSync(file);
+  return { row, seen };
+}
+
+const messageOf = (error) => (error instanceof Error ? error.message.split('\n')[0] : String(error));
+
 async function main() {
   const [component, ...only] = process.argv.slice(2);
   if (!component) {
     console.error('Name a component page, and optionally the ids of scenarios.');
     process.exit(1);
   }
-  const folder = join(root, RECORDS, component);
+  const casesFile = join(root, RECORDS, component, FILES.cases);
   let markdown;
   try {
-    markdown = readFileSync(join(folder, FILES.cases), 'utf8');
+    markdown = readFileSync(casesFile, 'utf8');
   } catch {
     console.error(`${RECORDS}/${component}/${FILES.cases} does not exist: run \`npm run three-views -- prepare ${component}\`.`);
     process.exit(1);
@@ -66,15 +203,19 @@ async function main() {
   requireFreshBuild(component);
   const page = await loadPage(root, component);
   const steps = (await loadSteps(root, component)) ?? {};
-  const cases = parseCases(markdown).rows.filter((row) => !only.length || only.includes(row.id));
+  const { rows } = parseCases(markdown);
+  const cases = rows.filter((row) => !only.length || only.includes(row.id));
   const unknown = only.filter((id) => !cases.some((row) => row.id === id));
   if (unknown.length) {
     console.error(`No such scenario: ${unknown.join(', ')}`);
     process.exit(1);
   }
+  // The code the scenarios are run on, read before the run: a file changed meanwhile makes the record old again.
+  const keys = runKeys(rows, { hashes: page.hashes, steps, source: stepsSource(root, component) ?? '' });
   const out = join(root, 'test-results/three-views', component, 'cases');
-  if (!only.length) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  const before = new Map(cases.map(({ id }) => [id, existsSync(join(out, `${id}.png`)) ? readFileSync(join(out, `${id}.png`)) : null]));
+  if (!only.length) for (const file of readdirSync(out)) rmSync(join(out, file));
 
   const port = await freePort();
   const server = await serve(port);
@@ -82,88 +223,37 @@ async function main() {
   const report = [];
   const started = Date.now();
   try {
-    for (const row of cases) {
-      const step = steps[row.id];
-      if (!step) {
-        report.push({ row, skipped: 'no steps in steps.mjs' });
-        continue;
-      }
-      if (typeof step.manual === 'string') {
-        report.push({ row, skipped: `by hand: ${step.manual}` });
-        continue;
-      }
-      const views = Array.isArray(step.views) ? VIEWS.filter((view) => step.views.includes(view.name)) : VIEWS;
-      const pictures = [];
-      const seen = [];
-      for (const view of views) {
-        // hasTouch without isMobile: with isMobile the pictures of tall elements come out shifted.
-        const context = await browser.newContext({ viewport: { width: view.width, height: 900 }, hasTouch: view.touch, reducedMotion: 'reduce' });
-        await context.addInitScript((theme) => localStorage.setItem('theme', theme), view.theme);
-        const tab = await context.newPage();
-        const errors = [];
-        tab.on('pageerror', (error) => errors.push(error.message));
-        tab.on('console', (message) => {
-          if (message.type() === 'error') errors.push(message.text());
-        });
-        await tab.goto(`http://localhost:${port}/components/${component}/`, { waitUntil: 'networkidle' });
-        await tab.evaluate(() => document.fonts.ready);
-        const section = tab.locator(`#example-${step.block}`);
-        await section.evaluate((element) => element.setAttribute('data-three-views-current', ''));
-        await section.scrollIntoViewIfNeeded();
-        const { positions } = await tab.evaluate(seenInPage, { width: view.width, before: null });
-        const focus = async (locator) => {
-          // A key press first: the browser then treats a focus from script as one from the keyboard (:focus-visible).
-          await tab.keyboard.press('Shift');
-          await locator.focus();
-        };
-        const paste = (text) =>
-          tab.evaluate((value) => {
-            const target = document.activeElement ?? document.body;
-            const data = new DataTransfer();
-            data.setData('text/plain', value);
-            target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-          }, text);
-        let failed = null;
-        try {
-          await step.run({ page: tab, section, view, focus, paste });
-        } catch (error) {
-          failed = error instanceof Error ? error.message.split('\n')[0] : String(error);
+    const queue = [...cases.entries()];
+    const work = async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const [index, row] = next;
+        const step = steps[row.id];
+        if (typeof step?.run !== 'function') {
+          report[index] = { row, skipped: 'no steps in steps.mjs' };
+          continue;
         }
-        await tab.waitForTimeout(150);
-        const after = await tab.evaluate(seenInPage, { width: view.width, before: positions });
-        const file = join(out, `${row.id}-${view.name}.png`);
-        await section.locator('.demo-pre').screenshot({ path: file });
-        pictures.push({ view: view.name, file });
-        seen.push({ view: view.name, ...after, errors, failed });
-        await context.close();
+        report[index] = await runScenario(browser, { row, step, component, example: page.slugs[0], origin: `http://localhost:${port}`, out });
       }
-      // One sheet per scenario, the pictures at their natural size.
-      const context = await browser.newContext({ viewport: { width: 1560, height: 400 } });
-      const sheet = await context.newPage();
-      const figures = pictures
-        .map(({ view, file }) => `<figure><figcaption>${view}</figcaption><img src="data:image/png;base64,${readFileSync(file).toString('base64')}"></figure>`)
-        .join('');
-      await sheet.setContent(
-        '<style>body{margin:8px;font:12px sans-serif;background:#8a8a8a}div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}' +
-          'figure{margin:0;background:#fff;padding:4px}figcaption{font-weight:bold;margin-bottom:2px}img{display:block}</style>' +
-          `<h3>${row.id} (${row.level}): ${escapeHtml(row.what)}</h3><p>Expected: ${escapeHtml(row.expected)}</p><div>${figures}</div>`
-      );
-      await sheet.screenshot({ path: join(out, `${row.id}.png`), fullPage: true });
-      await context.close();
-      for (const { file } of pictures) rmSync(file);
-      report.push({ row, seen });
-    }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, work));
   } finally {
     await browser.close();
     server.kill();
   }
+  const broken = ({ seen }) => !seen || seen.some((entry) => entry.failed || entry.errors.length);
+  const failed = report.filter(broken).map(({ row }) => row.id);
+  const passed = new Map(report.filter((entry) => !broken(entry)).map(({ row }) => [row.id, keys.get(row.id)]));
+  writeFileSync(casesFile, recordRuns(readFileSync(casesFile, 'utf8'), { passed, failed }));
+  const changed = report.filter(({ row, seen }) => seen && !before.get(row.id)?.equals(readFileSync(join(out, `${row.id}.png`)))).map(({ row }) => row.id);
 
   const lines = [
     `# Scenarios of ${page.name}: sheets and what the machine saw`,
     '',
     `Made ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC in ${Math.round((Date.now() - started) / 1000)} s. A sheet`,
-    'per scenario, `<id>.png`. Nothing here is a verdict: look at every sheet against "Expected", then write the result',
-    `into \`${RECORDS}/${component}/${FILES.cases}\`.`,
+    'per scenario, `<id>.png`. The steps that passed are no verdict on the look: look at every sheet against "Expected".',
+    '',
+    `Failed: ${failed.length ? failed.join(', ') : 'none'}.`,
+    `Sheets that are new or differ from the last run: ${changed.length ? changed.join(', ') : 'none'}.`,
     ''
   ];
   for (const { row, seen, skipped } of report) {
@@ -182,13 +272,18 @@ async function main() {
     lines.push(...(notes.length ? notes : ['The machine saw nothing.']), '');
   }
   writeFileSync(join(out, 'report.md'), `${lines.join('\n')}\n`);
-  const run = report.filter((entry) => entry.seen).length;
-  console.log(`${page.name}: ${run} scenario(s) run, ${report.length - run} not run; sheets in test-results/three-views/${component}/cases/`);
-  for (const { row, seen } of report) {
-    if (!seen) continue;
-    const flagged = seen.filter((entry) => entry.notes.length || entry.moved || entry.errors.length || entry.failed).length;
-    if (flagged) console.log(`  ${row.id}: the machine noted something in ${flagged} view(s), see report.md`);
+  console.log(`${page.name}: ${passed.size} of ${report.length} scenario(s) passed; sheets in test-results/three-views/${component}/cases/`);
+  for (const { row, seen, skipped } of report) {
+    if (skipped) console.log(`  ${row.id}: ${skipped}`);
+    for (const entry of seen ?? []) {
+      if (entry.failed) console.log(`  ${row.id}: FAILED in ${entry.view}: ${entry.failed}`);
+      for (const error of entry.errors) console.log(`  ${row.id}: FAILED in ${entry.view}, an error of the page: ${error}`);
+    }
   }
+  const noted = report.filter(({ seen }) => seen?.some((entry) => entry.notes.length || entry.moved)).map(({ row }) => row.id);
+  if (noted.length) console.log(`  Noted by the machine, see report.md: ${noted.join(', ')}`);
+  console.log(changed.length ? `  Look at the sheets that are new or changed: ${changed.join(', ')}` : '  Every sheet is the same as in the last run.');
+  if (failed.length) process.exitCode = 1;
 }
 
 function escapeHtml(text) {

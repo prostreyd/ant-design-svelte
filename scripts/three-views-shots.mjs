@@ -2,7 +2,8 @@
 // component in the built site at the six widths, the phone and the desktop in both themes, photographs every block of
 // the page on its own at its natural size, and notes what a machine can see: content past the side of its block or of
 // the screen, text cut by an ellipsis, the page scrolling sideways, errors of the page. It presses nothing and fills in
-// nothing: what each block does and looks like stays a judgement of the eyes.
+// nothing: what each block does and looks like stays a judgement of the eyes. It names the pictures that differ from the
+// last run, so that after a small change the eyes go to them first.
 //
 //   npm run build                                       the site, after every change of the component or its page
 //   npm run three-views:shots -- <component>            pictures and notes in test-results/three-views/<component>/
@@ -152,8 +153,16 @@ async function main() {
   const blocks = [...recorded, ...textSections];
   const stops = ['examples', ...blocks.filter((block) => block.kind === 'section').map((block) => block.key.slice(1))];
   const out = join(root, 'test-results/three-views', component);
-  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  // The pictures of the last run, to name the ones that changed. The sheets of the scenarios (`cases`) stay.
+  const before = new Map();
+  for (const view of VIEWS) {
+    const folder = join(out, view.name);
+    if (!existsSync(folder)) continue;
+    for (const picture of readdirSync(folder)) before.set(`${view.name}/${picture}`, readFileSync(join(folder, picture)));
+    rmSync(folder, { recursive: true, force: true });
+  }
+  const changed = [];
 
   const port = await freePort();
   const server = await serve(port);
@@ -199,6 +208,8 @@ async function main() {
           });
         }
         pictures++;
+        const picture = `${view.name}/${block.key.replace('#', 'section-')}.png`;
+        if (!before.get(picture)?.equals(readFileSync(file))) changed.push(picture);
       }
       await context.close();
     }
@@ -215,6 +226,7 @@ async function main() {
     'every control in a browser, and fill in `specs/three-views/' + component + '.md`.',
     ''
   ];
+  lines.push(`New or different from the last run: ${changed.length ? changed.join(', ') : 'none'}.`, '');
   if (missing.size) lines.push(`**Not found on the page:** ${[...missing].join(', ')}.`, '');
   lines.push('## What the machine saw', '');
   if (notes.length) for (const { block, view, note } of notes) lines.push(`- \`${block}\` at ${view}: ${note}`);
@@ -227,6 +239,7 @@ async function main() {
   const report = join('test-results/three-views', component, 'report.md');
   console.log(`${name}: ${pictures} pictures in ${VIEWS.length} views, ${notes.length} machine note(s), ${errors.length} page error(s).`);
   console.log(`  ${report}`);
+  console.log(changed.length ? `  New or different from the last run, look at them: ${changed.length} (named in the report).` : '  Every picture is the same as in the last run.');
   if (missing.size) console.log(`  Not found on the page: ${[...missing].join(', ')}.`);
 }
 

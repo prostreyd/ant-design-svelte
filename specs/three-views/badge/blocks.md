@@ -28,7 +28,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 ## Found
 
 Every fault below is fixed, and the check was repeated on the fixed page. Two faults of the examples and
-seven of the component:
+eight of the component:
 
 - **B1** (320, 390): the mark of the RTL example stood half outside the box of the example and was cut.
   Test: `docs/e2e/site.spec.ts` ("no mark and no ribbon is cut by the side of its example").
@@ -58,5 +58,8 @@ seven of the component:
 - **B9** (all widths): `color="transparent"` drew white text with no fill under it, not seen on a light page.
   Test: `tests/Badge.test.ts` ("an unknown one the default look").
   Also tried: the mark and the ribbon, both themes, forced colors.
+- **B10** (all widths): with a `title` of spaces only a screen reader got the spaces in place of the number.
+  Test: `tests/Badge.test.ts` ("removes the tooltip, and the number is still read").
+  Also tried: an empty title, tabs and line breaks, a dot; the `count` and the two `text` (B4, B8).
 
-<!-- three-views stamp: date=2026-12-16 component=aacd2a11778a sections=f3acd43412f6 basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=f3acd43412f6 #parts=f3acd43412f6 #tokens=f3acd43412f6 -->
+<!-- three-views stamp: date=2026-12-16 component=cefae1debcc8 sections=f3acd43412f6 basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=f3acd43412f6 #parts=f3acd43412f6 #tokens=f3acd43412f6 -->

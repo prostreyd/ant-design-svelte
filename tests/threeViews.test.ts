@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ATTACKS,
   casesTemplate,
   checkCases,
   checkScenarios,
@@ -13,8 +14,11 @@ import {
   checkRecord,
   examplesUsing,
   freshness,
+  EVIDENCE,
   HEADER,
   holdsMoreThanText,
+  KINDS,
+  kindsOf,
   LEGACY,
   loadPage,
   pageApi,
@@ -23,9 +27,12 @@ import {
   parseCovers,
   parseLevel,
   parseRecord,
+  parseRuns,
   parseStamp,
   prepare,
   prepareList,
+  recordRuns,
+  runKeys,
   sourceFolders,
   stamp,
   staleScenario,
@@ -331,14 +338,14 @@ describe('three views: the properties and the methods', () => {
       constantRows: [{ name: 'xs', value: '0' }]
     });
     expect(properties).toEqual([
-      { table: 'api', name: 'size' },
-      { table: 'api', name: 'disabled' },
-      { table: 'textArea', name: 'autoSize' },
-      { table: 'items', name: 'label' }
+      { table: 'api', name: 'size', type: 'string' },
+      { table: 'api', name: 'disabled', type: 'string' },
+      { table: 'textArea', name: 'autoSize', type: 'string' },
+      { table: 'items', name: 'label', type: 'string' }
     ]);
     expect(methods).toEqual([
-      { table: 'method', name: 'focus' },
-      { table: 'func', name: 'confirm' },
+      { table: 'method', name: 'focus', type: '() => void' },
+      { table: 'func', name: 'confirm', type: 'string' },
       { table: 'fn', name: 'createFromIconfontCN' }
     ]);
   });
@@ -442,8 +449,8 @@ describe('three views: the scenarios', () => {
       { key: '#api', title: 'API', kind: 'section' as const }
     ],
     properties: [
-      { table: 'api', name: 'value' },
-      { table: 'api', name: 'onchange' }
+      { table: 'api', name: 'value', type: 'string | Snippet' },
+      { table: 'api', name: 'onchange', type: '(value: string) => void' }
     ],
     methods: [{ table: 'method', name: 'focus' }]
   };
@@ -469,14 +476,18 @@ describe('three views: the scenarios', () => {
     row('status-3', 'middle', '`status`'),
     row('status-4', 'edge [empty]', '`status`'),
     row('status-5', 'edge [zoom-200]', '`status`'),
-    row('status-6', 'edge [disabled-mix, readonly]', '`status`')
+    row('status-6', 'edge [disabled-mix, readonly]', '`status`'),
+    row('p-value', 'edge [empty, only-spaces, long-text, rtl]', '`value` (api)'),
+    row('p-focus', 'edge [rapid]', '`focus` (method)')
   ];
+  const code = `{#each ['', '   ', 'a'.repeat(80), 'مرحبا'] as value}<Input {value} />{/each}`;
   const cases = (rows: string[]) => `${casesTemplate('Input')}${rows.join('\n')}\n`;
   const run = { block: 'basic', run: async () => {} };
   const allSteps: Record<string, unknown> = Object.fromEntries(
     complete.map((line) => {
       const id = line.split('|')[1].trim();
-      return [id, id === 'status-6' ? { manual: 'in the playground' } : { ...run, block: id.split('-')[0] }];
+      if (id === 'p-value') return [id, { code, run: run.run }];
+      return [id, { ...run, block: id === 'p-focus' ? 'basic' : id.split('-')[0] }];
     })
   );
   const context = (over: Record<string, unknown> = {}) => ({
@@ -506,12 +517,12 @@ describe('three views: the scenarios', () => {
   });
 
   it('an example needs 2 typical, 1 middle and 3 edge scenarios with 3 attacks; a property or a method 1 and 2 with 2', () => {
-    const fewer = [complete[0], complete[3], ...complete.slice(6)];
+    const fewer = [complete[0], ...complete.slice(5)].map((line) => line.replace('edge [keyboard-only]', 'edge [rapid]'));
     const steps = Object.fromEntries(Object.entries(allSteps).filter(([id]) => fewer.some((line) => line.includes(`| ${id} |`))));
     expect(checkCases(cases(fewer), context({ steps }))).toEqual([
-      '`basic`: its scenarios need at least 2 typical (has 1), 1 middle (has 0), 3 edge (has 1), 3 different attacks (has 2)',
+      '`basic`: its scenarios need at least 2 typical (has 1), 1 middle (has 0), 3 edge (has 1), 3 different attacks (has 1)',
       '`value` (api): its scenarios need at least 2 edge (has 1)',
-      '`focus` (method): its scenarios need at least 2 edge (has 1)'
+      '`focus` (method): its scenarios need at least 2 edge (has 1), 2 different attacks (has 1)'
     ]);
   });
 
@@ -562,22 +573,159 @@ describe('three views: the scenarios', () => {
     expect(errors).toContain('scenario basic-1 occurs twice');
   });
 
-  it('every scenario has steps, or says how it was done by hand; steps of no scenario fail', () => {
-    const fewer = Object.fromEntries(Object.entries(allSteps).filter(([id]) => id !== 'basic-2'));
-    expect(checkCases(cases(complete), context({ steps: { ...fewer, 'gone-1': run } }))).toEqual([
-      'scenario basic-2 has no steps in steps.mjs (or `manual` and how it was done by hand)',
+  it('every scenario has steps, in an example or with a code of its own; steps of no scenario fail', () => {
+    const without = Object.fromEntries(Object.entries(allSteps).filter(([id]) => id !== 'basic-2'));
+    expect(checkCases(cases(complete), context({ steps: { ...without, 'gone-1': run } }))).toEqual([
+      'scenario basic-2 has no steps in steps.mjs',
       'steps.mjs has steps for gone-1, which is not a scenario of cases.md'
     ]);
-    expect(checkCases(cases(complete), context({ steps: { ...allSteps, 'basic-2': { block: 'nope', run: async () => {} } } }))).toEqual([
-      'scenario basic-2: its steps name an example of the page (`block`) and a `run` function, or say `manual`'
-    ]);
+    const wrong = 'scenario basic-2: its steps name an example of the page (`block`), or have a `code` for the playground, and a `run` function';
+    for (const step of [{ block: 'nope', run: run.run }, { block: 'basic' }, { code }, { code, block: 'basic', run: run.run }]) {
+      expect(checkCases(cases(complete), context({ steps: { ...allSteps, 'basic-2': step } }))).toEqual([wrong]);
+    }
     expect(checkCases(cases(complete), context({ steps: null }))).toEqual(['steps.mjs is missing: the steps of the scenarios']);
+  });
+
+  it('nothing is done by hand: a step that only says how is refused', () => {
+    expect(checkCases(cases(complete), context({ steps: { ...allSteps, 'basic-2': { manual: 'in the playground' } } }))).toEqual([
+      'scenario basic-2: nothing is done by hand: give its steps the `code` for the playground and a `run` that checks it'
+    ]);
+  });
+
+  it('a property and a method have an edge scenario of their own, that covers no other', () => {
+    const shared = complete.map((line) => (line.startsWith('| p-') ? line.replace(/`(value|focus)` \(\w+\)/, '`value` (api), `focus` (method)') : line));
+    expect(checkCases(cases(shared), context())).toEqual([
+      '`value` (api): needs an edge scenario of its own, that covers no other property or method',
+      '`focus` (method): needs an edge scenario of its own, that covers no other property or method'
+    ]);
+  });
+
+  it('the kind of a value comes from its type, or from the note', () => {
+    const kinds = (name: string, type: string, note?: string) => kindsOf({ table: 'api', name, type }, note);
+    expect(kinds('text', 'string | Snippet')).toEqual(['text']);
+    expect(kinds('color', 'string')).toEqual(['color']);
+    expect(kinds('count', 'number | string | Snippet')).toEqual(['text', 'number']);
+    expect(kinds('size', "'medium' | 'small'")).toEqual(['other']);
+    expect(kinds('offset', 'readonly [number | string, number | string]')).toEqual(['other']);
+    expect(kinds('styles', "Partial<Record<'root' | 'x', string | number>>")).toEqual(['other']);
+    expect(kinds('width', 'number | string', 'kind: number; a CSS length, not a text')).toEqual(['number']);
+    for (const attack of Object.values(KINDS).flat()) expect(Object.values(ATTACKS).flat(), attack).toContain(attack);
+  });
+
+  it('a note names a kind that exists, with the reason', () => {
+    const items = [{ table: 'api', name: 'width', type: 'string' }];
+    const note = (text: string) =>
+      checkList(['| Property | Table | Seen in | Note |', '| --- | --- | --- | --- |', `| \`width\` | api | \`basic\` | ${text} |`].join('\n'), items, ['basic'], 'api');
+    expect(note('kind: other; a CSS length, not a text')).toEqual([]);
+    for (const text of ['kind: other', 'kind: other; short', 'kind: length; a CSS length, not a text']) {
+      expect(note(text), text).toEqual(['`width` (api): a kind is written `kind: other; <why>`, one of: text, color, number, other']);
+    }
+  });
+
+  it('the attacks of the kind are in the own scenario; a shared one does not count for them', () => {
+    const less = complete.map((line) => line.replace('edge [empty, only-spaces, long-text, rtl]', 'edge [empty, rtl]').replace('edge [long-text, paste]', 'edge [long-text, only-spaces]'));
+    expect(checkCases(cases(less), context())).toEqual([
+      '`value` (api): its own edge scenarios need the attacks of a text in their code: only-spaces, long-text'
+    ]);
+  });
+
+  it('a named attack is in the code: a word in the table proves nothing', () => {
+    const steps = { ...allSteps, 'p-value': { code: code.replace("'   '", "'one'"), run: run.run } };
+    expect(checkCases(cases(complete), context({ steps }))).toEqual([
+      'scenario p-value: says "only-spaces", but its code holds no such value',
+      '`value` (api): its own edge scenarios need the attacks of a text in their code: only-spaces'
+    ]);
+    const other = { ...allSteps, 'p-value': { code: code.replaceAll('value', 'label'), run: run.run } };
+    expect(checkCases(cases(complete), context({ steps: other }))[0]).toContain('need the attacks of a text in their code: empty, only-spaces');
+  });
+
+  it.each([
+    ['empty', 'text=""', 'text="a"'],
+    ['only-spaces', "['   ']", "['a', 'b']"],
+    ['only-spaces', "'\\n\\t'", "'\\na'"],
+    ['long-text', "'x'.repeat(80)", 'text="short"'],
+    ['long-text', `text="${'word '.repeat(12)}"`, 'title="a" text="b"'],
+    ['rtl', '<div dir="rtl">', '<div dir="ltr">'],
+    ['rtl', "'جديد'", "'new'"],
+    ['zero', 'count={0}', 'count={10} style="margin: 0.5px"'],
+    ['negative', '[-5]', '[5]'],
+    ['huge', '1e21', '100'],
+    ['huge', '123456789', 'color="#123456"'],
+    ['transparent', 'color="Transparent"', 'color="red"'],
+    ['current-color', 'color="currentColor"', 'color="red"']
+  ])('the evidence of %s: %s, and not %s', (attack, yes, no) => {
+    expect(EVIDENCE[attack as keyof typeof EVIDENCE].test(yes)).toBe(true);
+    expect(EVIDENCE[attack as keyof typeof EVIDENCE].test(no)).toBe(false);
+  });
+
+  describe('the runs', () => {
+    const source = 'export default {}';
+    const over = { hashes: { component: 'c1', sections: 's1', rows: { basic: 'b1', status: 't1' } }, steps: allSteps, source };
+    const keys = (markdown: string, what: Partial<typeof over> = {}) => runKeys(parseCases(markdown).rows, { ...over, ...what });
+    const empty = cases(complete.map((line) => line.replace('| ok |', '|  |')));
+    const ranAll = () => recordRuns(empty, { passed: keys(empty), failed: [] });
+
+    it('a run that passed writes ok and the code it passed on; the number of a fault stays', () => {
+      const withFault = empty.replace('| basic-1 | typical | `basic`, `value` (api), `focus` (method) | do something | see something |  |', row('basic-1', 'typical', all, 'B1'));
+      const markdown = recordRuns(withFault, { passed: keys(withFault), failed: [] });
+      const results = parseCases(markdown).rows.map((entry: { result: string }) => entry.result);
+      expect(results[0]).toBe('B1');
+      expect(new Set(results.slice(1))).toEqual(new Set(['ok']));
+      expect(parseRuns(markdown)).toEqual(keys(withFault));
+      expect(checkCases(markdown, context({ keys: keys(markdown) }))).toEqual([]);
+    });
+
+    it('a run that failed takes the ok and the code away, and the check names it', () => {
+      const markdown = recordRuns(ranAll(), { passed: new Map(), failed: ['status-1'] });
+      expect(checkCases(markdown, context({ keys: keys(markdown), component: 'input' }))).toEqual([
+        'scenario status-1: not checked yet (the result is empty)',
+        '1 of 14 scenarios not run on this code: `npm run three-views:cases -- input status-1`'
+      ]);
+    });
+
+    it('an ok written by hand is not a run', () => {
+      expect(checkCases(cases(complete), context({ keys: keys(cases(complete)), component: 'input' }))).toEqual([
+        '14 of 14 scenarios not run on this code: `npm run three-views:cases -- input`'
+      ]);
+    });
+
+    it('a change of the code makes old the runs that look at it', () => {
+      const old = (what: Partial<typeof over>, markdown = ranAll()) => {
+        const now = keys(markdown, what);
+        return [...parseRuns(ranAll())].filter(([id, key]) => now.get(id) !== key).map(([id]) => id);
+      };
+      const every = parseCases(empty).rows.map((entry: { id: string }) => entry.id);
+      expect(old({})).toEqual([]);
+      expect(old({ hashes: { ...over.hashes, component: 'c2' } })).toEqual(every);
+      expect(old({ source: 'export default { changed }' })).toEqual(every);
+      expect(old({ hashes: { ...over.hashes, rows: { basic: 'b1', status: 't2' } } })).toEqual(every.filter((id: string) => id.startsWith('status')));
+      expect(old({ hashes: { ...over.hashes, sections: 's2' } })).toEqual(['basic-1', 'basic-2', 'basic-3', 'basic-4', 'basic-5', 'p-value', 'p-focus']);
+      // What a scenario promises is a part of it: it cannot be rewritten after the run.
+      expect(old({}, ranAll().replace('| status-2 | typical | `status` | do something | see something |', '| status-2 | typical | `status` | do something | see more |'))).toEqual(['status-2']);
+    });
+
+    it('recheck forgets the runs it is asked for', () => {
+      const { markdown } = clearResults(ranAll(), (entry: { id: string }) => entry.id === 'status-1');
+      expect(parseRuns(markdown).has('status-1')).toBe(false);
+      expect(parseRuns(markdown).size).toBe(complete.length - 1);
+    });
+
+    it('a scenario that is gone takes its run with it', () => {
+      const gone = ranAll().split('\n').filter((line: string) => !line.startsWith('| status-1 |')).join('\n');
+      expect(parseRuns(recordRuns(gone, { passed: new Map(), failed: [] })).has('status-1')).toBe(false);
+    });
   });
 
   it('the folder: cases.md is needed for a page with examples', () => {
     const files = { blocks: null, api: apiList, methods: methodList, cases: null };
     expect(checkScenarios(files, scenarioPage, allSteps)).toEqual(['cases.md is missing: the scenarios of the check']);
     expect(checkScenarios(files, { ...scenarioPage, blocks: [scenarioPage.blocks[2]] }, allSteps)).toEqual([]);
+  });
+
+  it('the number of a fault stays when the results are emptied: it tells what was found', () => {
+    const found = cases([row('basic-1', 'typical', all, 'B1'), ...complete.slice(1)]);
+    const { markdown } = clearResults(found, () => true);
+    expect(parseCases(markdown).rows.map((entry: { result: string }) => entry.result).filter(Boolean)).toEqual(['B1']);
   });
 
   it('recheck empties the results it is asked for, and only those', () => {
@@ -596,7 +744,7 @@ describe('three views: the scenarios', () => {
     expect(pick(none)).toEqual([]);
     const ids = (prefix: string) => rows.map((entry: { id: string }) => entry.id).filter((id: string) => id.startsWith(prefix));
     expect(pick({ ...none, stale: ['status'] })).toEqual(ids('status'));
-    expect(pick({ ...none, dataChanged: true })).toEqual(['basic-1', 'basic-2', 'basic-3', 'basic-4', 'basic-5']);
+    expect(pick({ ...none, dataChanged: true })).toEqual(['basic-1', 'basic-2', 'basic-3', 'basic-4', 'basic-5', 'p-value', 'p-focus']);
     expect(pick({ ...none, componentChanged: true })).toEqual(ids(''));
   });
 });

@@ -5,8 +5,10 @@
 //   api.md      every property of the API tables of the page: the example in which it was seen, or "not visual" and why
 //   methods.md  the same for the methods and functions (only for a page that documents some)
 //   cases.md    the scenarios of the check: each example, and each property and method that shows something, is
-//               covered by a typical scenario and an edge one (an attempt to break it), with the result
-//   steps.mjs   the steps of the scenarios, run by scripts/three-views-cases.mjs in the ten views
+//               covered by a typical scenario and an edge one (an attempt to break it), with the result; at the end
+//               the runs, written by scripts/three-views-cases.mjs: the code each scenario last passed on
+//   steps.mjs   the steps of the scenarios, run by scripts/three-views-cases.mjs in the ten views: in an example of the
+//               page, or in the playground with a code of its own (a value that no example has)
 // `npm run check:docs` runs `check`, so a record that misses a block or a property, has an empty cell or is older than
 // its files fails CI.
 //
@@ -14,7 +16,7 @@
 //                                                      block or property gets a row, a gone one loses its row, a
 //                                                      changed block is emptied; a property gets a suggestion of the
 //                                                      examples that use it, ending with "?", to confirm by eye
-//   node scripts/three-views.mjs recheck <component> [id...]  empty the results of the scenarios (all, or the ones
+//   node scripts/three-views.mjs recheck <component> [id...]  forget the runs of the scenarios (all, or the ones
 //                                                      named), to run and look at them again
 //   node scripts/three-views.mjs stamp <component>    after the check: stamp the record with the files it was made for
 //   node scripts/three-views.mjs check                every record is complete and newer than its files
@@ -47,7 +49,7 @@ export const LEVELS = ['typical', 'middle', 'edge'];
  */
 export const ATTACKS = {
   text: ['long-text', 'no-spaces', 'empty', 'only-spaces', 'emoji', 'rtl', 'paste', 'zero-width'],
-  values: ['negative', 'huge', 'wrong-value', 'live-change'],
+  values: ['zero', 'negative', 'huge', 'wrong-value', 'transparent', 'current-color', 'live-change'],
   lists: ['no-items', 'one-item', 'many-items', 'long-item'],
   timing: ['double-click', 'rapid', 'mid-animation'],
   input: ['keyboard-only', 'touch-only', 'tab-back', 'escape-midway'],
@@ -55,6 +57,31 @@ export const ATTACKS = {
   states: ['disabled-mix', 'readonly', 'change-while-open']
 };
 const ATTACK_NAMES = Object.values(ATTACKS).flat();
+
+/**
+ * The attacks a property needs by the kind of its value, in edge scenarios of its own (that cover no other property): a
+ * fault found in one property is then looked for in every one like it. The kind is read from the type of the API
+ * table; a `Note` of api.md that starts with `kind: other; <why>` (or another kind) wins, as for a CSS length.
+ */
+export const KINDS = {
+  text: ['empty', 'only-spaces', 'long-text', 'rtl'],
+  color: ['wrong-value', 'transparent', 'current-color'],
+  number: ['zero', 'negative', 'huge'],
+  other: []
+};
+
+/** What the code of a scenario must hold when it names an attack: a name alone proves nothing. */
+export const EVIDENCE = {
+  empty: /(["'`])\1/,
+  'only-spaces': /(["'`])(?:\s|\\[nt])+\1/,
+  'long-text': /\.repeat\(|(["'`])[^"'`\n]{50,}\1|>[^<>{}\n]{50,}</,
+  rtl: /rtl|[\u0590-\u06ff]/i,
+  zero: /(?<![\w.#-])0(?![\w.%])/,
+  negative: /-\s?\d/,
+  huge: /(?<![#\w])\d{6,}|\de\+?\d{2}|Infinity|MAX_/,
+  transparent: /transparent/i,
+  'current-color': /currentcolor/i
+};
 
 /**
  * The least each item needs: scenarios of each level, and different attacks over its edge scenarios. An example is
@@ -92,7 +119,7 @@ const PENDING = '?';
  * @typedef {{ component: string, sections: string, rows: Record<string, string> }} Hashes
  * @typedef {{ key: string, title: string, pressed: string, cells: Record<string, string> }} Row
  * @typedef {{ date?: string, component?: string, sections?: string, rows: Record<string, string> }} Stamp
- * @typedef {{ table: string, name: string }} Item
+ * @typedef {{ table: string, name: string, type?: string }} Item
  * @typedef {{ blocks: string | null, api: string | null, methods: string | null, cases?: string | null }} Files
  * @typedef {{ id: string, level: string, covers: { name: string, table: string | null }[], coversText: string,
  *   what: string, expected: string, result: string }} CaseRow
@@ -186,7 +213,7 @@ export function pageApi(data) {
   const add = (table, rows, into) => {
     for (const row of rows) {
       if (row && typeof row.name === 'string' && !into.some((item) => item.table === table && item.name === row.name)) {
-        into.push({ table, name: row.name });
+        into.push({ table, name: row.name, ...(typeof row.type === 'string' ? { type: row.type } : {}) });
       }
     }
   };
@@ -200,6 +227,44 @@ export function pageApi(data) {
     }
   }
   return { properties, methods };
+}
+
+/** The members of a union type, at its first level: `string | [a | b]` has two. */
+function unionOf(type) {
+  const members = [];
+  let depth = 0;
+  let quote = '';
+  let current = '';
+  for (const character of type) {
+    if (quote) quote = character === quote ? '' : quote;
+    else if (/["'`]/.test(character)) quote = character;
+    else if (/[([{<]/.test(character)) depth++;
+    else if (/[)\]}>]/.test(character)) depth--;
+    if (character === '|' && !depth && !quote) {
+      members.push(current.trim());
+      current = '';
+    } else current += character;
+  }
+  return [...members, current.trim()].filter(Boolean);
+}
+
+const KIND_NOTE = /^kind:\s*([a-z+ ]+?)\s*;\s*(.*)$/;
+
+/**
+ * The kinds of the value of a property (see KINDS): those of its note, or of its type. A `string` is a text, or a color
+ * when the property is named so.
+ * @param {Item} item
+ * @param {string} [note] the cell `Note` of api.md
+ * @returns {string[]}
+ */
+export function kindsOf(item, note = '') {
+  const named = KIND_NOTE.exec(note);
+  if (named) return named[1].split('+').map((kind) => kind.trim());
+  const members = unionOf(item.type ?? '');
+  const kinds = [];
+  if (members.includes('string')) kinds.push(/colou?r$/i.test(item.name) ? 'color' : 'text');
+  if (members.includes('number')) kinds.push('number');
+  return kinds.length ? kinds : ['other'];
 }
 
 /** The exports of the page data that are tables of properties or of methods. */
@@ -303,6 +368,13 @@ export function checkList(markdown, items, slugs, kind) {
       const named = [...seen.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
       if (!named.length) errors.push(`${id(row)}: "Seen in" names examples in backticks, as \`basic\`, or says "${NOT_VISUAL}"`);
       for (const slug of named) if (!slugs.includes(slug)) errors.push(`${id(row)}: the page has no example \`${slug}\``);
+      if (/^kind:/.test(row.note)) {
+        const kind = KIND_NOTE.exec(row.note);
+        const unknown = kind ? kindsOf({ table: row.table, name: row.name }, row.note).filter((name) => !(name in KINDS)) : [];
+        if (!kind || unknown.length || kind[2].length < MIN_REASON) {
+          errors.push(`${id(row)}: a kind is written \`kind: other; <why>\`, one of: ${Object.keys(KINDS).join(', ')}`);
+        }
+      }
     }
   }
   return errors;
@@ -359,21 +431,27 @@ const itemKey = (kind, table, name) => (kind === 'block' ? `block:${name}` : `${
  * every property and method that shows something (its row in api.md or methods.md is not "not visual").
  * @param {Pick<PageFacts, 'blocks' | 'properties' | 'methods'>} page
  * @param {{ api: string | null, methods: string | null }} lists the files, to leave out what is not visual
- * @returns {{ key: string, label: string, kind: 'example' | 'property' | 'method' }[]}
+ * @returns {{ key: string, label: string, kind: 'example' | 'property' | 'method', values?: string[] }[]}
  */
 export function coverageTargets(page, lists) {
   const hidden = new Set();
+  const notes = new Map();
   for (const kind of ['api', 'methods']) {
     if (lists[kind] === null) continue;
     for (const row of parseList(lists[kind], kind).rows) {
-      if (row.seenIn.toLowerCase() === NOT_VISUAL) hidden.add(itemKey(kind === 'api' ? 'api' : 'method', row.table, row.name));
+      const key = itemKey(kind === 'api' ? 'api' : 'method', row.table, row.name);
+      notes.set(key, row.note);
+      if (row.seenIn.toLowerCase() === NOT_VISUAL) hidden.add(key);
     }
   }
   return [
     ...page.blocks
       .filter((block) => block.kind === 'example')
       .map((block) => ({ key: itemKey('block', null, block.key), label: `\`${block.key}\``, kind: 'example' })),
-    ...page.properties.map((item) => ({ key: itemKey('api', item.table, item.name), label: `\`${item.name}\` (${item.table})`, kind: 'property' })),
+    ...page.properties.map((item) => {
+      const key = itemKey('api', item.table, item.name);
+      return { key, label: `\`${item.name}\` (${item.table})`, kind: 'property', values: kindsOf(item, notes.get(key)) };
+    }),
     ...page.methods.map((item) => ({ key: itemKey('method', item.table, item.name), label: `\`${item.name}\` (${item.table})`, kind: 'method' }))
   ].filter((target) => !hidden.has(target.key));
 }
@@ -382,11 +460,12 @@ export function coverageTargets(page, lists) {
  * Checks `cases.md` against the page and the steps.
  * @param {string} markdown
  * @param {{ page: Pick<PageFacts, 'blocks' | 'properties' | 'methods'>, lists: { api: string | null, methods: string | null },
- *   faults: Set<string>, steps: Record<string, unknown> | null }} context `faults`: the numbers described in blocks.md;
- *   `steps`: the export of steps.mjs, or null when it is missing
+ *   faults: Set<string>, steps: Record<string, unknown> | null, keys?: Map<string, string> | null, component?: string }} context
+ *   `faults`: the numbers described in blocks.md; `steps`: the export of steps.mjs, or null when it is missing; `keys`:
+ *   the code each scenario has to be run on (runKeys), or null when that is not asked
  * @returns {string[]}
  */
-export function checkCases(markdown, { page, lists, faults, steps }) {
+export function checkCases(markdown, { page, lists, faults, steps, keys = null, component = '' }) {
   const { rows, problems } = parseCases(markdown);
   const errors = [...problems];
   const blocks = new Set(page.blocks.map((block) => block.key));
@@ -402,6 +481,8 @@ export function checkCases(markdown, { page, lists, faults, steps }) {
   };
   const seen = new Set();
   const covered = new Map();
+  /** The attacks of the edge scenarios that cover one property or method and no other. */
+  const own = new Map();
   for (const row of rows) {
     const at = `scenario ${row.id}`;
     if (!/^[\w-]+$/.test(row.id)) errors.push(`${at}: the id is letters, digits and dashes, as basic-1`);
@@ -436,13 +517,28 @@ export function checkCases(markdown, { page, lists, faults, steps }) {
       }
     }
     if (steps === null) continue;
-    if (!(row.id in steps)) errors.push(`${at} has no steps in steps.mjs (or \`manual\` and how it was done by hand)`);
-    else {
-      const step = steps[row.id];
-      const manual = step && typeof step.manual === 'string';
-      if (!manual && !(step && typeof step.run === 'function' && blocks.has(step.block))) {
-        errors.push(`${at}: its steps name an example of the page (\`block\`) and a \`run\` function, or say \`manual\``);
-      }
+    const step = steps[row.id];
+    const code = typeof step?.code === 'string' ? step.code : null;
+    if (!(row.id in steps)) errors.push(`${at} has no steps in steps.mjs`);
+    else if (step && 'manual' in step) {
+      errors.push(`${at}: nothing is done by hand: give its steps the \`code\` for the playground and a \`run\` that checks it`);
+    } else if (!(step && typeof step.run === 'function' && (code === null ? blocks.has(step.block) : step.block === undefined))) {
+      errors.push(`${at}: its steps name an example of the page (\`block\`), or have a \`code\` for the playground, and a \`run\` function`);
+    }
+    const proven = attacks.filter((attack) => {
+      if (code === null || !(attack in EVIDENCE) || EVIDENCE[attack].test(code)) return true;
+      errors.push(`${at}: says "${attack}", but its code holds no such value`);
+      return false;
+    });
+    const items = row.covers.filter((item) => item.table !== null);
+    if (level === 'edge' && items.length === 1) {
+      const key = keyOf(items[0]);
+      const tally = own.get(key) ?? { scenarios: 0, attacks: new Set() };
+      tally.scenarios++;
+      const named = code !== null && new RegExp(`(^|[^\\w$])${items[0].name.replace(/[^\w]/g, '\\$&')}(?![\\w$])`).test(code);
+      // Only a code that sets the property shows that the value was tried on it.
+      if (named) for (const attack of proven) tally.attacks.add(attack);
+      own.set(key, tally);
     }
   }
   if (steps === null) errors.push(`${FILES.steps} is missing: the steps of the scenarios`);
@@ -453,12 +549,98 @@ export function checkCases(markdown, { page, lists, faults, steps }) {
     const short = LEVELS.filter((level) => tally[level] < least[level]).map((level) => `${least[level]} ${level} (has ${tally[level]})`);
     if (tally.attacks.size < least.attacks) short.push(`${least.attacks} different attacks (has ${tally.attacks.size})`);
     if (short.length) errors.push(`${target.label}: its scenarios need at least ${short.join(', ')}`);
+    if (target.kind === 'example' || steps === null) continue;
+    const mine = own.get(target.key);
+    if (!mine) {
+      errors.push(`${target.label}: needs an edge scenario of its own, that covers no other property or method`);
+      continue;
+    }
+    for (const kind of target.values ?? []) {
+      const missing = (KINDS[kind] ?? []).filter((attack) => !mine.attacks.has(attack));
+      if (missing.length) {
+        errors.push(`${target.label}: its own edge scenarios need the attacks of a ${kind} in their code: ${missing.join(', ')}`);
+      }
+    }
+  }
+  if (keys !== null) {
+    const runs = parseRuns(markdown);
+    const old = rows.filter((row) => keys.has(row.id) && runs.get(row.id) !== keys.get(row.id)).map((row) => row.id);
+    if (old.length) {
+      const some = old.length <= 8 && old.length < rows.length;
+      errors.push(
+        `${old.length} of ${rows.length} scenarios not run on this code: ` +
+          `\`npm run three-views:cases -- ${component}${some ? ` ${old.join(' ')}` : ''}\``
+      );
+    }
   }
   return errors;
 }
 
+const RUNS = /<!--\s*three-views runs:([^>]*?)-->/;
+
 /**
- * Empties the result of the scenarios that `which` picks: they have to be looked at again.
+ * The runs of `cases.md`: for each scenario, the code it last passed on. Written by scripts/three-views-cases.mjs.
+ * @param {string} markdown
+ * @returns {Map<string, string>}
+ */
+export function parseRuns(markdown) {
+  const pairs = (RUNS.exec(markdown)?.[1] ?? '').trim().split(/\s+/).filter(Boolean);
+  return new Map(pairs.map((pair) => /** @type {[string, string]} */ (pair.split('=').slice(0, 2))));
+}
+
+/** @param {string} markdown @param {Map<string, string>} runs */
+export function writeRuns(markdown, runs) {
+  const rest = markdown.replace(RUNS, '').replace(/\n+$/, '\n');
+  if (!runs.size) return rest;
+  return `${rest}\n<!-- three-views runs: ${[...runs].map(([id, key]) => `${id}=${key}`).join(' ')} -->\n`;
+}
+
+/**
+ * The code each scenario has to be run on: the component and its page, the examples it uses, the tables when it covers a
+ * property, its own row, and the whole of steps.mjs (the helpers of a scenario are there too).
+ * @param {CaseRow[]} rows
+ * @param {{ hashes: Hashes, steps: Record<string, any> | null, source: string }} what
+ * @returns {Map<string, string>}
+ */
+export function runKeys(rows, { hashes, steps, source }) {
+  return new Map(
+    rows.map((row) => {
+      const examples = [...row.covers.filter((item) => item.table === null).map((item) => item.name), steps?.[row.id]?.block]
+        .filter((name, index, all) => name && all.indexOf(name) === index)
+        .map((name) => `${name}=${hashes.rows[name] ?? ''}`);
+      const tables = row.covers.some((item) => item.table !== null) ? hashes.sections : '';
+      return [row.id, digest([hashes.component, ...examples, tables, row.level, row.coversText, row.what, row.expected, source])];
+    })
+  );
+}
+
+/**
+ * Writes what a run found: a scenario that passed gets `ok` (the number of a fault stays: it tells what was found) and the
+ * code it passed on; one that failed loses both.
+ * @param {string} markdown
+ * @param {{ passed: Map<string, string>, failed: string[] }} what
+ */
+export function recordRuns(markdown, { passed, failed }) {
+  const runs = parseRuns(markdown);
+  for (const [id, key] of passed) runs.set(id, key);
+  for (const id of failed) runs.delete(id);
+  const ids = parseCases(markdown).rows.map((row) => row.id);
+  const lines = markdown.split('\n').map((line) => {
+    if (!line.trim().startsWith('|')) return line;
+    const cells = cellsOf(line);
+    const id = (cells[0] ?? '').replace(/`/g, '');
+    if (cells.length !== CASES_HEADER.length) return line;
+    if (passed.has(id) && !cells[5]) cells[5] = 'ok';
+    else if (failed.includes(id) && cells[5] === 'ok') cells[5] = '';
+    else return line;
+    return `| ${cells.join(' | ')} |`;
+  });
+  return writeRuns(lines.join('\n'), new Map(ids.filter((id) => runs.has(id)).map((id) => [id, runs.get(id)])));
+}
+
+/**
+ * Empties the result of the scenarios that `which` picks, and forgets their runs: they have to be run and looked at again.
+ * The number of a fault stays: it tells what was found there.
  * @param {string} markdown
  * @param {(row: CaseRow) => boolean} which
  * @returns {{ markdown: string, emptied: string[] }}
@@ -473,10 +655,13 @@ export function clearResults(markdown, which) {
     const id = (cells[0] ?? '').replace(/`/g, '');
     if (cells.length !== CASES_HEADER.length || !picked.has(id) || !cells[5]) return line;
     emptied.push(id);
+    if (cells[5] !== 'ok') return line;
     cells[5] = '';
     return `| ${cells.join(' | ')} |`;
   });
-  return { markdown: lines.join('\n'), emptied };
+  const text = lines.join('\n');
+  if (!RUNS.test(text)) return { markdown: text, emptied };
+  return { markdown: writeRuns(text, new Map([...parseRuns(text)].filter(([id]) => !picked.has(id)))), emptied };
 }
 
 /**
@@ -502,10 +687,12 @@ export function casesTemplate(name) {
     'break it), first the usual, then the middle, then the edge. An edge scenario names its attacks, as',
     '`edge [long-text, paste]`; the attacks are those of `scripts/three-views.mjs` (ATTACKS). At least: an example has',
     '2 typical, 1 middle and 3 edge scenarios with 3 different attacks; a property or a method that shows something has',
-    '1 typical and 2 edge scenarios with 2 different attacks. `Covers` names what a scenario checks: `basic` (an',
+    '1 typical and 2 edge scenarios with 2 different attacks, one of them its own: it covers no other property. There a',
+    'text, a color and a number get the attacks of their kind (KINDS). `Covers` names what a scenario checks: `basic` (an',
     'example), `value` (api) (a property of a table), `focus` (method); one scenario may cover several. The steps are in',
-    '`steps.mjs`; `npm run three-views:cases` runs them in the ten views and makes a sheet of pictures per scenario.',
-    '`Result` is `ok` or the number of a fault described under "Found" of `blocks.md`; no fault found is a fine result.',
+    '`steps.mjs`; `npm run three-views:cases` runs them in the ten views, makes a sheet of pictures per scenario, to be',
+    'looked at, and writes `ok` and the line of runs at the end. `Result` is `ok` or the number of a fault described under',
+    '"Found" of `blocks.md`; no fault found is a fine result.',
     '',
     `| ${CASES_HEADER.join(' | ')} |`,
     `| ${CASES_HEADER.map(() => '---').join(' | ')} |`,
@@ -516,17 +703,23 @@ export function casesTemplate(name) {
 /** The text of a new `steps.mjs`. */
 export function stepsTemplate(name) {
   return `// The steps of the scenarios of ${name} (cases.md), run by \`npm run three-views:cases\` in the ten views.
-// Each scenario: \`block\`, the example to use and photograph (its slug), and \`run\`, what to do in it; or \`manual\`,
-// how it was done by hand (in the playground, for a value no example has). \`views\` limits the views, as
-// ['320-light', '1440-light']. \`run\` gets { page, section, view, focus, paste }: \`section\` is the example,
-// \`view\` is { width, theme, touch, name }, \`focus(locator)\` focuses as the keyboard does, \`paste(text)\` pastes
-// into the focused element.
+// Each scenario has \`run\`, what to do and to check (a throw is a failure), and \`block\`, the example to use and
+// photograph (its slug), or \`code\`, a Svelte file run in the playground of the site (a value no example has). \`views\`
+// limits the views, as ['320-light', '1440-light']; \`forced: true\` adds each light view in forced colors. \`run\` gets
+// { page, section, view, focus, paste }: \`section\` is the example, or what the code draws, \`view\` is { width, theme,
+// touch, name }, \`focus(locator)\` focuses as the keyboard does, \`paste(text)\` pastes into the focused element.
 export default {
   // 'basic-1': {
   //   block: 'basic',
   //   run: async ({ page, section, focus }) => {
   //     await focus(section.locator('input').first());
   //     await page.keyboard.type('Ann');
+  //   }
+  // },
+  // 'p-prefix': {
+  //   code: \`<script>import { Input } from 'svelte-ant-design';</script><Input prefix="   " />\`,
+  //   run: async ({ section }) => {
+  //     if (await section.locator('.ads-input-prefix').count()) throw new Error('an empty prefix is drawn');
   //   }
   // }
 };
@@ -963,12 +1156,12 @@ export async function loadPage(root, component) {
  * @param {PageFacts} page
  * @returns {string[]}
  */
-export function checkFolder(files, page, steps = null) {
+export function checkFolder(files, page, steps = null, source = null) {
   const errors = [];
   if (files.blocks === null) errors.push(`${FILES.blocks} is missing`);
   else for (const message of checkRecord(files.blocks, page)) errors.push(`${FILES.blocks}: ${message}`);
   errors.push(...checkLists(files, page));
-  errors.push(...checkScenarios(files, page, steps));
+  errors.push(...checkScenarios(files, page, steps, source));
   return errors;
 }
 
@@ -978,14 +1171,16 @@ export const faultsOf = (blocks) => new Set(blocks === null ? [] : parseRecord(b
 /**
  * The checks of `cases.md` and `steps.mjs`, for a page that has examples.
  * @param {Files} files
- * @param {Pick<PageFacts, 'blocks' | 'properties' | 'methods'>} page
+ * @param {Pick<PageFacts, 'blocks' | 'properties' | 'methods'> & Partial<Pick<PageFacts, 'hashes' | 'component'>>} page
  * @param {Record<string, unknown> | null} steps
+ * @param {string | null} [source] the text of steps.mjs; with it, every scenario has to be run on the code as it is
  * @returns {string[]}
  */
-export function checkScenarios(files, page, steps) {
+export function checkScenarios(files, page, steps, source = null) {
   if (!page.blocks.some((block) => block.kind === 'example')) return [];
   if (files.cases === null || files.cases === undefined) return [`${FILES.cases} is missing: the scenarios of the check`];
-  const context = { page, lists: { api: files.api, methods: files.methods }, faults: faultsOf(files.blocks), steps };
+  const keys = source === null || !page.hashes ? null : runKeys(parseCases(files.cases).rows, { hashes: page.hashes, steps, source });
+  const context = { page, lists: { api: files.api, methods: files.methods }, faults: faultsOf(files.blocks), steps, keys, component: page.component };
   return checkCases(files.cases, context).map((message) => `${FILES.cases}: ${message}`);
 }
 
@@ -1025,6 +1220,12 @@ export async function loadSteps(root, component) {
   if (!existsSync(path)) return null;
   const module = await import(`${pathToFileURL(path).href}?at=${statSync(path).mtimeMs}`);
   return module.default && typeof module.default === 'object' ? module.default : {};
+}
+
+/** The text of steps.mjs, or null. */
+export function stepsSource(root, component) {
+  const path = join(root, folderOf(component), FILES.steps);
+  return existsSync(path) ? readFileSync(path, 'utf8').replace(/\r\n/g, '\n') : null;
 }
 
 async function main() {
@@ -1070,8 +1271,8 @@ async function main() {
       }
       const result = clearResults(files.cases, (row) => !ids.length || ids.includes(row.id));
       writeFileSync(pathOf(FILES.cases), result.markdown);
-      console.log(`${folder}/${FILES.cases}: ${result.emptied.length} result(s) emptied${ids.length ? '' : ' (all)'}.`);
-      console.log('  Run `npm run three-views:cases`, look at the sheets, fill the results in, then run stamp.');
+      console.log(`${folder}/${FILES.cases}: ${result.emptied.length} run(s) forgotten${ids.length ? '' : ' (all)'}.`);
+      console.log('  Run `npm run three-views:cases`, look at the sheets, then run stamp.');
       return;
     }
 
@@ -1108,7 +1309,11 @@ async function main() {
           writeFileSync(pathOf(FILES.cases), casesTemplate(page.name));
           console.log(`${folder}/${FILES.cases}: made, empty: write the scenarios.`);
         } else {
-          const result = clearResults(files.cases, staleScenario({ stale, componentChanged, dataChanged, steps }));
+          // A scenario that already passed on the code as it is keeps its result.
+          const keys = runKeys(parseCases(files.cases).rows, { hashes: page.hashes, steps, source: stepsSource(root, component) ?? '' });
+          const runs = parseRuns(files.cases);
+          const old = staleScenario({ stale, componentChanged, dataChanged, steps });
+          const result = clearResults(files.cases, (row) => old(row) && runs.get(row.id) !== keys.get(row.id));
           writeFileSync(pathOf(FILES.cases), result.markdown);
           if (result.emptied.length) console.log(`${folder}/${FILES.cases}: results emptied, what they look at changed: ${result.emptied.join(', ')}.`);
         }
@@ -1119,7 +1324,7 @@ async function main() {
       }
       console.log('  Check the empty rows of blocks.md at every width, fill in "Seen in" of api.md and methods.md');
       console.log('  (a suggestion ends with "?": look, then remove it), write and run the scenarios of cases.md');
-      console.log('  (npm run three-views:cases), fill their results in, then run stamp.');
+      console.log('  (npm run three-views:cases writes their results), look at every sheet, then run stamp.');
       return;
     }
     if (files.blocks === null) {
@@ -1130,7 +1335,7 @@ async function main() {
     const errors = [
       ...result.errors.map((message) => `${FILES.blocks}: ${message}`),
       ...checkLists(files, page),
-      ...checkScenarios(files, page, steps)
+      ...checkScenarios(files, page, steps, stepsSource(root, component))
     ];
     if (errors.length) {
       console.error(`${folder}: not stamped, ${errors.length} problem(s)`);
@@ -1162,7 +1367,7 @@ async function main() {
     const page = await loadPage(root, name);
     for (const message of page.problems) errors.push(`${folder}: ${message}`);
     const steps = await loadSteps(root, name);
-    for (const message of checkFolder(readFiles(root, name), page, steps)) errors.push(`${folder}/${message}`);
+    for (const message of checkFolder(readFiles(root, name), page, steps, stepsSource(root, name))) errors.push(`${folder}/${message}`);
     checked.push(name);
   }
   if (existsSync(join(root, RECORDS))) {

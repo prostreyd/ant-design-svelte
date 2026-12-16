@@ -9,6 +9,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Badge`: with a `title` of spaces only a screen reader got the spaces in place of the number; now the number is read, as
+  with an empty `title`, and there is no empty tooltip.
+
+### Documentation
+
+- The check in three views leaves nothing to be done by hand but the looking. A scenario with a value that no example has
+  keeps its code in `steps.mjs` and runs in the playground of the site, in forced colors too when it asks. The script
+  writes `ok` after a run that passed, with the code it passed on, and `npm run check:docs` fails when that code has changed
+  since. Every property and method that shows something has an edge scenario of its own; a text, a color and a number are
+  tried with the values that break their kind (empty, spaces only, long, right-to-left; unknown, transparent,
+  `currentColor`; zero, negative, huge), and the code of the scenario must hold them. Both scripts name the pictures that
+  differ from the last run.
+- One test holds `class`, `style`, `classNames`, `styles` and the native attributes of every component: empty values add
+  nothing, nothing stays of the ones taken away, and the named part wins over `style`.
+
 ## [0.29.1] - 2026-12-16
 
 ### Fixed
