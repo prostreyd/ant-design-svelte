@@ -13,8 +13,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - Every page of the site is checked on the screen of a tablet (768 px) too, in Chromium: no error, no accessibility
   violation and no scroll sideways. Before, whole pages were checked at 390, 1100 and 1440 px.
-- CI runs the browser tests of the site in Chromium in two parts instead of one: the one part came within a minute of the
-  time limit of its job on a slower GitHub runner.
+- CI runs the browser tests of the site in more parts: Chromium in two instead of one, Firefox and WebKit in three instead
+  of two. On a slower GitHub runner the longest parts came within one to five minutes of the time limit of their jobs.
 
 ## [0.29.0] - 2026-12-16
 
