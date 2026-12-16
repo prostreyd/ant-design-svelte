@@ -84,8 +84,10 @@
   });
 
   const full = $derived(mark?.kind === 'number' ? mark.full : undefined);
-  const tooltip = $derived((title === undefined ? full : title) || undefined);
-  const spoken = $derived(mark === null ? undefined : title || full);
+  /** A title of spaces only is an empty one: there is nothing in it to read. */
+  const words = $derived(title && title.trim() ? title : undefined);
+  const tooltip = $derived(title === undefined ? full : words);
+  const spoken = $derived(mark === null ? undefined : (words ?? full));
 
   const length = (value: number | string) => (typeof value === 'number' ? `${value}px` : value);
   const place = $derived(

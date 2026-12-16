@@ -96,8 +96,8 @@ second form, the ribbon, is a strip with a text on the corner of a card.
 - **B7.** `offset` moves the mark of an element: a number is pixels, a string is used with its unit (a percentage is of
   the element); mirrored in RTL. A badge that stands alone ignores it.
 - **B8.** `size="small"`: 14 px instead of 20 px, the digits stay centered (React issue 48593).
-- **B9.** `title`: see Q2. The tooltip of a number is the whole number by default (`100` on `99+`). `null`, `false` and an
-  empty string remove the tooltip only. A snippet in `count` has no tooltip by default, is left to the screen reader as
+- **B9.** `title`: see Q2. The tooltip of a number is the whole number by default (`100` on `99+`). `null`, `false` and a
+  string with nothing to read (empty, spaces) remove the tooltip only. A snippet in `count` has no tooltip by default, is left to the screen reader as
   it is written, and a `title` is read after it.
 - **B10.** Motion: the digits that differ roll, up when the number grows and down when it falls; anything but two whole
   numbers (`99+`, a negative one, a word) just changes. A mark that comes after the first render grows, one that goes

@@ -334,6 +334,20 @@ describe('Badge: B9 the title and the screen reader', () => {
   });
 });
 
+describe('Badge: B9 a title of nothing to read', () => {
+  it.each(['', '   ', '\n\t'])('%j removes the tooltip, and the number is still read', (title) => {
+    badge({ count: 5, title });
+    expect(mark()).not.toHaveAttribute('title');
+    expect(find('.ads-badge-spoken')).toHaveTextContent('5');
+  });
+
+  it('on a dot it says nothing', () => {
+    badge({ dot: true, title: '   ' });
+    expect(mark()).not.toHaveAttribute('title');
+    expect(find('.ads-badge-spoken')).toBeNull();
+  });
+});
+
 describe('Badge: B10 the change of the number', () => {
   const rolled = (previous: string | null, next: string) => cellsOf(previous, next).map((cell) => [cell.from, cell.char, cell.up]);
 
