@@ -151,7 +151,8 @@ jobs:
         # `shard` is `part/parts` for Playwright: every part of every engine has to be here, or tests are left out of the run
         # (tests/ciPlaywright.test.ts checks that the parts of each engine are complete).
         include:
-          - { engine: chromium, shard: 1/1 }
+          - { engine: chromium, shard: 1/2 }
+          - { engine: chromium, shard: 2/2 }
           - { engine: firefox, shard: 1/2 }
           - { engine: firefox, shard: 2/2 }
           - { engine: webkit, shard: 1/2 }
@@ -162,7 +163,8 @@ jobs:
     # package-lock.json; tests/ciPlaywright.test.ts fails when they differ, so change both together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
-    # About 9 minutes for the slowest part with the build; the limit leaves room for a slow runner.
+    # On 2026-12-16 Chromium took 24 minutes in one part on a slow runner, so it has two. A part that the limit stops with no test red
+    # needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
