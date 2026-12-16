@@ -21,6 +21,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   own; a link in a sentence stays in its line. The examples draw the same as before. A test holds it and names the file
   and the line.
 - The playground: an edit of the `<style>` of an example had no effect; now it is drawn at once.
+- Every page of the site is checked on the screen of a tablet (768 px) too, in Chromium: no error, no accessibility
+  violation and no scroll sideways. Before, whole pages were checked at 390, 1100 and 1440 px.
+- CI runs the browser tests of the site in more parts: Chromium in two instead of one, Firefox and WebKit in three instead
+  of two. On a slower GitHub runner the longest parts came within one to five minutes of the time limit of their jobs.
 
 ## [0.29.0] - 2026-12-16
 
