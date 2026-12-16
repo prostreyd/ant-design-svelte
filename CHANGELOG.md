@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-16
+
 ### Changed
 
 - **Breaking: names that had another form than the rest of the library**, changed now because after 1.0 a name changes
