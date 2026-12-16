@@ -28,8 +28,9 @@ export type BadgeColor = { kind: 'preset' | 'custom'; value: string } | null;
 export function resolveBadgeColor(color: string | undefined): BadgeColor {
   const preset = presetColor(color);
   if (preset !== null) return { kind: 'preset', value: preset };
-  // `currentColor` would be the color of the text on the fill, and the text would not be seen.
-  const custom = /currentcolor/i.test(color ?? '') ? null : customColor(color);
+  // `currentColor` would be the color of the text on the fill, and on `transparent` there is no fill to choose a text for:
+  // the text would not be seen.
+  const custom = /currentcolor|^\s*transparent\s*$/i.test(color ?? '') ? null : customColor(color);
   return custom === null ? null : { kind: 'custom', value: custom };
 }
 

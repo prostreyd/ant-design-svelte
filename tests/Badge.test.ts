@@ -235,6 +235,8 @@ describe('Badge: Q1 the text on the fill', () => {
     expect(resolveBadgeColor(undefined)).toBeNull();
     // The fill would take the color of the text on it: the digits would not be seen.
     for (const color of ['currentColor', 'currentcolor']) expect(resolveBadgeColor(color), color).toBeNull();
+    // Nor would they on a fill that is not there.
+    for (const color of ['transparent', ' Transparent ']) expect(resolveBadgeColor(color), color).toBeNull();
     badge({ count: 5, color: 'not-a-color' });
     expect(mark()!.getAttribute('style')).toBeNull();
   });
@@ -424,6 +426,12 @@ describe('BadgeRibbon', () => {
     expect(find('[data-testid="child"]')).not.toBeNull();
   });
 
+  it.each(['', '   ', '\n\t'])('R3: a text of nothing to read (%j) draws no ribbon either', (text) => {
+    ribbon({ text, children: child });
+    expect(strip()).toBeNull();
+    expect(find('[data-testid="child"]')).not.toBeNull();
+  });
+
   it('Q1: the colors follow the rule of the Badge', async () => {
     const view = ribbon({ text: 'New' });
     expect(strip()!.getAttribute('style')).toBeNull();
@@ -448,5 +456,54 @@ describe('BadgeRibbon', () => {
     expect(strip()!.style.top).toBe('3px');
     expect(find('.ads-badge-ribbon-content')).toHaveClass('c');
     expect(find('.ads-badge-ribbon-content')!.style.color).toBe('rgb(1, 2, 3)');
+  });
+
+  it('classNames, class, style and styles that are empty add nothing', () => {
+    ribbon({ text: 'New', class: '', style: '', classNames: {}, styles: {} });
+    const element = find('.ads-badge-ribbon')!;
+    const classes = element.className;
+    expect(element.getAttribute('style')).toBeNull();
+    expect(strip()!.getAttribute('style')).toBeNull();
+    document.body.innerHTML = '';
+    ribbon({ text: 'New', class: undefined, style: undefined, classNames: { root: '', indicator: undefined }, styles: { root: {}, content: { color: '' } } });
+    expect(find('.ads-badge-ribbon')!.className).toBe(classes);
+    expect(classes).not.toMatch(/undefined|null|  /);
+    expect(find('.ads-badge-ribbon-content')!.getAttribute('style')).toBeNull();
+  });
+
+  it('class and classNames.root are both kept; styles.root wins over style, and the rest of style stays', () => {
+    ribbon({ text: 'New', class: 'one two', classNames: { root: 'three' }, style: 'margin: 1px; padding: 1px;', styles: { root: { margin: '9px' } } });
+    const element = find('.ads-badge-ribbon')!;
+    expect(element).toHaveClass('ads-badge-ribbon', 'one', 'two', 'three');
+    expect(element.style.margin).toBe('9px');
+    expect(element.style.padding).toBe('1px');
+  });
+
+  it('styles.indicator wins over the fill of color', () => {
+    ribbon({ text: 'New', color: 'rgb(0, 0, 0)', styles: { indicator: { 'background-color': 'rgb(1, 2, 3)' } } });
+    expect(strip()!.style.backgroundColor).toBe('rgb(1, 2, 3)');
+  });
+
+  it('native attributes go to the root: data, aria, role, title and a handler', async () => {
+    const onclick = vi.fn();
+    ribbon({ text: 'New', 'data-kind': 'card', 'aria-label': 'Release', role: 'group', title: 'Tip', onclick, children: child });
+    const element = find('.ads-badge-ribbon')!;
+    expect(element).toHaveAttribute('data-kind', 'card');
+    expect(element).toHaveAttribute('aria-label', 'Release');
+    expect(element).toHaveAttribute('role', 'group');
+    expect(element).toHaveAttribute('title', 'Tip');
+    find('[data-testid="child"]')!.click();
+    strip()!.click();
+    expect(onclick).toHaveBeenCalledTimes(2);
+  });
+
+  it('a change of every option at once leaves nothing of the ones before', async () => {
+    const view = ribbon({ text: 'New', color: 'gold', placement: 'start', class: 'a', classNames: { indicator: 'b' }, styles: { indicator: { top: '1px' } } });
+    await view.rerender({ text: 'Old', color: undefined, placement: 'end', class: undefined, classNames: undefined, styles: undefined } as never);
+    expect(find('.ads-badge-ribbon')).not.toHaveClass('a');
+    expect(strip()).not.toHaveClass('b');
+    expect(strip()).not.toHaveClass('ads-badge-ribbon-start');
+    expect(strip()!.getAttribute('style')).toBeFalsy();
+    expect(find('.ads-badge-ribbon-content')!.textContent).toBe('Old');
   });
 });

@@ -104,12 +104,12 @@ second form, the ribbon, is a strip with a text on the corner of a card.
   shrinks with its last number and then leaves the page. The element under it never moves or changes size.
 - **B11.** A wrong `size`, `status` or `placement` throws outside production; in production it is `medium`, the `default`
   dot and `end`.
-- **B12.** A color that the browser does not know keeps the default look, and so does `currentColor`: the fill would take
-  the color of the text on it.
+- **B12.** A color that the browser does not know keeps the default look, and so do `currentColor` (the fill would take
+  the color of the text on it) and `transparent` (white digits on the page would not be seen).
 - **R1.** The ribbon stands 8 px from the top and reaches 8 px past the side, with a folded corner; `placement` follows
   the direction of the text.
 - **R2.** A long ribbon text stays on one line with an ellipsis and is never wider than the card.
-- **R3.** Without a `text` no ribbon is drawn.
+- **R3.** Without a `text`, or with one of spaces only, no ribbon is drawn.
 
 ## A11y
 

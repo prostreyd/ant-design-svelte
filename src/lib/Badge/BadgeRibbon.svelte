@@ -38,7 +38,7 @@
   style={styleText(customStyle, styles?.root)}
 >
   {@render children?.()}
-  {#if text}
+  {#if text && (typeof text !== 'string' || text.trim())}
     <div
       bind:this={ribbon}
       class={classList('ads-badge-ribbon-strip', `ads-badge-ribbon-${placement}`, classNames?.indicator)}

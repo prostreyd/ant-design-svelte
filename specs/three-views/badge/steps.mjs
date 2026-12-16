@@ -211,9 +211,14 @@ export default {
   'semantic-6': zoom('semantic'),
   'v-count': inPlayground('count is -5, 1e21, 1.5, NaN, "007", " "; overflowCount is 0 and -1'),
   'v-text': inPlayground('A long text of a status, one of 80 letters without a space, emoji; a long word as count'),
-  'v-empty': inPlayground('Empty strings in count, text and title, spaces in text, a ribbon with no text'),
+  'v-empty': inPlayground('Empty strings in count, text and title, spaces in text, a ribbon with no text and one of spaces'),
   'v-live': inPlayground('Change every property in turn, every 100 ms, for three seconds'),
   'v-color': inPlayground('color is "nope", "", "transparent", "currentColor", "var(--ads-color-primary)"'),
   'v-ribbon': inPlayground('A ribbon with emoji, with Arabic, on a card of 60 px, with no card, on both sides at once'),
-  'v-nested': inPlayground('A badge in a badge, on a disabled button, in an inline text of two lines, 200 badges')
+  'v-nested': inPlayground('A badge in a badge, on a disabled button, in an inline text of two lines, 200 badges'),
+  'v-ribbon-start': inPlayground('A long text with placement="start", in both directions'),
+  'v-ribbon-color': inPlayground('A preset with styles.content.color, a CSS color with styles.indicator.top, transparent'),
+  'v-ribbon-snippet': inPlayground('text is a snippet: an icon with a short text, and with one too long'),
+  'v-ribbon-side': inPlayground('A button turns the side and the text, once and twenty times more'),
+  'v-ribbon-children': inPlayground('Over a picture, over a card that is a link, over a card with a button')
 };

@@ -28,7 +28,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 ## Found
 
 Every fault below is fixed, and the check was repeated on the fixed page. Two faults of the examples and
-five of the component:
+seven of the component:
 
 - **B1** (320, 390): the mark of the RTL example stood half outside the box of the example and was cut.
   Test: `docs/e2e/site.spec.ts` ("no mark and no ribbon is cut by the side of its example").
@@ -51,5 +51,12 @@ five of the component:
 - **B7** (all widths, forced colors): the plate that the system paints behind a text covered the border of the small mark.
   Test: `e2e/forced-colors.spec.ts` ("the number and the ribbon have a border in the text color").
   Also tried: the medium mark, the ribbon, the dots.
+- **B8** (all widths): a `text` of spaces only drew an empty ribbon. Found after 0.29.0, when the scenarios of values were
+  run again, in forced colors too.
+  Test: `tests/Badge.test.ts` ("draws no ribbon either").
+  Also tried: an empty `text`, tabs and line breaks, the `text` of a status (its dot stays, as meant).
+- **B9** (all widths): `color="transparent"` drew white text with no fill under it, not seen on a light page.
+  Test: `tests/Badge.test.ts` ("an unknown one the default look").
+  Also tried: the mark and the ribbon, both themes, forced colors.
 
-<!-- three-views stamp: date=2026-12-16 component=bdb490567c2b sections=c8988084c2ef basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=c8988084c2ef #parts=c8988084c2ef #tokens=c8988084c2ef -->
+<!-- three-views stamp: date=2026-12-16 component=aacd2a11778a sections=f3acd43412f6 basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=f3acd43412f6 #parts=f3acd43412f6 #tokens=f3acd43412f6 -->
