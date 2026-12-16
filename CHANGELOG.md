@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-16
+
 ### Fixed
 
 - `BadgeRibbon`: a `text` of spaces only drew an empty ribbon; now there is none, as without a `text`.
