@@ -86,7 +86,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `status` | `SelectStatus` | — | `error` red, `warning` yellow. `error` also sets `aria-invalid="true"` (as Input). |
 | `prefix` | `string \| Snippet` | — | Before the content, inside the field (React 5.22.0, Angular). |
 | `suffix` | `string \| Snippet \| null` | the arrow | Replaces the arrow; `null` hides it (React 6.7.0; replaces the old `showArrow` and `suffixIcon`). A click on it opens the list like the rest of the field (React documents the opposite for a custom suffix and a workaround; ours is simpler, decision 9). |
-| `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | As Input: a button shown when there is a selection and the field is neither disabled nor read-only. A click empties the value (`undefined`, or `[]` in `multiple`/`tags`), keeps focus in the field, and calls `onchange` then `onclear`. `label` is its accessible name (`Clear`, English). |
+| `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | As Input: a button shown when there is a selection and the field is neither disabled nor read-only. A click empties the value (`null`, or `[]` in `multiple`/`tags`), keeps focus in the field, and calls `onchange` then `onclear`. `label` is its accessible name (`Clear`, English). |
 | `removeIcon`, `menuItemSelectedIcon`, `loadingIcon` | `string \| Snippet` | built-in | Custom icons: the remove button of a tag, the mark on a selected option in the list, the spinner (React 6.4.0 for the last; the first two are in all three libraries). |
 | `showSearch` | `boolean` | single `false`; `multiple`/`tags` `true` | Makes the focused element a text input. Flat search props, decision 3. |
 | `searchValue` | `string` (`$bindable`) | `''` | The current search text. |
@@ -113,7 +113,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `container` | `HTMLElement \| ((anchor: HTMLElement \| null) => HTMLElement)` | `document.body` | Passed to the popup (popup R10). A Select inside another popup passes the parent of its field. React and Vue name it `getPopupContainer`. |
 | `popupRender` | `Snippet<[list: Snippet]>` | — | Wraps the list with custom content (React 5.25.0, Vue `dropdownRender`). Clicks in the added content must not blur the field (popup R12): the panel stops that by default. |
 | `defaultActiveFirstOption` | `boolean` | `true` | Highlight the first option when the list opens or the filter changes. |
-| `onchange` | `(value: SelectValue \| SelectValue[] \| undefined, option: SelectOption \| SelectOption[] \| undefined) => void` | — | Called once per user change with the new value and the option object(s); not for a change made by the parent. After a clear, both are `undefined` (single) or `[]`. A new tag has `{ value: text, label: text }`. |
+| `onchange` | `(value: SelectValue \| SelectValue[] \| null, option: SelectOption \| SelectOption[] \| undefined) => void` | — | Called once per user change with the new value and the option object(s); not for a change made by the parent. After a clear the value is `null` and the option `undefined` (single), or both are `[]`. A new tag has `{ value: text, label: text }`. |
 | `onselect` | `(value: SelectValue, option: SelectOption) => void` | — | A value was selected (React, Vue). |
 | `ondeselect` | `(value: SelectValue, option: SelectOption) => void` | — | `multiple`/`tags` only: a value was removed. |
 | `onclear` | `() => void` | — | After the clear button emptied the value (React 4.6.0, Angular `nzOnClear`). |
@@ -308,6 +308,8 @@ each other are marked.
 
 ## Colors, tokens and sizes
 
+The height of the field comes from the tokens of `Button`, as for Input (`specs/input.md`, "Height").
+
 Our own token names `--ads-select-*` (the field reuses the Input tokens where the look is the same), with
 values from the public Ant Design token table checked **at implementation time**: field background,
 hover and active border, outline, tag background/border/height (three sizes), disabled colors, option
@@ -380,7 +382,7 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | **API** | `maxCount` | 5.13.0 | — | `nzMaxMultipleCount` | taken (cheap) |
 | **API** | `prefix` | 5.22.0 | — | `nzPrefix` | taken (cheap) |
 | **API** | virtual scroll | `virtual` (4.1.0), `listHeight` | `virtual` (3.0) | built in (`nzOptionHeightPx`) | v1.1 (decision 2) |
-| **Behavior** | `onChange` after clear | `undefined` | not documented | not documented | `undefined` or `[]` |
+| **Behavior** | `onChange` after clear | `undefined` | not documented | not documented | `null` or `[]`: the value the pickers give, and one that JSON keeps (until 0.27.2 `undefined`; maintainer's decision, 2026-12-16) |
 | **Behavior** | closing | "closes when it loses focus"; a press in custom popup content blurs it | the same FAQ (click in `dropdownRender` closes) | not documented | ours: the panel never takes focus (popup R12) |
 | **Behavior** | Tab with the list open | not documented | not documented | `nzSelectOnTab` (default `false`) | Tab only closes (decision 5) |
 | **Behavior** | `defaultActiveFirstOption` | `true` | `true` | — | `true` |
@@ -584,7 +586,7 @@ and the visual states in Playwright (`e2e/select.spec.ts`).
 - ARIA: `aria-controls` points to the listbox, `aria-selected` marks the selected options, groups are
   named, `aria-invalid`, `aria-busy`, `aria-disabled`; the name from `<label for>`, `aria-label` and
   `aria-labelledby`.
-- `allowClear`: shown only with a selection; clears to `undefined` or `[]`; `onchange` then `onclear`;
+- `allowClear`: shown only with a selection; clears to `null` or `[]`; `onchange` then `onclear`;
   `label` and `tabIndex`; keeps focus; not shown when disabled.
 - `loading`, `disabled`, `status`, `variant`, `size` and its aliases (invalid value: `RangeError` outside
   production, default in production), `prefix`, `suffix` and `null`, custom icons.

@@ -1,29 +1,7 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
   import { classList, styleText } from '../internal/semantic.js';
   import { rowVars } from './layout.js';
-  import type { Gutter, Responsive, RowAlign, RowJustify } from './types.js';
-
-  type RowProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style'> & {
-    /** Vertical alignment of the columns of a line, or one value per breakpoint. Default `'top'`. */
-    align?: RowAlign | Responsive<RowAlign>;
-    /** Horizontal arrangement of the columns of a line, or one value per breakpoint. Default `'start'`. */
-    justify?: RowJustify | Responsive<RowJustify>;
-    /**
-     * Space between the columns: pixels, a CSS length string, or one of them per breakpoint. A pair is
-     * `[horizontal, vertical]`. Default `0`.
-     */
-    gutter?: Gutter | [Gutter, Gutter];
-    /** Whether columns that do not fit move to the next line (`false`: they stay on one line and shrink). */
-    wrap?: boolean;
-    /** Additional CSS class appended to the component classes. */
-    class?: string;
-    /** Inline style of the root; it is written after the component's own, so it wins on the same property. */
-    style?: string;
-    /** The columns (`Col`). */
-    children?: Snippet;
-  };
+  import type { RowProps } from './types.js';
 
   // `align` (`top`), `justify` (`start`) and `gutter` (`0`) have no default here: a value that is not given is not written,
   // and the stylesheet supplies the default, so a plain Row carries no inline style.

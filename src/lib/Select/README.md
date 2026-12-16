@@ -20,7 +20,7 @@ import 'svelte-ant-design/tokens.css';
 <script lang="ts">
   import { Select } from 'svelte-ant-design';
 
-  let city = $state<string | number | undefined>();
+  let city = $state<string | number | null>(null);
 </script>
 
 <Select

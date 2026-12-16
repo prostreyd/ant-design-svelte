@@ -103,7 +103,7 @@ export type SelectSemanticName =
 export type SelectClassNames = Partial<Record<SelectSemanticName, string>>;
 export type SelectStyles = Partial<Record<SelectSemanticName, SemanticStyle>>;
 
-type SelectChange = SelectValue | SelectValue[] | undefined;
+type SelectChange = SelectValue | SelectValue[] | null;
 type SelectChangeOption = SelectOptionItem | SelectOptionItem[] | undefined;
 
 export type SelectProps = Omit<
@@ -204,7 +204,7 @@ export type SelectProps = Omit<
   popupRender?: Snippet<[list: Snippet]>;
   /** Highlight the first option when the list opens or the filter changes. */
   defaultActiveFirstOption?: boolean;
-  /** Called once per user change, with the new value and the option object(s). */
+  /** Called once per user change, with the new value and the option object(s); after a clear, `null` (or `[]`) and no option. */
   onchange?: (value: SelectChange, option: SelectChangeOption) => void;
   /** A value was selected. */
   onselect?: (value: SelectValue, option: SelectOptionItem) => void;

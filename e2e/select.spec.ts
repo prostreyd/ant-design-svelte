@@ -488,7 +488,7 @@ test.describe('Select keyboard in a real browser', () => {
     await page.getByTestId('set-happy').click();
     const field = page.getByTestId('single');
     await rootOf(field).getByRole('button', { name: 'Clear' }).click();
-    await expect(page.getByTestId('single-value')).toHaveText('undefined');
+    await expect(page.getByTestId('single-value')).toHaveText('null');
     await expect(page.locator('.ads-popup:not([hidden])')).toHaveCount(0);
     expect(await field.evaluate((element) => element === document.activeElement)).toBe(true);
   });

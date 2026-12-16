@@ -76,7 +76,7 @@ The other four components:
 | `prefix`, `suffix` | `string \| Snippet` | — | Inside the border, before and after the text. |
 | `addonBefore`, `addonAfter` | `string \| Snippet` | — | Cells outside the border. |
 | `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | A clear button while there is text. A press keeps focus in the field. The default name is `Clear`. |
-| `showCount` | `boolean \| { formatter: (info: CountInfo) => string }` | `false` | The length of the text (`n`, or `n / max` with `maxlength`). |
+| `showCount` | `boolean \| { formatter: (info: InputCountInfo) => string }` | `false` | The length of the text (`n`, or `n / max` with `maxlength`). |
 | `count` | `{ max?, strategy?, show?, exceedFormatter? }` | — | `max` is a soft limit (the text is kept, the count turns red and `aria-invalid` is set); `strategy` replaces the count (the default counts code points); `show` is `showCount` (and wins over it); `exceedFormatter` cuts the text past `max`. |
 | `maxlength` | `number` | — | Native limit: the browser stops the input. |
 | `onchange` | `(value: string, event: Event) => void` | — | Once per user edit. Not called when the parent changes `value`. |

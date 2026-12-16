@@ -99,7 +99,7 @@ Enum props follow the Button rule: a value outside the contract throws in develo
 - **SP1.** One element (`inline-flex`, no role); the children are its flex items, with no element of ours around them (decision D1).
 - **SP2.** `orientation` wins over `vertical`; the default is a horizontal row.
 - **SP3.** `size` is the gap: `small` 8px, `medium` (`middle`) 16px, `large` 24px, a number in px, `0` included; a pair sets the gap
-  between columns and between rows. Tokens `--ads-space-gap-small`, `-medium`, `-large`.
+  between columns and between rows. Tokens `--ads-space-gap-sm`, `-md`, `-lg`.
 - **SP4.** `align`: the five values. Without it a horizontal row is centered; in a vertical one an element keeps its own width (the
   start side) and a `SpaceItem` fills the width, as the wrapper of Ant Design does. **A difference:** without `SpaceItem` a block
   element of a vertical Space is as wide as its content, where Ant Design's wrapper lets it fill the width.

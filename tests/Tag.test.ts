@@ -224,48 +224,48 @@ describe('Tag: T6 the close button', () => {
   });
 
   it('T6: the closable object disables it', async () => {
-    const onClose = vi.fn();
-    render(Tag, { props: { closable: { disabled: true }, onClose, children: text('x') } });
+    const onclose = vi.fn();
+    render(Tag, { props: { closable: { disabled: true }, onclose, children: text('x') } });
     expect(closeButton()).toBeDisabled();
     await userEvent.click(closeButton()!);
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
     expect(root()).not.toBeNull();
   });
 
   it('T6: Tab reaches it, Enter and Space close', async () => {
     for (const key of ['{Enter}', ' ']) {
       document.body.innerHTML = '';
-      const onClose = vi.fn();
-      render(Tag, { props: { closable: true, onClose, children: text('x') } });
+      const onclose = vi.fn();
+      render(Tag, { props: { closable: true, onclose, children: text('x') } });
       await userEvent.tab();
       expect(closeButton()).toHaveFocus();
       await userEvent.keyboard(key);
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onclose).toHaveBeenCalledTimes(1);
       expect(root()).toBeNull();
     }
   });
 });
 
-describe('Tag: T7 onClose', () => {
-  it('T7: a press calls onClose once with the event and removes the tag', async () => {
-    const onClose = vi.fn();
-    render(Tag, { props: { closable: true, onClose, children: text('x') } });
+describe('Tag: T7 onclose', () => {
+  it('T7: a press calls onclose once with the event and removes the tag', async () => {
+    const onclose = vi.fn();
+    render(Tag, { props: { closable: true, onclose, children: text('x') } });
     await userEvent.click(closeButton()!);
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onClose.mock.calls[0][0]).toBeInstanceOf(MouseEvent);
+    expect(onclose).toHaveBeenCalledTimes(1);
+    expect(onclose.mock.calls[0][0]).toBeInstanceOf(MouseEvent);
     expect(root()).toBeNull();
   });
 
   it('T7: preventDefault keeps the tag', async () => {
-    const onClose = vi.fn((event: MouseEvent) => event.preventDefault());
-    render(Tag, { props: { closable: true, onClose, children: text('Prevent Default') } });
+    const onclose = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(Tag, { props: { closable: true, onclose, children: text('Prevent Default') } });
     await userEvent.click(closeButton()!);
     await userEvent.click(closeButton()!);
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onclose).toHaveBeenCalledTimes(2);
     expect(root()).not.toBeNull();
   });
 
-  it('T7: without onClose the tag still removes itself', async () => {
+  it('T7: without onclose the tag still removes itself', async () => {
     render(Tag, { props: { closable: true, children: text('x') } });
     await userEvent.click(closeButton()!);
     expect(root()).toBeNull();
@@ -281,12 +281,12 @@ describe('Tag: T7 onClose', () => {
 
 describe('Tag: T8 disabled', () => {
   it('T8: the tag is marked and its close button is disabled', async () => {
-    const onClose = vi.fn();
-    render(Tag, { props: { disabled: true, closable: true, onClose, children: text('x') } });
+    const onclose = vi.fn();
+    render(Tag, { props: { disabled: true, closable: true, onclose, children: text('x') } });
     expect(root()).toHaveClass('ads-tag-disabled');
     expect(closeButton()).toBeDisabled();
     await fireEvent.click(closeButton()!);
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
   });
 
   it('T8: a disabled link has no address, says it is disabled, and is still a link', () => {

@@ -17,7 +17,7 @@
 <main style="display: grid; gap: 12px; padding: 16px; justify-items: start; font-family: var(--ads-font-family)">
   <div style="display: flex; gap: 8px; align-items: center">
     <Tag data-testid="plain">Tag 1</Tag>
-    <Tag data-testid="closable" closable onClose={() => closes++}>Closable</Tag>
+    <Tag data-testid="closable" closable onclose={() => closes++}>Closable</Tag>
     <span data-testid="after-closable">after</span>
     <output data-testid="closes">{closes}</output>
   </div>

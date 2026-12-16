@@ -241,7 +241,7 @@
     get filters() {
       return column.filters;
     },
-    get visible() {
+    get open() {
       return open;
     },
     get column() {

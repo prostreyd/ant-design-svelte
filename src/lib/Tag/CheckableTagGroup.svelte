@@ -1,50 +1,14 @@
 <script lang="ts">
-  /**
-   * The CheckableTagGroup (specs/tag.md, Q1): one CheckableTag per option, one value (`null` when none) or, with
-   * `multiple`, an array of them. The root is `role="group"`; each item is a toggle button (Q6).
-   */
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type {
-    CheckableTagGroupClassNames,
-    CheckableTagGroupStyles,
-    CheckableTagOption,
-    CheckableTagValue
-  } from './types.js';
+  import type { CheckableTagGroupProps, CheckableTagGroupValue, CheckableTagOption, CheckableTagValue } from './types.js';
   import CheckableTag from './CheckableTag.svelte';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type GroupValue = CheckableTagValue | CheckableTagValue[] | null;
-
-  type CheckableTagGroupProps = Omit<
-    HTMLAttributes<HTMLDivElement>,
-    'children' | 'class' | 'style' | 'role' | 'onchange'
-  > & {
-    /** The items. A string or a number is both the value and the label. */
-    options?: ReadonlyArray<CheckableTagValue | CheckableTagOption>;
-    /** The checked value (`null` for none) or, with `multiple`, the checked values. Use `bind:value`. */
-    value?: GroupValue;
-    /** Several items can be checked; the value is then an array. */
-    multiple?: boolean;
-    /** No item toggles. */
-    disabled?: boolean;
-    /** Called once per press with the new value. */
-    onChange?: (value: GroupValue) => void;
-    /** Extra classes for the `root` and `item` parts. */
-    classNames?: CheckableTagGroupClassNames;
-    /** Inline styles for the `root` and `item` parts. */
-    styles?: CheckableTagGroupStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     options = [],
     value = $bindable(),
     multiple = false,
     disabled = false,
-    onChange = undefined,
+    onchange = undefined,
     classNames,
     styles,
     class: customClass,
@@ -63,7 +27,7 @@
   });
 
   function press(item: CheckableTagValue, checked: boolean): void {
-    let next: GroupValue;
+    let next: CheckableTagGroupValue;
     if (multiple) {
       const chosen = checked ? [...checkedValues.filter((other) => other !== item), item] : checkedValues.filter((other) => other !== item);
       // The order of the options, whatever the order of the presses.
@@ -72,7 +36,7 @@
       next = checked ? item : null;
     }
     value = next;
-    onChange?.(next);
+    onchange?.(next);
   }
 </script>
 
@@ -88,7 +52,7 @@
       disabled={disabled || item.disabled === true}
       class={classList('ads-tag-checkable-group-item', classNames?.item, item.class)}
       style={styleText(styles?.item, item.style)}
-      onChange={(checked) => press(item.value, checked)}
+      onchange={(checked) => press(item.value, checked)}
     >
       {#if typeof item.label === 'function'}{@render item.label()}{:else}{item.label ?? String(item.value)}{/if}
     </CheckableTag>

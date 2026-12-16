@@ -105,7 +105,8 @@ export interface TableFilterDropdownProps<T> {
   /** Closes the panel without applying. */
   close: () => void;
   filters: readonly TableColumnFilterItem[] | undefined;
-  visible: boolean;
+  /** Whether the panel is open. */
+  open: boolean;
   column: TableColumnType<T>;
 }
 

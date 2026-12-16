@@ -153,7 +153,7 @@ describe("the app's own panel (filterDropdown)", () => {
   it('gets the filters, the column and its state; confirm applies what setSelectedKeys chose', async () => {
     await show({ filters: groups, filterDropdown: panel });
     await open();
-    expect(props!.visible).toBe(true);
+    expect(props!.open).toBe(true);
     expect(props!.filters).toBe(groups);
     expect(props!.column.dataIndex).toBe('color');
     props!.setSelectedKeys(['Purple']);
@@ -173,7 +173,7 @@ describe("the app's own panel (filterDropdown)", () => {
     props!.close();
     await tick();
     expect(names()).toEqual(['Cherry']);
-    expect(props!.visible).toBe(false);
+    expect(props!.open).toBe(false);
   });
 
   it('closing from inside the panel during a key press waits for the end of the press', async () => {
@@ -181,10 +181,10 @@ describe("the app's own panel (filterDropdown)", () => {
     await open();
     await fireEvent.keyDown(document.querySelector('.ads-table-filter-dropdown')!, { key: 'Enter' });
     props!.confirm();
-    expect(props!.visible).toBe(true);
+    expect(props!.open).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     await tick();
-    expect(props!.visible).toBe(false);
+    expect(props!.open).toBe(false);
   });
 
   it('the trigger of an own panel opens a dialog-like popup', async () => {
@@ -279,12 +279,12 @@ describe('the filter: the last forms', () => {
     props!.confirm({ closeDropdown: false });
     await tick();
     expect(names()).toEqual(['Plum']);
-    expect(props!.visible).toBe(true);
+    expect(props!.open).toBe(true);
     props!.clearFilters();
     await tick();
     expect(names()).toEqual(['Banana', 'Cherry', 'Plum']);
-    expect(props!.visible).toBe(false);
+    expect(props!.open).toBe(false);
     props!.close();
-    expect(props!.visible).toBe(false);
+    expect(props!.open).toBe(false);
   });
 });

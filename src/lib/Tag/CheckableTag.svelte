@@ -1,32 +1,10 @@
 <script lang="ts">
-  /**
-   * The CheckableTag (specs/tag.md): a tag that toggles like a button. It is a `<button aria-pressed>` (Q6), so Tab
-   * reaches it and Enter or Space toggle it.
-   */
-  import type { Snippet } from 'svelte';
-  import type { HTMLButtonAttributes } from 'svelte/elements';
   import { classList } from '../internal/semantic.js';
-
-  type CheckableTagProps = Omit<HTMLButtonAttributes, 'children' | 'class' | 'style' | 'type' | 'onchange'> & {
-    /** Whether the tag is checked. Use `bind:checked` for two-way binding. */
-    checked?: boolean;
-    /** Called once per press with the new state. */
-    onChange?: (checked: boolean) => void;
-    /** An icon before the text. */
-    icon?: Snippet;
-    /** The tag does not toggle. */
-    disabled?: boolean;
-    /** The text of the tag. */
-    children?: Snippet;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root. */
-    style?: string;
-  };
+  import type { CheckableTagProps } from './types.js';
 
   let {
     checked = $bindable(false),
-    onChange = undefined,
+    onchange = undefined,
     icon = undefined,
     disabled = false,
     children,
@@ -42,7 +20,7 @@
     onclick?.(event);
     if (event.defaultPrevented) return;
     checked = !checked;
-    onChange?.(checked);
+    onchange?.(checked);
   }
 </script>
 

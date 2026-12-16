@@ -489,11 +489,19 @@ describe('Select: allowClear', () => {
     const onclear = vi.fn(() => calls.push('clear'));
     render(SelectHarness, { props: { ...named, options: OPTIONS, initial: 'a', allowClear: true, onchange, onclear } });
     await user.click(clearButton()!);
-    expect(parentValue()).toBe('undefined');
+    expect(parentValue()).toBe('null');
     expect(part('item')).toBeNull();
     expect(calls).toEqual(['change', 'clear']);
-    expect(onchange).toHaveBeenCalledWith(undefined, undefined);
+    expect(onchange).toHaveBeenCalledWith(null, undefined);
     expect(combobox()).toHaveFocus();
+  });
+
+  it('a parent that refuses the change still hears the cleared value', async () => {
+    const onchange = vi.fn();
+    render(SelectHarness, { props: { ...named, options: OPTIONS, initial: 'a', binding: 'confirm', allow: false, allowClear: true, onchange } });
+    await userEvent.setup().click(clearButton()!);
+    expect(parentValue()).toBe('"a"');
+    expect(onchange).toHaveBeenCalledWith(null, undefined);
   });
 
   it('a click on the clear button also clears the search text, and onsearch is told', async () => {

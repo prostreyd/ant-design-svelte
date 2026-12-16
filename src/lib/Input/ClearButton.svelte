@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { AllowClearConfig } from './types.js';
+  import type { InputAllowClear } from './types.js';
   import InputIcon from './InputIcon.svelte';
 
   let {
@@ -11,7 +11,7 @@
     onclear
   }: {
     /** The object form of `allowClear`, if there is one. */
-    config: AllowClearConfig | undefined;
+    config: InputAllowClear | undefined;
     /** Whether there is something to clear. The button keeps its place in the layout either way. */
     visible: boolean;
     /** Extra classes (the `clear` part of `classNames`); the component's own are static. */

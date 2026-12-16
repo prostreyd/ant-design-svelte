@@ -286,7 +286,9 @@
   .ads-input {
     --_fs: var(--ads-input-font-size);
     --_lh: var(--ads-input-line-height);
-    --_pb: var(--ads-input-padding-block);
+    --_h: var(--ads-control-height);
+    /* The height is the one of a button: the padding is what the line of text and the borders leave of it. */
+    --_pb: max(0px, (var(--_h) - var(--_fs) * var(--_lh)) / 2 - var(--ads-input-border-width));
     --_pi: var(--ads-input-padding-inline);
     --_radius: var(--ads-input-radius);
     --_border: var(--ads-input-border);
@@ -303,6 +305,8 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    /* The padding loses a part of a pixel when a minifier rounds the line height; the height stays whole. */
+    min-height: var(--_h);
     margin: 0;
     padding-block: var(--_pb);
     padding-inline: var(--_pi);
@@ -323,14 +327,14 @@
   .ads-input-large {
     --_fs: var(--ads-input-font-size-lg);
     --_lh: var(--ads-input-line-height-lg);
-    --_pb: var(--ads-input-padding-block-lg);
+    --_h: var(--ads-control-height-lg);
     --_pi: var(--ads-input-padding-inline-lg);
     --_radius: var(--ads-input-radius-lg);
   }
 
   .ads-input-small {
     --_fs: var(--ads-input-font-size-sm);
-    --_pb: var(--ads-input-padding-block-sm);
+    --_h: var(--ads-control-height-sm);
     --_pi: var(--ads-input-padding-inline-sm);
     --_radius: var(--ads-input-radius-sm);
   }

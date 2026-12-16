@@ -433,7 +433,7 @@ describe('R6: placement and size', () => {
     expect(wrapper().style.width).toBe('var(--ads-drawer-size)');
     for (const [size, expected] of [
       ['default', 'var(--ads-drawer-size)'],
-      ['large', 'var(--ads-drawer-size-large)'],
+      ['large', 'var(--ads-drawer-size-lg)'],
       [500, '500px'],
       ['50%', '50%'],
       ['20vw', '20vw'],
@@ -451,7 +451,7 @@ describe('R6: placement and size', () => {
     expect(wrapper().style.width).toBe('');
     cleanup();
     mount({ title: 'T', placement: 'bottom', size: 'large' });
-    expect(wrapper().style.height).toBe('var(--ads-drawer-size-large)');
+    expect(wrapper().style.height).toBe('var(--ads-drawer-size-lg)');
     cleanup();
     mount({ title: 'T', placement: 'left', size: 200 });
     expect(wrapper().style.width).toBe('200px');

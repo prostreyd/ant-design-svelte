@@ -73,8 +73,12 @@
   .ads-picker {
     --_fs: var(--ads-input-font-size);
     --_lh: var(--ads-input-line-height);
-    --_pb: var(--ads-input-padding-block);
+    --_h: var(--ads-control-height);
+    /* The height is the one of a button: the padding is what the line of text and the borders leave of it. */
+    --_pb: max(0px, (var(--_h) - var(--_fs) * var(--_lh)) / 2 - var(--ads-input-border-width));
     --_pi: var(--ads-input-padding-inline);
+    /* Read by the tags of a field with several values too. */
+    --_tag-h: var(--ads-select-tag-height);
     --_radius: var(--ads-input-radius);
     --_border: var(--ads-input-border);
     --_border-hover: var(--ads-input-border-hover);
@@ -90,6 +94,8 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    /* The padding loses a part of a pixel when a minifier rounds the line height; the height stays whole. */
+    min-height: var(--_h);
     margin: 0;
     padding-block: var(--_pb);
     padding-inline: var(--_pi);
@@ -141,21 +147,24 @@
   .ads-picker-large {
     --_fs: var(--ads-input-font-size-lg);
     --_lh: var(--ads-input-line-height-lg);
-    --_pb: var(--ads-input-padding-block-lg);
+    --_h: var(--ads-control-height-lg);
     --_pi: var(--ads-input-padding-inline-lg);
     --_radius: var(--ads-input-radius-lg);
+    --_tag-h: var(--ads-select-tag-height-lg);
   }
 
   .ads-picker-small {
     --_fs: var(--ads-input-font-size-sm);
-    --_pb: var(--ads-input-padding-block-sm);
+    --_h: var(--ads-control-height-sm);
     --_pi: var(--ads-input-padding-inline-sm);
     --_radius: var(--ads-input-radius-sm);
+    --_tag-h: var(--ads-select-tag-height-sm);
   }
 
-  /* With tags the field is as high as its rows: the padding keeps the height of the size for one row. */
+  /* With tags the field is as high as its rows, and with one row as high as the size. */
   .ads-picker-multiple {
-    --_pb: var(--ads-select-multiple-padding-block);
+    /* One row of tags takes the place of the line of text. */
+    --_pb: max(0px, (var(--_h) - var(--_tag-h)) / 2 - var(--ads-input-border-width));
     --_pi: var(--ads-select-multiple-padding-inline);
   }
 
@@ -273,6 +282,7 @@
     margin-inline-start: var(--ads-input-gap);
     color: var(--ads-input-icon-color);
     font-size: var(--ads-input-icon-size);
+    line-height: 1;
   }
 
   .ads-picker-clear {

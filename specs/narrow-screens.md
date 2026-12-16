@@ -25,7 +25,6 @@ different from Ant Design on purpose.
   | `--ads-control-padding-inline`, `--ads-control-gap` | 15, 8 px | 11, 6 px |
   | `--ads-font-size`, `-lg`, `-sm` | 14, 16, 14 px | 13, 15, 13 px |
   | `--ads-input-font-size`, `-lg`, `-sm` | 14, 16, 14 px | 13, 15, 13 px |
-  | `--ads-input-padding-block`, `-lg`, `-sm` | 4, 7, 0 px | 3, 6, 1 px |
   | `--ads-input-line-height`, `-lg` (line boxes) | 22, 24 px | 20, 22 px |
   | `--ads-input-padding-inline`, `-lg`, `--ads-input-addon-padding-inline` | 11, 11, 11 px | 8, 10, 8 px |
   | `--ads-checkbox-font-size`, `--ads-radio-font-size` | 14 px | 13 px |
@@ -34,7 +33,7 @@ different from Ant Design on purpose.
   | `--ads-select-option-font-size`, `-padding-inline` | 14, 12 px | 13, 10 px |
   | `--ads-dropdown-item-height`, `-padding-inline` | 32, 12 px | 30, 10 px |
   | `--ads-form-item-margin-bottom` | 24 px | 16 px |
-  | `--ads-space-gap-small`, `-medium` | 8, 16 px | 6, 10 px |
+  | `--ads-space-gap-sm`, `-md` | 8, 16 px | 6, 10 px |
   | `--ads-pagination-gap`, `-lg` | 8, 12 px | 4, 2 px |
   | `--ads-pagination-item-size-lg` | 40 px | 32 px |
   | `--ads-modal-padding` | 20px 24px | 14px 16px |

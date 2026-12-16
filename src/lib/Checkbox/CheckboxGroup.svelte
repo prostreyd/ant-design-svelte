@@ -1,41 +1,8 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type {
-    CheckboxGroupClassNames,
-    CheckboxGroupStyles,
-    CheckboxOption,
-    CheckboxValue
-  } from './types.js';
+  import type { CheckboxOption, CheckboxValue, CheckboxGroupProps } from './types.js';
   import Checkbox from './Checkbox.svelte';
   import { setCheckboxGroup } from './context.js';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type CheckboxGroupProps = Omit<
-    HTMLAttributes<HTMLDivElement>,
-    'children' | 'class' | 'style' | 'role' | 'onchange'
-  > & {
-    /** The selected values. Use `bind:value` for two-way binding. */
-    value?: CheckboxValue[];
-    /** Renders one checkbox per entry. A string or a number is both the value and the label. */
-    options?: ReadonlyArray<CheckboxValue | CheckboxOption>;
-    /** Custom markup with `Checkbox` elements inside; ignored when `options` has entries. */
-    children?: Snippet;
-    /** Disables every checkbox of the group. */
-    disabled?: boolean;
-    /** Native `name` of every input of the group. */
-    name?: string;
-    /** Called once per user toggle with the new array and the `change` event of the toggled input. */
-    onchange?: (value: CheckboxValue[], event: Event) => void;
-    /** Extra classes for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
-    classNames?: CheckboxGroupClassNames;
-    /** Inline styles for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
-    styles?: CheckboxGroupStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     value = $bindable([]),

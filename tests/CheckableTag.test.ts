@@ -40,25 +40,25 @@ describe('CheckableTag: C1 a toggle button', () => {
     expect(buttons()[0]).toHaveClass('ads-tag-checkable-checked');
   });
 
-  it('C1: a press toggles it and calls onChange once with the new state', async () => {
-    const onChange = vi.fn();
-    render(CheckableTag, { props: { onChange, children: text('Movies') } });
+  it('C1: a press toggles it and calls onchange once with the new state', async () => {
+    const onchange = vi.fn();
+    render(CheckableTag, { props: { onchange, children: text('Movies') } });
     await userEvent.click(buttons()[0]);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onchange).toHaveBeenLastCalledWith(true);
     expect(buttons()[0]).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(buttons()[0]);
-    expect(onChange).toHaveBeenLastCalledWith(false);
-    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onchange).toHaveBeenLastCalledWith(false);
+    expect(onchange).toHaveBeenCalledTimes(2);
   });
 
   it('C1: Tab reaches it, Enter and Space toggle', async () => {
-    const onChange = vi.fn();
-    render(CheckableTag, { props: { onChange, children: text('Movies') } });
+    const onchange = vi.fn();
+    render(CheckableTag, { props: { onchange, children: text('Movies') } });
     await userEvent.tab();
     expect(buttons()[0]).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard(' ');
-    expect(onChange.mock.calls).toEqual([[true], [false]]);
+    expect(onchange.mock.calls).toEqual([[true], [false]]);
   });
 
   it('C1: bind:checked follows both ways', async () => {
@@ -71,10 +71,10 @@ describe('CheckableTag: C1 a toggle button', () => {
   });
 
   it('C1: an onclick that calls preventDefault keeps the state', async () => {
-    const onChange = vi.fn();
-    render(CheckableTag, { props: { onChange, onclick: (event: MouseEvent) => event.preventDefault(), children: text('x') } });
+    const onchange = vi.fn();
+    render(CheckableTag, { props: { onchange, onclick: (event: MouseEvent) => event.preventDefault(), children: text('x') } });
     await userEvent.click(buttons()[0]);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onchange).not.toHaveBeenCalled();
     expect(buttons()[0]).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -88,11 +88,11 @@ describe('CheckableTag: C1 a toggle button', () => {
 
 describe('CheckableTag: C2 disabled and icon', () => {
   it('C2: disabled does not toggle', async () => {
-    const onChange = vi.fn();
-    render(CheckableTag, { props: { disabled: true, onChange, children: text('x') } });
+    const onchange = vi.fn();
+    render(CheckableTag, { props: { disabled: true, onchange, children: text('x') } });
     expect(buttons()[0]).toBeDisabled();
     await userEvent.click(buttons()[0]);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onchange).not.toHaveBeenCalled();
   });
 
   it('C2: the icon comes before the text', () => {
@@ -117,26 +117,26 @@ describe('CheckableTagGroup: G1', () => {
   });
 
   it('G1: one value: a press checks one and unchecks the other; a second press gives null', async () => {
-    const onChange = vi.fn();
-    render(CheckableTagGroup, { props: { options: ['a', 'b'], value: 'a', onChange } });
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', 'b'], value: 'a', onchange } });
     expect(pressed()).toEqual(['true', 'false']);
     await userEvent.click(buttons()[1]);
-    expect(onChange).toHaveBeenLastCalledWith('b');
+    expect(onchange).toHaveBeenLastCalledWith('b');
     expect(pressed()).toEqual(['false', 'true']);
     await userEvent.click(buttons()[1]);
-    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null);
     expect(pressed()).toEqual(['false', 'false']);
   });
 
   it('G1: multiple: an array in the order of the options, whatever the order of the presses', async () => {
-    const onChange = vi.fn();
-    render(CheckableTagGroup, { props: { options: ['a', 'b', 'c'], multiple: true, value: [], onChange } });
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', 'b', 'c'], multiple: true, value: [], onchange } });
     await userEvent.click(buttons()[2]);
     await userEvent.click(buttons()[0]);
-    expect(onChange).toHaveBeenLastCalledWith(['a', 'c']);
+    expect(onchange).toHaveBeenLastCalledWith(['a', 'c']);
     await userEvent.click(buttons()[2]);
-    expect(onChange).toHaveBeenLastCalledWith(['a']);
-    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onchange).toHaveBeenLastCalledWith(['a']);
+    expect(onchange).toHaveBeenCalledTimes(3);
   });
 
   it('G1: a single value given to a multiple group counts as checked', () => {
@@ -154,11 +154,11 @@ describe('CheckableTagGroup: G1', () => {
   });
 
   it('G1: disabled on the group or on an item stops the presses', async () => {
-    const onChange = vi.fn();
-    render(CheckableTagGroup, { props: { options: ['a', { value: 'b', disabled: true }], onChange } });
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', { value: 'b', disabled: true }], onchange } });
     expect(buttons()[1]).toBeDisabled();
     await fireEvent.click(buttons()[1]);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onchange).not.toHaveBeenCalled();
     document.body.innerHTML = '';
     render(CheckableTagGroup, { props: { options: ['a', 'b'], disabled: true } });
     expect(buttons().every((button) => button.disabled)).toBe(true);

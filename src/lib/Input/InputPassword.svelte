@@ -1,19 +1,7 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { InputFocusOptions, InputProps } from './types.js';
+  import type { InputFocusOptions, InputPasswordProps } from './types.js';
   import Input from './Input.svelte';
   import InputIcon from './InputIcon.svelte';
-
-  type InputPasswordProps = Omit<InputProps, 'type'> & {
-    /** Whether the text is shown. Use `bind:visible` for two-way binding; a plain value is the initial state. */
-    visible?: boolean;
-    /** Shows the toggle button. The object form tunes it: `tabIndex` and the accessible name `label`. */
-    visibilityToggle?: boolean | { tabIndex?: number; label?: string };
-    /** Called once per user toggle with the new visibility. */
-    onvisiblechange?: (visible: boolean) => void;
-    /** Custom content of the toggle button, given the current visibility. */
-    iconRender?: Snippet<[visible: boolean]>;
-  };
 
   let {
     value = $bindable(''),
