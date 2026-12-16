@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-17
+
 ### Fixed
 
 - `Badge`: with a `title` of spaces only a screen reader got the spaces in place of the number; now the number is read, as
