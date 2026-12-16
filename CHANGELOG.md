@@ -11,8 +11,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Changed
 
+- **Breaking: names that had another form than the rest of the library**, changed now because after 1.0 a name changes
+  only in a major version. What to replace:
+
+  | Where | Was | Is |
+  | --- | --- | --- |
+  | `Tag` | `onClose` | `onclose` |
+  | `CheckableTag`, `CheckableTagGroup` | `onChange` | `onchange` |
+  | `Table`, the argument of the `filterDropdown` snippet | `visible` | `open` |
+  | Tokens of `Space` | `--ads-space-gap-small`, `-medium`, `-large` | `--ads-space-gap-sm`, `-md`, `-lg` |
+  | Token of `Drawer` | `--ads-drawer-size-large` | `--ads-drawer-size-lg` |
+  | Types of `Input` | `AllowClearConfig`, `CountConfig`, `CountInfo` | `InputAllowClear`, `InputCountConfig`, `InputCountInfo` |
+  | Type of `Notification` (`data-*` and `aria-*` of the box) | `NotificationProps` | `NotificationAttributes` |
+  | Types of the named parts | `ModalPart`, `DrawerPart`, `SpacePart` | `ModalSemanticName`, `DrawerSemanticName`, `SpaceSemanticName` |
+
+- **Breaking:** `Input` (with `InputSearch`, `InputPassword`, `InputTextArea` and `InputOTP`), `Select`, `DatePicker`,
+  `TimePicker` and the range fields take their height from `--ads-control-height`, `--ads-control-height-lg` and
+  `--ads-control-height-sm`, as `Button` does. Before, setting these tokens made a button higher than the field beside it.
+  With the default tokens only the fields that had another height change: an `underlined` one is 1 px higher (32, as the
+  others), a range field with a text as its `separator` 3 px lower (it was 35), and below 400 px a date or time field with a text as
+  its `suffix` 1.5 px lower (it was 29.5, not 28). The tokens that set the height of a field by its padding are gone:
+  `--ads-input-padding-block`, `-lg`, `-sm` and `--ads-select-multiple-padding-block`; set the height instead.
+- **Breaking:** the value of a `Select` after its clear button is `null`, as of the date and time fields, not `undefined`:
+  a key with `undefined` is lost in JSON. `multiple` and `tags` still give `[]`. Compare with `== null`, or type the
+  variable as `SelectValue | null`.
 - CI runs the browser tests of the library in Firefox in three parts instead of two: a half no longer fitted in the time
   limit of its job on a slower GitHub runner.
+
+### Added
+
+- The types of the props of every component are exported: `ButtonProps`, `SwitchProps`, `CheckboxProps`,
+  `CheckboxGroupProps`, `RadioProps`, `RadioButtonProps`, `RadioGroupProps`, `SpinProps`, `TooltipProps`, `PopoverProps`,
+  `EmptyProps`, `TagProps`, `CheckableTagProps`, `CheckableTagGroupProps`, `RowProps`, `ColProps`, `InputProps`,
+  `InputTextAreaProps`, `InputPasswordProps`, `InputSearchProps` and `InputOTPProps` were missing. Also
+  `CheckableTagGroupValue`.
 
 ### Documentation
 
@@ -35,6 +67,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   `npm run three-views` makes the record, suggests the examples that use each property and stamps it;
   `npm run three-views:shots` photographs every block in the ten views and notes what a machine can see (content past
   a side, text cut short, errors of the page). The pages made before this have no record yet.
+- New components get no test with a real screen reader (Orca) after 1.0 either, for now; such tests were to start with
+  1.0. Their pages and the README keep naming what is not checked. The existing Orca tests still run before every
+  release.
+- A test holds that the names of the public API keep one form: callbacks in lower case, `open`, the types of the named
+  parts, and an exported type of the props of every component.
 - A test holds that every token a component page documents is read by the library, and another that the test of
   each page reads every table of properties and methods of that page. The site test that no example goes past the
   sides of its box now runs at 390, 768, 1024, 1100 and 1440 px too (in Chromium), not only at 320 px.
