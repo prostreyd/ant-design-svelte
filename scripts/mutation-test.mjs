@@ -193,6 +193,15 @@ const OPERATORS = [
   { id: 'tag-group-null', description: 'a second press in a single group keeps the value', pattern: /next = checked \? item : null;/g, replace: 'next = item;' },
   { id: 'tag-group-order', description: 'a multiple group keeps the order of the presses', pattern: /next = items\.map\(\(option\) => option\.value\)\.filter\(\(other\) => chosen\.includes\(other\)\);/g, replace: 'next = chosen;' },
 
+  // Badge
+  { id: 'badge-class', description: 'corrupt a Badge class name', pattern: /'ads-badge[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
+  { id: 'badge-zero', description: 'zero is shown without showZero', pattern: /!showZero && numberOf\(value\) === 0/g, replace: 'false' },
+  { id: 'badge-readable', description: 'white text below 3:1', pattern: /const READABLE = 3;/g, replace: 'const READABLE = 1;' },
+  { id: 'badge-overflow', description: 'the limit itself is cut', pattern: /value > overflowCount/g, replace: 'value >= overflowCount' },
+  { id: 'badge-roll', description: 'a digit that stays rolls too', pattern: /before === char \? undefined : before/g, replace: 'before' },
+  { id: 'badge-roll-way', description: 'the digits roll the wrong way', pattern: /Number\(next\) > Number\(previous\)/g, replace: 'Number(next) < Number(previous)' },
+  { id: 'badge-spoken', description: 'the title is not read', pattern: /title \|\| full\)/g, replace: 'full)' },
+
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },

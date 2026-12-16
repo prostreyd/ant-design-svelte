@@ -27,6 +27,7 @@ import SelectLab from './SelectLab.svelte';
 import SpinLab from './SpinLab.svelte';
 import EmptyLab from './EmptyLab.svelte';
 import TagLab from './TagLab.svelte';
+import BadgeLab from './BadgeLab.svelte';
 import TooltipLab from './TooltipLab.svelte';
 import PopoverLab from './PopoverLab.svelte';
 import PopconfirmLab from './PopconfirmLab.svelte';
@@ -65,6 +66,7 @@ const pages: Record<string, typeof App> = {
   '#spin': SpinLab,
   '#empty': EmptyLab,
   '#tag': TagLab,
+  '#badge': BadgeLab,
   '#overlay': OverlayLab,
   '#modal': ModalLab,
   '#drawer': DrawerLab,

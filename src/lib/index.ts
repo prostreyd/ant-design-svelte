@@ -70,6 +70,20 @@ export type {
   TagStyles,
   TagVariant
 } from './Tag/types.js';
+export { default as Badge } from './Badge/Badge.svelte';
+export { default as BadgeRibbon } from './Badge/BadgeRibbon.svelte';
+export type {
+  BadgeClassNames,
+  BadgeOffset,
+  BadgeRibbonClassNames,
+  BadgeRibbonPlacement,
+  BadgeRibbonSemanticName,
+  BadgeRibbonStyles,
+  BadgeSemanticName,
+  BadgeSize,
+  BadgeStatus,
+  BadgeStyles
+} from './Badge/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';

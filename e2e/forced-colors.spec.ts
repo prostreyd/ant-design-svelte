@@ -757,3 +757,39 @@ test.describe('Forced colors: Tag', () => {
     expect(await computed(page.getByTestId('chk-disabled'), 'color')).toBe(gray);
   });
 });
+
+// The fill and the ring of a badge are dropped by the system: a border draws the number and the ribbon, and fills a dot
+// (specs/badge.md).
+test.describe('Forced colors: Badge', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#badge');
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  });
+
+  test('the number and the ribbon have a border in the text color; the size of the number stays', async ({ page }) => {
+    const text = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.color = 'CanvasText';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    for (const mark of [page.getByTestId('five').locator('.ads-badge-indicator'), page.getByTestId('ribbon').locator('.ads-badge-ribbon-strip')]) {
+      expect(await computed(mark, 'border-top-width')).toBe('1px');
+      expect(await computed(mark, 'border-top-color')).toBe(text);
+    }
+    expect((await page.getByTestId('five').locator('.ads-badge-indicator').boundingBox())!.height).toBe(20);
+    // The system paints a plate behind a text: it has to stay inside the border, in the small size too.
+    for (const id of ['five', 'small']) {
+      const inside = await page.getByTestId(id).locator('.ads-badge-indicator').evaluate((mark) => {
+        const outer = mark.getBoundingClientRect();
+        const text = mark.querySelector('.ads-badge-char')!.getBoundingClientRect();
+        return text.top >= outer.top + 1 && text.bottom <= outer.bottom - 1;
+      });
+      expect(inside, id).toBe(true);
+    }
+    const dot = page.getByTestId('dot').locator('.ads-badge-indicator');
+    expect(await computed(dot, 'border-top-width')).toBe('3px');
+    expect(await computed(dot, 'border-top-color')).toBe(text);
+  });
+});

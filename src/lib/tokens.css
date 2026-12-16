@@ -983,6 +983,53 @@
   --ads-tag-error-color: #ff4d4f;
   --ads-tag-error-solid-bg: #ff4d4f;
   --ads-tag-error-solid-color: #000000;
+
+  /*
+   * Badge and BadgeRibbon: the sizes and colors of the public React demo (measured 2026-12-16, specs/badge.md). A preset
+   * takes its fill from `--ads-tooltip-preset-<name>`; its text is white, and black where white is below 3:1 (Q1).
+   * `--ads-badge-mid-text` is the text on a CSS color on which white is between 3:1 and 4.5:1. `tokens-accessible.css`
+   * and the dark theme write black there.
+   */
+  --ads-badge-height: 20px;
+  --ads-badge-height-sm: 14px;
+  --ads-badge-padding-inline: 8px;
+  --ads-badge-font-size: 12px;
+  --ads-badge-dot-size: 6px;
+  --ads-badge-ring-width: 1px;
+  --ads-badge-ring-color: var(--ads-color-bg-container);
+  --ads-badge-bg: var(--ads-color-danger-solid);
+  --ads-badge-color: var(--ads-color-text-inverse);
+  --ads-badge-mid-text: #ffffff;
+  --ads-badge-text-gap: 8px;
+  --ads-badge-text-font-size: 14px;
+  --ads-badge-motion-duration: 0.3s;
+  --ads-badge-motion-ease: var(--ads-motion-ease-out-back);
+  --ads-badge-status-success: #52c41a;
+  --ads-badge-status-processing: #1677ff;
+  --ads-badge-status-default: rgba(0, 0, 0, 0.25);
+  --ads-badge-status-error: #ff4d4f;
+  --ads-badge-status-warning: #faad14;
+  --ads-badge-ribbon-top: 8px;
+  --ads-badge-ribbon-overhang: 8px;
+  --ads-badge-ribbon-height: 22px;
+  --ads-badge-ribbon-padding-inline: 8px;
+  --ads-badge-ribbon-radius: 4px;
+  --ads-badge-ribbon-font-size: 14px;
+  --ads-badge-ribbon-bg: var(--ads-color-primary-solid);
+  --ads-badge-ribbon-color: var(--ads-color-text-inverse);
+  --ads-badge-pink-text: #ffffff;
+  --ads-badge-red-text: #ffffff;
+  --ads-badge-yellow-text: #000000;
+  --ads-badge-orange-text: #000000;
+  --ads-badge-cyan-text: #000000;
+  --ads-badge-green-text: #000000;
+  --ads-badge-blue-text: #ffffff;
+  --ads-badge-purple-text: #ffffff;
+  --ads-badge-geekblue-text: #ffffff;
+  --ads-badge-magenta-text: #ffffff;
+  --ads-badge-volcano-text: #ffffff;
+  --ads-badge-gold-text: #000000;
+  --ads-badge-lime-text: #000000;
 }
 
 :root[data-theme='dark'] {
@@ -1422,6 +1469,15 @@
   --ads-tag-error-color: #f37370;
   --ads-tag-error-solid-bg: #d32029;
   --ads-tag-error-solid-color: #ffffff;
+
+  /* Badge in the dark theme: the dots of the dark palette; every text reaches 4.5:1. */
+  --ads-badge-mid-text: #000000;
+  --ads-badge-volcano-text: #000000;
+  --ads-badge-status-success: #49aa19;
+  --ads-badge-status-processing: #1668dc;
+  --ads-badge-status-default: rgba(255, 255, 255, 0.25);
+  --ads-badge-status-error: #dc4446;
+  --ads-badge-status-warning: #d89614;
 }
 
 /*

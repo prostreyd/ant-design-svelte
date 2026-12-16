@@ -8,8 +8,8 @@
  * Button (not dimmed while loading), for the Switch, for the Checkbox border, for the Input (border, placeholder, count, icons, warning), for the Select
  * (the group label and the empty-result text of its list), for the Form (help, extra, warning, icons), for the Message (the
  * success and warning icons), for the Spin (the description and the fullscreen mask) and for the DatePicker (the days of other
- * months, the week numbers, the icons), for the Pagination (the ellipsis), for the Empty (the description) and for the Tag (the
- * text on the light fill of a preset or a status):
+ * months, the week numbers, the icons), for the Pagination (the ellipsis), for the Empty (the description), for the Tag (the
+ * text on the light fill of a preset or a status) and for the Badge (the text on a fill, the status dots):
  *
  *   import 'svelte-ant-design/tokens.css';
  *   import 'svelte-ant-design/tokens-accessible.css';
@@ -172,4 +172,14 @@
   --ads-tag-processing-color: #0958d9;
   --ads-tag-warning-color: #874d00;
   --ads-tag-error-color: #cf1322;
+  /* Badge: black text on the presets and CSS colors on which white is below 4.5:1, and status dots at 3:1 against a page. */
+  --ads-badge-mid-text: #000000;
+  --ads-badge-pink-text: #000000;
+  --ads-badge-red-text: #000000;
+  --ads-badge-blue-text: #000000;
+  --ads-badge-magenta-text: #000000;
+  --ads-badge-volcano-text: #000000;
+  --ads-badge-status-success: #389e0d;
+  --ads-badge-status-default: #737373;
+  --ads-badge-status-warning: #ad6800;
 }
