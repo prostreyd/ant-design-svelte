@@ -28,7 +28,9 @@
     <span class="caption">{`<Row gutter={[${horizontal}, ${vertical}]}> with ${count} columns of span ${24 / count}, twice`}</span>
     <Row gutter={[horizontal, vertical]}>
       {#each Array.from({ length: count * 2 }, (_, index) => index) as index (index)}
-        <Col span={24 / count}><div class="box" class:alt={index >= count}>Column</div></Col>
+        <Col span={24 / count}>
+          <div class="box" class:alt={index >= count}>Column</div>
+        </Col>
       {/each}
     </Row>
   </div>

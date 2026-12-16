@@ -42,7 +42,9 @@ event. The text and the number of calls are the same either way.
 `prefix`, `suffix`, `addonBefore` and `addonAfter` take plain text or a snippet:
 
 ```svelte
-{#snippet unit()}<em>kg</em>{/snippet}
+{#snippet unit()}
+  <em>kg</em>
+{/snippet}
 
 <Input prefix="$" suffix={unit} addonBefore="https://" addonAfter=".com" aria-label="Site" />
 ```

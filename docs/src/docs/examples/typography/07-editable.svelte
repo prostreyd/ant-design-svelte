@@ -53,7 +53,9 @@
     <TypographyParagraph bind:content={held} bind:editing={holding} editable={{ triggerType: [] }} />
   </div>
 
-  {#snippet pencil()}<HighlightOutlined label="" />{/snippet}
+  {#snippet pencil()}
+    <HighlightOutlined label="" />
+  {/snippet}
 </div>
 
 <style>

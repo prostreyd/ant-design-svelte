@@ -3,16 +3,38 @@
   import { CloseCircleOutlined, FacebookOutlined, LinkedinOutlined, TwitterOutlined, YoutubeOutlined } from 'svelte-ant-design/icons';
 </script>
 
-{#snippet circle()}<CloseCircleOutlined />{/snippet}
+{#snippet circle()}
+  <CloseCircleOutlined />
+{/snippet}
 
 <div class="stack">
   <div class="field">
     <span class="caption">icon</span>
     <div class="row">
-      <Tag color="#55acee">{#snippet icon()}<TwitterOutlined />{/snippet}Twitter</Tag>
-      <Tag color="#cd201f">{#snippet icon()}<YoutubeOutlined />{/snippet}Youtube</Tag>
-      <Tag color="#3b5999">{#snippet icon()}<FacebookOutlined />{/snippet}Facebook</Tag>
-      <Tag color="#55acee">{#snippet icon()}<LinkedinOutlined />{/snippet}LinkedIn</Tag>
+      <Tag color="#55acee">
+        {#snippet icon()}
+          <TwitterOutlined />
+        {/snippet}
+        Twitter
+      </Tag>
+      <Tag color="#cd201f">
+        {#snippet icon()}
+          <YoutubeOutlined />
+        {/snippet}
+        Youtube
+      </Tag>
+      <Tag color="#3b5999">
+        {#snippet icon()}
+          <FacebookOutlined />
+        {/snippet}
+        Facebook
+      </Tag>
+      <Tag color="#55acee">
+        {#snippet icon()}
+          <LinkedinOutlined />
+        {/snippet}
+        LinkedIn
+      </Tag>
     </div>
   </div>
   <!-- A snippet as closeIcon replaces the cross and shows the button. -->

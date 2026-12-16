@@ -3,11 +3,19 @@
   import { DownOutlined, FrownOutlined, MehOutlined, SmileOutlined } from 'svelte-ant-design/icons';
 </script>
 
-{#snippet smile()}<SmileOutlined label="" />{/snippet}
-{#snippet face(node: TreeNodeInfo)}
-  {#if node.selected}<FrownOutlined label="" />{:else}<MehOutlined label="" />{/if}
+{#snippet smile()}
+  <SmileOutlined label="" />
 {/snippet}
-{#snippet down()}<DownOutlined label="" />{/snippet}
+{#snippet face(node: TreeNodeInfo)}
+  {#if node.selected}
+    <FrownOutlined label="" />
+  {:else}
+    <MehOutlined label="" />
+  {/if}
+{/snippet}
+{#snippet down()}
+  <DownOutlined label="" />
+{/snippet}
 
 <div class="stack">
   <div class="field">

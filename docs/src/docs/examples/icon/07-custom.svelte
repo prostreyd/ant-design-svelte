@@ -14,7 +14,9 @@
 </script>
 
 {#snippet drop()}
-  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13z" /></svg>
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor">
+    <path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13z" />
+  </svg>
 {/snippet}
 
 <div class="stack">

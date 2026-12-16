@@ -19,7 +19,9 @@
 {#snippet row(option: SelectOptionItem, index: number)}
   <span>{option.emoji} <strong>{option.label}</strong> <small>{option.role} (#{index + 1})</small></span>
 {/snippet}
-{#snippet chosen(option: SelectOptionItem)}<span>{option.emoji} {option.label}</span>{/snippet}
+{#snippet chosen(option: SelectOptionItem)}
+  <span>{option.emoji} {option.label}</span>
+{/snippet}
 <Select
   bind:value={one}
   aria-label="Person"
@@ -34,7 +36,9 @@
 {#snippet tag({ value, label, closable, onclose }: SelectTag)}
   <span class="chip" data-value={value}>
     {label}
-    {#if closable}<button type="button" aria-label="Remove {value}" onclick={onclose}>×</button>{/if}
+    {#if closable}
+      <button type="button" aria-label="Remove {value}" onclick={onclose}>×</button>
+    {/if}
   </span>
 {/snippet}
 <Select bind:value={tagged} aria-label="Custom tags" mode="multiple" options={people} tagRender={tag} style="width: 320px; max-width: 100%" />

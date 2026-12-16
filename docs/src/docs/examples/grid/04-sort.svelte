@@ -7,8 +7,12 @@
   <div class="field">
     <span class="caption">{'push={6} and pull={18}'}: the first column in the DOM is drawn second</span>
     <Row>
-      <Col span={18} push={6}><div class="box">col-18 push-6</div></Col>
-      <Col span={6} pull={18}><div class="box alt">col-6 pull-18</div></Col>
+      <Col span={18} push={6}>
+        <div class="box">col-18 push-6</div>
+      </Col>
+      <Col span={6} pull={18}>
+        <div class="box alt">col-6 pull-18</div>
+      </Col>
     </Row>
   </div>
 </div>

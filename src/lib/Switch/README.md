@@ -26,8 +26,12 @@ Text for the two states is a plain string; use a snippet for icons and other mar
 ```svelte
 <Switch checkedChildren="On" unCheckedChildren="Off" aria-label="Power" />
 
-{#snippet check()}<svg aria-hidden="true">…</svg>{/snippet}
-{#snippet cross()}<svg aria-hidden="true">…</svg>{/snippet}
+{#snippet check()}
+  <svg aria-hidden="true">…</svg>
+{/snippet}
+{#snippet cross()}
+  <svg aria-hidden="true">…</svg>
+{/snippet}
 
 <Switch checkedChildren={check} unCheckedChildren={cross} aria-label="Approved" />
 ```

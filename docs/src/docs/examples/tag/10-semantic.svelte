@@ -13,7 +13,10 @@
       classNames={{ content: 'tag-name' }}
       styles={{ root: { 'border-radius': '11px' }, icon: { color: 'var(--ads-tag-gold-color)' }, close: { 'font-size': '12px' } }}
     >
-      {#snippet icon()}<StarOutlined />{/snippet}Ant Design
+      {#snippet icon()}
+        <StarOutlined />
+      {/snippet}
+      Ant Design
     </Tag>
   </div>
 </div>

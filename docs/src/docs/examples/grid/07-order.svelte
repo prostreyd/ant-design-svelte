@@ -7,20 +7,36 @@
   <div class="field">
     <span class="caption">Written 1, 2, 3, 4; drawn 1, 2, 3, 4</span>
     <Row>
-      <Col span={6} order={1}><div class="box">1 order-1</div></Col>
-      <Col span={6} order={2}><div class="box alt">2 order-2</div></Col>
-      <Col span={6} order={3}><div class="box">3 order-3</div></Col>
-      <Col span={6} order={4}><div class="box alt">4 order-4</div></Col>
+      <Col span={6} order={1}>
+        <div class="box">1 order-1</div>
+      </Col>
+      <Col span={6} order={2}>
+        <div class="box alt">2 order-2</div>
+      </Col>
+      <Col span={6} order={3}>
+        <div class="box">3 order-3</div>
+      </Col>
+      <Col span={6} order={4}>
+        <div class="box alt">4 order-4</div>
+      </Col>
     </Row>
   </div>
 
   <div class="field">
     <span class="caption">Written 1, 2, 3, 4; drawn 4, 3, 2, 1</span>
     <Row>
-      <Col span={6} order={4}><div class="box">1 order-4</div></Col>
-      <Col span={6} order={3}><div class="box alt">2 order-3</div></Col>
-      <Col span={6} order={2}><div class="box">3 order-2</div></Col>
-      <Col span={6} order={1}><div class="box alt">4 order-1</div></Col>
+      <Col span={6} order={4}>
+        <div class="box">1 order-4</div>
+      </Col>
+      <Col span={6} order={3}>
+        <div class="box alt">2 order-3</div>
+      </Col>
+      <Col span={6} order={2}>
+        <div class="box">3 order-2</div>
+      </Col>
+      <Col span={6} order={1}>
+        <div class="box alt">4 order-1</div>
+      </Col>
     </Row>
   </div>
 </div>

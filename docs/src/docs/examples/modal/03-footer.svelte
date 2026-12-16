@@ -11,13 +11,17 @@
   <div class="field">
     <span class="caption">footer: null</span>
     <Button onclick={() => (none = true)}>No footer</Button>
-    <Modal bind:open={none} title="No footer" footer={null}><p>The Modal has no footer and no gap under the text.</p></Modal>
+    <Modal bind:open={none} title="No footer" footer={null}>
+      <p>The Modal has no footer and no gap under the text.</p>
+    </Modal>
   </div>
 
   <div class="field">
     <span class="caption">footer as a text</span>
     <Button onclick={() => (text = true)}>Footer text</Button>
-    <Modal bind:open={text} title="Footer text" footer="Saved 2 minutes ago"><p>A string (or a number) is the footer.</p></Modal>
+    <Modal bind:open={text} title="Footer text" footer="Saved 2 minutes ago">
+      <p>A string (or a number) is the footer.</p>
+    </Modal>
   </div>
 
   <div class="field">

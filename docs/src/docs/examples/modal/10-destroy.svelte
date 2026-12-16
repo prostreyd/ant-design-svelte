@@ -11,13 +11,17 @@
   <div class="field">
     <span class="caption">default: the content is kept</span>
     <Button onclick={() => (kept = true)}>Keeps what you typed</Button>
-    <Modal closeOnOk bind:open={kept} title="Kept"><input aria-label="Draft" placeholder="Type, close, open again" /></Modal>
+    <Modal closeOnOk bind:open={kept} title="Kept">
+      <input aria-label="Draft" placeholder="Type, close, open again" />
+    </Modal>
   </div>
 
   <div class="field">
     <span class="caption">destroyOnHidden</span>
     <Button onclick={() => (fresh = true)}>Starts empty each time</Button>
-    <Modal closeOnOk bind:open={fresh} title="Fresh" destroyOnHidden><input aria-label="Draft" placeholder="Type, close, open again" /></Modal>
+    <Modal closeOnOk bind:open={fresh} title="Fresh" destroyOnHidden>
+      <input aria-label="Draft" placeholder="Type, close, open again" />
+    </Modal>
   </div>
 
   <div class="field">

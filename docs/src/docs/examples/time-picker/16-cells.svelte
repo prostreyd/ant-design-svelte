@@ -14,7 +14,9 @@
   <div class="field">
     <span class="caption">extraFooter as a snippet</span>
     <TimePicker aria-label="With a note">
-      {#snippet extraFooter()}<strong>Closed on Sundays</strong>{/snippet}
+      {#snippet extraFooter()}
+        <strong>Closed on Sundays</strong>
+      {/snippet}
     </TimePicker>
   </div>
 </div>

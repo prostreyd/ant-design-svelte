@@ -14,7 +14,9 @@
       oncalendarchange={(value, text, { range }) => (last = `${range}: ${text[range === 'start' ? 0 : 1]}`)}
     />
     <span role="status">{stay ? `${day(stay[0])} – ${day(stay[1])}` : 'No stay chosen'}</span>
-    {#if last}<span role="status">Last end chosen, {last}</span>{/if}
+    {#if last}
+      <span role="status">Last end chosen, {last}</span>
+    {/if}
   </div>
 </div>
 

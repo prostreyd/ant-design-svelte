@@ -36,7 +36,9 @@ A group renders one checkbox per entry of `options` and holds the selected value
 Objects add a `disabled` flag, a `title`, a `class`, a `style`, an `onchange` and a label that is text or a snippet:
 
 ```svelte
-{#snippet cherry()}<strong>Cherry</strong>{/snippet}
+{#snippet cherry()}
+  <strong>Cherry</strong>
+{/snippet}
 
 <CheckboxGroup
   bind:value={fruits}

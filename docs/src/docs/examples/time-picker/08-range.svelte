@@ -15,7 +15,9 @@
       oncalendarchange={(_, text, { range }) => (last = `${range}: ${text[range === 'start' ? 0 : 1]}`)}
     />
     <span role="status">{shift ? `${clock(shift[0])} – ${clock(shift[1])}` : 'No shift chosen'}</span>
-    {#if last}<span role="status">Last end chosen, {last}</span>{/if}
+    {#if last}
+      <span role="status">Last end chosen, {last}</span>
+    {/if}
   </div>
 </div>
 

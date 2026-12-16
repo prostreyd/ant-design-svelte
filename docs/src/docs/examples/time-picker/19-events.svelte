@@ -15,7 +15,9 @@
       onblur={() => note('onblur')}
     />
     <ul class="log" aria-live="polite">
-      {#each log as line, index (index)}<li>{line}</li>{/each}
+      {#each log as line, index (index)}
+        <li>{line}</li>
+      {/each}
     </ul>
   </div>
 </div>

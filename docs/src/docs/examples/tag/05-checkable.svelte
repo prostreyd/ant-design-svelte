@@ -19,8 +19,18 @@
   <div class="field">
     <span class="caption">icon</span>
     <div class="row">
-      <CheckableTag checked>{#snippet icon()}<TwitterOutlined />{/snippet}Twitter</CheckableTag>
-      <CheckableTag>{#snippet icon()}<YoutubeOutlined />{/snippet}Youtube</CheckableTag>
+      <CheckableTag checked>
+        {#snippet icon()}
+          <TwitterOutlined />
+        {/snippet}
+        Twitter
+      </CheckableTag>
+      <CheckableTag>
+        {#snippet icon()}
+          <YoutubeOutlined />
+        {/snippet}
+        Youtube
+      </CheckableTag>
     </div>
   </div>
 </div>

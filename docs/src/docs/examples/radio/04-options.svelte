@@ -8,7 +8,9 @@
   let last = $state('no change yet');
 </script>
 
-{#snippet cherry()}<strong>Cherry</strong>{/snippet}
+{#snippet cherry()}
+  <strong>Cherry</strong>
+{/snippet}
 
 <div class="stack">
   <!-- Strings, numbers and booleans are both the value and the label. -->

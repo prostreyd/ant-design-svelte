@@ -18,7 +18,9 @@
 <!-- For a control that swallows pointer events by itself, a span around it is the safe form. -->
 <Tooltip title="Why it is disabled">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <span class="wrap" tabindex="0"><Button disabled>Disabled in a span</Button></span>
+  <span class="wrap" tabindex="0">
+    <Button disabled>Disabled in a span</Button>
+  </span>
 </Tooltip>
 
 <style>

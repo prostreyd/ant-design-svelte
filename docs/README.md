@@ -35,6 +35,8 @@ registry.
 
 1. Write the data (`src/docs/data/<component>.ts`: demos, API rows, token rows) and one example file per demo in
    `src/docs/examples/<component>/` (`01-name.svelte`, ...). Copy the Button files as a starting point.
+   A tag inside another tag or block has a line of its own (`tests/docs/example-code.test.ts`); a link in a sentence
+   stays in its line.
 2. Add the route `src/routes/[[lang=lang]]/components/<component>/+page.svelte` and an entry in `componentPages` of
    `pages.ts`; in `componentGroups` set the component's `phase` to `'now'` and give it a `path`.
 3. Add the texts to `strings.ts` in all three languages.

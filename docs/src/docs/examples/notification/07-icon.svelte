@@ -2,7 +2,9 @@
   import { Button, notification } from 'svelte-ant-design';
 </script>
 
-{#snippet star()}<span style="color: gold; font-size: 24px">★</span>{/snippet}
+{#snippet star()}
+  <span style="color: gold; font-size: 24px">★</span>
+{/snippet}
 
 <!-- `icon` replaces the icon of the type: a string (an emoji), a snippet, or `false` for none. -->
 <div class="stack">

@@ -4,7 +4,8 @@
 
 <!-- The text of the description is what a screen reader announces, so a Spin with one needs no aria-label. -->
 {#snippet detail()}
-  <strong>Saving</strong> <small>(this takes a moment)</small>
+  <strong>Saving</strong>
+  <small>(this takes a moment)</small>
 {/snippet}
 
 <div class="stack">

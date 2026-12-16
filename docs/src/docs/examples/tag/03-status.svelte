@@ -24,12 +24,42 @@
   <div class="field">
     <span class="caption">With an icon</span>
     <div class="row">
-      <Tag color="success">{#snippet icon()}<CheckCircleOutlined />{/snippet}success</Tag>
-      <Tag color="processing">{#snippet icon()}<SyncOutlined spin />{/snippet}processing</Tag>
-      <Tag color="error">{#snippet icon()}<CloseCircleOutlined />{/snippet}error</Tag>
-      <Tag color="warning">{#snippet icon()}<ExclamationCircleOutlined />{/snippet}warning</Tag>
-      <Tag color="default">{#snippet icon()}<ClockCircleOutlined />{/snippet}waiting</Tag>
-      <Tag color="default">{#snippet icon()}<MinusCircleOutlined />{/snippet}stop</Tag>
+      <Tag color="success">
+        {#snippet icon()}
+          <CheckCircleOutlined />
+        {/snippet}
+        success
+      </Tag>
+      <Tag color="processing">
+        {#snippet icon()}
+          <SyncOutlined spin />
+        {/snippet}
+        processing
+      </Tag>
+      <Tag color="error">
+        {#snippet icon()}
+          <CloseCircleOutlined />
+        {/snippet}
+        error
+      </Tag>
+      <Tag color="warning">
+        {#snippet icon()}
+          <ExclamationCircleOutlined />
+        {/snippet}
+        warning
+      </Tag>
+      <Tag color="default">
+        {#snippet icon()}
+          <ClockCircleOutlined />
+        {/snippet}
+        waiting
+      </Tag>
+      <Tag color="default">
+        {#snippet icon()}
+          <MinusCircleOutlined />
+        {/snippet}
+        stop
+      </Tag>
     </div>
   </div>
   <div class="field">

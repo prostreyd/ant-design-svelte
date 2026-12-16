@@ -16,8 +16,12 @@
     <span class="caption">vertical with SpaceItem</span>
     <!-- A SpaceItem fills the width of the column. -->
     <Space vertical size="medium" style="width: 100%">
-      <SpaceItem><Input aria-label="Name" placeholder="Name" /></SpaceItem>
-      <SpaceItem><Button block type="primary">Send</Button></SpaceItem>
+      <SpaceItem>
+        <Input aria-label="Name" placeholder="Name" />
+      </SpaceItem>
+      <SpaceItem>
+        <Button block type="primary">Send</Button>
+      </SpaceItem>
     </Space>
   </div>
 </div>

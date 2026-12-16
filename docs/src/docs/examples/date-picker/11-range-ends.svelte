@@ -21,7 +21,9 @@
       inputLabels={['Date of signing', 'Date of the end']}
       onchange={(value, text) => (changed = text.map((part) => part || 'open').join(' – '))}
     />
-    {#if changed}<span role="status">{changed}</span>{/if}
+    {#if changed}
+      <span role="status">{changed}</span>
+    {/if}
   </div>
   <div class="field">
     <span class="caption">{'disabled={[true, false]}'}: the start is fixed</span>

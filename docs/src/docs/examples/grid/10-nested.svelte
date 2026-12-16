@@ -9,14 +9,22 @@
     <Row gutter={16}>
       <Col span={12}>
         <Row gutter={4}>
-          <Col span={12}><div class="box">12 / 24 of 12</div></Col>
-          <Col span={12}><div class="box alt">12 / 24 of 12</div></Col>
+          <Col span={12}>
+            <div class="box">12 / 24 of 12</div>
+          </Col>
+          <Col span={12}>
+            <div class="box alt">12 / 24 of 12</div>
+          </Col>
         </Row>
       </Col>
       <Col span={12}>
         <Row>
-          <Col span={8}><div class="box">8</div></Col>
-          <Col span={16}><div class="box alt">16</div></Col>
+          <Col span={8}>
+            <div class="box">8</div>
+          </Col>
+          <Col span={16}>
+            <div class="box alt">16</div>
+          </Col>
         </Row>
       </Col>
     </Row>

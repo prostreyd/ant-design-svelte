@@ -15,7 +15,9 @@
       bind:value
       onok={(date) => (confirmed = date.toDateString())}
     />
-    {#if confirmed}<span role="status">Confirmed: {confirmed}</span>{/if}
+    {#if confirmed}
+      <span role="status">Confirmed: {confirmed}</span>
+    {/if}
   </div>
 </div>
 

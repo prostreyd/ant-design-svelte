@@ -7,17 +7,27 @@
   <div class="field">
     <span class="caption">{'xs={0} md={8}'}: the first column shows from 768 px (resize the window)</span>
     <Row gutter={16}>
-      <Col xs={0} md={8}><div class="box">Only from md</div></Col>
-      <Col xs={24} md={16}><div class="box alt">Always</div></Col>
+      <Col xs={0} md={8}>
+        <div class="box">Only from md</div>
+      </Col>
+      <Col xs={24} md={16}>
+        <div class="box alt">Always</div>
+      </Col>
     </Row>
   </div>
 
   <div class="field">
     <span class="caption">{'span={0}'}: always hidden</span>
     <Row gutter={16}>
-      <Col span={12}><div class="box">col-12</div></Col>
-      <Col span={0}><div class="box alt">Never seen</div></Col>
-      <Col span={12}><div class="box">col-12</div></Col>
+      <Col span={12}>
+        <div class="box">col-12</div>
+      </Col>
+      <Col span={0}>
+        <div class="box alt">Never seen</div>
+      </Col>
+      <Col span={12}>
+        <div class="box">col-12</div>
+      </Col>
     </Row>
   </div>
 </div>

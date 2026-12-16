@@ -17,7 +17,9 @@
 <CheckboxGroup bind:value={sizes} options={[1, 2, 3]} aria-label="Sizes" name="size" />
 
 <!-- Objects add a snippet label, disabled, title and an onchange of the option. -->
-{#snippet cherry()}<strong>Cherry</strong>{/snippet}
+{#snippet cherry()}
+  <strong>Cherry</strong>
+{/snippet}
 
 <CheckboxGroup
   bind:value={extras}

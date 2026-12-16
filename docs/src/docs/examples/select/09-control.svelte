@@ -52,7 +52,9 @@
   style="width: 240px"
 />
 <ol class="log" aria-label="Callbacks">
-  {#each log as entry, index (index)}<li>{entry}</li>{/each}
+  {#each log as entry, index (index)}
+    <li>{entry}</li>
+  {/each}
 </ol>
 
 <style>

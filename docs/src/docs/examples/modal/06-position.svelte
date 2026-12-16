@@ -15,10 +15,18 @@
     <Button onclick={() => (zoom = true)}>zoomFromClick</Button>
   </div>
 
-  <Modal closeOnOk bind:open={centered} title="Centered" centered><p>In the middle of the window.</p></Modal>
-  <Modal closeOnOk bind:open={wide} title="Width 720" width={720}><p>A number is px; a string such as <code>'60%'</code> is used as it is. On a narrow window it is never wider than the window.</p></Modal>
-  <Modal closeOnOk bind:open={high} title="Style and zIndex" style="top: 20px" zIndex={1100}><p>20px from the top, above the default layer.</p></Modal>
-  <Modal closeOnOk bind:open={zoom} title="From the click" zoomFromClick><p>It zooms in and out from the place of the click, as in Ant Design. By default it zooms around its own center.</p></Modal>
+  <Modal closeOnOk bind:open={centered} title="Centered" centered>
+    <p>In the middle of the window.</p>
+  </Modal>
+  <Modal closeOnOk bind:open={wide} title="Width 720" width={720}>
+    <p>A number is px; a string such as <code>'60%'</code> is used as it is. On a narrow window it is never wider than the window.</p>
+  </Modal>
+  <Modal closeOnOk bind:open={high} title="Style and zIndex" style="top: 20px" zIndex={1100}>
+    <p>20px from the top, above the default layer.</p>
+  </Modal>
+  <Modal closeOnOk bind:open={zoom} title="From the click" zoomFromClick>
+    <p>It zooms in and out from the place of the click, as in Ant Design. By default it zooms around its own center.</p>
+  </Modal>
 </div>
 
 <style>

@@ -5,10 +5,18 @@
   let cleared = $state<string | number | null>('Banana');
 </script>
 
-{#snippet star()}<span aria-hidden="true">★</span>{/snippet}
-{#snippet wait()}<span aria-hidden="true">…</span>{/snippet}
-{#snippet mark()}<span aria-hidden="true">✔</span>{/snippet}
-{#snippet minus()}<span aria-hidden="true">−</span>{/snippet}
+{#snippet star()}
+  <span aria-hidden="true">★</span>
+{/snippet}
+{#snippet wait()}
+  <span aria-hidden="true">…</span>
+{/snippet}
+{#snippet mark()}
+  <span aria-hidden="true">✔</span>
+{/snippet}
+{#snippet minus()}
+  <span aria-hidden="true">−</span>
+{/snippet}
 
 <!-- large is 40px high, medium 32px, small 24px; middle and default are aliases of medium. -->
 <Select aria-label="Large" size="large" options={fruit} value="Apple" style="width: 160px" />

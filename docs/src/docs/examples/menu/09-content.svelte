@@ -18,20 +18,29 @@
 </script>
 
 {#snippet house()}
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8l6-5 6 5M4 7v6h8V7" /></svg>
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M2 8l6-5 6 5M4 7v6h8V7" />
+  </svg>
 {/snippet}
 
 {#snippet people()}
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="2.5" /><path d="M3 13c0-3 2-4.5 5-4.5s5 1.5 5 4.5" /></svg>
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+    <circle cx="8" cy="5" r="2.5" />
+    <path d="M3 13c0-3 2-4.5 5-4.5s5 1.5 5 4.5" />
+  </svg>
 {/snippet}
 
-{#snippet rich()}<strong>Users</strong>{/snippet}
+{#snippet rich()}
+  <strong>Users</strong>
+{/snippet}
 
 {#snippet plusMinus(info: MenuExpandIconInfo)}
   <span aria-hidden="true">{info.open ? '−' : '+'}</span>
 {/snippet}
 
-{#snippet more()}<span>More ▾</span>{/snippet}
+{#snippet more()}
+  <span>More ▾</span>
+{/snippet}
 
 <div class="stack">
   <div class="field">

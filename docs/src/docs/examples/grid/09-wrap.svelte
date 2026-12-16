@@ -18,9 +18,15 @@
     <!-- With wrap, a column that does not fit moves to the next line as a whole. Without it the columns keep their width and run past the end of the Row. -->
     <div class="strip">
       <Row {wrap}>
-        <Col span={12}><div class="box">col-12</div></Col>
-        <Col span={12}><div class="box alt">col-12</div></Col>
-        <Col span={12}><div class="box">col-12</div></Col>
+        <Col span={12}>
+          <div class="box">col-12</div>
+        </Col>
+        <Col span={12}>
+          <div class="box alt">col-12</div>
+        </Col>
+        <Col span={12}>
+          <div class="box">col-12</div>
+        </Col>
       </Row>
     </div>
   </div>

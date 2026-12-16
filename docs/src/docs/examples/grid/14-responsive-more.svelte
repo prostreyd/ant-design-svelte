@@ -8,25 +8,39 @@
   <div class="field">
     <span class="caption">xs span 5 offset 1; lg span 6 offset 2 (resize the window)</span>
     <Row>
-      <Col xs={{ span: 5, offset: 1 }} lg={{ span: 6, offset: 2 }}><div class="box">Col</div></Col>
-      <Col xs={{ span: 11, offset: 1 }} lg={{ span: 6, offset: 2 }}><div class="box alt">Col</div></Col>
-      <Col xs={{ span: 5, offset: 1 }} lg={{ span: 6, offset: 2 }}><div class="box">Col</div></Col>
+      <Col xs={{ span: 5, offset: 1 }} lg={{ span: 6, offset: 2 }}>
+        <div class="box">Col</div>
+      </Col>
+      <Col xs={{ span: 11, offset: 1 }} lg={{ span: 6, offset: 2 }}>
+        <div class="box alt">Col</div>
+      </Col>
+      <Col xs={{ span: 5, offset: 1 }} lg={{ span: 6, offset: 2 }}>
+        <div class="box">Col</div>
+      </Col>
     </Row>
   </div>
 
   <div class="field">
     <span class="caption">{'xs={12}'}, md order 2 / 1: drawn in the other order from md</span>
     <Row>
-      <Col xs={12} md={{ span: 12, order: 2 }}><div class="box">First in the DOM</div></Col>
-      <Col xs={12} md={{ span: 12, order: 1 }}><div class="box alt">Second in the DOM</div></Col>
+      <Col xs={12} md={{ span: 12, order: 2 }}>
+        <div class="box">First in the DOM</div>
+      </Col>
+      <Col xs={12} md={{ span: 12, order: 1 }}>
+        <div class="box alt">Second in the DOM</div>
+      </Col>
     </Row>
   </div>
 
   <div class="field">
     <span class="caption">md push 6 and pull 18: swapped visually from md, the DOM order stays</span>
     <Row>
-      <Col xs={12} md={{ span: 18, push: 6 }}><div class="box">First in the DOM</div></Col>
-      <Col xs={12} md={{ span: 6, pull: 18 }}><div class="box alt">Second in the DOM</div></Col>
+      <Col xs={12} md={{ span: 18, push: 6 }}>
+        <div class="box">First in the DOM</div>
+      </Col>
+      <Col xs={12} md={{ span: 6, pull: 18 }}>
+        <div class="box alt">Second in the DOM</div>
+      </Col>
     </Row>
   </div>
 </div>

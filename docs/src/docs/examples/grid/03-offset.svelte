@@ -5,15 +5,25 @@
 <!-- offset skips that many columns before the column. -->
 <div class="stack">
   <Row>
-    <Col span={8}><div class="box">col-8</div></Col>
-    <Col span={8} offset={8}><div class="box alt">col-8 offset-8</div></Col>
+    <Col span={8}>
+      <div class="box">col-8</div>
+    </Col>
+    <Col span={8} offset={8}>
+      <div class="box alt">col-8 offset-8</div>
+    </Col>
   </Row>
   <Row>
-    <Col span={6} offset={6}><div class="box">col-6 offset-6</div></Col>
-    <Col span={6} offset={6}><div class="box alt">col-6 offset-6</div></Col>
+    <Col span={6} offset={6}>
+      <div class="box">col-6 offset-6</div>
+    </Col>
+    <Col span={6} offset={6}>
+      <div class="box alt">col-6 offset-6</div>
+    </Col>
   </Row>
   <Row>
-    <Col span={12} offset={6}><div class="box">col-12 offset-6</div></Col>
+    <Col span={12} offset={6}>
+      <div class="box">col-12 offset-6</div>
+    </Col>
   </Row>
 </div>
 

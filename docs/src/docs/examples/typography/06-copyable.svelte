@@ -46,7 +46,11 @@
   </div>
 
   {#snippet icon(done: boolean)}
-    {#if done}<SmileFilled label="" />{:else}<SmileOutlined label="" />{/if}
+    {#if done}
+      <SmileFilled label="" />
+    {:else}
+      <SmileOutlined label="" />
+    {/if}
   {/snippet}
 </div>
 

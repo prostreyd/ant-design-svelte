@@ -13,10 +13,20 @@
     <span class="caption">separator="|"</span>
     <!-- Each SpaceItem draws the separator before itself; the first one shows none. -->
     <Space separator="|">
-      <SpaceItem><a href="#api">Profile</a></SpaceItem>
-      <SpaceItem><a href="#api">Settings</a></SpaceItem>
-      {#if archive}<SpaceItem><a href="#api">Archive</a></SpaceItem>{/if}
-      <SpaceItem><a href="#api">Sign out</a></SpaceItem>
+      <SpaceItem>
+        <a href="#api">Profile</a>
+      </SpaceItem>
+      <SpaceItem>
+        <a href="#api">Settings</a>
+      </SpaceItem>
+      {#if archive}
+        <SpaceItem>
+          <a href="#api">Archive</a>
+        </SpaceItem>
+      {/if}
+      <SpaceItem>
+        <a href="#api">Sign out</a>
+      </SpaceItem>
     </Space>
     <Checkbox bind:checked={archive}>Show the archive link</Checkbox>
   </div>

@@ -11,7 +11,9 @@
       <div class="area">
         <Row justify={value}>
           {#each [0, 1, 2, 3] as index (index)}
-            <Col span={4}><div class="box" class:alt={index % 2 === 1}>col-4</div></Col>
+            <Col span={4}>
+              <div class="box" class:alt={index % 2 === 1}>col-4</div>
+            </Col>
           {/each}
         </Row>
       </div>

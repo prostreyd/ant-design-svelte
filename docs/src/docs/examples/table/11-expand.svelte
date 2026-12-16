@@ -18,7 +18,9 @@
   let open = $state<TableKey[]>([]);
 </script>
 
-{#snippet details({ record }: { record: Person })}<p class="details">{record.description}</p>{/snippet}
+{#snippet details({ record }: { record: Person })}
+  <p class="details">{record.description}</p>
+{/snippet}
 
 <div class="stack">
   <div class="field">

@@ -9,7 +9,9 @@
     <span class="caption">wrap, size={'{[8, 16]}'}</span>
     <!-- The row goes on in the next line: 8px between columns, 16px between rows. -->
     <Space wrap size={[8, 16]}>
-      {#each days as day (day)}<Button>{day}</Button>{/each}
+      {#each days as day (day)}
+        <Button>{day}</Button>
+      {/each}
     </Space>
   </div>
 </div>

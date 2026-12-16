@@ -11,7 +11,9 @@
   <div class="field">
     <span class="caption">the value waits for OK; onok says it was confirmed</span>
     <TimePicker aria-label="Confirmed time" onok={(time) => (confirmed = clock(time))} />
-    {#if confirmed}<span role="status">Confirmed: {confirmed}</span>{/if}
+    {#if confirmed}
+      <span role="status">Confirmed: {confirmed}</span>
+    {/if}
   </div>
   <div class="field">
     <span class="caption">needConfirm=false: every choice is taken</span>

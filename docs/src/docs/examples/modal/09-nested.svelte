@@ -12,7 +12,9 @@
     <p>The second Modal opens above this one.</p>
     <Button onclick={() => (second = true)}>Open the second</Button>
   </Modal>
-  <Modal closeOnOk bind:open={second} title="Second"><p>Escape closes this one first, then the first.</p></Modal>
+  <Modal closeOnOk bind:open={second} title="Second">
+    <p>Escape closes this one first, then the first.</p>
+  </Modal>
 </div>
 
 <style>

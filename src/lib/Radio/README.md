@@ -28,7 +28,9 @@ Strings, numbers and booleans are both the value and the label. Objects add a la
 `title`, `id`, `required`, `class`, `style` and an `onchange`:
 
 ```svelte
-{#snippet cherry()}<strong>Cherry</strong>{/snippet}
+{#snippet cherry()}
+  <strong>Cherry</strong>
+{/snippet}
 
 <RadioGroup
   bind:value={extra}

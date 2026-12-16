@@ -13,7 +13,9 @@
 <!-- SelectOption and SelectOptGroup written inside Select give the options, in the order of the markup. -->
 <Select bind:value aria-label="Options as markup" style="width: 240px">
   <SelectOption value="a" label="Option A" />
-  {#if extra}<SelectOption value="m" label="Inserted in the middle" />{/if}
+  {#if extra}
+    <SelectOption value="m" label="Inserted in the middle" />
+  {/if}
   <SelectOptGroup label="A group" title="About the group" class="markup-group">
     {#each keys as key (key)}
       <SelectOption value={key} label={`Option ${key.toUpperCase()}`} />

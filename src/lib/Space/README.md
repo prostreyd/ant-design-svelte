@@ -22,8 +22,12 @@ import 'svelte-ant-design/tokens.css';
 </Space>
 
 <Space separator="|">
-  <SpaceItem><a href="/profile">Profile</a></SpaceItem>
-  <SpaceItem><a href="/settings">Settings</a></SpaceItem>
+  <SpaceItem>
+    <a href="/profile">Profile</a>
+  </SpaceItem>
+  <SpaceItem>
+    <a href="/settings">Settings</a>
+  </SpaceItem>
 </Space>
 
 <SpaceCompact block>

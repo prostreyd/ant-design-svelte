@@ -46,7 +46,9 @@
       </FormItem>
     </Form>
   </Drawer>
-  {#if result}<output class="caption">{result}</output>{/if}
+  {#if result}
+    <output class="caption">{result}</output>
+  {/if}
 </div>
 
 <style>

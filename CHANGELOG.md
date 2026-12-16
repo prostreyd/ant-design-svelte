@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `BadgeRibbon`: a `text` of spaces only drew an empty ribbon; now there is none, as without a `text`.
+- `Badge`, `BadgeRibbon`: `color="transparent"` drew white text with no fill under it, which is not seen on a light page;
+  now it keeps the default look, as `currentColor` does.
+
+### Documentation
+
+- The code of every example and of the README files puts a tag that stands inside another tag or block on a line of its
+  own; a link in a sentence stays in its line. The examples draw the same as before. A test holds it and names the file
+  and the line.
+- The playground: an edit of the `<style>` of an example had no effect; now it is drawn at once.
+
 ## [0.29.0] - 2026-12-16
 
 ### Added

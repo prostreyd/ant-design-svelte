@@ -23,7 +23,9 @@
     <span class="caption">with Tooltip and Dropdown</span>
     <!-- A control inside a Tooltip or a Dropdown stays joined; what it opens does not. -->
     <SpaceCompact>
-      <Tooltip title="Save the draft"><Button>Save</Button></Tooltip>
+      <Tooltip title="Save the draft">
+        <Button>Save</Button>
+      </Tooltip>
       <Dropdown trigger={['click']} menu={{ items: [{ key: 'copy', label: 'Save a copy' }, { key: 'template', label: 'Save as a template' }], onclick: (info) => (chosen = info.key) }}>
         <Button>More</Button>
       </Dropdown>

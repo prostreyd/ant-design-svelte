@@ -25,7 +25,9 @@
       inputLabels={['Opening time', 'Closing time']}
       onchange={(_, text) => (open = text.map((part) => part || 'open').join(' – '))}
     />
-    {#if open}<span role="status">{open}</span>{/if}
+    {#if open}
+      <span role="status">{open}</span>
+    {/if}
   </div>
   <div class="field">
     <span class="caption">{'disabled={[true, false]}'}: the start is fixed</span>

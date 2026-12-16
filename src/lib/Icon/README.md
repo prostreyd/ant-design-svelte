@@ -48,7 +48,11 @@ its theme, as in `@ant-design/icons`; moving a React project is a change of the 
 
 <Icon icon={StarOutlined} />
 <Icon component={MySvg} label="Logo" />
-<Icon label="Drop"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="..." /></svg></Icon>
+<Icon label="Drop">
+  <svg viewBox="0 0 24 24" width="1em" height="1em">
+    <path d="..." />
+  </svg>
+</Icon>
 ```
 
 Two-tone icons without a color of their own use the theme (`--ads-icon-twotone-primary` and `-secondary`); `setTwoToneColor('#fa8c16')` changes them all.

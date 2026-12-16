@@ -18,7 +18,9 @@
   let said = $state('');
 </script>
 
-{#snippet name({ value }: { value: unknown })}<strong>{value}</strong>{/snippet}
+{#snippet name({ value }: { value: unknown })}
+  <strong>{value}</strong>
+{/snippet}
 {#snippet action({ record }: { record: Person })}
   <button type="button" class="link" onclick={() => (said = `Invited ${record.name}`)}>Invite {record.name}</button>
 {/snippet}

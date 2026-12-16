@@ -27,7 +27,9 @@
       bind:value={shift}
       onok={(value) => (confirmed = `${value[0]?.getHours()}:00 to ${value[1]?.getHours()}:00`)}
     />
-    {#if confirmed}<span role="status">Hours confirmed: {confirmed}</span>{/if}
+    {#if confirmed}
+      <span role="status">Hours confirmed: {confirmed}</span>
+    {/if}
   </div>
   <div class="field">
     <span class="caption">presets</span>

@@ -3,7 +3,9 @@
   import { QuestionCircleOutlined } from 'svelte-ant-design/icons';
 </script>
 
-{#snippet question()}<QuestionCircleOutlined style="color: #ff4d4f" />{/snippet}
+{#snippet question()}
+  <QuestionCircleOutlined style="color: #ff4d4f" />
+{/snippet}
 
 <div class="stack">
   <div class="field">
