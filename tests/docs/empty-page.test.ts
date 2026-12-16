@@ -20,9 +20,9 @@ const values = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1
 
 /** Property names of the `EmptyProps` type of the component. */
 function declaredProps(): string[] {
-  const body = /type EmptyProps = [\s\S]*?& \{([\s\S]*?)\n {2}\};/.exec(componentSource)?.[1];
-  expect(body, 'EmptyProps block not found in Empty.svelte').toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  const body = /type EmptyProps = [\s\S]*?& \{([\s\S]*?)\n\};/.exec(typesSource)?.[1];
+  expect(body, 'EmptyProps block not found in types.ts').toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of the component. */

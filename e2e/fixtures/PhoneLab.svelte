@@ -81,6 +81,17 @@
     </div>
   {/each}
 
+  <div data-testid="one-height">
+    <DateRangePicker aria-label="A range with a text between" separator="to" />
+    <TimeRangePicker aria-label="Times with a text between" separator="to" />
+    <Input aria-label="Underlined" variant="underlined" />
+    <Select aria-label="Underlined list" variant="underlined" value="a" options={['a', 'b']} />
+    <DatePicker aria-label="Underlined date" variant="underlined" />
+    <Input aria-label="With texts" prefix="from" suffix="km" />
+    <Select aria-label="List with texts" prefix="from" suffix="km" value="a" options={['a', 'b']} />
+    <DatePicker aria-label="Date with texts" prefix="from" suffix="day" />
+  </div>
+
   <div data-testid="date-block">
     <SpaceCompact block>
       <Select aria-label="Kind of date" value="Check-in" options={['Check-in', 'Check-out']} style="width: 150px" />

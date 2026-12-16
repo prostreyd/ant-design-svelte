@@ -3,7 +3,7 @@
  * the options, the character count and the caret placement of `focus()`.
  */
 import { isProduction } from '../internal/env.js';
-import type { CountConfig, CountInfo, InputFocusOptions, InputSize, InputStatus } from './types.js';
+import type { InputCountConfig, InputCountInfo, InputFocusOptions, InputSize, InputStatus } from './types.js';
 
 export const INPUT_SIZES = ['large', 'medium', 'middle', 'small', 'default'] as const;
 export const INPUT_VARIANTS = ['outlined', 'filled', 'borderless', 'underlined'] as const;
@@ -33,13 +33,13 @@ export interface ResolvedCount {
   /** The soft limit (`count.max`); past it the field is marked invalid. */
   softMax: number | undefined;
   strategy: ((value: string) => number) | undefined;
-  exceedFormatter: CountConfig['exceedFormatter'];
-  formatter: ((info: CountInfo) => string) | undefined;
+  exceedFormatter: InputCountConfig['exceedFormatter'];
+  formatter: ((info: InputCountInfo) => string) | undefined;
 }
 
 export function resolveCount(
-  showCount: boolean | { formatter: (info: CountInfo) => string } | undefined,
-  count: CountConfig | undefined,
+  showCount: boolean | { formatter: (info: InputCountInfo) => string } | undefined,
+  count: InputCountConfig | undefined,
   maxlength: number | string | null | undefined
 ): ResolvedCount {
   const native = maxlength === undefined || maxlength === null || maxlength === '' ? undefined : Number(maxlength);

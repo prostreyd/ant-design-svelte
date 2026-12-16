@@ -1,54 +1,10 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
-  import type { HTMLInputAttributes } from 'svelte/elements';
-  import type { RadioButtonClassNames, RadioButtonStyles, RadioValue } from './types.js';
+  import { onDestroy } from 'svelte';
+  import type { RadioValue, RadioButtonProps } from './types.js';
   import { getRadioGroup } from './context.js';
   import { isNone } from './options.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type RadioButtonProps = Omit<
-    HTMLInputAttributes,
-    | 'children'
-    | 'class'
-    | 'style'
-    | 'type'
-    | 'checked'
-    | 'value'
-    | 'disabled'
-    | 'name'
-    | 'title'
-    | 'onchange'
-  > & {
-    /**
-     * Whether the button is selected. Use `bind:checked` for two-way binding. Inside a `RadioGroup`
-     * the state comes from the group's `value` and this prop is ignored.
-     */
-    checked?: boolean;
-    /** Whether the button is disabled. A group's `disabled` applies as well. */
-    disabled?: boolean;
-    /** Identity inside a `RadioGroup` and the native `value` of the input (written as text). */
-    value?: RadioValue;
-    /** Native `name` of the input. Inside a group the group's name wins. */
-    name?: string;
-    /** Label content; it is the accessible name of the button. */
-    children?: Snippet;
-    /**
-     * Called once when the user selects the button, after the state changed, with `true` and the native
-     * `change` event. A radio cannot be unchecked by the user, so the first argument is always `true`.
-     */
-    onchange?: (checked: boolean, event: Event) => void;
-    /** Extra classes for the `root` and `label` parts. */
-    classNames?: RadioButtonClassNames;
-    /** Inline styles for the `root` and `label` parts. */
-    styles?: RadioButtonStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-    /** Native `title` of the root label. */
-    title?: string;
-  };
 
   let {
     checked = $bindable(false),

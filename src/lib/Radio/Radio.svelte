@@ -1,55 +1,11 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
-  import type { HTMLInputAttributes } from 'svelte/elements';
-  import type { RadioClassNames, RadioStyles, RadioValue } from './types.js';
+  import { onDestroy } from 'svelte';
+  import type { RadioValue, RadioProps } from './types.js';
   import RadioBox from '../internal/radio-box/RadioBox.svelte';
   import { getRadioGroup } from './context.js';
   import { isNone } from './options.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type RadioProps = Omit<
-    HTMLInputAttributes,
-    | 'children'
-    | 'class'
-    | 'style'
-    | 'type'
-    | 'checked'
-    | 'value'
-    | 'disabled'
-    | 'name'
-    | 'title'
-    | 'onchange'
-  > & {
-    /**
-     * Whether the radio is selected. Use `bind:checked` for two-way binding. Inside a `RadioGroup`
-     * the state comes from the group's `value` and this prop is ignored.
-     */
-    checked?: boolean;
-    /** Whether the radio is disabled. A group's `disabled` applies as well. */
-    disabled?: boolean;
-    /** Identity inside a `RadioGroup` and the native `value` of the input (written as text). */
-    value?: RadioValue;
-    /** Native `name` of the input. Inside a group the group's name wins. */
-    name?: string;
-    /** Label content; it is the accessible name of the radio. */
-    children?: Snippet;
-    /**
-     * Called once when the user selects the radio, after the state changed, with `true` and the native
-     * `change` event. A radio cannot be unchecked by the user, so the first argument is always `true`.
-     */
-    onchange?: (checked: boolean, event: Event) => void;
-    /** Extra classes for the `root`, `icon` and `label` parts. */
-    classNames?: RadioClassNames;
-    /** Inline styles for the `root`, `icon` and `label` parts. */
-    styles?: RadioStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-    /** Native `title` of the root label, so the tooltip covers the mark and the text. */
-    title?: string;
-  };
 
   let {
     checked = $bindable(false),

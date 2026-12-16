@@ -9,10 +9,10 @@
 
 <div class="stack">
   <div class="field">
-    <span class="caption">bind:checked, onChange</span>
+    <span class="caption">bind:checked, onchange</span>
     <div class="row">
-      <CheckableTag bind:checked={movies} onChange={(checked) => (last = `Movies: ${checked}`)}>Movies</CheckableTag>
-      <CheckableTag bind:checked={books} onChange={(checked) => (last = `Books: ${checked}`)}>Books</CheckableTag>
+      <CheckableTag bind:checked={movies} onchange={(checked) => (last = `Movies: ${checked}`)}>Movies</CheckableTag>
+      <CheckableTag bind:checked={books} onchange={(checked) => (last = `Books: ${checked}`)}>Books</CheckableTag>
     </div>
     <span class="status" role="status">{last}</span>
   </div>

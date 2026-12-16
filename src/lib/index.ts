@@ -1,6 +1,6 @@
 // Public API of the library. Components are re-exported from here.
 
-export const VERSION = '0.27.2';
+export const VERSION = '0.28.0';
 
 export { default as Button } from './Button/Button.svelte';
 export { default as Switch } from './Switch/Switch.svelte';
@@ -53,18 +53,29 @@ export type {
   TreeTitle
 } from './Tree/types.js';
 export { default as Empty } from './Empty/Empty.svelte';
-export type { EmptyClassNames, EmptyDescription, EmptyImage, EmptySemanticName, EmptyStyles } from './Empty/types.js';
+export type {
+  EmptyClassNames,
+  EmptyDescription,
+  EmptyImage,
+  EmptyProps,
+  EmptySemanticName,
+  EmptyStyles
+} from './Empty/types.js';
 export { default as Tag } from './Tag/Tag.svelte';
 export { default as CheckableTag } from './Tag/CheckableTag.svelte';
 export { default as CheckableTagGroup } from './Tag/CheckableTagGroup.svelte';
 export type {
   CheckableTagGroupClassNames,
+  CheckableTagGroupProps,
   CheckableTagGroupSemanticName,
   CheckableTagGroupStyles,
+  CheckableTagGroupValue,
   CheckableTagOption,
+  CheckableTagProps,
   CheckableTagValue,
   TagClassNames,
   TagClosable,
+  TagProps,
   TagSemanticName,
   TagStatus,
   TagStyles,
@@ -94,12 +105,14 @@ export type { BreakpointsOptions } from './Grid/Breakpoints.js';
 export { BREAKPOINTS } from './Grid/constants.js';
 export type {
   Breakpoint,
+  ColProps,
   ColSize,
   Gutter,
   GutterValue,
   Responsive,
   RowAlign,
-  RowJustify
+  RowJustify,
+  RowProps
 } from './Grid/types.js';
 export { default as Form } from './Form/Form.svelte';
 export { default as FormItem } from './Form/FormItem.svelte';
@@ -215,15 +228,19 @@ export { default as InputPassword } from './Input/InputPassword.svelte';
 export { default as InputSearch } from './Input/InputSearch.svelte';
 export { default as InputTextArea } from './Input/InputTextArea.svelte';
 export type {
-  AllowClearConfig,
-  CountConfig,
-  CountInfo,
+  InputAllowClear,
   InputClassNames,
+  InputCountConfig,
+  InputCountInfo,
   InputFocusOptions,
   InputOTPClassNames,
+  InputOTPProps,
   InputOTPSemanticName,
   InputOTPStyles,
+  InputPasswordProps,
+  InputProps,
   InputSearchClassNames,
+  InputSearchProps,
   InputSearchSemanticName,
   InputSearchStyles,
   InputSemanticName,
@@ -231,6 +248,7 @@ export type {
   InputStatus,
   InputStyles,
   InputTextAreaClassNames,
+  InputTextAreaProps,
   InputTextAreaSemanticName,
   InputTextAreaStyles,
   InputVariant
@@ -259,33 +277,45 @@ export type {
 export type {
   CheckboxClassNames,
   CheckboxGroupClassNames,
+  CheckboxGroupProps,
   CheckboxGroupSemanticName,
   CheckboxGroupStyles,
   CheckboxOption,
+  CheckboxProps,
   CheckboxSemanticName,
   CheckboxStyles,
   CheckboxValue
 } from './Checkbox/types.js';
 export type {
   RadioButtonClassNames,
+  RadioButtonProps,
   RadioButtonSemanticName,
   RadioButtonStyle,
   RadioButtonStyles,
   RadioClassNames,
   RadioGroupClassNames,
+  RadioGroupProps,
   RadioGroupSemanticName,
   RadioGroupStyles,
   RadioOption,
   RadioOptionType,
   RadioOrientation,
+  RadioProps,
   RadioSemanticName,
   RadioSize,
   RadioStyles,
   RadioValue
 } from './Radio/types.js';
-export type { SpinClassNames, SpinSemanticName, SpinSize, SpinStyles } from './Spin/types.js';
+export type {
+  SpinClassNames,
+  SpinProps,
+  SpinSemanticName,
+  SpinSize,
+  SpinStyles
+} from './Spin/types.js';
 export type {
   SwitchClassNames,
+  SwitchProps,
   SwitchSemanticName,
   SwitchSize,
   SwitchStyles
@@ -294,6 +324,7 @@ export type {
   ButtonHTMLType,
   ButtonIconPlacement,
   ButtonLoading,
+  ButtonProps,
   ButtonShape,
   ButtonSize,
   ButtonType
@@ -325,6 +356,7 @@ export type {
   TooltipContainer,
   TooltipPlacement,
   TooltipPresetColor,
+  TooltipProps,
   TooltipSemanticName,
   TooltipStyles,
   TooltipTrigger
@@ -335,6 +367,7 @@ export type {
   PopoverContainer,
   PopoverPlacement,
   PopoverPresetColor,
+  PopoverProps,
   PopoverSemanticName,
   PopoverStyles,
   PopoverText,
@@ -391,8 +424,8 @@ export type {
   ModalHandle,
   ModalKind,
   ModalMask,
-  ModalPart,
   ModalProps,
+  ModalSemanticName,
   ModalStyles,
   ModalText
 } from './Modal/types.js';
@@ -403,11 +436,11 @@ export type {
   DrawerContainer,
   DrawerFocusable,
   DrawerMask,
-  DrawerPart,
   DrawerPlacement,
   DrawerProps,
   DrawerPush,
   DrawerResizable,
+  DrawerSemanticName,
   DrawerSize,
   DrawerStyles,
   DrawerText
@@ -415,6 +448,7 @@ export type {
 export { NOTIFICATION_PLACEMENTS, NOTIFICATION_TYPES } from './Notification/types.js';
 export type {
   NotificationApi,
+  NotificationAttributes,
   NotificationClassNames,
   NotificationCloseReason,
   NotificationConfig,
@@ -428,7 +462,6 @@ export type {
   NotificationListSemanticName,
   NotificationOptions,
   NotificationPlacement,
-  NotificationProps,
   NotificationSemanticName,
   NotificationStack,
   NotificationStyles,
@@ -506,8 +539,8 @@ export type {
   SpaceCompactProps,
   SpaceItemProps,
   SpaceOrientation,
-  SpacePart,
   SpaceProps,
+  SpaceSemanticName,
   SpaceSize,
   SpaceStyles
 } from './Space/types.js';

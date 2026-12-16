@@ -177,7 +177,7 @@ until then `okText`, `cancelText` and `closable['aria-label']` take the words of
 | `modalRender` | `Snippet<[Snippet]>` | none | gets the card and may wrap it (P7) |
 | `class`, `style` | `string` | none | on the `dialog` box |
 | `wrapClassName` | `string` | none | on the `wrapper` (the same part as `classNames.wrapper`) |
-| `classNames`, `styles` | `Partial<Record<ModalPart, string>>`, `Partial<Record<ModalPart, SemanticStyle>>` | none | the ten parts above (and `confirmBody`, `icon`, `description` of a static dialog); the object form only |
+| `classNames`, `styles` | `Partial<Record<ModalSemanticName, string>>`, `Partial<Record<ModalSemanticName, SemanticStyle>>` | none | the ten parts above (and `confirmBody`, `icon`, `description` of a static dialog); the object form only |
 | `onafteropenchange` | `(open: boolean) => void` | none | after the enter or the leave animation ends |
 | `onafterclose` | `() => void` | none | after the leave animation, when the Modal is gone |
 | `...rest` | HTML attributes of the `dialog` box | | `id`, `aria-label` (needed when there is no title), `data-*` |

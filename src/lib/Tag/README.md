@@ -25,7 +25,7 @@ import 'svelte-ant-design/tokens.css';
 <Tag color="success">success</Tag>
 <Tag color="blue" variant="solid">blue</Tag>
 <Tag color="#f50" variant="outlined">#f50</Tag>
-<Tag closable onClose={(event) => console.log('closed', event)}>Closable</Tag>
+<Tag closable onclose={(event) => console.log('closed', event)}>Closable</Tag>
 <Tag href="https://example.com" target="_blank">Link</Tag>
 
 <CheckableTag bind:checked>Movies</CheckableTag>
@@ -41,7 +41,7 @@ import 'svelte-ant-design/tokens.css';
 | `icon` | `Snippet` | — | An icon before the text. |
 | `closable` | `boolean \| { closeIcon?: Snippet; disabled?: boolean; 'aria-label'?: string }` | `false` | Shows the close button; the object also sets its icon, whether it is disabled and its accessible name. |
 | `closeIcon` | `Snippet \| boolean \| null` | — | `true` shows the default cross, a snippet replaces it, `false` and `null` hide the button. |
-| `onClose` | `(event: MouseEvent) => void` | — | Called when the close button is pressed; the tag then removes itself unless you call `event.preventDefault()`. |
+| `onclose` | `(event: MouseEvent) => void` | — | Called when the close button is pressed; the tag then removes itself unless you call `event.preventDefault()`. |
 | `disabled` | `boolean` | `false` | Dims the tag; the close button and the link do nothing. |
 | `href`, `target` | `string` | — | Makes the tag a link. |
 | `children` | `Snippet` | — | The text. |
@@ -56,7 +56,7 @@ Native attributes go to the root (`<span>`, or `<a>` with `href`).
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `checked` | `boolean` | `false` | Whether it is checked. Bindable. |
-| `onChange` | `(checked: boolean) => void` | — | Called once per press with the new state. |
+| `onchange` | `(checked: boolean) => void` | — | Called once per press with the new state. |
 | `icon` | `Snippet` | — | An icon before the text. |
 | `disabled` | `boolean` | `false` | It does not toggle. |
 | `children` | `Snippet` | — | The text. |
@@ -70,7 +70,7 @@ Native attributes go to the root (`<span>`, or `<a>` with `href`).
 | `value` | `string \| number \| Array<string \| number> \| null` | — | The checked value (`null` for none) or, with `multiple`, the checked values in the order of the options. Bindable. |
 | `multiple` | `boolean` | `false` | Several items can be checked. |
 | `disabled` | `boolean` | `false` | No item toggles. |
-| `onChange` | `(value) => void` | — | Called once per press with the new value. |
+| `onchange` | `(value) => void` | — | Called once per press with the new value. |
 | `classNames`, `styles` | `root`, `item` | — | Extra classes and inline styles for the parts. |
 | `class`, `style` | `string` | — | Class and inline style of the group. |
 

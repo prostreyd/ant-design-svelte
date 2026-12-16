@@ -23,7 +23,7 @@ describe('Space on the server', () => {
 
   it('SP1, SP6: the row, its gap, its items and their separators are in the HTML', () => {
     expect(row).toContain('ads-space-horizontal');
-    expect(row).toContain('var(--ads-space-gap-large)');
+    expect(row).toContain('var(--ads-space-gap-lg)');
     expect(row.match(/ads-space-separator/g)).toHaveLength(2);
     expect(row.match(/ads-space-item/g)).toHaveLength(2);
   });

@@ -108,8 +108,8 @@ not the Ant Design icon paths.
 | `addonBefore` | `string \| Snippet` | — | Cell before the field, outside its border (open point 4). |
 | `addonAfter` | `string \| Snippet` | — | Cell after the field (open point 4). |
 | `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | Shows a clear button when there is text and the input is neither disabled nor read-only. A click empties the value, keeps focus in the input, and calls `onchange('', event)` then `onclear()`. `label` is the accessible name of the button (default `Clear`, English; open point 7); `tabIndex: -1` removes it from the Tab order (default 0). |
-| `showCount` | `boolean \| { formatter: (info: CountInfo) => string }` | `false` | Shows the length of the value in the `count` part. `CountInfo = { value: string; count: number; maxLength?: number }`. Default text is `count` or `count / max` (open point 6 for the formatter type). |
-| `count` | `{ max?: number; strategy?: (value: string) => number; show?: boolean \| ((info: CountInfo) => string); exceedFormatter?: (value: string, config: { max: number }) => string }` | — | Custom counting (open point 5). `max` is a soft limit: past it the count turns red and `aria-invalid` is set, the text is not cut. `strategy` replaces the length function (for example one emoji counts 1). `exceedFormatter` cuts the value when it passes `max`; without it nothing is cut. |
+| `showCount` | `boolean \| { formatter: (info: InputCountInfo) => string }` | `false` | Shows the length of the value in the `count` part. `InputCountInfo = { value: string; count: number; maxLength?: number }`. Default text is `count` or `count / max` (open point 6 for the formatter type). |
+| `count` | `{ max?: number; strategy?: (value: string) => number; show?: boolean \| ((info: InputCountInfo) => string); exceedFormatter?: (value: string, config: { max: number }) => string }` | — | Custom counting (open point 5). `max` is a soft limit: past it the count turns red and `aria-invalid` is set, the text is not cut. `strategy` replaces the length function (for example one emoji counts 1). `exceedFormatter` cuts the value when it passes `max`; without it nothing is cut. |
 | `maxlength` | `number` | — | The native attribute (React `maxLength`, Vue `maxlength`): the browser stops the input at the limit. For a limit that only warns use `count.max`. |
 | `onchange` | `(value: string, event: Event) => void` | — | Called once per user edit with the new text and the event of the edit: the native `input` event, or `compositionend` when the browser ends an IME composition before its last `input` event (see "IME composition") (open point 1). Not called for a change of `value` made by the parent. Not called while disabled. |
 | `onpressenter` | `(event: KeyboardEvent) => void` | — | Called on Enter (`keydown`), not while an IME composition is open. |
@@ -287,6 +287,15 @@ titles of the React page; the radius is 6 px for medium, 8 px for large and 4 px
 `borderRadiusLG` and `borderRadiusSM`). The error and warning shadows and the `filled` look are taken from these tables; the
 `underlined` look (a bottom border only, no radius) is ours: the page gives no values for it.
 
+**Height** (maintainer's decision, 2026-12-16). A field takes its height from `--ads-control-height`, `-lg` and `-sm`, the
+tokens of `Button`, so a field and a button in one row stay equally high when an application sets them, on the page or on a
+part of it. The padding above and below is what the line of text and the borders leave of that height; a height smaller than
+the text does not cut the text. `Select`, `DatePicker`, `TimePicker` and their range forms do the same; with tags one row of
+them takes the place of the line of text. The `underlined` field, with one border, and a range with a text between its ends
+are as high as the others. The height is a least height too, so that a line height rounded by a minifier takes nothing of it. The text area of one line has at least 4 px above and below its text, so its small
+size is 32 px high. The tokens `--ads-input-padding-block`, `-lg`, `-sm` and `--ads-select-multiple-padding-block`
+(until 0.27.2) are gone: the height did not follow the common token, only they changed it. Test: `e2e/field-height.spec.ts`.
+
 Ours, as for Checkbox: the default placeholder (`rgba(0,0,0,0.25)`, the page gives no placeholder token) is 1.83:1
 against white and `tokens-accessible.css` darkens it to reach 4.5:1; the default border is 1.41:1, so the accessible
 set darkens it to `#737373` (4.74:1, 3:1 is needed for a control's boundary), as for Checkbox and Switch; the dark
@@ -387,7 +396,7 @@ theme is set separately. The disabled colors are exempt (WCAG).
 6. **`showCount.formatter` result type.** React returns `ReactNode`, Vue `string`. A Svelte function cannot
    return markup without `createRawSnippet`. *Proposal:* `string` (Vue's type) and the `count` part can be
    styled; this is a **narrowing** of React, listed here for your decision. The alternative is a `count`
-   snippet prop for markup (`Snippet<[CountInfo]>`), additive and cheap.
+   snippet prop for markup (`Snippet<[InputCountInfo]>`), additive and cheap.
 7. **Built-in texts** (`Clear`, `Show password`, `Search`, `Character n of m`). There is no locale mechanism
    in the library. *Proposal:* English defaults, overridable per button through the `label` options
    (`allowClear.label`, `visibilityToggle.label`; `enterButton` text for the search button; `aria-label` on

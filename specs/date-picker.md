@@ -332,7 +332,7 @@ The first demo of each page.
 | helpers | `options`, `semantic` | there |
 | The locales | `src/lib/DatePicker/locales/`, public through the new package entry `./locales/*` (D6) | written in this branch |
 | `dayjs` | package, new in `dependencies` | one adapter file imports it |
-| The look of the field | repeated, not shared | the frame of `Input` and `Select` (variants, status, states) from the `--ads-input-*` tokens, one parity test in a browser |
+| The look of the field | repeated, not shared | the frame of `Input` and `Select` (variants, status, states) from the `--ads-input-*` tokens, its height from the tokens of `Button` (`specs/input.md`, "Height"), one parity test in a browser |
 
 Not needed: `TimePicker` and `Calendar` come after and take `picker-core`; no public `Tag`.
 

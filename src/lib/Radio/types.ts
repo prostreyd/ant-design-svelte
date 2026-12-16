@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 import type { SemanticStyle } from '../internal/semantic.js';
 
 /** The identity of a radio inside a `RadioGroup` and the native `value` of its input (written as text). */
@@ -64,3 +65,133 @@ export interface RadioOption {
   /** Called when this option is selected by the user, before the group's `onchange`. */
   onchange?: (checked: boolean, event: Event) => void;
 }
+
+/** The props of `Radio`. */
+export type RadioProps = Omit<
+  HTMLInputAttributes,
+  | 'children'
+  | 'class'
+  | 'style'
+  | 'type'
+  | 'checked'
+  | 'value'
+  | 'disabled'
+  | 'name'
+  | 'title'
+  | 'onchange'
+> & {
+  /**
+   * Whether the radio is selected. Use `bind:checked` for two-way binding. Inside a `RadioGroup`
+   * the state comes from the group's `value` and this prop is ignored.
+   */
+  checked?: boolean;
+  /** Whether the radio is disabled. A group's `disabled` applies as well. */
+  disabled?: boolean;
+  /** Identity inside a `RadioGroup` and the native `value` of the input (written as text). */
+  value?: RadioValue;
+  /** Native `name` of the input. Inside a group the group's name wins. */
+  name?: string;
+  /** Label content; it is the accessible name of the radio. */
+  children?: Snippet;
+  /**
+   * Called once when the user selects the radio, after the state changed, with `true` and the native
+   * `change` event. A radio cannot be unchecked by the user, so the first argument is always `true`.
+   */
+  onchange?: (checked: boolean, event: Event) => void;
+  /** Extra classes for the `root`, `icon` and `label` parts. */
+  classNames?: RadioClassNames;
+  /** Inline styles for the `root`, `icon` and `label` parts. */
+  styles?: RadioStyles;
+  /** Additional CSS class appended to the root classes. */
+  class?: string;
+  /** Inline style of the root; `styles.root` is applied after it. */
+  style?: string;
+  /** Native `title` of the root label, so the tooltip covers the mark and the text. */
+  title?: string;
+};
+
+/** The props of `RadioButton`. */
+export type RadioButtonProps = Omit<
+  HTMLInputAttributes,
+  | 'children'
+  | 'class'
+  | 'style'
+  | 'type'
+  | 'checked'
+  | 'value'
+  | 'disabled'
+  | 'name'
+  | 'title'
+  | 'onchange'
+> & {
+  /**
+   * Whether the button is selected. Use `bind:checked` for two-way binding. Inside a `RadioGroup`
+   * the state comes from the group's `value` and this prop is ignored.
+   */
+  checked?: boolean;
+  /** Whether the button is disabled. A group's `disabled` applies as well. */
+  disabled?: boolean;
+  /** Identity inside a `RadioGroup` and the native `value` of the input (written as text). */
+  value?: RadioValue;
+  /** Native `name` of the input. Inside a group the group's name wins. */
+  name?: string;
+  /** Label content; it is the accessible name of the button. */
+  children?: Snippet;
+  /**
+   * Called once when the user selects the button, after the state changed, with `true` and the native
+   * `change` event. A radio cannot be unchecked by the user, so the first argument is always `true`.
+   */
+  onchange?: (checked: boolean, event: Event) => void;
+  /** Extra classes for the `root` and `label` parts. */
+  classNames?: RadioButtonClassNames;
+  /** Inline styles for the `root` and `label` parts. */
+  styles?: RadioButtonStyles;
+  /** Additional CSS class appended to the root classes. */
+  class?: string;
+  /** Inline style of the root; `styles.root` is applied after it. */
+  style?: string;
+  /** Native `title` of the root label. */
+  title?: string;
+};
+
+/** The props of `RadioGroup`. */
+export type RadioGroupProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'children' | 'class' | 'style' | 'role' | 'onchange'
+> & {
+  /**
+   * The selected value; `undefined` and `null` mean nothing is selected. Use `bind:value` for
+   * two-way binding.
+   */
+  value?: RadioValue | null;
+  /** Renders one radio per entry. A string, a number or a boolean is both the value and the label. */
+  options?: ReadonlyArray<RadioValue | RadioOption>;
+  /** What `options` render: plain radios (`default`) or buttons (`button`). */
+  optionType?: RadioOptionType;
+  /** Custom markup with `Radio` and `RadioButton` elements inside; ignored when `options` has entries. */
+  children?: Snippet;
+  /** How a checked button is drawn, for every `RadioButton` inside. */
+  buttonStyle?: RadioButtonStyle;
+  /** The size of the buttons; plain radios ignore it. `middle` and `default` are aliases of `medium`. */
+  size?: RadioSize;
+  /** The direction of the items. When it is set it wins over `vertical`. */
+  orientation?: RadioOrientation;
+  /** A shorthand for `orientation="vertical"`. */
+  vertical?: boolean;
+  /** The group fills the width of its parent and its items share it equally. */
+  block?: boolean;
+  /** Disables every radio of the group. */
+  disabled?: boolean;
+  /** Native `name` of every input of the group. Without one the group makes a unique name of its own. */
+  name?: string;
+  /** Called once per user selection with the new value and the `change` event of the selected input. */
+  onchange?: (value: RadioValue, event: Event) => void;
+  /** Extra classes for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
+  classNames?: RadioGroupClassNames;
+  /** Inline styles for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
+  styles?: RadioGroupStyles;
+  /** Additional CSS class appended to the root classes. */
+  class?: string;
+  /** Inline style of the root; `styles.root` is applied after it. */
+  style?: string;
+};

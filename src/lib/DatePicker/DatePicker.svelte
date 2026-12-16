@@ -440,7 +440,7 @@
 >
   {#if multiple}
     <div
-      class={classList('ads-picker-values', `ads-picker-values-${sizeName}`, maxTagCount === 'responsive' && 'ads-picker-values-responsive')}
+      class={classList('ads-picker-values', maxTagCount === 'responsive' && 'ads-picker-values-responsive')}
     >
       <SelectionTags
         items={single.chosenDates}
@@ -548,8 +548,6 @@
 
   /* The tags of several values and the input after them (specs/date-picker.md, M1); the row wraps like the one of a Select. */
   .ads-picker-values {
-    --_tag-h: var(--ads-select-tag-height);
-
     position: relative;
     display: flex;
     flex: 1 1 auto;
@@ -560,14 +558,6 @@
     box-sizing: border-box;
     min-width: 0;
     min-height: var(--_tag-h);
-  }
-
-  .ads-picker-values-large {
-    --_tag-h: var(--ads-select-tag-height-lg);
-  }
-
-  .ads-picker-values-small {
-    --_tag-h: var(--ads-select-tag-height-sm);
   }
 
   .ads-picker-search {

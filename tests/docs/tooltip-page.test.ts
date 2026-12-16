@@ -21,9 +21,9 @@ const values = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1
 
 /** Property names of the `TooltipProps` type of the component. */
 function declaredProps(): string[] {
-  const body = /type TooltipProps = \{([\s\S]*?)\n {2}\};/.exec(tooltipSource)?.[1];
-  expect(body, 'TooltipProps block not found in Tooltip.svelte').toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  const body = /type TooltipProps = \{([\s\S]*?)\n\};/.exec(typesSource)?.[1];
+  expect(body, 'TooltipProps block not found in types.ts').toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of the component. */
@@ -82,7 +82,7 @@ describe('Tooltip page: API table', () => {
     });
 
     it('title: the type column matches the prop type of the component', () => {
-      const declared = /^ {4}title\?: ([^;]+);/m.exec(tooltipSource)?.[1];
+      const declared = /^ {2}title\?: ([^;]+);/m.exec(typesSource)?.[1];
       expect(squash(apiRows.find((r) => r.name === 'title')!.type)).toBe(squash(declared!));
     });
   });

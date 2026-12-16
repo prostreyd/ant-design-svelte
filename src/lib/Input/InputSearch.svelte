@@ -1,11 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type {
-    InputFocusOptions,
-    InputProps,
-    InputSearchClassNames,
-    InputSearchStyles
-  } from './types.js';
+  import type { InputFocusOptions, InputSearchProps } from './types.js';
   import Button from '../Button/Button.svelte';
   import { getCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
@@ -13,21 +8,6 @@
   import { normalizeSize } from './field.js';
   import Input from './Input.svelte';
   import InputIcon from './InputIcon.svelte';
-
-  type InputSearchProps = Omit<InputProps, 'classNames' | 'styles'> & {
-    /** A button after the field: `true` for the search icon, a string or a snippet for its content. */
-    enterButton?: boolean | string | Snippet;
-    /** Shows a spinner in place of the search icon; the search action is ignored meanwhile. */
-    loading?: boolean;
-    /** Called on the search icon or button, on Enter, and on the clear button (`source: 'clear'`). */
-    onsearch?: (value: string, event: Event, info: { source: 'input' | 'clear' }) => void;
-    /** Custom search icon: plain text or a snippet. */
-    searchIcon?: string | Snippet;
-    /** Extra classes for the parts, with the search `button`. */
-    classNames?: InputSearchClassNames;
-    /** Inline styles for the parts, with the search `button`. */
-    styles?: InputSearchStyles;
-  };
 
   let {
     value = $bindable(''),

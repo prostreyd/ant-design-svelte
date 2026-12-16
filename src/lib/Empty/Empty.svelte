@@ -4,30 +4,10 @@
    * data and is not interactive. The root has no role and is not a live region: whoever changes the result announces it.
    */
   import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type { EmptyClassNames, EmptyDescription, EmptyImage, EmptyStyles } from './types.js';
+  import type { EmptyProps } from './types.js';
   import { classList, styleText } from '../internal/semantic.js';
   import EmptyDefaultImage from './EmptyDefaultImage.svelte';
   import EmptySimpleImage from './EmptySimpleImage.svelte';
-
-  type EmptyProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style'> & {
-    /** The text under the picture. `false`, `null` and `''` draw none; `0` is shown. */
-    description?: EmptyDescription;
-    /** `'default'`, `'simple'`, the URL of an image or a snippet; `false`, `null` and `''` draw no picture. */
-    image?: EmptyImage;
-    /** The text alternative of a built-in or URL picture. `''` makes it decorative. */
-    imageAlt?: string;
-    /** The footer: actions under the text. */
-    children?: Snippet;
-    /** Extra classes for the `root`, `image`, `description` and `footer` parts. */
-    classNames?: EmptyClassNames;
-    /** Inline styles for the four parts; they are written after the token-based values. */
-    styles?: EmptyStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     description = 'No data',

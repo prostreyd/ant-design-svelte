@@ -1,47 +1,10 @@
 <script lang="ts">
-  /**
-   * The Tag (specs/tag.md): a small label with an optional icon before the text and an optional close button after it.
-   * The root is a `<span>`, or an `<a>` with `href`; it has no role. The close button is a real `<button>`.
-   */
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type { TagClassNames, TagClosable, TagStyles, TagVariant } from './types.js';
+  import type { TagVariant, TagProps } from './types.js';
   import { CUSTOM_FILL_ALPHA, TAG_VARIANTS, namedColorStyle, resolveTagColor } from './colors.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { contrastText, parseComputedColor } from '../internal/contrast.js';
   import { isProduction } from '../internal/env.js';
   import Icon from '../internal/icons/Icon.svelte';
-
-  type TagProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'style'> & {
-    /** A preset (`red`, `blue`…), a status (`success`, `processing`, `warning`, `error`, `default`) or any CSS color. */
-    color?: string;
-    /** `'filled'` (a light fill), `'solid'` (a full fill) or `'outlined'` (a light fill and a border). Default `'filled'`. */
-    variant?: TagVariant;
-    /** An icon before the text. */
-    icon?: Snippet;
-    /** Shows the close button; an object also sets its icon, its accessible name and whether it is disabled. */
-    closable?: boolean | TagClosable;
-    /** `true` shows the default cross, a snippet replaces it (and shows the button), `false` and `null` hide the button. */
-    closeIcon?: Snippet | boolean | null;
-    /** Called when the close button is pressed. Unless `event.preventDefault()` is called, the tag then removes itself. */
-    onClose?: (event: MouseEvent) => void;
-    /** Dims the tag; its close button and its link do nothing. */
-    disabled?: boolean;
-    /** Makes the tag a link (`<a>`). */
-    href?: string;
-    /** The `target` of the link; only with `href`. */
-    target?: string;
-    /** The text of the tag. */
-    children?: Snippet;
-    /** Extra classes for the `root`, `icon`, `content` and `close` parts. */
-    classNames?: TagClassNames;
-    /** Inline styles for the four parts; they are written after the token-based values. */
-    styles?: TagStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     color = undefined,
@@ -49,7 +12,7 @@
     icon = undefined,
     closable = false,
     closeIcon = undefined,
-    onClose = undefined,
+    onclose = undefined,
     disabled = false,
     href = undefined,
     target = undefined,
@@ -88,7 +51,7 @@
     if (closeDisabled) return;
     // The press belongs to the button: it does not reach a click handler of the tag.
     event.stopPropagation();
-    onClose?.(event);
+    onclose?.(event);
     if (!event.defaultPrevented) closed = true;
   }
 

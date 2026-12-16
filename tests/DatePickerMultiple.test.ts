@@ -244,9 +244,9 @@ describe('DatePicker with several dates', () => {
     expect(days(onchange.mock.calls[0][0])).toEqual(['2026-12-03', '2026-12-04']);
   });
 
-  it.each([['large'], ['small']] as const)('the row of tags follows size %s', (size) => {
+  it.each([['large'], ['small']] as const)('the field, which gives the tags their height, has size %s', (size) => {
     render(DatePicker, { props: { ...named, size } });
-    expect(root().querySelector('.ads-picker-values')).toHaveClass(`ads-picker-values-${size}`);
+    expect(root()).toHaveClass(`ads-picker-${size}`, 'ads-picker-multiple');
   });
 
   it('A6: axe finds nothing in a field with tags, closed and open', async () => {

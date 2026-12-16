@@ -43,7 +43,7 @@ export type NotificationContainer = HTMLElement | (() => HTMLElement);
 export type NotificationStack = boolean | { threshold?: number };
 
 /** Attributes put on the box: `data-*` and `aria-*`. */
-export type NotificationProps = Record<`data-${string}` | `aria-${string}`, string>;
+export type NotificationAttributes = Record<`data-${string}` | `aria-${string}`, string>;
 
 export interface NotificationOptions {
   /** The first line. `0` is shown. */
@@ -77,7 +77,7 @@ export interface NotificationOptions {
   classNames?: NotificationClassNames;
   styles?: NotificationStyles;
   /** `data-*` and `aria-*` attributes of the box. */
-  props?: NotificationProps;
+  props?: NotificationAttributes;
   /** Called with the event when the box is clicked (not when its close button is). */
   onclick?: (event: MouseEvent) => void;
   /** Called once, when the notification starts to close, with the reason. */

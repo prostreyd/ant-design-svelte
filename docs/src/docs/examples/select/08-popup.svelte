@@ -9,7 +9,7 @@
   ];
   const many = Array.from({ length: 40 }, (_, index) => ({ value: index, label: `Option ${index + 1}` }));
 
-  let placement = $state<SelectValue | undefined>('bottomLeft');
+  let placement = $state<SelectValue | null>('bottomLeft');
   let open = $state(false);
   let log = $state('nothing yet');
   let scrolled = $state(0);

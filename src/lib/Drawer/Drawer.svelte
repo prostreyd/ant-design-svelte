@@ -113,7 +113,7 @@
       : size === 'default'
         ? 'var(--ads-drawer-size)'
         : size === 'large'
-          ? 'var(--ads-drawer-size-large)'
+          ? 'var(--ads-drawer-size-lg)'
           : typeof size === 'number'
             ? `${size}px`
             : size

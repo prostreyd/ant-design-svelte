@@ -1,5 +1,6 @@
 // Data of the Input page. The API, methods and token tables are checked against the sources by tests/docs.
 import type { ApiRow, DemoMeta, L10n, TokenRow } from './button.ts';
+import { fieldHeightRows } from '../field-height.ts';
 
 const l = (en: string, ru: string, zh: string): L10n => ({ en, ru, zh });
 const demo = (slug: string, title: L10n, description: L10n, column = true): DemoMeta => ({ slug, title, description, column });
@@ -101,8 +102,8 @@ const SEARCH_PARTS = "'root' | 'prefix' | 'input' | 'suffix' | 'clear' | 'count'
 const AREA_PARTS = "'root' | 'textarea' | 'clear' | 'count'";
 const OTP_PARTS = "'root' | 'input' | 'separator'";
 const CLEAR_TYPE = 'boolean | { clearIcon?: string | Snippet; label?: string; tabIndex?: number }';
-const SHOW_COUNT_TYPE = 'boolean | { formatter: (info: CountInfo) => string }';
-const COUNT_TYPE = '{ max?: number; strategy?: (value: string) => number; show?: boolean | ((info: CountInfo) => string); exceedFormatter?: (value: string, config: { max: number }) => string }';
+const SHOW_COUNT_TYPE = 'boolean | { formatter: (info: InputCountInfo) => string }';
+const COUNT_TYPE = '{ max?: number; strategy?: (value: string) => number; show?: boolean | ((info: InputCountInfo) => string); exceedFormatter?: (value: string, config: { max: number }) => string }';
 
 const nativeRow = (element: string, extra: L10n): ApiRow =>
   row('native attributes', extra, element, '—');
@@ -204,12 +205,10 @@ export const methodRows: MethodRow[] = [
 
 const t = (name: string, value: string, en: string, ru: string, zh: string): TokenRow => ({ name, value, description: l(en, ru, zh) });
 export const tokenRows: TokenRow[] = [
+  ...fieldHeightRows,
   t('--ads-input-font-size', '14px', 'Font size of a medium field.', 'Размер шрифта поля medium.', '中号输入框字号。'),
   t('--ads-input-font-size-lg', '16px', 'Font size of a large field.', 'Размер шрифта поля large.', '大号输入框字号。'),
   t('--ads-input-font-size-sm', '14px', 'Font size of a small field.', 'Размер шрифта поля small.', '小号输入框字号。'),
-  t('--ads-input-padding-block', '4px', 'Vertical padding of a medium field; with the line height and the border it gives the 32px height.', 'Вертикальный отступ поля medium; вместе со строкой и границей даёт высоту 32px.', '中号输入框的垂直内边距；与行高、边框共同得到 32px 的高度。'),
-  t('--ads-input-padding-block-lg', '7px', 'Vertical padding of a large field (40px high).', 'Вертикальный отступ поля large (высота 40px).', '大号输入框的垂直内边距（高 40px）。'),
-  t('--ads-input-padding-block-sm', '0px', 'Vertical padding of a small field (24px high).', 'Вертикальный отступ поля small (высота 24px).', '小号输入框的垂直内边距（高 24px）。'),
   t('--ads-input-padding-inline', '11px', 'Horizontal padding of a medium field.', 'Горизонтальный отступ поля medium.', '中号输入框的水平内边距。'),
   t('--ads-input-padding-inline-lg', '11px', 'Horizontal padding of a large field.', 'Горизонтальный отступ поля large.', '大号输入框的水平内边距。'),
   t('--ads-input-padding-inline-sm', '7px', 'Horizontal padding of a small field.', 'Горизонтальный отступ поля small.', '小号输入框的水平内边距。'),

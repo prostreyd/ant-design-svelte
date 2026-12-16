@@ -17,10 +17,10 @@ export const DRAWER_PARTS = [
   'dragger'
 ] as const;
 
-export type DrawerPart = (typeof DRAWER_PARTS)[number];
+export type DrawerSemanticName = (typeof DRAWER_PARTS)[number];
 
-export type DrawerClassNames = Partial<Record<DrawerPart, string>>;
-export type DrawerStyles = Partial<Record<DrawerPart, SemanticStyle>>;
+export type DrawerClassNames = Partial<Record<DrawerSemanticName, string>>;
+export type DrawerStyles = Partial<Record<DrawerSemanticName, SemanticStyle>>;
 
 /** The four sides, physical (as in all three libraries). */
 export const DRAWER_PLACEMENTS = ['top', 'right', 'bottom', 'left'] as const;

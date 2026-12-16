@@ -37,13 +37,13 @@ describe('Space', () => {
   });
 
   it.each([
-    [undefined, 'var(--ads-space-gap-small)', 'var(--ads-space-gap-small)'],
-    ['medium', 'var(--ads-space-gap-medium)', 'var(--ads-space-gap-medium)'],
-    ['middle', 'var(--ads-space-gap-medium)', 'var(--ads-space-gap-medium)'],
-    ['large', 'var(--ads-space-gap-large)', 'var(--ads-space-gap-large)'],
+    [undefined, 'var(--ads-space-gap-sm)', 'var(--ads-space-gap-sm)'],
+    ['medium', 'var(--ads-space-gap-md)', 'var(--ads-space-gap-md)'],
+    ['middle', 'var(--ads-space-gap-md)', 'var(--ads-space-gap-md)'],
+    ['large', 'var(--ads-space-gap-lg)', 'var(--ads-space-gap-lg)'],
     [0, '0px', '0px'],
     [12, '12px', '12px'],
-    [['large', 4], 'var(--ads-space-gap-large)', '4px']
+    [['large', 4], 'var(--ads-space-gap-lg)', '4px']
   ] as const)('SP3: size %j sets the gaps', (size, columns, rows) => {
     const { container } = render(Space, { props: { size: size as never } });
     expect([root(container).style.columnGap, root(container).style.rowGap]).toEqual([columns, rows]);
@@ -53,7 +53,7 @@ describe('Space', () => {
     expect(() => render(Space, { props: { size: 'huge' as never } })).toThrow(/Space size must be one of/);
     vi.stubEnv('NODE_ENV', 'production');
     const { container } = render(Space, { props: { size: 'huge' as never } });
-    expect(root(container).style.columnGap).toBe('var(--ads-space-gap-small)');
+    expect(root(container).style.columnGap).toBe('var(--ads-space-gap-sm)');
   });
 
   it.each(['start', 'end', 'center', 'baseline', 'stretch'] as const)('SP4: align %s', (align) => {

@@ -6,9 +6,9 @@ export type SpaceOrientation = 'horizontal' | 'vertical';
 /** A gap by name or in pixels. `middle` is an alias of `medium`. */
 export type SpaceSize = 'small' | 'medium' | 'middle' | 'large' | number;
 export type SpaceAlign = 'start' | 'end' | 'center' | 'baseline' | 'stretch';
-export type SpacePart = 'root' | 'item' | 'separator';
-export type SpaceClassNames = Partial<Record<SpacePart, string>>;
-export type SpaceStyles = Partial<Record<SpacePart, SemanticStyle>>;
+export type SpaceSemanticName = 'root' | 'item' | 'separator';
+export type SpaceClassNames = Partial<Record<SpaceSemanticName, string>>;
+export type SpaceStyles = Partial<Record<SpaceSemanticName, SemanticStyle>>;
 
 export interface SpaceProps extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'style' | 'children'> {
   /** The direction of the row. When it is set it wins over `vertical`. */

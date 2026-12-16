@@ -1,54 +1,11 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
-  import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
-  import type {
-    InputFocusOptions,
-    InputOTPClassNames,
-    InputOTPStyles,
-    InputSize,
-    InputStatus,
-    InputVariant
-  } from './types.js';
+  import { tick } from 'svelte';
+  import type { InputFocusOptions, InputOTPProps } from './types.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { normalizeSize } from './field.js';
   import { setCompact } from '../internal/compact/context.js';
   import Input from './Input.svelte';
-
-  type InputOTPProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'onchange' | 'oninput'> & {
-    /** The characters entered so far, without gaps. Use `bind:value` for two-way binding; a plain value is the initial text. */
-    value?: string;
-    /** Number of cells. */
-    length?: number;
-    /** Hides the characters: `true` shows a bullet, a string is the single character shown instead. */
-    mask?: boolean | string;
-    /** Maps the whole text to the displayed text; the cell at index `i` shows the `i`-th character of the result. */
-    formatter?: (value: string) => string;
-    /** Rendered after the cell at the given index: plain text, or a snippet that receives the index. */
-    separator?: string | Snippet<[index: number]>;
-    /** Whether every cell is disabled. */
-    disabled?: boolean;
-    /** Size of the cells. `middle` and `default` are compatibility aliases of `medium`. */
-    size?: InputSize;
-    /** Visual variant of the cells. */
-    variant?: InputVariant;
-    /** Validation look of the cells. */
-    status?: InputStatus;
-    /** Native `autocomplete` of every cell. The default, `one-time-code`, lets a device offer a code from a message; `off` turns it off. */
-    autocomplete?: HTMLInputAttributes['autocomplete'];
-    /** Called when every cell is filled, with the whole text. */
-    onchange?: (value: string) => void;
-    /** Called on each change, with one entry per cell (`''` for an empty one). */
-    oninput?: (values: string[]) => void;
-    /** Extra classes for the `root`, the cells (`input`) and the `separator`. */
-    classNames?: InputOTPClassNames;
-    /** Inline styles for the `root`, the cells (`input`) and the `separator`. */
-    styles?: InputOTPStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     value = $bindable(''),

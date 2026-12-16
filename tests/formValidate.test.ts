@@ -64,6 +64,14 @@ describe('VAL-6: message templates', () => {
 });
 
 describe('VAL-3: the rule keys', () => {
+  it('a rule that does not require a value lets null through, the value of a cleared Select', async () => {
+    for (const type of ['string', 'number', 'integer', 'enum', 'date'] as const) {
+      expect(await errors(null, [{ type, ...(type === 'enum' ? { enum: ['a'] } : {}) }]), type).toEqual([]);
+    }
+    expect(await errors(null, [{ pattern: /^a/ }])).toEqual([]);
+    expect(await errors(null, [{ type: 'number', min: 3 }])).toEqual([]);
+  });
+
   it('required: undefined, null, an empty string and an empty array fail; 0, false and whitespace pass', async () => {
     for (const empty of [undefined, null, '', []]) expect(await errors(empty, [{ required: true }])).toHaveLength(1);
     for (const filled of [0, false, '  ', 'x', [1]]) expect(await errors(filled, [{ required: true }])).toEqual([]);

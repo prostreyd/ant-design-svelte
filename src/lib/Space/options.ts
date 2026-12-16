@@ -5,6 +5,7 @@ import type { SpaceOrientation, SpaceSize } from './types.js';
 export const SPACE_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 export const SPACE_ALIGNS = ['start', 'end', 'center', 'baseline', 'stretch'] as const;
 const NAMED_SIZES = ['small', 'medium', 'middle', 'large'] as const;
+const GAP_TOKENS = { small: 'sm', medium: 'md', middle: 'md', large: 'lg' } as const;
 
 /** Whether the row is vertical: `orientation` wins over `vertical`. */
 export function resolveVertical(component: string, orientation: SpaceOrientation | undefined, vertical: boolean): boolean {
@@ -15,6 +16,5 @@ export function resolveVertical(component: string, orientation: SpaceOrientation
 /** A gap as CSS: a number is pixels, a name is its token. */
 export function gapOf(size: SpaceSize): string {
   if (typeof size === 'number') return `${size}px`;
-  const name = resolveOption('Space', 'size', size, NAMED_SIZES, 'small');
-  return `var(--ads-space-gap-${name === 'middle' ? 'medium' : name})`;
+  return `var(--ads-space-gap-${GAP_TOKENS[resolveOption('Space', 'size', size, NAMED_SIZES, 'small')]})`;
 }

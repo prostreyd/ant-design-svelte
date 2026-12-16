@@ -62,6 +62,8 @@
     margin-inline: 8px;
     color: var(--ads-picker-icon-color);
     font-size: var(--ads-font-size-lg);
+    /* A text between the ends is not a line of its own: it does not make the field higher. */
+    line-height: 1;
   }
 
   :global([dir='rtl']) .ads-picker-separator {

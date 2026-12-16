@@ -1,44 +1,7 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
   import { classList, styleText } from '../internal/semantic.js';
   import { colVars } from './layout.js';
-  import type { ColSize } from './types.js';
-
-  type ColProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style'> & {
-    /** How many of the 24 columns to take. `0` hides the column. Unset: the column keeps its content width. */
-    span?: number;
-    /** Empty columns before this one. */
-    offset?: number;
-    /** Columns to shift it towards the inline end, visually only (the DOM order does not change). */
-    push?: number;
-    /** Columns to shift it towards the inline start, visually only (the DOM order does not change). */
-    pull?: number;
-    /** The flex `order`, visually only (the DOM order does not change). */
-    order?: number;
-    /** A raw flex value: a number `n` is `n n auto`; a string is used as written (digits only: `n 1 0px`). */
-    flex?: string | number;
-    /** From 0 px up (the base of all widths). A number is a `span`. */
-    xs?: number | ColSize;
-    /** From 576 px up. A number is a `span`. */
-    sm?: number | ColSize;
-    /** From 768 px up. A number is a `span`. */
-    md?: number | ColSize;
-    /** From 992 px up. A number is a `span`. */
-    lg?: number | ColSize;
-    /** From 1200 px up. A number is a `span`. */
-    xl?: number | ColSize;
-    /** From 1600 px up. A number is a `span`. */
-    xxl?: number | ColSize;
-    /** From 1920 px up. A number is a `span`. */
-    xxxl?: number | ColSize;
-    /** Additional CSS class appended to the component classes. */
-    class?: string;
-    /** Inline style of the root; it is written after the component's own, so it wins on the same property. */
-    style?: string;
-    /** The content of the column. */
-    children?: Snippet;
-  };
+  import type { ColProps } from './types.js';
 
   let {
     span,

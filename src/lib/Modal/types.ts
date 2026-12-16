@@ -24,10 +24,10 @@ export const MODAL_PARTS = [
   'description'
 ] as const;
 
-export type ModalPart = (typeof MODAL_PARTS)[number];
+export type ModalSemanticName = (typeof MODAL_PARTS)[number];
 
-export type ModalClassNames = Partial<Record<ModalPart, string>>;
-export type ModalStyles = Partial<Record<ModalPart, SemanticStyle>>;
+export type ModalClassNames = Partial<Record<ModalSemanticName, string>>;
+export type ModalStyles = Partial<Record<ModalSemanticName, SemanticStyle>>;
 
 /** A text, or the content of one. `0` is shown. */
 export type ModalText = string | number | Snippet;

@@ -219,7 +219,7 @@ Filtering: `filters` (`{ text, value, children? }[]`), `onFilter(value, record) 
 `TableColumnGroup`: `title`, `children` (columns), and the look props of a header (`align`, `class`, `fixed`, `onHeaderCell`).
 
 `TableFilterDropdownProps` (what a custom panel gets): `selectedKeys`, `setSelectedKeys(keys)`, `confirm({ closeDropdown? })`,
-`clearFilters({ confirm?, closeDropdown? })`, `close()`, `filters`, `visible`, `column`.
+`clearFilters({ confirm?, closeDropdown? })`, `close()`, `filters`, `open`, `column`.
 
 ### `rowSelection`
 

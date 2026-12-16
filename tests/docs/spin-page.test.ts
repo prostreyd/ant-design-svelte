@@ -19,9 +19,9 @@ const values = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1
 
 /** Property names of the `SpinProps` type of the component. */
 function declaredProps(): string[] {
-  const body = /type SpinProps = [\s\S]*?& \{([\s\S]*?)\n {2}\};/.exec(spinSource)?.[1];
-  expect(body, 'SpinProps block not found in Spin.svelte').toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  const body = /type SpinProps = [\s\S]*?& \{([\s\S]*?)\n\};/.exec(typesSource)?.[1];
+  expect(body, 'SpinProps block not found in types.ts').toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of the component. */

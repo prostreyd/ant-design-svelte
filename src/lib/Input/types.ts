@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { HTMLInputAttributes, HTMLTextareaAttributes } from 'svelte/elements';
+import type { HTMLAttributes, HTMLInputAttributes, HTMLTextareaAttributes } from 'svelte/elements';
 import type { SemanticStyle } from '../internal/semantic.js';
 
 /** `middle` (Vue) and `default` (Vue, Angular) are compatibility aliases of `medium`. */
@@ -12,7 +12,7 @@ export type InputStatus = 'error' | 'warning';
 export type InputVariant = 'outlined' | 'filled' | 'borderless' | 'underlined';
 
 /** What a character counter formatter receives. */
-export interface CountInfo {
+export interface InputCountInfo {
   /** The current text. */
   value: string;
   /** The count of the text (code points, or what `count.strategy` returns). */
@@ -22,19 +22,19 @@ export interface CountInfo {
 }
 
 /** Character counting configuration (the `count` prop). */
-export interface CountConfig {
+export interface InputCountConfig {
   /** A soft limit: past it the count turns red and the field is marked invalid, the text is not cut. */
   max?: number;
   /** Replaces the default count (code points), for example to count an emoji as one. */
   strategy?: (value: string) => number;
   /** Shows the count (as `showCount`); a function formats the text of the count. */
-  show?: boolean | ((info: CountInfo) => string);
+  show?: boolean | ((info: InputCountInfo) => string);
   /** Cuts the text when it passes `max`. Without it nothing is cut. */
   exceedFormatter?: (value: string, config: { max: number }) => string;
 }
 
 /** The object form of `allowClear`. */
-export interface AllowClearConfig {
+export interface InputAllowClear {
   /** Replaces the clear icon: plain text or a snippet. */
   clearIcon?: string | Snippet;
   /** Accessible name of the clear button (default `Clear`). */
@@ -80,11 +80,11 @@ interface FieldProps {
   /** Validation look; `error` also sets `aria-invalid`. */
   status?: InputStatus;
   /** Shows a clear button while there is text; the object form tunes the button. */
-  allowClear?: boolean | AllowClearConfig;
+  allowClear?: boolean | InputAllowClear;
   /** Shows the length of the text; the object form formats it. */
-  showCount?: boolean | { formatter: (info: CountInfo) => string };
+  showCount?: boolean | { formatter: (info: InputCountInfo) => string };
   /** Character counting configuration (a soft limit, a custom count, cutting). */
-  count?: CountConfig;
+  count?: InputCountConfig;
   /**
    * Called once per user edit, with the new text and the event of the edit: the native `input` event, or
    * `compositionend` when the browser ends an IME composition before its last `input` event (Firefox does).
@@ -147,3 +147,67 @@ export type InputTextAreaProps = Omit<
     /** Inline styles for the parts. */
     styles?: InputTextAreaStyles;
   };
+
+/** The props of `InputPassword`. */
+export type InputPasswordProps = Omit<InputProps, 'type'> & {
+  /** Whether the text is shown. Use `bind:visible` for two-way binding; a plain value is the initial state. */
+  visible?: boolean;
+  /** Shows the toggle button. The object form tunes it: `tabIndex` and the accessible name `label`. */
+  visibilityToggle?: boolean | { tabIndex?: number; label?: string };
+  /** Called once per user toggle with the new visibility. */
+  onvisiblechange?: (visible: boolean) => void;
+  /** Custom content of the toggle button, given the current visibility. */
+  iconRender?: Snippet<[visible: boolean]>;
+};
+
+/** The props of `InputSearch`. */
+export type InputSearchProps = Omit<InputProps, 'classNames' | 'styles'> & {
+  /** A button after the field: `true` for the search icon, a string or a snippet for its content. */
+  enterButton?: boolean | string | Snippet;
+  /** Shows a spinner in place of the search icon; the search action is ignored meanwhile. */
+  loading?: boolean;
+  /** Called on the search icon or button, on Enter, and on the clear button (`source: 'clear'`). */
+  onsearch?: (value: string, event: Event, info: { source: 'input' | 'clear' }) => void;
+  /** Custom search icon: plain text or a snippet. */
+  searchIcon?: string | Snippet;
+  /** Extra classes for the parts, with the search `button`. */
+  classNames?: InputSearchClassNames;
+  /** Inline styles for the parts, with the search `button`. */
+  styles?: InputSearchStyles;
+};
+
+/** The props of `InputOTP`. */
+export type InputOTPProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'onchange' | 'oninput'> & {
+  /** The characters entered so far, without gaps. Use `bind:value` for two-way binding; a plain value is the initial text. */
+  value?: string;
+  /** Number of cells. */
+  length?: number;
+  /** Hides the characters: `true` shows a bullet, a string is the single character shown instead. */
+  mask?: boolean | string;
+  /** Maps the whole text to the displayed text; the cell at index `i` shows the `i`-th character of the result. */
+  formatter?: (value: string) => string;
+  /** Rendered after the cell at the given index: plain text, or a snippet that receives the index. */
+  separator?: string | Snippet<[index: number]>;
+  /** Whether every cell is disabled. */
+  disabled?: boolean;
+  /** Size of the cells. `middle` and `default` are compatibility aliases of `medium`. */
+  size?: InputSize;
+  /** Visual variant of the cells. */
+  variant?: InputVariant;
+  /** Validation look of the cells. */
+  status?: InputStatus;
+  /** Native `autocomplete` of every cell. The default, `one-time-code`, lets a device offer a code from a message; `off` turns it off. */
+  autocomplete?: HTMLInputAttributes['autocomplete'];
+  /** Called when every cell is filled, with the whole text. */
+  onchange?: (value: string) => void;
+  /** Called on each change, with one entry per cell (`''` for an empty one). */
+  oninput?: (values: string[]) => void;
+  /** Extra classes for the `root`, the cells (`input`) and the `separator`. */
+  classNames?: InputOTPClassNames;
+  /** Inline styles for the `root`, the cells (`input`) and the `separator`. */
+  styles?: InputOTPStyles;
+  /** Additional CSS class appended to the root classes. */
+  class?: string;
+  /** Inline style of the root; `styles.root` is applied after it. */
+  style?: string;
+};

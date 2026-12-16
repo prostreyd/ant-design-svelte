@@ -40,9 +40,9 @@ export const apiRows: ApiRow[] = [
 
 export interface TokenRow { name: string; description: L10n; value: string }
 export const tokenRows: TokenRow[] = [
-  { name: "--ads-control-height", description: { en: "Height of a medium button.", ru: "Высота кнопки medium.", zh: "中号按钮高度。" }, value: "32px" },
-  { name: "--ads-control-height-lg", description: { en: "Height of a large button.", ru: "Высота кнопки large.", zh: "大号按钮高度。" }, value: "40px" },
-  { name: "--ads-control-height-sm", description: { en: "Height of a small button.", ru: "Высота кнопки small.", zh: "小号按钮高度。" }, value: "24px" },
+  { name: "--ads-control-height", description: { en: "Height of a medium button and of a medium field (<code>Input</code>, <code>Select</code>, <code>DatePicker</code>, <code>TimePicker</code>).", ru: "Высота кнопки medium и поля medium (<code>Input</code>, <code>Select</code>, <code>DatePicker</code>, <code>TimePicker</code>).", zh: "中号按钮与中号输入框（<code>Input</code>、<code>Select</code>、<code>DatePicker</code>、<code>TimePicker</code>）的高度。" }, value: "32px" },
+  { name: "--ads-control-height-lg", description: { en: "Height of a large button and of a large field.", ru: "Высота кнопки large и поля large.", zh: "大号按钮与大号输入框的高度。" }, value: "40px" },
+  { name: "--ads-control-height-sm", description: { en: "Height of a small button and of a small field.", ru: "Высота кнопки small и поля small.", zh: "小号按钮与小号输入框的高度。" }, value: "24px" },
   { name: "--ads-radius-md", description: { en: "Corner radius.", ru: "Скругление углов.", zh: "圆角半径。" }, value: "6px" },
   { name: "--ads-color-primary-solid", description: { en: "Fill of a primary button. <code>tokens-accessible.css</code> darkens it to #1668dc.", ru: "Заливка основной кнопки. <code>tokens-accessible.css</code> затемняет её до #1668dc.", zh: "主按钮的填充色。<code>tokens-accessible.css</code> 会将其加深为 #1668dc。" }, value: "#1677ff" },
   { name: "--ads-color-primary-text", description: { en: "Text colour of ghost and of the border and text of the default and dashed types on hover.", ru: "Цвет текста ghost; цвет границы и текста типов default и dashed при наведении.", zh: "ghost 的文字颜色，以及 default 与 dashed 类型悬停时的边框与文字颜色。" }, value: "#1677ff" },

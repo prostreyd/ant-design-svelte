@@ -9,9 +9,9 @@
     { value: 'linus', label: 'Linus Torvalds', role: 'kernel maintainer', emoji: '🐧' }
   ];
 
-  let one = $state<SelectValue | undefined>('ada');
+  let one = $state<SelectValue | null>('ada');
   let tagged = $state<SelectValue[]>(['linus']);
-  let wrapped = $state<SelectValue | undefined>();
+  let wrapped = $state<SelectValue | null>(null);
   let presses = $state(0);
 </script>
 

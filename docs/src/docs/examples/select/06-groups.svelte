@@ -26,12 +26,12 @@
     { name: 'Europe', members: [{ id: 'fr', name: 'France' }] }
   ];
 
-  let person = $state<SelectValue | undefined>();
-  let country = $state<SelectValue | undefined>('kg');
+  let person = $state<SelectValue | null>(null);
+  let country = $state<SelectValue | null>('kg');
 </script>
 
 <Select bind:value={person} aria-label="Person" placeholder="Pick a person" showSearch options={people} style="width: 240px" />
-<span>{JSON.stringify(person)}</span>
+<span>{person === null ? 'Nobody is chosen' : JSON.stringify(person)}</span>
 
 <Select
   bind:value={country}

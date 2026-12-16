@@ -30,7 +30,7 @@
       {#each tags as tag, index (tag)}
         <Tag
           closable={index === 0 ? false : { 'aria-label': `Remove ${tag}` }}
-          onClose={(event) => {
+          onclose={(event) => {
             // The list draws the tags, so the list removes one: the tag does not hide itself.
             event.preventDefault();
             remove(index);

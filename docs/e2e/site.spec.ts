@@ -613,7 +613,13 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
 }
 
 test.describe('components overview search', () => {
-  const field = (page: Page) => page.getByRole('searchbox', { name: 'Find a component' });
+  const field = (page: Page, name = 'Find a component') => page.getByRole('searchbox', { name });
+
+  /** The page takes the focus to the field once it has hydrated; a text put in before that is lost (WebKit under load). */
+  async function ready(page: Page, name?: string) {
+    await expect(field(page, name)).toBeFocused();
+    return field(page, name);
+  }
 
   test('the field has the focus on arrival, so typing filters the cards at once', async ({ page }) => {
     await open(page, 'components/');
@@ -628,14 +634,14 @@ test.describe('components overview search', () => {
 
   test('Enter opens the first match; spaces, hyphens and case do not matter', async ({ page }) => {
     await open(page, 'components/');
-    await field(page).fill('date-PICK');
+    await (await ready(page)).fill('date-PICK');
     await field(page).press('Enter');
     await expect(page).toHaveURL(/\/components\/date-picker\/$/);
   });
 
   test('the translated name finds the component too', async ({ page }) => {
     await open(page, 'ru/components/');
-    await page.getByRole('searchbox', { name: 'Найти компонент' }).fill('таблица');
+    await (await ready(page, 'Найти компонент')).fill('таблица');
     await expect(page.locator('.ov .card')).toHaveCount(1);
     await expect(page.locator('a.card[data-component="Table"]')).toBeVisible();
   });
@@ -643,7 +649,7 @@ test.describe('components overview search', () => {
   test('no match says so, and Escape brings every card back', async ({ page }) => {
     await open(page, 'components/');
     const all = await page.locator('.ov .card').count();
-    await field(page).fill('zzz');
+    await (await ready(page)).fill('zzz');
     await expect(page.locator('.ov .card')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'No component matches.' })).toHaveCount(1);
     await field(page).press('Escape');
@@ -1225,7 +1231,7 @@ test.describe('Space page', () => {
     await expect(page.getByRole('table', { name: 'SpaceCompact API' }).getByRole('rowheader', { name: 'block' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'SpaceItem API' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'SpaceAddon API' })).toBeVisible();
-    await expect(page.getByRole('table', { name: /tokens/i }).getByRole('rowheader', { name: '--ads-space-gap-small', exact: true })).toBeVisible();
+    await expect(page.getByRole('table', { name: /tokens/i }).getByRole('rowheader', { name: '--ads-space-gap-sm', exact: true })).toBeVisible();
   });
 
   for (const [label, viewport] of [['a desktop', { width: 1280, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
@@ -2246,7 +2252,7 @@ test.describe('Tag page', () => {
     const demo = demoOf(page, 'Basic').locator('.demo-pre');
     await demo.locator('.ads-tag', { hasText: 'Tag 2' }).getByRole('button', { name: 'Close' }).click();
     await expect(demo.locator('.ads-tag', { hasText: 'Tag 2' })).toHaveCount(0);
-    await expect(demo.getByRole('status')).toHaveText('onClose: Tag 2');
+    await expect(demo.getByRole('status')).toHaveText('onclose: Tag 2');
     await demo.locator('.ads-tag', { hasText: 'Prevent Default' }).getByRole('button', { name: 'Close' }).click();
     await expect(demo.locator('.ads-tag', { hasText: 'Prevent Default' })).toHaveCount(1);
   });

@@ -1,5 +1,6 @@
 // Data of the DatePicker page. The API and token tables are checked against the sources by tests/docs.
 import type { ApiRow, DemoMeta, L10n, TokenRow } from './button.ts';
+import { fieldHeightRows } from '../field-height.ts';
 
 const l = (en: string, ru: string, zh: string): L10n => ({ en, ru, zh });
 const demo = (slug: string, title: L10n, description: L10n, more: Partial<DemoMeta> = {}): DemoMeta => ({ slug, title, description, column: true, ...more });
@@ -194,6 +195,7 @@ export const methodRows: MethodRow[] = [
 
 const t = (name: string, value: string, en: string, ru: string, zh: string): TokenRow => ({ name, value, description: l(en, ru, zh) });
 export const tokenRows: TokenRow[] = [
+  ...fieldHeightRows,
   t('--ads-picker-panel-width', '288px', 'Width of one calendar.', 'Ширина одного календаря.', '单个日历的宽度。'),
   t('--ads-picker-header-height', '40px', 'Height of the head of a panel.', 'Высота шапки панели.', '面板头部高度。'),
   t('--ads-picker-cell-height', '36px', 'Height of a cell of days.', 'Высота ячейки дней.', '日期单元格高度。'),

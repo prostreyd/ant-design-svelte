@@ -29,12 +29,12 @@ of them with one value or several.
 | `bordered` | deprecated, replaced by `variant` | `bordered`, default `true` | `nzBordered`, default `true` | deprecated in React | **Not taken, deprecated** (Q2) |
 | `closable` | `boolean` or object (`closeIcon`, `aria-*`) | `boolean` | `nzMode="closeable"` | object form React-only | **Core** `boolean`; object form as in our Modal (Q4) |
 | `closeIcon` | node; `true` shows the default cross, `null` / `false` hide it | node or slot | none | same in React and Vue | **Core**, `Snippet` (Q4) |
-| `onClose` | `(e) => void`, `e.preventDefault()` keeps the tag | `close(e)` | `nzOnClose(e)` | cancel documented only in React | **Core**, cancellable (Q5) |
+| `onClose` | `(e) => void`, `e.preventDefault()` keeps the tag | `close(e)` | `nzOnClose(e)` | cancel documented only in React | **Core**, cancellable, `onclose` (Q5) |
 | `icon` | node | node or slot | none (icon in content) | same | **Core**, `Snippet` (Q4) |
 | `disabled` | since 6.0 | none | none | React-only | **Cheap React addition** |
 | `href`, `target` | since 6.0, the tag becomes `<a>` | none | none | React-only | **Cheap React addition** |
 | `classNames`, `styles` | root, icon, content, close | none | none | React-only | **Cheap React addition**, object form only, as our other components |
-| CheckableTag `checked` / `onChange` | controlled only | `v-model:checked`, `change` | `nzChecked` two-way, `nzCheckedChange` | Vue and Angular are two-way | **Core**, `bind:checked` + `onChange` (Svelte two-way covers both) |
+| CheckableTag `checked` / `onChange` | controlled only | `v-model:checked`, `change` | `nzChecked` two-way, `nzCheckedChange` | Vue and Angular are two-way | **Core**, `bind:checked` + `onchange` (Svelte two-way covers both) |
 | CheckableTag `icon` | since 5.27 | none | none | React-only | **Cheap React addition** |
 | a11y | not documented | not documented | not documented | | ours: real `<button>` for close and for the checkable tag (see A11y) |
 | Tokens | `defaultBg`, `defaultColor`, `solidTextColor` | | | | `--ads-tag-*` (see Colors) |
@@ -66,7 +66,7 @@ of them with one value or several.
 | `icon` | `Snippet` | — | before the text |
 | `closable` | `boolean \| TagClosable` | `false` | |
 | `closeIcon` | `Snippet \| boolean \| null` | — | `true` shows the cross, `false` / `null` hide it, a snippet replaces it and shows the button |
-| `onClose` | `(e: MouseEvent) => void` | — | `e.preventDefault()` keeps the tag (Q5); Enter and Space on the button are a `click` too |
+| `onclose` | `(e: MouseEvent) => void` | — | `e.preventDefault()` keeps the tag (Q5); Enter and Space on the button are a `click` too |
 | `disabled` | `boolean` | `false` | dimmed; the close button and the link do nothing |
 | `href`, `target` | `string` | — | the root becomes `<a>`; with a close button the root stays `<span>` and an `<a>` holds the icon and the text (T9) |
 | `class`, `style`, `classNames`, `styles` | | | parts `root`, `icon`, `content`, `close` |
@@ -78,14 +78,14 @@ of them with one value or several.
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `checked` | `boolean` (bindable) | `false` | |
-| `onChange` | `(checked: boolean) => void` | — | |
+| `onchange` | `(checked: boolean) => void` | — | |
 | `icon`, `disabled`, `class`, `style`, `children` | | | |
 | rest | HTML attributes of the button | | an `onclick` that calls `preventDefault()` keeps the state |
 
 ### CheckableTagGroup (Q1: taken)
 
 React contract: `options` (`{ label, value, class?, style? }` or plain string / number), `value` (bindable),
-`defaultValue` not needed (Svelte `bind:value`), `multiple`, `disabled`, `onChange(value)`, `classNames` / `styles`
+`defaultValue` not needed (Svelte `bind:value`), `multiple`, `disabled`, `onchange(value)`, `classNames` / `styles`
 (`root`, `item`).
 
 ## Behavior
@@ -107,7 +107,7 @@ Each item has a test; the names of the tests start with the number.
 - **T6.** The close button is a `<button type="button">` after the text, named `Close` (or the `aria-label` of the
   object), disabled by `closable.disabled`; Tab reaches it, Enter and Space press it, a focus ring shows. The cross is
   10 px, 3 px after the text, its focus ring drawn on its own box (an offset laid it on the last letter); its press area reaches the top, the bottom and the end of the tag.
-- **T7.** A press calls `onClose` once with the event, then the tag removes itself; `event.preventDefault()` keeps it.
+- **T7.** A press calls `onclose` once with the event, then the tag removes itself; `event.preventDefault()` keeps it.
   The press does not reach a click handler of the tag. Focus is not moved: the owner who removes a tag from a list
   decides where it goes (the "Add and remove" example of the site does).
 - **T8.** `disabled`: dimmed (`ads-tag-disabled`, `cursor: not-allowed`), the close button is disabled, a link has no
@@ -119,14 +119,14 @@ Each item has a test; the names of the tests start with the number.
   `styles.root` after `style`; the style of the root comes after the color, so it can change the private colors.
 - **Q8.** Long text: one line, an ellipsis, the tag never wider than its container (`max-width: 100%`), the cross stays.
 - **C1.** `CheckableTag` is a `<button type="button" aria-pressed>`; a press, Enter or Space toggle it and call
-  `onChange` once with the new state; `bind:checked` works both ways. Toggling keeps the size of the tag and the place of
+  `onchange` once with the new state; `bind:checked` works both ways. Toggling keeps the size of the tag and the place of
   its neighbors. Checked: the primary fill and white text; hover on an unchecked one: the primary text on a grey fill, only with a
   real pointer (`@media (hover: hover)`): a phone keeps `:hover` after a tap, and a tag just unchecked looked like a third
   state (found on the site at 390 px, 2026-12-11). The same rule for the hover color of the cross.
 - **C2.** `disabled` does not toggle (also a click sent by a script); `icon` before the text.
 - **G1.** `CheckableTagGroup`: `role="group"` (name it with `aria-label`), one CheckableTag per option (a string or a
   number is value and label; a label can be a snippet). One value: a press checks it and unchecks the other, a second
-  press gives `null`. `multiple`: an array in the order of the options. `bind:value` both ways, `onChange` once per
+  press gives `null`. `multiple`: an array in the order of the options. `bind:value` both ways, `onchange` once per
   press, `disabled` on the group or on an option, `classNames` / `styles` for `root` and `item`, `class` / `style` of an
   option.
 
@@ -176,8 +176,8 @@ Each item has a test; the names of the tests start with the number.
 
 ## Scope v1.0 (section 5.4)
 
-- **Core:** `Tag` (`color`, `closable`, `closeIcon`, `onClose`, `icon`, children), `CheckableTag` (`checked`,
-  `onChange`).
+- **Core:** `Tag` (`color`, `closable`, `closeIcon`, `onclose`, `icon`, children), `CheckableTag` (`checked`,
+  `onchange`).
 - **Cheap React additions (≤ 1 day each):** `variant`, `disabled`, `href` / `target`, `classNames` / `styles`,
   CheckableTag `icon`, `CheckableTagGroup` (Q1).
 - **Reserved for v1.1:** global defaults through ConfigProvider (`closable`, `closeIcon`, `variant`).
@@ -234,7 +234,7 @@ All accepted as recommended (2026-12-11, "Принять").
   black or white text stays for the full fill of `solid` (see "Colors, tokens and sizes").
 - **Q4.** `icon` and `closeIcon` take a `Snippet` only (a string is not taken: an icon is a picture, text goes into the
   children). `closable` takes `boolean` or an object as `ModalClosable`.
-- **Q5.** The tag hides itself after `onClose`; `e.preventDefault()` keeps it. No visibility prop.
+- **Q5.** The tag hides itself after `onclose`; `e.preventDefault()` keeps it. No visibility prop.
 - **Q6.** The close button is a real `<button>`; `CheckableTag` is `<button aria-pressed>`.
 - **Q7.** `Screen reader` is `manual pending`.
 - **Q8.** Long text stays on one line with an ellipsis, the tag is never wider than its container.

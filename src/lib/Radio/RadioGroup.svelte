@@ -1,16 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
-  import type {
-    RadioButtonStyle,
-    RadioGroupClassNames,
-    RadioGroupStyles,
-    RadioOption,
-    RadioOptionType,
-    RadioOrientation,
-    RadioSize,
-    RadioValue
-  } from './types.js';
+  import type { RadioOption, RadioValue, RadioGroupProps } from './types.js';
   import Radio from './Radio.svelte';
   import RadioButton from './RadioButton.svelte';
   import { setRadioGroup } from './context.js';
@@ -24,47 +13,6 @@
   } from './options.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
-
-  type RadioGroupProps = Omit<
-    HTMLAttributes<HTMLDivElement>,
-    'children' | 'class' | 'style' | 'role' | 'onchange'
-  > & {
-    /**
-     * The selected value; `undefined` and `null` mean nothing is selected. Use `bind:value` for
-     * two-way binding.
-     */
-    value?: RadioValue | null;
-    /** Renders one radio per entry. A string, a number or a boolean is both the value and the label. */
-    options?: ReadonlyArray<RadioValue | RadioOption>;
-    /** What `options` render: plain radios (`default`) or buttons (`button`). */
-    optionType?: RadioOptionType;
-    /** Custom markup with `Radio` and `RadioButton` elements inside; ignored when `options` has entries. */
-    children?: Snippet;
-    /** How a checked button is drawn, for every `RadioButton` inside. */
-    buttonStyle?: RadioButtonStyle;
-    /** The size of the buttons; plain radios ignore it. `middle` and `default` are aliases of `medium`. */
-    size?: RadioSize;
-    /** The direction of the items. When it is set it wins over `vertical`. */
-    orientation?: RadioOrientation;
-    /** A shorthand for `orientation="vertical"`. */
-    vertical?: boolean;
-    /** The group fills the width of its parent and its items share it equally. */
-    block?: boolean;
-    /** Disables every radio of the group. */
-    disabled?: boolean;
-    /** Native `name` of every input of the group. Without one the group makes a unique name of its own. */
-    name?: string;
-    /** Called once per user selection with the new value and the `change` event of the selected input. */
-    onchange?: (value: RadioValue, event: Event) => void;
-    /** Extra classes for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
-    classNames?: RadioGroupClassNames;
-    /** Inline styles for the `root`, `item`, `itemIcon` and `itemLabel` parts. */
-    styles?: RadioGroupStyles;
-    /** Additional CSS class appended to the root classes. */
-    class?: string;
-    /** Inline style of the root; `styles.root` is applied after it. */
-    style?: string;
-  };
 
   let {
     value = $bindable(undefined),

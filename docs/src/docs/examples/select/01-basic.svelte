@@ -2,7 +2,7 @@
   import { Select } from 'svelte-ant-design';
   import type { SelectValue } from 'svelte-ant-design';
 
-  let city = $state<SelectValue | undefined>();
+  let city = $state<SelectValue | null>(null);
   let last = $state('no change yet');
 
   // A string or a number is both the value and the label; an object gives them apart.
@@ -23,5 +23,5 @@
   style="width: 240px"
   onchange={(value, option) => (last = `onchange(${JSON.stringify(value)}, ${JSON.stringify(option)})`)}
 />
-<span>The city is {city === undefined ? 'not chosen' : city}</span>
+<span>The city is {city ?? 'not chosen'}</span>
 <span role="status">{last}</span>
