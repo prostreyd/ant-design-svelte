@@ -1,9 +1,10 @@
 // The playground of the site (docs/src/docs/playground/, docs/scripts/build-playground.mjs): every example of the site compiles
 // in it and imports only the modules its frame has, and an example is found by its id with its parts.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compile } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
-import { APP, compileFiles } from '../../docs/src/docs/playground/compile-files';
+import { APP, STYLE_PREFIX, compileFiles } from '../../docs/src/docs/playground/compile-files';
 import { exampleIds, loadExample } from '../../docs/src/docs/playground/sources';
 import { playgroundModules } from '../../docs/scripts/playground-modules.mjs';
 
@@ -27,6 +28,9 @@ describe('compileFiles', () => {
     expect(Object.keys(result.parts)).toEqual(['a.part.svelte']);
     // The styles go with the component: the frame loads no stylesheet of the example.
     expect(result.app).toContain('$.append_styles');
+    // The frame finds them by this prefix, and takes them away before the next run.
+    expect(result.app).toContain(`hash: '${STYLE_PREFIX}`);
+    expect(readFileSync(join(import.meta.dirname, '../../docs/scripts/build-playground.mjs'), 'utf8')).toContain(`style[id^="${STYLE_PREFIX}"]`);
   });
 
   it('reports the file, the line, the column and the message of a compile error', () => {

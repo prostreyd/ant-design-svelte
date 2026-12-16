@@ -131,6 +131,8 @@ addEventListener('message', async (event) => {
     made.push(entry);
     const module = await import(entry);
     if (current) unmount(current);
+    // The styles of the run before (STYLE_PREFIX in docs/src/docs/playground/compile-files.ts).
+    for (const style of document.querySelectorAll('style[id^="example-"]')) style.remove();
     app.textContent = '';
     current = mount(module.default, { target: app });
     for (const url of urls) URL.revokeObjectURL(url);

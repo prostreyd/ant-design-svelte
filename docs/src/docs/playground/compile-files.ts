@@ -15,12 +15,18 @@ export type CompileResult =
 /** The file of the example; the other files are its parts. */
 export const APP = 'App.svelte';
 
+/**
+ * The scope of the styles of an example starts with it, so that the frame tells them from the styles of the library and takes
+ * them away before the next run: Svelte adds the styles of a file once, and an edited file has the same name.
+ */
+export const STYLE_PREFIX = 'example-';
+
 /** The options of the site: runes, styles that go with the component, code for the browser. */
 export function compileFiles(compile: typeof Compile, { id, files }: CompileRequest): CompileResult {
   const out: Record<string, string> = {};
   for (const [file, source] of Object.entries(files)) {
     try {
-      out[file] = compile(source, { filename: file, generate: 'client', css: 'injected', runes: true }).js.code;
+      out[file] = compile(source, { filename: file, generate: 'client', css: 'injected', runes: true, cssHash: ({ hash, filename: name }) => STYLE_PREFIX + hash(name) }).js.code;
     } catch (error) {
       const failure = error as { message?: string; start?: { line: number; column: number } };
       // The message of the compiler starts with the file and the place; the page shows them apart.

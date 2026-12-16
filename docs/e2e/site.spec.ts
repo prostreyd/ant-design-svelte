@@ -2340,7 +2340,7 @@ test.describe('Badge page', () => {
   });
 
   // Found in the check in three views: the test of the sides of an example does not look at what stands outside the flow.
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1100, 1440]) {
     test(`no mark and no ribbon is cut by the side of its example at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, 'components/badge/');
@@ -5702,6 +5702,26 @@ test.describe('Playground page', () => {
     await expect(page.locator('.pl-problem')).toBeHidden();
     await expect(editor(page)).not.toContainText('Edited');
     await expect(reset).toBeDisabled();
+  });
+
+  test('an edit of the styles is drawn at once, a rule that is gone is gone, and Reset brings the styles back', async ({ page }) => {
+    await open(page, 'playground/?example=badge/basic');
+    const box = frame(page).locator('.box').first();
+    await expect(box).toHaveCSS('width', '40px');
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('<p class="mine">Text</p>\n<style>\n  .mine { width: 91px; }\n  :global(body) { padding-top: 7px; }\n</style>');
+    const mine = frame(page).locator('.mine');
+    await expect(mine).toHaveCSS('width', '91px');
+    await expect(frame(page).locator('body')).toHaveCSS('padding-top', '7px');
+
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('<p class="mine">Text</p>\n<style>\n  .mine { width: 92px; }\n</style>');
+    await expect(mine).toHaveCSS('width', '92px');
+    await expect(frame(page).locator('body')).toHaveCSS('padding-top', '0px');
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(box).toHaveCSS('width', '40px');
   });
 
   test('an error while the example runs is shown under the editor', async ({ page }) => {
