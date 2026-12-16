@@ -48,11 +48,11 @@ const fieldProps = members(/interface FieldProps \{([\s\S]*?)\n\}/.exec(typesSou
 /** The own block (`& { ... }`) of `export type <name> = ...` in types.ts. */
 const typesOwnProps = (name: string) => members(new RegExp(`export type ${name} = [\\s\\S]*?FieldProps & \\{([\\s\\S]*?)\\n {2}\\};`).exec(typesSource)?.[1], 4);
 
-/** The props of `type <name>Props = Omit<...> & { ... }` written in a component. */
-function componentOwnProps(source: string, name: string): string[] {
-  const body = new RegExp(`type ${name}Props = [\\s\\S]*?& \\{([\\s\\S]*?)\\n {2}\\};`).exec(source)?.[1];
+/** The props of `type <name>Props = Omit<...> & { ... }` in types.ts. */
+function componentOwnProps(name: string): string[] {
+  const body = new RegExp(`type ${name}Props = [\\s\\S]*?& \\{([\\s\\S]*?)\\n\\};`).exec(typesSource)?.[1];
   expect(body, `${name}Props block not found`).toBeDefined();
-  return members(body, 4);
+  return members(body, 2);
 }
 
 /** Default values from the `$props()` destructuring of a component. */
@@ -81,10 +81,10 @@ function union(name: string): string[] {
 const tables = [
   { label: 'Input', name: 'Input', source: sources.Input, rows: apiRows, expected: [...fieldProps, ...typesOwnProps('InputProps'), 'readonly', 'maxlength'], parts: 'InputSemanticName' },
   { label: 'InputTextArea', name: 'InputTextArea', source: sources.InputTextArea, rows: textAreaApiRows, expected: [...fieldProps, ...typesOwnProps('InputTextAreaProps'), 'readonly', 'maxlength'], parts: 'InputTextAreaSemanticName' },
-  { label: 'InputPassword', name: 'InputPassword', source: sources.InputPassword, rows: passwordApiRows, expected: componentOwnProps(sources.InputPassword, 'InputPassword'), parts: undefined },
+  { label: 'InputPassword', name: 'InputPassword', source: sources.InputPassword, rows: passwordApiRows, expected: componentOwnProps('InputPassword'), parts: undefined },
   { label: 'InputSearch', name: 'InputSearch', source: sources.InputSearch, // `class` and `style` are Input's, but on the search they reach the wrapper of the field and the button, so the table lists them.
-    rows: searchApiRows, expected: [...componentOwnProps(sources.InputSearch, 'InputSearch'), 'class', 'style'], parts: 'InputSearchSemanticName' },
-  { label: 'InputOTP', name: 'InputOTP', source: sources.InputOTP, rows: otpApiRows, expected: componentOwnProps(sources.InputOTP, 'InputOTP'), parts: 'InputOTPSemanticName' }
+    rows: searchApiRows, expected: [...componentOwnProps('InputSearch'), 'class', 'style'], parts: 'InputSearchSemanticName' },
+  { label: 'InputOTP', name: 'InputOTP', source: sources.InputOTP, rows: otpApiRows, expected: componentOwnProps('InputOTP'), parts: 'InputOTPSemanticName' }
 ];
 
 for (const { label, name, source, rows, expected } of tables) {
@@ -138,14 +138,14 @@ describe('Input page: allowed values', () => {
     expect(values(methodRows.find((r) => r.name === 'focus')!.type)).toEqual(values(declared!));
   });
 
-  it('allowClear: the object form documents the fields of AllowClearConfig', () => {
-    const body = /export interface AllowClearConfig \{([\s\S]*?)\n\}/.exec(typesSource)?.[1];
+  it('allowClear: the object form documents the fields of InputAllowClear', () => {
+    const body = /export interface InputAllowClear \{([\s\S]*?)\n\}/.exec(typesSource)?.[1];
     const type = apiRows.find((r) => r.name === 'allowClear')!.type;
     for (const field of members(body, 2)) expect(type, field).toContain(`${field}?:`);
   });
 
-  it('count: the type column documents the fields of CountConfig', () => {
-    const body = /export interface CountConfig \{([\s\S]*?)\n\}/.exec(typesSource)?.[1];
+  it('count: the type column documents the fields of InputCountConfig', () => {
+    const body = /export interface InputCountConfig \{([\s\S]*?)\n\}/.exec(typesSource)?.[1];
     const type = apiRows.find((r) => r.name === 'count')!.type;
     for (const field of members(body, 2)) expect(type, field).toContain(`${field}?:`);
   });
@@ -189,14 +189,14 @@ describe('Input page: design tokens table', () => {
     });
   }
 
-  it('lists every --ads-input-* token of tokens.css', () => {
-    const defined = [...tokens.keys()].filter((name) => name.startsWith('--ads-input-')).sort();
+  it('lists every --ads-input-* token of tokens.css and the heights of the controls', () => {
+    const defined = [...tokens.keys()].filter((name) => name.startsWith('--ads-input-') || name.startsWith('--ads-control-height')).sort();
     expect(tokenRows.map((row) => row.name).sort()).toEqual(defined);
   });
 
   it('defines the colour tokens again for the dark theme', () => {
     const dark = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/.exec(tokensCss)?.[1] ?? '';
-    for (const row of tokenRows.filter((r) => !/(font-size|padding|radius|border-width|line-height|gap|icon-size|addon-padding|otp-gap)/.test(r.name))) {
+    for (const row of tokenRows.filter((r) => !/(control-height|font-size|padding|radius|border-width|line-height|gap|icon-size|addon-padding|otp-gap)/.test(r.name))) {
       expect(dark, row.name).toContain(`${row.name}:`);
     }
   });

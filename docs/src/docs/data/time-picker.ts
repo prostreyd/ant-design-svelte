@@ -1,5 +1,6 @@
 // Data of the TimePicker page. The API and token tables are checked against the sources by tests/docs.
 import type { ApiRow, DemoMeta, L10n, TokenRow } from './button.ts';
+import { fieldHeightRows } from '../field-height.ts';
 
 const l = (en: string, ru: string, zh: string): L10n => ({ en, ru, zh });
 const demo = (slug: string, title: L10n, description: L10n, more: Partial<DemoMeta> = {}): DemoMeta => ({ slug, title, description, column: true, ...more });
@@ -158,6 +159,7 @@ export const methodRows: MethodRow[] = [
 
 const t = (name: string, value: string, en: string, ru: string, zh: string): TokenRow => ({ name, value, description: l(en, ru, zh) });
 export const tokenRows: TokenRow[] = [
+  ...fieldHeightRows,
   t('--ads-time-picker-column-height', '224px', 'Height of the columns.', 'Высота колонок.', '时间列高度。'),
   t('--ads-picker-time-column-width', '56px', 'Width of a column.', 'Ширина колонки.', '时间列宽度。'),
   t('--ads-picker-time-item-height', '28px', 'Height of a number.', 'Высота числа.', '时间项高度。'),

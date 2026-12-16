@@ -26,10 +26,10 @@ const union = (name: string) => {
 };
 
 /** Property names of the `<Name>Props` type of a component. */
-function declaredProps(source: string, name: string): string[] {
-  const body = new RegExp(`type ${name}Props = [\\s\\S]*?& \\{([\\s\\S]*?)\\n {2}\\};`).exec(source)?.[1];
+function declaredProps(name: string): string[] {
+  const body = new RegExp(`type ${name}Props = [\\s\\S]*?& \\{([\\s\\S]*?)\\n\\};`).exec(typesSource)?.[1];
   expect(body, `${name}Props block not found`).toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of a component. */
@@ -48,7 +48,7 @@ const components = [
 for (const { label, name, source, rows } of components) {
   describe(`Radio page: ${label} API table`, () => {
     it('documents every property of the component and nothing else', () => {
-      expect([...named(rows)].sort()).toEqual(declaredProps(source, name).sort());
+      expect([...named(rows)].sort()).toEqual(declaredProps(name).sort());
     });
 
     it('has no property listed twice', () => {

@@ -21,9 +21,9 @@ const values = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1
 
 /** Property names of the `PopoverProps` type of the component. */
 function declaredProps(): string[] {
-  const body = /type PopoverProps = \{([\s\S]*?)\n {2}\};/.exec(popoverSource)?.[1];
-  expect(body, 'PopoverProps block not found in Popover.svelte').toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  const body = /type PopoverProps = \{([\s\S]*?)\n\};/.exec(typesSource)?.[1];
+  expect(body, 'PopoverProps block not found in types.ts').toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of the component. */
@@ -82,7 +82,7 @@ describe('Popover page: API table', () => {
       const text = /export type PopoverText = ([^;]+);/.exec(typesSource)?.[1];
       expect(text, 'PopoverText not found').toBeDefined();
       for (const name of ['title', 'content']) {
-        expect(popoverSource, name).toMatch(new RegExp(`^ {4}${name}\\?: PopoverText;`, 'm'));
+        expect(typesSource, name).toMatch(new RegExp(`^ {2}${name}\\?: PopoverText;`, 'm'));
         expect(squash(apiRows.find((r) => r.name === name)!.type), name).toBe(squash(text!));
       }
     });

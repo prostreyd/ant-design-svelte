@@ -91,8 +91,8 @@ export const addonRows: ApiRow[] = [
 const t = (name: string, value: string, en: string, ru: string, zh: string): TokenRow => ({ name, value, description: l(en, ru, zh) });
 
 export const tokenRows: TokenRow[] = [
-  t('--ads-space-gap-small', '8px', 'The gap of <code>size="small"</code>.', 'Промежуток <code>size="small"</code>.', '<code>size="small"</code> 的间距。'),
-  t('--ads-space-gap-medium', '16px', 'The gap of <code>size="medium"</code>.', 'Промежуток <code>size="medium"</code>.', '<code>size="medium"</code> 的间距。'),
-  t('--ads-space-gap-large', '24px', 'The gap of <code>size="large"</code>.', 'Промежуток <code>size="large"</code>.', '<code>size="large"</code> 的间距。'),
+  t('--ads-space-gap-sm', '8px', 'The gap of <code>size="small"</code>.', 'Промежуток <code>size="small"</code>.', '<code>size="small"</code> 的间距。'),
+  t('--ads-space-gap-md', '16px', 'The gap of <code>size="medium"</code>.', 'Промежуток <code>size="medium"</code>.', '<code>size="medium"</code> 的间距。'),
+  t('--ads-space-gap-lg', '24px', 'The gap of <code>size="large"</code>.', 'Промежуток <code>size="large"</code>.', '<code>size="large"</code> 的间距。'),
   t('--ads-space-compact-divider', 'rgba(255, 255, 255, 0.4)', 'The line between two solid buttons of a block.', 'Линия между двумя залитыми кнопками блока.', '区块内两个实心按钮之间的分隔线。')
 ];

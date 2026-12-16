@@ -63,7 +63,7 @@ describe('Drawer page: API table', () => {
     it('the layer is the token, and the sizes are the tokens', () => {
       expect(row('zIndex').default).toBe(/--ads-drawer-z-index:\s*(\d+)/.exec(tokensCss)![1]);
       expect(row('size').description.en).toContain(/--ads-drawer-size:\s*(\d+)px/.exec(tokensCss)![1]);
-      expect(row('size').description.en).toContain(/--ads-drawer-size-large:\s*(\d+)px/.exec(tokensCss)![1]);
+      expect(row('size').description.en).toContain(/--ads-drawer-size-lg:\s*(\d+)px/.exec(tokensCss)![1]);
     });
 
     it('the default push distance and the default minimum are the ones of the code', () => {

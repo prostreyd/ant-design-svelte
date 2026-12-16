@@ -177,8 +177,8 @@ describe('Select page: design tokens table', () => {
     });
   }
 
-  it('lists every --ads-select-* token of tokens.css', () => {
-    const defined = [...tokens.keys()].filter((name) => name.startsWith('--ads-select-')).sort();
+  it('lists every --ads-select-* token of tokens.css and the heights of the controls', () => {
+    const defined = [...tokens.keys()].filter((name) => name.startsWith('--ads-select-') || name.startsWith('--ads-control-height')).sort();
     expect(tokenRows.map((row) => row.name).sort()).toEqual(defined);
   });
 

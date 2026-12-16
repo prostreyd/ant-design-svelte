@@ -2,10 +2,10 @@
   import { Button, Select, SelectOption, SelectOptGroup } from 'svelte-ant-design';
   import type { SelectValue } from 'svelte-ant-design';
 
-  let value = $state<SelectValue | undefined>('b');
+  let value = $state<SelectValue | null>('b');
   let extra = $state(false);
   let keys = $state(['b', 'c', 'd']);
-  let ignored = $state<SelectValue | undefined>();
+  let ignored = $state<SelectValue | null>(null);
 </script>
 
 {#snippet bold()}<b>Rich</b> content{/snippet}

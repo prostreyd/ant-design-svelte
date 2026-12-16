@@ -193,7 +193,7 @@ export const tokenRows: TokenRow[] = [
   token('--ads-drawer-mask-bg', 'rgba(0, 0, 0, 0.45)', 'The colour of the mask.', 'Цвет маски.', '遮罩颜色。'),
   token('--ads-drawer-bg', '#ffffff', 'The background of the panel.', 'Фон панели.', '面板背景。'),
   token('--ads-drawer-size', '378px', 'The size <code>default</code>.', 'Размер <code>default</code>.', '<code>default</code> 尺寸。'),
-  token('--ads-drawer-size-large', '736px', 'The size <code>large</code>.', 'Размер <code>large</code>.', '<code>large</code> 尺寸。'),
+  token('--ads-drawer-size-lg', '736px', 'The size <code>large</code>.', 'Размер <code>large</code>.', '<code>large</code> 尺寸。'),
   token('--ads-drawer-shadow-right', '-6px 0 16px 0 rgba(0, 0, 0, 0.08), -3px 0 6px -4px rgba(0, 0, 0, 0.12), -9px 0 28px 8px rgba(0, 0, 0, 0.05)', 'The shadow of a right panel (cast to the left).', 'Тень правой панели (падает влево).', '右侧面板的阴影（向左投射）。'),
   token('--ads-drawer-shadow-left', '6px 0 16px 0 rgba(0, 0, 0, 0.08), 3px 0 6px -4px rgba(0, 0, 0, 0.12), 9px 0 28px 8px rgba(0, 0, 0, 0.05)', 'The shadow of a left panel.', 'Тень левой панели.', '左侧面板的阴影。'),
   token('--ads-drawer-shadow-top', '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)', 'The shadow of a top panel.', 'Тень верхней панели.', '顶部面板的阴影。'),

@@ -20,10 +20,10 @@ const values = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1
 const documented = (rows: { name: string }[]) => rows.filter((row) => row.name !== 'native attributes').map((row) => row.name);
 
 /** Property names of the props type (`RowProps`, `ColProps`) of a component. */
-function declaredProps(source: string, type: string, file: string): string[] {
-  const body = new RegExp(`type ${type} = [\\s\\S]*?& \\{([\\s\\S]*?)\\n {2}\\};`).exec(source)?.[1];
-  expect(body, `${type} block not found in ${file}`).toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+function declaredProps(type: string): string[] {
+  const body = new RegExp(`type ${type} = [\\s\\S]*?& \\{([\\s\\S]*?)\\n\\};`).exec(typesSource)?.[1];
+  expect(body, `${type} block not found in types.ts`).toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values written in the `$props()` destructuring of the component. */
@@ -35,7 +35,7 @@ function declaredDefaults(source: string, type: string, file: string): Map<strin
 
 describe('Grid page: the Row table', () => {
   it('documents every property of Row and nothing else', () => {
-    expect(documented(rowApiRows).sort()).toEqual(declaredProps(rowSource, 'RowProps', 'Row.svelte').sort());
+    expect(documented(rowApiRows).sort()).toEqual(declaredProps('RowProps').sort());
   });
 
   it('has no property listed twice', () => {
@@ -89,7 +89,7 @@ describe('Grid page: the Row table', () => {
 
 describe('Grid page: the Col table', () => {
   it('documents every property of Col and nothing else', () => {
-    expect(documented(colApiRows).sort()).toEqual(declaredProps(colSource, 'ColProps', 'Col.svelte').sort());
+    expect(documented(colApiRows).sort()).toEqual(declaredProps('ColProps').sort());
   });
 
   it('has no property listed twice', () => {

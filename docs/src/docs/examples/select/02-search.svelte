@@ -10,14 +10,14 @@
     { value: 'dennis', label: 'Dennis Ritchie', team: 'compilers' }
   ];
 
-  let person = $state<SelectValue | undefined>();
+  let person = $state<SelectValue | null>(null);
   let text = $state('');
   let heard = $state('');
 
   // Server-side search: the list is the answer of a (here, pretend) server, so the field does not filter it itself.
   let found = $state<{ value: string; label: string }[]>([]);
   let busy = $state(false);
-  let remote = $state<SelectValue | undefined>();
+  let remote = $state<SelectValue | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function search(query: string): void {

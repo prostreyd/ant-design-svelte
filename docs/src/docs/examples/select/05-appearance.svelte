@@ -2,7 +2,7 @@
   import { Select } from 'svelte-ant-design';
 
   const fruit = ['Apple', 'Banana', 'Cherry'];
-  let cleared = $state<string | number | undefined>('Banana');
+  let cleared = $state<string | number | null>('Banana');
 </script>
 
 {#snippet star()}<span aria-hidden="true">★</span>{/snippet}

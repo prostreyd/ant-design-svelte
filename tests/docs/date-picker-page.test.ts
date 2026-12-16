@@ -104,8 +104,8 @@ describe('DatePicker page: design tokens table', () => {
     expect(users).toContain(`var(${row.name}`);
   });
 
-  it('lists every --ads-picker-* token of tokens.css', () => {
-    expect(tokenRows.map((row) => row.name).sort()).toEqual([...tokens.keys()].filter((name) => name.startsWith('--ads-picker-')).sort());
+  it('lists every --ads-picker-* token of tokens.css and the heights of the controls', () => {
+    expect(tokenRows.map((row) => row.name).sort()).toEqual([...tokens.keys()].filter((name) => name.startsWith('--ads-picker-') || name.startsWith('--ads-control-height')).sort());
   });
 });
 

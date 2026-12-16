@@ -8,10 +8,10 @@
     { value: 'team', label: 'Team' }
   ];
 
-  let plan = $state<SelectValue | undefined>('free');
+  let plan = $state<SelectValue | null>('free');
   let locked = $state(true);
   let log = $state<string[]>([]);
-  let quiet = $state<SelectValue | undefined>();
+  let quiet = $state<SelectValue | null>(null);
 
   const note = (text: string) => (log = [...log.slice(-3), text]);
 </script>

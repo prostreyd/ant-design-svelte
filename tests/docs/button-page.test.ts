@@ -18,9 +18,9 @@ const documentedNames = apiRows.flatMap((row) => row.name.split(' / ')).filter((
 
 /** Property names of the `ButtonProps` type of the component. */
 function declaredProps(): string[] {
-  const body = /type ButtonProps = [\s\S]*?& \{([\s\S]*?)\n {2}\};/.exec(buttonSource)?.[1];
-  expect(body, 'ButtonProps block not found in Button.svelte').toBeDefined();
-  return [...body!.matchAll(/^ {4}(\w+)\??:/gm)].map((m) => m[1]);
+  const body = /type ButtonProps = [\s\S]*?& \{([\s\S]*?)\n\};/.exec(typesSource)?.[1];
+  expect(body, 'ButtonProps block not found in types.ts').toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
 }
 
 /** Default values from the `$props()` destructuring of the component. */
