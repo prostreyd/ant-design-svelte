@@ -84,6 +84,9 @@
   {:else if name === 'Badge'}
     <rect x="20" y="22" width="34" height="34" rx="6" /><circle class="acc" cx="54" cy="22" r="9" /><path d="M54 18v8" />
     <rect x="72" y="22" width="68" height="34" rx="4" /><rect class="fl" x="112" y="28" width="33" height="11" rx="2" />
+  {:else if name === 'Skeleton'}
+    <circle class="acc" cx="30" cy="24" r="12" /><rect class="fl" x="52" y="16" width="44" height="8" rx="4" />
+    <rect class="fl" x="52" y="36" width="92" height="8" rx="4" /><rect class="fl" x="52" y="52" width="62" height="8" rx="4" />
   {:else if name === 'Tag'}
     <rect x="14" y="16" width="38" height="16" rx="4" /><rect class="fl" x="58" y="16" width="38" height="16" rx="4" />
     <rect x="102" y="16" width="44" height="16" rx="4" /><path class="acc" d="M134 21l6 6M140 21l-6 6" />

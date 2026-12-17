@@ -31,6 +31,7 @@ import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
+import { demos as skeletonDemos } from '../src/docs/data/skeleton.ts';
 import { allPages, componentGroups, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -72,7 +73,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -304,6 +305,7 @@ const EXAMPLES = [
   ['tree', treeDemos],
   ['tag', tagDemos],
   ['badge', badgeDemos],
+  ['skeleton', skeletonDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -522,7 +524,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -2390,6 +2392,88 @@ test.describe('Badge page', () => {
     await expect(css.nth(15)).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(css.nth(16)).toHaveCSS('color', 'rgb(255, 255, 255)');
   });
+});
+
+test.describe('Skeleton page', () => {
+  const demoOf = (page: Page, title: string) =>
+    page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).locator('.demo-pre');
+
+  test('every example is the real component', async ({ page }) => {
+    await open(page, 'components/skeleton/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(skeletonDemos.length);
+    // The content of one example is loaded at first.
+    for (let i = 0; i < skeletonDemos.length; i++) {
+      if (skeletonDemos[i]!.slug !== 'loading') await expect(examples.nth(i).locator('.demo-pre .ads-skeleton-shape').first()).toBeAttached();
+    }
+  });
+
+  test('shapes example: the settings reach the shapes', async ({ page }) => {
+    await open(page, 'components/skeleton/');
+    const demo = demoOf(page, 'Button, avatar and input');
+    const button = demo.locator('.ads-skeleton-button');
+    await demo.getByRole('radio', { name: 'large' }).check({ force: true });
+    await expect(button).toHaveCSS('height', '40px');
+    await demo.getByRole('radiogroup', { name: 'Shape of the button' }).getByRole('radio', { name: 'square' }).check({ force: true });
+    await expect(button).toHaveCSS('width', '40px');
+    await expect(demo.locator('.ads-skeleton-avatar')).toHaveCSS('border-top-left-radius', '50%');
+    await demo.getByRole('switch', { name: 'Active' }).click();
+    await expect(demo.locator('.ads-skeleton-active')).toHaveCount(3);
+  });
+
+  // Found in the second check in three views: the settings went down from under the pointer.
+  test('shapes example: another size or shape does not move the settings', async ({ page }) => {
+    await open(page, 'components/skeleton/');
+    const demo = demoOf(page, 'Button, avatar and input');
+    const place = () => demo.getByRole('radiogroup', { name: 'Size' }).evaluate((group) => {
+      const box = group.closest('section')!.getBoundingClientRect();
+      return Math.round(group.getBoundingClientRect().top - box.top);
+    });
+    const before = await place();
+    for (const name of ['large', 'small', 'circle', 'square']) {
+      await demo.getByText(name, { exact: true }).first().click();
+      expect(await place(), name).toBe(before);
+    }
+  });
+
+  // Found in the second check in three views: a button that was disabled while it loads lost the focus.
+  test('loaded content example: the focus stays on the button', async ({ page }) => {
+    await open(page, 'components/skeleton/');
+    const demo = demoOf(page, 'Loaded content');
+    const button = demo.getByRole('button', { name: 'Load again' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(demo.locator('.ads-skeleton')).toBeVisible();
+    await expect(button).toBeFocused();
+    await expect(demo.getByRole('heading', { name: 'A design language' })).toBeVisible();
+    await expect(button).toBeFocused();
+  });
+
+  // Found in the check in three views: on a phone the loaded text was higher than its skeleton and moved what is under it.
+  for (const width of [320, 390, 768, 1440]) {
+    test(`loaded content and list examples: nothing moves when the content comes at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'components/skeleton/');
+      const loading = demoOf(page, 'Loaded content');
+      const region = loading.getByRole('region', { name: 'Article' });
+      // Firefox gives parts of a thousandth of a pixel.
+      const height = async () => Math.round((await region.boundingBox())!.height);
+      await expect(region).toHaveAttribute('aria-busy', 'false');
+      const before = await height();
+      await loading.getByRole('button', { name: 'Load again' }).click();
+      await expect(region).toHaveAttribute('aria-busy', 'true');
+      await expect(region.locator('.ads-skeleton')).toBeVisible();
+      expect(await height(), 'the article').toBe(before);
+      await expect(region.getByRole('heading', { name: 'A design language' })).toBeVisible();
+
+      const list = demoOf(page, 'List');
+      const heights = () => list.locator('li').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().height)));
+      const items = await heights();
+      await list.getByRole('switch', { name: 'Loading' }).click();
+      await expect(list.locator('.ads-skeleton')).toHaveCount(0);
+      expect(await heights(), 'the list').toEqual(items);
+    });
+  }
 });
 
 test.describe('Popconfirm page', () => {

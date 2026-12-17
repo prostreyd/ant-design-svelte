@@ -20,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.29.2`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.29.2`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -34,7 +34,7 @@ Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-be
 
 Most components have automated tests with a real screen reader, Orca with Firefox on Linux (`screen-reader/`), and a
 release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Badge`,
-`Popconfirm`, `Popover`, `Tag` and `Tree`. `Grid` adds nothing to be read. Not checked at all: NVDA, JAWS, VoiceOver and the screen
+`Popconfirm`, `Popover`, `Tag` and `Tree`. `Grid` and `Skeleton` add nothing to be read. Not checked at all: NVDA, JAWS, VoiceOver and the screen
 readers of phones.
 
 ## Installation
@@ -93,6 +93,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Popconfirm](https://prostreyd.github.io/ant-design-svelte/components/popconfirm/),
 [Tag](https://prostreyd.github.io/ant-design-svelte/components/tag/),
 [Badge](https://prostreyd.github.io/ant-design-svelte/components/badge/),
+[Skeleton](https://prostreyd.github.io/ant-design-svelte/components/skeleton/),
 [Typography](https://prostreyd.github.io/ant-design-svelte/components/typography/),
 [Message](https://prostreyd.github.io/ant-design-svelte/components/message/),
 [Modal](https://prostreyd.github.io/ant-design-svelte/components/modal/),
@@ -119,6 +120,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Popconfirm/README.md`](./src/lib/Popconfirm/README.md),
 [`src/lib/Tag/README.md`](./src/lib/Tag/README.md),
 [`src/lib/Badge/README.md`](./src/lib/Badge/README.md),
+[`src/lib/Skeleton/README.md`](./src/lib/Skeleton/README.md),
 [`src/lib/Typography/README.md`](./src/lib/Typography/README.md),
 [`src/lib/Message/README.md`](./src/lib/Message/README.md),
 [`src/lib/Modal/README.md`](./src/lib/Modal/README.md),

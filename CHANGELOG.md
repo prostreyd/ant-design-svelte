@@ -9,6 +9,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Skeleton`: a gray outline of the content that is still loading, with a title, lines of text and an avatar, whose sizes and
+  widths are set in `avatar`, `title` and `paragraph`. `loading={false}` shows the content in its place, `active` runs a light
+  over the shapes. Separate shapes: `SkeletonButton`, `SkeletonInput`, `SkeletonAvatar`, `SkeletonImage` and `SkeletonNode`
+  for a box of any size. They have the height and the corners of our `Button` and `Input`, so nothing moves when the
+  control comes. Unlike Ant Design a skeleton gives a screen reader no empty heading and list, its light stops with reduced
+  motion, and it is visible in high contrast.
+
 ## [0.29.2] - 2026-12-17
 
 ### Fixed

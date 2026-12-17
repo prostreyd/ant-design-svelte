@@ -58,6 +58,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/tree/', section: 'components', title: 'tr.title', description: 'seo.tree' },
   { path: '/components/table/', section: 'components', title: 'tb.title', description: 'seo.table' },
   { path: '/components/badge/', section: 'components', title: 'bd.title', description: 'seo.badge' },
+  { path: '/components/skeleton/', section: 'components', title: 'sk.title', description: 'seo.skeleton' },
   { path: '/components/tag/', section: 'components', title: 'tg.title', description: 'seo.tag' },
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
 ];
@@ -138,6 +139,7 @@ export const componentGroups: ComponentGroup[] = [
     title: 'g.feedback',
     items: [
       { name: 'Spin', note: 'n.spin', phase: 'now', path: '/components/spin/' },
+      { name: 'Skeleton', note: 'n.skeleton', phase: 'now', path: '/components/skeleton/' },
       { name: 'Modal', note: 'n.modal', phase: 'now', path: '/components/modal/' },
       { name: 'Popconfirm', note: 'n.popconfirm', phase: 'now', path: '/components/popconfirm/' },
       { name: 'Drawer', note: 'n.drawer', phase: 'now', path: '/components/drawer/' },
