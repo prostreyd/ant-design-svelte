@@ -57,7 +57,7 @@
       const at = entries().indexOf(document.activeElement as HTMLElement);
       list = read();
       if (!shown || list.length === 0) {
-        const lost = focusInside() || document.activeElement === document.body;
+        const lost = focusInside();
         setOpen(false);
         if (lost) onlost();
       }
@@ -70,7 +70,7 @@
     if (next === open) return;
     if (next) {
       list = read();
-      if (!shown || list.length === 0) return;
+      if (list.length === 0) return;
     } else if (focusInside() && button) {
       focusQuietly(button);
     }
@@ -80,9 +80,9 @@
   async function enter(last = false): Promise<void> {
     setOpen(true);
     await tick();
-    if (!open || !panel) return;
+    if (!open) return;
     // What `popupRender` put before the menu, such as a search field, is first.
-    const first = more?.popupRender && !last ? tabbables(panel)[0] : undefined;
+    const first = more?.popupRender && !last ? tabbables(panel as HTMLElement)[0] : undefined;
     const target = first ?? enabled()[last ? enabled().length - 1 : 0];
     if (target) focusQuietly(target);
   }

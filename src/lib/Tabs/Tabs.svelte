@@ -176,6 +176,7 @@
 
   const tabId = (index: number) => `${uid}-tab-${index}`;
   const panelId = (index: number) => `${uid}-panel-${index}`;
+  const removeId = (index: number) => `${uid}-remove-${index}`;
 
   const elementAt = (index: number) => (list?.querySelectorAll<HTMLElement>(':scope > [role="tablist"] > .ads-tabs-tab')[index] ?? null);
   const elementOf = (key: string | undefined) => elementAt(indexOf(key));
@@ -257,10 +258,17 @@
   /** Changes when other tabs may be hidden. */
   let version = $state(0);
 
+  /** How far the bar is scrolled, and how far it can be; the first is below 0 in right-to-left. */
+  function scrollState(): { at: number; max: number } {
+    const element = scroller as HTMLElement;
+    return vertical
+      ? { at: element.scrollTop, max: element.scrollHeight - element.clientHeight }
+      : { at: element.scrollLeft, max: element.scrollWidth - element.clientWidth };
+  }
+
   function measureEdges(): void {
-    if (!scroller) return;
-    const length = vertical ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth;
-    const at = Math.abs(vertical ? scroller.scrollTop : scroller.scrollLeft);
+    const { at: raw, max: length } = scrollState();
+    const at = Math.abs(raw);
     const ends = [at > SLACK, at < length - SLACK];
     // The sides are those of the screen: the start of a right-to-left bar is on the right.
     [hiddenBefore, hiddenAfter] = !vertical && isRtl() ? ends.reverse() : ends;
@@ -281,10 +289,10 @@
     return end > high + SLACK ? end - high : 0;
   }
 
-  const restTabs = () => (scroller ? tabs.filter((tab) => {
+  const restTabs = () => tabs.filter((tab) => {
     const element = elementOf(tab.key);
     return element !== null && outside(element) !== 0;
-  }) : []);
+  });
 
   /** Scrolls the bar, never the page, until the tab is in view (B10). */
   function reveal(key: string | undefined, smooth: boolean): void {
@@ -298,9 +306,7 @@
 
   let last = 0;
   function handleScroll(): void {
-    if (!scroller) return;
-    const max = vertical ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth;
-    const raw = vertical ? scroller.scrollTop : scroller.scrollLeft;
+    const { at: raw, max } = scrollState();
     // A bounce past an end is not a scroll. In right-to-left the numbers go down from 0.
     const at = raw < 0 ? Math.max(raw, -max) : Math.min(raw, max);
     measureEdges();
@@ -418,7 +424,7 @@
       const lost = held;
       held = undefined;
       // The page, or the user, has put the focus somewhere else meanwhile.
-      if (document.activeElement !== document.body && document.activeElement !== null) return;
+      if (document.activeElement !== document.body) return;
       const near = [...now.slice(lost.index), ...now.slice(0, lost.index).reverse()].find((tab) => !tab.disabled);
       if (near) focusTab(near.key);
       else addButton?.focus();
@@ -538,10 +544,10 @@
                     class={classList('ads-tabs-remove', classNames?.remove)}
                     style={styleText({ '--_at': index + 1 }, styles?.remove)}
                     data-tab-key={tab.key}
-                    id="{uid}-remove-{index}"
+                    id={removeId(index)}
                     tabindex={tab.key === stop ? 0 : -1}
                     aria-label={texts.remove}
-                    aria-labelledby="{uid}-remove-{index} {tabId(index)}"
+                    aria-labelledby={`${removeId(index)} ${tabId(index)}`}
                     onclick={() => remove(tab)}
                   >
                     {#if tab.closeIcon || removeIcon}<TabsText value={tab.closeIcon || removeIcon} />{:else}<Icon name="close" />{/if}
@@ -763,7 +769,8 @@
     min-width: 0;
     min-height: 0;
     overflow: auto hidden;
-    overscroll-behavior-x: contain;
+    /* Along the bar only: a finger that goes across it scrolls the page. */
+    overscroll-behavior: contain auto;
     scrollbar-width: none;
   }
 

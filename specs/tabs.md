@@ -223,7 +223,7 @@ the hover text 3:1, below the 4.5:1 of WCAG: they follow the `primary-text` toke
 
 - `tests/Tabs.test.ts`: B1 to B6, B12, B14, the parts, roles, keys and focus, axe. `tests/TabsServer.test.ts`: B15, the order of
   `TabPane`. `tests/overflow.test.ts`: the `y` axis.
-- The branches of scrolling, of the sizes and of the slide have no layout to run on in the unit tests: the browser tests hold them,
-  so the coverage of `Tabs.svelte` by the unit tests alone stays under 100 %.
+- `tests/TabsMeasured.test.ts`: B8 to B11 with given sizes (jsdom has no layout): the slide, the scrolling, the wheel, the list
+  with a pointer and a finger.
 - `e2e/tabs.spec.ts` (three engines): the sizes of B7, the strip of B8, B9 to B11 and B13, RTL, a finger, reduced motion.
 - `e2e/forced-colors.spec.ts`; `tests/commonProps.test.ts`; `tests/docs/tabs-page.test.ts` and `docs/e2e/site.spec.ts`: the page.
