@@ -230,9 +230,22 @@ New tokens `--ads-drawer-*` in `tokens.css` (light and dark; `tokens-accessible.
 - **Cheap React additions (<= 1 day each):** `classNames`, `styles`, `class`, `style`, `focusable`, `drawerRender`, `closable.placement`, `closable.disabled`, `size` as a number or a CSS string.
 - **Expensive React feature, taken into v1.0 by the maintainer (D2):** `resizable`, `maxSize`, with the keyboard and the minimum that React lacks.
 - **Ours, additive:** the role and the name on the focused panel, the hidden icon, the non-modal mode (D1), one dimming for a stack of layers (D3 A), `minSize`, the keyboard and the ARIA of the resize strip.
-- **Deferred to v1.1+ (names and contracts reserved, additive):** `loading: boolean` (React 5.18; it draws a Skeleton, which the library does not have yet); `mask.blur` (`backdrop-filter` is prefixed in Safari before 18 and React turned it off by default for speed); `ConfigProvider` defaults and locale (`maskClosable`, `focusable`, `closable.placement`, the close label);
+- **Deferred to v1.1+ (names and contracts reserved, additive):** `loading: boolean` (see "Reserved: `loading`" below); `mask.blur` (`backdrop-filter` is prefixed in Safari before 18 and React turned it off by default for speed); `ConfigProvider` defaults and locale (`maskClosable`, `focusable`, `closable.placement`, the close label);
   `focusable.autoFocus`; `scrollLock` (no library has it on the Drawer: a Drawer without a mask does not lock, and the Modal's name is reserved for symmetry).
 - **Not taken:** the list above under "Not taken".
+
+### Reserved: `loading`
+
+Not implemented. It waited for `Skeleton`, which is released since 0.30.0, so nothing blocks it.
+
+- **Contract:** `loading?: boolean`, default `false`. While it is `true`, a `Skeleton` stands in the place of the content; the title
+  stays. An additive prop, no major version.
+- **React** (docs and demo of 6.x, checked 2026-12-17): `loading` since 5.17.0 with a Spin, since 5.18.0 with a Skeleton and only a
+  boolean. The demo shows an active skeleton of 5 lines with no title. Vue and Angular have no such prop.
+- **Dependency:** `Skeleton`, whole (rule 5.5): a new entry in `DEPENDENCIES` of `scripts/check-architecture.mjs`.
+- **To decide before the work:** `aria-busy` on the content; the footer, `extra` and the focus while it loads. The same answers as for
+  the Modal.
+- **Until then:** a `Skeleton` with `loading` inside the Drawer gives the same look.
 
 ## Dependencies
 
@@ -241,7 +254,7 @@ Rule 5.5, step 0 of the workflow, done on 2026-12-02 against `origin/main` (88aa
 - **Components, whole: none.** The plan lists none and none is needed: the header and the footer are snippets of the user, not buttons of ours. `Button` is **not** imported (there is no OK and Cancel, unlike the Modal). The Drawer imports no public component, so nothing is added to `DEPENDENCIES` of `scripts/check-architecture.mjs`.
 - **Primitives (`src/lib/internal/`), all in `origin/main`:** `portal` (the layer in the body), `anim` (`leave.ts`: hide when the leave animation ends), `overlay` (scroll lock, the page behind, focus, Escape and Tab: the same `openOverlay` the Modal uses, and the registry of the masks), `icons` (the cross of the close button), and `compact` (a Drawer written inside a `SpaceCompact` is not part of the block:
   `setCompact(undefined)`, as the Modal does). Helpers: `semantic`, `options`, `env`.
-- **Not taken as components:** `Popup` (the Drawer is not anchored), `Spin` and `Skeleton` (`loading` is deferred; Skeleton is not in the library), `Button` (see above), `Modal` (no import: the two share primitives, not code).
+- **Not taken as components:** `Popup` (the Drawer is not anchored), `Spin` and `Skeleton` (`loading` is deferred), `Button` (see above), `Modal` (no import: the two share primitives, not code).
 - **A released component is touched, once (D3 A):** `src/lib/Modal/masks.svelte.ts` (the registry of the open masks, used only by `Modal.svelte`) moved to `src/lib/internal/overlay/masks.svelte.ts` with `git mv`, and `Modal.svelte` changes one import. No behavior of a Modal alone changes; `tests/ModalMask.test.ts` is untouched and green. A Modal over a Drawer, and a Drawer over a Modal, now dim once.
 - **Between components:** none. No cycle is possible: the Drawer imports no component and no component imports the Drawer (a `Form` in a Drawer is the app's composition, shown on the page).
 - **Nested Drawers** are linked by a context inside `Drawer/` (`context.ts`: how a child tells its parent to move), not by a primitive: only the Drawer needs it.

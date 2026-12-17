@@ -278,7 +278,7 @@ The default widths are the tokens: a `Modal` without `width` is `var(--ads-modal
 - **Cheap React additions (<= 1 day each):** `classNames`, `styles`, `class`, `style`, `focusable`, `scrollLock`, `onafteropenchange`, the render form of `footer`, `modalRender`, the zoom from the click, `focusable.autoFocusButton`.
 - **Ours, additive:** `closeOnOk` (D1), the `await` on a handle (React has it only on the hook form), the alert-dialog role (D7).
 - **Deferred to v1.1+ (names and contracts reserved, additive):** `mask.blur` (`backdrop-filter` is prefixed in Safari before 18, and React turned it off by default for speed); `width` as `{ xs, sm, md, lg, xl, xxl }` (the Grid `Breakpoints` exist, so it is cheap
-  later); `loading` (React 5.18; it draws a Skeleton, which the library does not have yet); `ConfigProvider` defaults and locale; `modal.config(defaults)`.
+  later); `loading` (see "Reserved: `loading`" below); `ConfigProvider` defaults and locale; `modal.config(defaults)`.
 - **Not taken:** the list above under "Not taken", and `Modal.useModal` with `contextHolder` (a `<ModalHost />` in the tree gives the same context; there is no hook to make), `Modal.config({ rootPrefixCls })` (the prefix `ads-` is fixed).
 
 ## Dependencies
@@ -292,7 +292,20 @@ Rule 5.5, step 0 of the workflow, done on 2026-11-18 against the stack `feat/ove
   the four status icons of the static dialogs). None is in `origin/main`: they are on the two branches under this one. Rule 5.5 says to stop and ask; the maintainer decided on 2026-11-18 to build the Modal over the primitives branch (and, with D3 B,
   over a branch of the icons) and to push all of them together when the Modal is done. Helpers: `semantic`, `options`, `env`.
 - **`internal/compact`** (since 2026-12-01): a Modal written inside a `SpaceCompact` is not part of the block, nor are its buttons and content (`specs/space.md`, C9).
-- **Not taken as components:** `Popup` (the Modal is not anchored), `Spin` (`confirmLoading` is the loading of `Button`), `Skeleton` (not in the library; `loading` is deferred).
+- **Not taken as components:** `Popup` (the Modal is not anchored), `Spin` (`confirmLoading` is the loading of `Button`), `Skeleton` (`loading` is deferred).
+
+### Reserved: `loading`
+
+Not implemented. It waited for `Skeleton`, which is released since 0.30.0, so nothing blocks it.
+
+- **Contract:** `loading?: boolean`, default `false`. While it is `true`, a `Skeleton` stands in the place of the content; the title
+  stays. An additive prop, no major version.
+- **React** (docs and demo of 6.x, checked 2026-12-17): `loading` since 5.18.0, boolean, "Show the skeleton". The demo shows an active
+  skeleton of 4 lines with no title. Vue and Angular have no such prop (only `confirmLoading` of the OK button, which we have).
+- **Dependency:** `Skeleton`, whole (rule 5.5): a new entry in `DEPENDENCIES` of `scripts/check-architecture.mjs`.
+- **To decide before the work:** `aria-busy` on the content; the footer and the focus while it loads; whether `modal.confirm` and
+  the other calls take it.
+- **Until then:** a `Skeleton` with `loading` inside the Modal gives the same look.
 - **A released component is touched, once (D4 B):** the layer of `Message` (`MessageLayer.svelte`) gets the attribute `data-ads-overlay-keep`, so that a message opened or still on the page while a Modal is open stays readable (`specs/overlay.md`, O2). One line,
   no change for a user; a test in `tests/Message.test.ts`. The icons branch also changes `MessageIcon.svelte` (an adapter), with no change in what it draws.
 - **Between components:** the plan expects only `Button`; `ModalHost` and `modal` are part of the Modal; no cycle (`Button` does not use `Modal`).
