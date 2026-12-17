@@ -17,6 +17,7 @@
     'eye-off',
     'info',
     'loading',
+    'plus',
     'remove',
     'search',
     'success',
@@ -70,6 +71,8 @@
     <path d="M3 8.6l3.2 3.2L13 5" />
   {:else if name === 'close'}
     <path d="M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4" />
+  {:else if name === 'plus'}
+    <path d="M8 2.6v10.8M2.6 8h10.8" />
   {:else if name === 'remove'}
     <path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" />
   {:else if name === 'search'}

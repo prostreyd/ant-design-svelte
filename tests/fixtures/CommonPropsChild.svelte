@@ -9,10 +9,12 @@
     Select,
     SelectOptGroup,
     SelectOption,
+    TabPane,
     Table,
     TableSummary,
     TableSummaryCell,
     TableSummaryRow,
+    Tabs,
     Tree,
     TreeNode
   } from '../../src/lib/index';
@@ -41,6 +43,8 @@
       <SelectOptGroup label="Group" {...rest}><SelectOption value="a">A</SelectOption></SelectOptGroup>
     {/if}
   </Select>
+{:else if of === 'TabPane'}
+  <Tabs><TabPane key="a" label="A" {...rest}>One</TabPane></Tabs>
 {:else if of === 'TreeNode'}
   <Tree><TreeNode key="a" title="A" {...rest} /></Tree>
 {:else}

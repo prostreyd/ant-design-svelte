@@ -21,7 +21,7 @@ still known, and draws the item that stands for them ("…" in a menu). It does 
 | `Menu` (a horizontal bar) | the top-level entries | the "…" item | uses it |
 | `DatePicker` (`multiple`, `maxTagCount="responsive"`), through `internal/tags` | the tags of the chosen dates | the "+ N ..." tag | planned (`specs/date-picker.md`) |
 | `Select` (`maxTagCount="responsive"`), through `internal/tags` | tags | "+ N ..." | uses it (2026-12-01) |
-| `Tabs` | tabs | "…" | reserved |
+| `Tabs` | tabs, in a row or a column | "…" | uses it (2026-12-17) |
 
 ## Requirements
 
@@ -52,6 +52,11 @@ still known, and draws the item that stands for them ("…" in a menu). It does 
   for the rest is unwatched while the owner draws, and watched again in the next frame, which measures once more. So the
   change of its size never happens inside the delivery of the observer (no "ResizeObserver loop" error), and the row
   settles: a wider text can only lead to a smaller count, and a smaller count to a text at least as wide.
+- **O11.** `axis` (optional, 2026-12-17): `'y'` measures a column in the same way: heights, the margins at the top and the bottom,
+  `clientHeight`, `row-gap`. The default `'x'` is the row above.
+- **O12.** `slack` (optional, 2026-12-17): so many pixels over the room still fit. `clientWidth` is a whole number, so a container as
+  wide as its items can measure up to half a pixel too narrow; an item for the rest that widens the container would then
+  come and go without end (`react-component/tabs` issue 1027). `Tabs` passes 1. Default 0.
 
 ## Limits
 
@@ -102,6 +107,7 @@ A search of the trackers (padding, gap, transform) showed no report of these cas
 - O2 to O7: `tests/overflow.test.ts` with a fake `ResizeObserver` and given styles (jsdom has no layout).
 - O3 in a browser: "nothing is cut, and as many entries are shown as fit" in `e2e/menu.spec.ts` (side padding, a gap in pixels and
   in percent, a scaled ancestor). The four tests failed before the fix.
+- O11, O12: `tests/overflow.test.ts`, and `e2e/tabs.spec.ts` in a browser.
 - O8: `tests/MenuServer.test.ts` renders a horizontal Menu on the server.
 - The real measuring in a browser: the tests "overflow of a bar" of `e2e/menu.spec.ts`; the owner's behavior:
   `tests/MenuOverflow.test.ts`. The move left it unchanged; the fix changed only how the widths are faked (`tests/menuHelpers.ts`).

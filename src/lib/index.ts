@@ -121,6 +121,31 @@ export type {
   SkeletonTitleOptions,
   SkeletonWidth
 } from './Skeleton/types.js';
+export { default as Tabs } from './Tabs/Tabs.svelte';
+export { default as TabPane } from './Tabs/TabPane.svelte';
+export type {
+  TabBarInfo,
+  TabItem,
+  TabPaneProps,
+  TabsAnimated,
+  TabsClassNames,
+  TabsContent,
+  TabsEditHandler,
+  TabsExtraContent,
+  TabsIndicator,
+  TabsIndicatorAlign,
+  TabsLocale,
+  TabsMore,
+  TabsMoreTrigger,
+  TabsPlacement,
+  TabsPopupInfo,
+  TabsProps,
+  TabsScrollInfo,
+  TabsSemanticName,
+  TabsSize,
+  TabsStyles,
+  TabsType
+} from './Tabs/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';

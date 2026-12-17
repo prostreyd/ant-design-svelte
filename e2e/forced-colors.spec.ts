@@ -815,3 +815,22 @@ test.describe('Forced colors: Skeleton', () => {
     expect((await page.getByTestId('image').boundingBox())!.width).toBe(96);
   });
 });
+
+// The selected tab is told by a color, a strip or a background; a hidden state would be no state (specs/tabs.md).
+test.describe('Forced colors: Tabs', () => {
+  test('the selected tab has a strip, or an outline on a card, in a system color', async ({ page }) => {
+    await page.goto('/#tabs');
+    await page.emulateMedia({ forcedColors: 'active' });
+    const highlight = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.cssText = 'forced-color-adjust: none; color: Highlight';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(await computed(page.getByTestId('line-medium').locator('.ads-tabs-indicator'), 'background-color')).toBe(highlight);
+    const cards = page.getByTestId('card-medium').getByRole('tab');
+    expect(await computed(cards.first(), 'outline-style')).toBe('solid');
+    expect(await computed(cards.nth(1), 'outline-style')).toBe('none');
+  });
+});

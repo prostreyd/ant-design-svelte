@@ -1668,6 +1668,53 @@ async function menuPage(context) {
   await page.close();
 }
 
+async function tabsPage(context) {
+  const page = await newPage(context, base + '/#tabs');
+  await page.waitForSelector(idOf('files'));
+  await settle(page);
+  const selected = (id) => page.evaluate((s) => { const tab = document.querySelector(s + ' [role="tab"][aria-selected="true"]'); return tab && tab.textContent.trim(); }, idOf(id));
+
+  await check('tabs: the bar is 46px high, and the strip lies under the selected tab', async () => {
+    const bar = await rectOf(page, idOf('line-medium') + ' .ads-tabs-header');
+    const tab = await rectOf(page, idOf('line-medium') + ' [role="tab"]');
+    const strip = await rectOf(page, idOf('line-medium') + ' .ads-tabs-indicator');
+    return [Math.abs(bar.height - 46) < 1 && Math.abs(strip.width - tab.width) < 1 && Math.abs(strip.x - tab.x) < 1, `bar ${bar.height}, strip ${strip.width} of ${tab.width}`];
+  });
+
+  await check('tabs: a press shows the panel, the arrows move the focus and Enter selects', async () => {
+    await page.click(idOf('line-medium') + ' [role="tab"]:nth-child(2)');
+    const pressed = await selected('line-medium');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    const entered = await selected('line-medium');
+    return [pressed === 'Tab 2' && entered === 'Tab 3', `pressed ${pressed}, entered ${entered}`];
+  });
+
+  await check('tabs: the selected tab of a long bar is in view, and "…" opens the list of the hidden ones', async () => {
+    const view = await rectOf(page, idOf('far') + ' .ads-tabs-scroller');
+    const tab = await rectOf(page, idOf('far') + ' [role="tab"][aria-selected="true"]');
+    await page.click(idOf('far') + ' .ads-tabs-more');
+    await settle(page);
+    const items = await page.evaluate(() => document.querySelectorAll('.ads-tabs-menu-item').length);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const inside = tab.x >= view.x - 1 && tab.x + tab.width <= view.x + view.width + 1;
+    return [inside && items > 5, `in view ${inside}, hidden tabs ${items}`];
+  });
+
+  await check('tabs: a cross lies over the end of its own tab and closes it', async () => {
+    const tab = await rectOf(page, idOf('files') + ' [role="tab"]');
+    const cross = await rectOf(page, idOf('files') + ' .ads-tabs-remove');
+    const inside = cross.x > tab.x && cross.x + cross.width <= tab.x + tab.width + 1 && cross.y >= tab.y;
+    await page.click(idOf('files') + ' .ads-tabs-remove');
+    await settle(page);
+    const left = await selected('files');
+    return [inside && left === 'Tab 2', `inside ${inside}, selected after the closing ${left}`];
+  });
+
+  await page.close();
+}
+
 async function overlayPage(context) {
   const page = await newPage(context, base + '/#overlay');
   await page.waitForSelector(idOf('open-a'));
@@ -2384,6 +2431,7 @@ async function timePickerPage(context) {
     await typographyPage(context);
     await iconPage(context);
     await menuPage(context);
+    await tabsPage(context);
     await dropdownPage(context);
     await overlayPage(context);
     await modalPage(context);

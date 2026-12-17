@@ -26,6 +26,10 @@ export interface OverflowOptions {
   rest: string;
   /** What stands in the row besides the items and is always shown, such as a search field: a selector (O9). */
   keep?: string;
+  /** Along which side the items follow each other: `x`, a row (the default), or `y`, a column (O11). */
+  axis?: 'x' | 'y';
+  /** How many pixels the items may be over the room and still count as fitting (O12). Default 0. */
+  slack?: number;
   /** Told the number of leading items that fit (`null`: all of them) after every measuring. */
   onchange: (count: number | null) => void;
 }
@@ -33,20 +37,27 @@ export interface OverflowOptions {
 /** A length of a computed style in pixels; what is not one ("auto", "normal", not set) is 0. */
 const px = (length: string) => parseFloat(length) || 0;
 
+/** The names of the two axes in a computed style. */
+const SIDES = {
+  x: { size: 'width', start: 'Left', end: 'Right', gap: 'column-gap', room: 'clientWidth' },
+  y: { size: 'height', start: 'Top', end: 'Bottom', gap: 'row-gap', room: 'clientHeight' }
+} as const;
+
 /**
- * The width an element takes in a row: its box and its two horizontal margins (O3). It is read from the computed style, in
+ * The room an element takes along the axis: its box and its two margins (O3). It is read from the computed style, in
  * the pixels of the layout like the `clientWidth` of the container: the box on the screen would follow a `transform` of the
  * element or of an ancestor.
  */
-function outerWidth(element: Element): number {
+function outerSize(element: Element, axis: 'x' | 'y'): number {
   const style = getComputedStyle(element);
   if (style.display === 'none') return 0;
+  const { size, start, end } = SIDES[axis];
   // With `border-box` the width is the whole box; otherwise the padding and the border come on top of it.
   const edges =
     style.boxSizing === 'border-box'
       ? []
-      : [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
-  return [style.width, style.marginLeft, style.marginRight, ...edges].reduce((sum, length) => sum + px(length), 0);
+      : [style[`padding${start}`], style[`padding${end}`], style[`border${start}Width`], style[`border${end}Width`]];
+  return [style[size], style[`margin${start}`], style[`margin${end}`], ...edges].reduce((sum, length) => sum + px(length), 0);
 }
 
 /**
@@ -55,7 +66,9 @@ function outerWidth(element: Element): number {
  *
  * Returns the function that stops the watching.
  */
-export function watchOverflow(container: HTMLElement, { items, rest, keep, onchange }: OverflowOptions): () => void {
+export function watchOverflow(container: HTMLElement, { items, rest, keep, axis = 'x', slack = 0, onchange }: OverflowOptions): () => void {
+  const sides = SIDES[axis];
+  const outer = (element: Element) => outerSize(element, axis);
   const entries = () => Array.from(container.querySelectorAll(items));
   const more = () => container.querySelector(rest) as Element;
   const kept = () => (keep === undefined ? [] : Array.from(container.querySelectorAll(keep)));
@@ -66,13 +79,13 @@ export function watchOverflow(container: HTMLElement, { items, rest, keep, oncha
     const style = getComputedStyle(container);
     // The room is the content box: `clientWidth` has the padding in it. Where there is no layout (a row that is not
     // shown, a test without one) the `clientWidth` is 0, and the padding must not make the room negative.
-    const room = Math.max(0, container.clientWidth - px(style.paddingLeft) - px(style.paddingRight));
+    const room = Math.max(0, container[sides.room] - px(style[`padding${sides.start}`]) - px(style[`padding${sides.end}`]));
     // A gap in percent stays in percent in the computed style: it is a part of the room.
-    const columnGap = style.getPropertyValue('column-gap');
-    const gap = columnGap.endsWith('%') ? (px(columnGap) * room) / 100 : px(columnGap);
+    const ownGap = style.getPropertyValue(sides.gap);
+    const gap = ownGap.endsWith('%') ? (px(ownGap) * room) / 100 : px(ownGap);
     // What is kept in the row takes its width and one gap from the room of the items.
-    const taken = kept().reduce((sum, element) => sum + outerWidth(element) + gap, 0);
-    const count = fitCount(entries().map(outerWidth), Math.max(0, room - taken), outerWidth(more()), gap);
+    const taken = kept().reduce((sum, element) => sum + outer(element) + gap, 0);
+    const count = fitCount(entries().map(outer), Math.max(0, room - taken) + slack, outer(more()), gap);
     // The text of the item for the rest may follow the count. It is unwatched while the owner draws and watched again in
     // the next frame, so that its new size is never a change inside the delivery of the observer (O10).
     if (observer && count !== told) {

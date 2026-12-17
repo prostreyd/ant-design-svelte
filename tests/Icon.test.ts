@@ -31,6 +31,7 @@ const EXPECTED: Record<IconName, string> = {
   'eye-off': '<path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8z"></path><circle cx="8" cy="8" r="2.1"></circle><path d="M2.6 13.4L13.4 2.6"></path>',
   'info': '<mask maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" id="CUT"><rect width="16" height="16" fill="#fff" stroke="none"></rect><circle cx="8" cy="4.9" r="1" fill="#000" stroke="none"></circle><path d="M8 7.4v4" stroke="#000" stroke-width="1.6"></path></mask><circle cx="8" cy="8" r="7" fill="currentColor" stroke="none" mask="CUT"></circle>',
   'loading': '<circle class="track" cx="8" cy="8" r="6"></circle><path class="arc" d="M8 2a6 6 0 0 1 6 6"></path>',
+  'plus': '<path d="M8 2.6v10.8M2.6 8h10.8"></path>',
   'remove': '<path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2"></path>',
   'search': '<circle cx="7" cy="7" r="4.6"></circle><path d="M10.4 10.4L14 14"></path>',
   'success': '<mask maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" id="CUT"><rect width="16" height="16" fill="#fff" stroke="none"></rect><path d="M4.8 8.2l2.3 2.3 4.2-4.6" stroke="#000" stroke-width="1.6"></path></mask><circle cx="8" cy="8" r="7" fill="currentColor" stroke="none" mask="CUT"></circle>',
@@ -54,7 +55,7 @@ const svgOf = (container: HTMLElement): SVGSVGElement => container.querySelector
 describe('Icon: the same drawing as before (I1, I2)', () => {
   it('the set is the fourteen names, and every name has a drawing', () => {
     expect([...ICON_NAMES].sort()).toEqual(Object.keys(EXPECTED).sort());
-    expect(ICON_NAMES).toHaveLength(21);
+    expect(ICON_NAMES).toHaveLength(22);
   });
 
   it.each(ICON_NAMES)('%s: draws what the old file drew', (name) => {

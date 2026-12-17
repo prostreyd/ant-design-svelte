@@ -68,6 +68,8 @@ const CASES: Record<string, Case> = {
   SkeletonImage: {},
   SkeletonInput: {},
   SkeletonNode: { props: { children } },
+  Tabs: { props: { type: 'editable-card', items: [{ key: 'a', label: 'A', children: 'One' }] }, aria: '[role="tablist"]' },
+  TabPane: { child: 'style' },
   Icon: { props: { children } },
   Row: { props: { children } },
   Col: { props: { children } },

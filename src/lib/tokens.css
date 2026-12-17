@@ -1046,6 +1046,41 @@
   --ads-skeleton-image-icon-size: 48px;
   --ads-skeleton-image-color: rgba(0, 0, 0, 0.25);
   --ads-skeleton-motion-duration: 1.4s;
+
+  /*
+   * Tabs: the values of the Ant Design token table (React 6.7.4, 2026-12-17, specs/tabs.md). The selected text is 4.1:1 and
+   * the hover text 3:1 against a white page: they follow the `primary-text` tokens, which `tokens-accessible.css` darkens.
+   */
+  --ads-tabs-color: var(--ads-color-text);
+  --ads-tabs-color-hover: var(--ads-color-primary-text-hover);
+  --ads-tabs-color-active: var(--ads-color-primary-text-active);
+  --ads-tabs-color-selected: var(--ads-color-primary-text);
+  --ads-tabs-color-disabled: var(--ads-color-text-disabled);
+  --ads-tabs-indicator-color: var(--ads-color-primary-text);
+  --ads-tabs-indicator-size: 2px;
+  --ads-tabs-border-color: var(--ads-color-border-secondary);
+  --ads-tabs-font-size: 14px;
+  --ads-tabs-font-size-lg: 16px;
+  --ads-tabs-icon-gap: 12px;
+  --ads-tabs-bar-gap: 16px;
+  --ads-tabs-gutter: 32px;
+  --ads-tabs-vertical-gutter: 16px;
+  --ads-tabs-vertical-content-gap: 24px;
+  --ads-tabs-item-padding: 12px 0;
+  --ads-tabs-item-padding-sm: 8px 0;
+  --ads-tabs-item-padding-lg: 16px 0;
+  --ads-tabs-vertical-item-padding: 8px 24px;
+  --ads-tabs-card-bg: rgba(0, 0, 0, 0.02);
+  --ads-tabs-card-selected-bg: var(--ads-color-bg-container);
+  --ads-tabs-card-gutter: 2px;
+  --ads-tabs-card-radius: 8px;
+  --ads-tabs-card-radius-sm: 6px;
+  --ads-tabs-card-padding: 8px 16px;
+  --ads-tabs-card-padding-sm: 4px 8px;
+  --ads-tabs-card-padding-lg: 11px 16px;
+  --ads-tabs-remove-color: var(--ads-color-text-tertiary);
+  --ads-tabs-edge-shadow: rgba(0, 0, 0, 0.08);
+  --ads-tabs-popup-max-height: 200px;
 }
 
 :root[data-theme='dark'] {
@@ -1499,6 +1534,10 @@
   --ads-skeleton-color: rgba(255, 255, 255, 0.12);
   --ads-skeleton-color-highlight: rgba(255, 255, 255, 0.07);
   --ads-skeleton-image-color: rgba(255, 255, 255, 0.25);
+
+  /* Tabs in the dark theme: the fill of a card, and a shadow that is seen on a dark page. */
+  --ads-tabs-card-bg: rgba(255, 255, 255, 0.04);
+  --ads-tabs-edge-shadow: rgba(0, 0, 0, 0.5);
 }
 
 /*

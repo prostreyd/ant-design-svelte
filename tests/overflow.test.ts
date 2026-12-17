@@ -361,4 +361,35 @@ describe('watchOverflow', () => {
     stop();
     expect(FakeResizeObserver.instances[0].disconnected).toBe(true);
   });
+
+  it('O11: a column is measured by its heights, its margins at the top and the bottom and its row gap', () => {
+    const { container, items, more } = row([10, 10, 10], 10, 0);
+    for (const item of [...items, more]) item.style.height = '40px';
+    items[1]!.style.marginTop = '16px';
+    items[1]!.style.paddingTop = '4px';
+    let height = 140;
+    Object.defineProperty(container, 'clientHeight', { configurable: true, get: () => height });
+    const onchange = vi.fn();
+    watchOverflow(container, { ...selectors, axis: 'y', onchange });
+    expect(onchange).toHaveBeenLastCalledWith(null);
+    height = 139;
+    FakeResizeObserver.instances[0]!.callback();
+    expect(onchange).toHaveBeenLastCalledWith(1);
+    container.style.rowGap = '10px';
+    height = 160;
+    FakeResizeObserver.instances[0]!.callback();
+    expect(onchange).toHaveBeenLastCalledWith(null);
+    height = 159;
+    FakeResizeObserver.instances[0]!.callback();
+    expect(onchange).toHaveBeenLastCalledWith(1);
+  });
+
+  it('O12: slack lets the items be so many pixels over the room', () => {
+    const { container } = row([100, 100], 40, 199);
+    const onchange = vi.fn();
+    watchOverflow(container, { ...selectors, onchange });
+    expect(onchange).toHaveBeenLastCalledWith(1);
+    watchOverflow(container, { ...selectors, slack: 1, onchange });
+    expect(onchange).toHaveBeenLastCalledWith(null);
+  });
 });
