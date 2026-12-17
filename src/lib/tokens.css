@@ -1026,6 +1026,26 @@
   --ads-badge-volcano-text: #ffffff;
   --ads-badge-gold-text: #000000;
   --ads-badge-lime-text: #000000;
+
+  /*
+   * Skeleton: the sizes and the fill of the public React demo (measured 2026-12-17, specs/skeleton.md). The highlight is a
+   * light over the fill; the two together are the brightest color of that demo. The heights of the shapes are the
+   * `--ads-control-height*` tokens and their corners the ones of the Button and the Input.
+   */
+  --ads-skeleton-color: rgba(0, 0, 0, 0.06);
+  --ads-skeleton-color-highlight: rgba(0, 0, 0, 0.1);
+  --ads-skeleton-radius: 4px;
+  --ads-skeleton-title-height: 16px;
+  --ads-skeleton-title-gap: 24px;
+  --ads-skeleton-line-height: 16px;
+  --ads-skeleton-line-gap: 16px;
+  --ads-skeleton-avatar-gap: 16px;
+  --ads-skeleton-avatar-title-offset: 12px;
+  --ads-skeleton-avatar-title-gap: 28px;
+  --ads-skeleton-image-size: 96px;
+  --ads-skeleton-image-icon-size: 48px;
+  --ads-skeleton-image-color: rgba(0, 0, 0, 0.25);
+  --ads-skeleton-motion-duration: 1.4s;
 }
 
 :root[data-theme='dark'] {
@@ -1474,6 +1494,11 @@
   --ads-badge-status-default: rgba(255, 255, 255, 0.25);
   --ads-badge-status-error: #dc4446;
   --ads-badge-status-warning: #d89614;
+
+  /* Skeleton in the dark theme: the fill of the dark React demo and a light over it. */
+  --ads-skeleton-color: rgba(255, 255, 255, 0.12);
+  --ads-skeleton-color-highlight: rgba(255, 255, 255, 0.07);
+  --ads-skeleton-image-color: rgba(255, 255, 255, 0.25);
 }
 
 /*

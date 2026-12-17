@@ -202,6 +202,14 @@ const OPERATORS = [
   { id: 'badge-roll-way', description: 'the digits roll the wrong way', pattern: /Number\(next\) > Number\(previous\)/g, replace: 'Number(next) < Number(previous)' },
   { id: 'badge-spoken', description: 'the title is not read', pattern: /title \|\| full\)/g, replace: 'full)' },
 
+  // Skeleton
+  { id: 'skeleton-class', description: 'corrupt a Skeleton class name', pattern: /'ads-skeleton[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
+  { id: 'skeleton-default-loading', description: 'the content is shown by default', pattern: /loading = true,/g, replace: 'loading = false,' },
+  { id: 'skeleton-rows', description: 'the default number of lines is swapped', pattern: /title && !avatar \? 3 : 2/g, replace: 'title && !avatar ? 2 : 3' },
+  { id: 'skeleton-last-line', description: 'three lines beside an avatar are all full', pattern: /rows <= 2 \? undefined/g, replace: 'rows <= 3 ? undefined' },
+  { id: 'skeleton-avatar-shape', description: 'the avatar is never a square by itself', pattern: /title && !paragraph \? 'square'/g, replace: "false ? 'square'" },
+  { id: 'skeleton-hidden', description: 'the shapes are exposed', pattern: /aria-hidden="true"\n  \{\.\.\.rest\}/g, replace: '{...rest}' },
+
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },

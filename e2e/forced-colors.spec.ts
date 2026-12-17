@@ -793,3 +793,25 @@ test.describe('Forced colors: Badge', () => {
     expect(await computed(dot, 'border-top-color')).toBe(text);
   });
 });
+
+// The fill of a skeleton is dropped by the system: an outline draws its shapes and takes no room (specs/skeleton.md).
+test.describe('Forced colors: Skeleton', () => {
+  test('every shape has an outline in a system color, and the light is off', async ({ page }) => {
+    await page.goto('/#skeleton');
+    await page.emulateMedia({ forcedColors: 'active' });
+    const gray = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.color = 'GrayText';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    for (const shape of [page.getByTestId('big').locator('.ads-skeleton-title'), page.getByTestId('big').locator('.ads-skeleton-avatar'), page.getByTestId('image')]) {
+      expect(await computed(shape, 'outline-style')).toBe('solid');
+      expect(await computed(shape, 'outline-width')).toBe('1px');
+      expect(await computed(shape, 'outline-color')).toBe(gray);
+      expect(await computed(shape, 'background-image')).toBe('none');
+    }
+    expect((await page.getByTestId('image').boundingBox())!.width).toBe(96);
+  });
+});

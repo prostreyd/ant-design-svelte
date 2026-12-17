@@ -97,6 +97,30 @@ export type {
   BadgeStatus,
   BadgeStyles
 } from './Badge/types.js';
+export { default as Skeleton } from './Skeleton/Skeleton.svelte';
+export { default as SkeletonAvatar } from './Skeleton/SkeletonAvatar.svelte';
+export { default as SkeletonButton } from './Skeleton/SkeletonButton.svelte';
+export { default as SkeletonImage } from './Skeleton/SkeletonImage.svelte';
+export { default as SkeletonInput } from './Skeleton/SkeletonInput.svelte';
+export { default as SkeletonNode } from './Skeleton/SkeletonNode.svelte';
+export type {
+  SkeletonAvatarOptions,
+  SkeletonAvatarProps,
+  SkeletonAvatarShape,
+  SkeletonButtonProps,
+  SkeletonButtonShape,
+  SkeletonClassNames,
+  SkeletonImageProps,
+  SkeletonInputProps,
+  SkeletonNodeProps,
+  SkeletonParagraphOptions,
+  SkeletonProps,
+  SkeletonSemanticName,
+  SkeletonSize,
+  SkeletonStyles,
+  SkeletonTitleOptions,
+  SkeletonWidth
+} from './Skeleton/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';
