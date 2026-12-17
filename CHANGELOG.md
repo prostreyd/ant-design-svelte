@@ -9,6 +9,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Tabs` with `TabPane`: one of several panels in the same place. The tabs are written as markup or as an array (`items`), as a
+  line, as cards or as cards that can be closed and added, at any side of the panel. A bar with too many tabs scrolls with a
+  wheel or a finger, and its "…" button lists the hidden ones, on a phone too. Unlike Ant Design the list of tabs holds only
+  tabs for a screen reader, `tabBarStyle` can take the gray line away, and a closed tab hands the focus to its neighbor.
+
 ## [0.30.0] - 2026-12-17
 
 ### Added

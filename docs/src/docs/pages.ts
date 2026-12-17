@@ -59,6 +59,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/table/', section: 'components', title: 'tb.title', description: 'seo.table' },
   { path: '/components/badge/', section: 'components', title: 'bd.title', description: 'seo.badge' },
   { path: '/components/skeleton/', section: 'components', title: 'sk.title', description: 'seo.skeleton' },
+  { path: '/components/tabs/', section: 'components', title: 'tabs.title', description: 'seo.tabs' },
   { path: '/components/tag/', section: 'components', title: 'tg.title', description: 'seo.tag' },
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
 ];
@@ -107,7 +108,8 @@ export const componentGroups: ComponentGroup[] = [
     items: [
       { name: 'Menu', note: 'n.menu', phase: 'now', path: '/components/menu/' },
       { name: 'Dropdown', note: 'n.dropdown', phase: 'now', path: '/components/dropdown/' },
-      { name: 'Pagination', note: 'n.pagination', phase: 'now', path: '/components/pagination/' }
+      { name: 'Pagination', note: 'n.pagination', phase: 'now', path: '/components/pagination/' },
+      { name: 'Tabs', note: 'n.tabs', phase: 'now', path: '/components/tabs/' }
     ]
   },
   {

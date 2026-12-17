@@ -49,6 +49,8 @@ export const COMPONENT_API: Record<string, Source[]> = {
   SkeletonImage: [{ page: 'skeleton', table: 'imageRows' }],
   SkeletonInput: [{ page: 'skeleton', table: 'inputRows' }],
   SkeletonNode: [{ page: 'skeleton', table: 'nodeRows' }],
+  Tabs: [{ page: 'tabs', table: 'apiRows' }],
+  TabPane: [{ page: 'tabs', table: 'paneRows' }],
   Tag: [{ page: 'tag', table: 'apiRows' }],
   CheckableTag: [{ page: 'tag', table: 'checkableRows' }],
   CheckableTagGroup: [{ page: 'tag', table: 'groupRows' }],

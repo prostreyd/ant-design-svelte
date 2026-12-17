@@ -87,6 +87,9 @@
   {:else if name === 'Skeleton'}
     <circle class="acc" cx="30" cy="24" r="12" /><rect class="fl" x="52" y="16" width="44" height="8" rx="4" />
     <rect class="fl" x="52" y="36" width="92" height="8" rx="4" /><rect class="fl" x="52" y="52" width="62" height="8" rx="4" />
+  {:else if name === 'Tabs'}
+    <path d="M14 28h132" /><path class="acc" d="M14 28h34" /><rect class="fl" x="16" y="14" width="30" height="7" rx="3" />
+    <rect class="fl" x="60" y="14" width="30" height="7" rx="3" /><rect class="fl" x="104" y="14" width="30" height="7" rx="3" /><path d="M14 42h110M14 56h76" />
   {:else if name === 'Tag'}
     <rect x="14" y="16" width="38" height="16" rx="4" /><rect class="fl" x="58" y="16" width="38" height="16" rx="4" />
     <rect x="102" y="16" width="44" height="16" rx="4" /><path class="acc" d="M134 21l6 6M140 21l-6 6" />

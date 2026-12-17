@@ -31,6 +31,7 @@ import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
+import { demos as tabsDemos } from '../src/docs/data/tabs.ts';
 import { demos as skeletonDemos } from '../src/docs/data/skeleton.ts';
 import { allPages, componentGroups, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
 
@@ -73,7 +74,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -306,6 +307,7 @@ const EXAMPLES = [
   ['tag', tagDemos],
   ['badge', badgeDemos],
   ['skeleton', skeletonDemos],
+  ['tabs', tabsDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -524,7 +526,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -2472,6 +2474,119 @@ test.describe('Skeleton page', () => {
       await list.getByRole('switch', { name: 'Loading' }).click();
       await expect(list.locator('.ads-skeleton')).toHaveCount(0);
       expect(await heights(), 'the list').toEqual(items);
+    });
+  }
+});
+
+test.describe('Tabs page', () => {
+  const demoOf = (page: Page, title: string) =>
+    page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).locator('.demo-pre');
+
+  test('every example is the real component', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(tabsDemos.length);
+    for (let i = 0; i < tabsDemos.length; i++) await expect(examples.nth(i).locator('.demo-pre .ads-tabs').first()).toBeVisible();
+  });
+
+  test('add and close example: a new tab is selected, the closed one hands the selection on', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const demo = demoOf(page, 'Add and close');
+    await demo.getByRole('button', { name: 'Add tab' }).click();
+    await expect(demo.getByRole('tab', { name: 'File 3' })).toHaveAttribute('aria-selected', 'true');
+    await demo.getByRole('button', { name: 'Close File 3' }).click();
+    await expect(demo.getByRole('tab', { name: 'File 2' })).toHaveAttribute('aria-selected', 'true');
+    await expect(demo.getByRole('button', { name: 'Close Home' })).toHaveCount(0);
+  });
+
+  test('own list example: the search finds a hidden tab', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const demo = demoOf(page, 'Own list of hidden tabs');
+    await demo.locator('.ads-tabs-more').click();
+    await page.getByRole('textbox', { name: 'Find a city' }).fill('osl');
+    await page.getByRole('button', { name: 'Oslo' }).click();
+    await expect(demo.getByRole('tab', { name: 'Oslo' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('textbox', { name: 'Find a city' })).toBeHidden();
+  });
+
+  test('refuse example: the tab changes only when the page lets it', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const demo = demoOf(page, 'Refuse a change');
+    await demo.getByRole('tab', { name: 'Payment' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Confirm the address first.');
+    await expect(demo.getByRole('tab', { name: 'Address' })).toHaveAttribute('aria-selected', 'true');
+    await demo.getByRole('switch').click();
+    await demo.getByRole('tab', { name: 'Payment' }).click();
+    await expect(demo.getByRole('tab', { name: 'Payment' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  // Found in the second check in three views: the box cut the focus ring of the first tab and all of the ring of the panel.
+  test('own bar example: the focus rings are not cut at the sides', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const room = await demoOf(page, 'Own bar').locator('.scroll').evaluate((element) => {
+      const view = element.getBoundingClientRect();
+      const label = element.querySelector('.ads-tabs-tab-content')!.getBoundingClientRect();
+      const panel = element.querySelector('[role="tabpanel"]')!.getBoundingClientRect();
+      return Math.round(Math.min(label.left - view.left, panel.left - view.left, view.left + element.clientWidth - panel.right));
+    });
+    expect(room).toBeGreaterThanOrEqual(4);
+  });
+
+  // Asked by the maintainer: nothing in the example showed that the bar stays.
+  test('own bar example: a wheel takes the text above away, the bar stops at the top of the box', async ({ page }) => {
+    await open(page, 'components/tabs/');
+    const box = demoOf(page, 'Own bar').locator('.scroll');
+    await box.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const places = () => box.evaluate((element) => {
+      const top = element.getBoundingClientRect().top + element.clientTop;
+      const at = (selector: string) => Math.round(element.querySelector(selector)!.getBoundingClientRect().top - top);
+      return { title: at('strong'), bar: at('.sticky'), line: at('[role="tabpanel"] li') };
+    });
+    const before = await places();
+    expect(before.bar).toBeGreaterThan(40);
+    await box.hover();
+    await page.mouse.wheel(0, 150);
+    await expect.poll(async () => (await places()).bar).toBe(0);
+    const after = await places();
+    expect(after.title).toBeLessThan(0);
+    expect(after.line).toBeLessThan(before.line);
+    // Nothing shows above the bar: what is drawn in the corner of the box is the bar itself.
+    const covered = await box.evaluate((element) => {
+      const r = element.getBoundingClientRect();
+      return document.elementFromPoint(r.left + element.clientLeft + 20, r.top + element.clientTop + 2)?.closest('.sticky') !== null;
+    });
+    expect(covered).toBe(true);
+  });
+
+  for (const width of [320, 390, 768]) {
+    test.describe(`a finger at ${width} px`, () => {
+      test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can drive a real finger');
+      test.use({ hasTouch: true, viewport: { width, height: 800 } });
+
+      test('own bar example: a drag scrolls the box and not the page, the bar stops at the top', async ({ page }) => {
+        await open(page, 'components/tabs/');
+        const box = demoOf(page, 'Own bar').locator('.scroll');
+        await box.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const before = await page.evaluate(() => window.scrollY);
+        const place = (await box.boundingBox())!;
+        const cdp = await page.context().newCDPSession(page);
+        const at = (y: number) => [{ x: place.x + 100, y, id: 1 }];
+        const start = place.y + place.height - 40;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(start) });
+        for (let step = 1; step <= 12; step++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(start - 13 * step) });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => box.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+        const bar = () => box.evaluate((element) => Math.round(element.querySelector('.sticky')!.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop));
+        await expect.poll(bar).toBe(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        // The bar that stays is still a bar: a tap changes the panel under it.
+        await box.getByRole('tab', { name: 'Method' }).tap();
+        await expect(box.getByText('Peel and slice the apples.')).toBeAttached();
+        await expect(box.getByRole('tab', { name: 'Method' })).toHaveAttribute('aria-selected', 'true');
+      });
     });
   }
 });

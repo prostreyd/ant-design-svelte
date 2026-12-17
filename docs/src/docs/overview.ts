@@ -33,5 +33,6 @@ export const WIREFRAMES = [
   'Popconfirm',
   'Tag',
   'Badge',
-  'Skeleton'
+  'Skeleton',
+  'Tabs'
 ] as const;
