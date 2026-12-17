@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-17
+
 ### Added
 
 - `Skeleton`: a gray outline of the content that is still loading, with a title, lines of text and an avatar, whose sizes and
