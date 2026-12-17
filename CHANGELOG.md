@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-17
+
 ### Added
 
 - `Tabs` with `TabPane`: one of several panels in the same place. The tabs are written as markup or as an array (`items`), as a
