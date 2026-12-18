@@ -14,7 +14,13 @@
   </div>
   <div class="field">
     <span class="caption">class and style; the token puts the title at the very start</span>
-    <Divider class="compact" style="--ads-divider-orientation-margin: 0" titlePlacement="start">Notes</Divider>
+    <Divider
+      class="compact"
+      style="--ads-divider-orientation-margin: 0"
+      titlePlacement="start"
+    >
+      Notes
+    </Divider>
   </div>
 </div>
 
