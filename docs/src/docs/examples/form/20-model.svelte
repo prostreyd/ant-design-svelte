@@ -34,7 +34,11 @@
           <Input bind:value={values.username} status={field.status} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="email" label="Email" rules={[{ type: 'email', message: 'Not an email address' }]}>
+      <FormItem
+        name="email"
+        label="Email"
+        rules={[{ type: 'email', message: 'Not an email address' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={values.email} status={field.status} {...field.attrs} />
         {/snippet}

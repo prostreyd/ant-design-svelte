@@ -24,7 +24,12 @@
 <div class="stack">
   <div class="field">
     <span class="caption">titleRender: a title of your own, told about its node</span>
-    <Tree aria-label="Custom titles" treeData={parks} expandedKeys={['north']} titleRender={withCount} />
+    <Tree
+      aria-label="Custom titles"
+      treeData={parks}
+      expandedKeys={['north']}
+      titleRender={withCount}
+    />
   </div>
 </div>
 

@@ -34,7 +34,11 @@
 
 <div class="stack">
   <div class="field">
-    <InputSearch aria-label="Search the parks" placeholder="Search, for example: tower" oninput={(event) => search(event.currentTarget.value)} />
+    <InputSearch
+      aria-label="Search the parks"
+      placeholder="Search, for example: tower"
+      oninput={(event) => search(event.currentTarget.value)}
+    />
     <Tree
       bind:this={tree}
       bind:expandedKeys

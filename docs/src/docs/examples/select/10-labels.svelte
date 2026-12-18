@@ -9,7 +9,12 @@
 <label for="select-labels-fruit">Fruit</label>
 <Select id="select-labels-fruit" options={fruit} placeholder="label for" style="width: 200px" />
 
-<Select aria-label="Favourite fruit" options={fruit} placeholder="aria-label" style="width: 200px" />
+<Select
+  aria-label="Favourite fruit"
+  options={fruit}
+  placeholder="aria-label"
+  style="width: 200px"
+/>
 
 <span id="select-labels-colour">Colour</span>
 <Select

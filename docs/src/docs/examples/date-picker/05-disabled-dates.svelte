@@ -12,7 +12,10 @@
 <div class="stack">
   <div class="field">
     <span class="caption">disabledDate: working days only</span>
-    <DatePicker aria-label="Working day" disabledDate={(date, { type }) => type === 'date' && weekend(date)} />
+    <DatePicker
+      aria-label="Working day"
+      disabledDate={(date, { type }) => type === 'date' && weekend(date)}
+    />
   </div>
   <div class="field">
     <span class="caption">minDate and maxDate: the rest of this month</span>

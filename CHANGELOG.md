@@ -32,6 +32,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - `Tabs`: in Firefox a bar with too many tabs was a stop of the `Tab` key of its own, with a focus ring around all of it.
 
+### Documentation
+
+- The code of the examples and of the README files puts every attribute of a tag that does not fit in a line of 100
+  characters on a line of its own; a test holds it.
+
 ## [0.31.0] - 2026-12-17
 
 ### Added

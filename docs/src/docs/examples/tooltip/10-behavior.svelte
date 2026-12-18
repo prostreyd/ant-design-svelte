@@ -10,7 +10,11 @@
   <Tooltip title="flips to the right" placement="left">
     <Button>Flips</Button>
   </Tooltip>
-  <Tooltip title="stays on the left, and runs off the screen" placement="left" autoAdjustOverflow={false}>
+  <Tooltip
+    title="stays on the left, and runs off the screen"
+    placement="left"
+    autoAdjustOverflow={false}
+  >
     <Button>autoAdjustOverflow off</Button>
   </Tooltip>
 </div>

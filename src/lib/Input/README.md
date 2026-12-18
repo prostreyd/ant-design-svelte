@@ -25,7 +25,14 @@ import 'svelte-ant-design/tokens.css';
   let name = $state('');
 </script>
 
-<Input bind:value={name} aria-label="Name" placeholder="Your name" allowClear showCount maxlength={40} />
+<Input
+  bind:value={name}
+  aria-label="Name"
+  placeholder="Your name"
+  allowClear
+  showCount
+  maxlength={40}
+/>
 ```
 
 A field has no label of its own: name it with an external `<label for>` (and the `id` of the field), `aria-label`
@@ -53,16 +60,33 @@ When the parent has to decide whether an edit goes through, use a function bindi
 edit puts the old text back:
 
 ```svelte
-<Input bind:value={() => digits, (next) => (/^\d*$/.test(next) ? (digits = next) : undefined)} aria-label="Digits" />
+<Input
+  bind:value={() => digits, (next) => (/^\d*$/.test(next) ? (digits = next) : undefined)}
+  aria-label="Digits"
+/>
 ```
 
 The other four components:
 
 ```svelte
-<InputTextArea bind:value={notes} autoSize={{ minRows: 2, maxRows: 6 }} showCount aria-label="Notes" />
+<InputTextArea
+  bind:value={notes}
+  autoSize={{ minRows: 2, maxRows: 6 }}
+  showCount
+  aria-label="Notes"
+/>
 <InputPassword bind:value={password} bind:visible={shown} aria-label="Password" />
-<InputSearch onsearch={(value, event, { source }) => search(value)} enterButton aria-label="Search" />
-<InputOTP bind:value={code} length={6} onchange={(value) => verify(value)} aria-label="Verification code" />
+<InputSearch
+  onsearch={(value, event, { source }) => search(value)}
+  enterButton
+  aria-label="Search"
+/>
+<InputOTP
+  bind:value={code}
+  length={6}
+  onchange={(value) => verify(value)}
+  aria-label="Verification code"
+/>
 ```
 
 ## Input props

@@ -44,12 +44,21 @@
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="website" label="Website" rules={[{ type: 'url' }]} extra="Optional, but it must be a url.">
+      <FormItem
+        name="website"
+        label="Website"
+        rules={[{ type: 'url' }]}
+        extra="Optional, but it must be a url."
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="code" label="Code" rules={[{ len: 6, message: 'The code has exactly ${len} characters' }, { pattern: /^\d+$/, message: 'Digits only' }]}>
+      <FormItem
+        name="code"
+        label="Code"
+        rules={[{ len: 6, message: 'The code has exactly ${len} characters' }, { pattern: /^\d+$/, message: 'Digits only' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

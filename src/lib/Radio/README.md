@@ -54,7 +54,14 @@ For your own layout put `Radio` elements in the group instead of `options`; each
 `buttonStyle="solid"` fills the checked button and `size` sets its height:
 
 ```svelte
-<RadioGroup bind:value={city} optionType="button" buttonStyle="solid" size="large" options={['Hangzhou', 'Shanghai']} aria-label="City" />
+<RadioGroup
+  bind:value={city}
+  optionType="button"
+  buttonStyle="solid"
+  size="large"
+  options={['Hangzhou', 'Shanghai']}
+  aria-label="City"
+/>
 ```
 
 When the parent has to decide whether a choice goes through (for example after a request), use a function binding

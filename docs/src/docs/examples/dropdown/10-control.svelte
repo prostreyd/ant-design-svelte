@@ -10,10 +10,19 @@
   <div class="field">
     <span class="caption">bind:open with trigger=&#123;[]&#125;: another button opens and closes it; a choice and Escape close it too</span>
     <div class="row">
-      <Dropdown bind:open={controlled} trigger={[]} menu={{ items: [{ key: 'a', label: 'Action' }] }}>
+      <Dropdown
+        bind:open={controlled}
+        trigger={[]}
+        menu={{ items: [{ key: 'a', label: 'Action' }] }}
+      >
         <Button>Controlled</Button>
       </Dropdown>
-      <Button type="primary" onclick={() => (controlled = !controlled)}>{controlled ? 'Close' : 'Open'} it</Button>
+      <Button
+        type="primary"
+        onclick={() => (controlled = !controlled)}
+      >
+        {controlled ? 'Close' : 'Open'} it
+      </Button>
     </div>
     <span role="status">open: {controlled}</span>
   </div>

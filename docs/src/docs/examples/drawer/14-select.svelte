@@ -11,7 +11,13 @@
   <Drawer bind:open title="Where to?">
     <div class="field">
       <span class="caption">City</span>
-      <Select aria-label="City" showSearch options={['lisbon', 'porto', 'faro']} bind:value={city} style="width: 200px" />
+      <Select
+        aria-label="City"
+        showSearch
+        options={['lisbon', 'porto', 'faro']}
+        bind:value={city}
+        style="width: 200px"
+      />
     </div>
   </Drawer>
 </div>

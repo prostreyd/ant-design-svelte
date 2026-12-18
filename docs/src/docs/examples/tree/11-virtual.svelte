@@ -14,8 +14,18 @@
   <div class="field">
     <span class="caption">10 200 nodes; only the rows in view are in the page</span>
     <div class="row">
-      <Button size="small" onclick={() => tree!.scrollTo({ key: 'g100-25', align: 'top' })}>Scroll to item 100.25</Button>
-      <Button size="small" onclick={() => tree!.scrollTo({ key: 'g0', align: 'top' })}>To the top</Button>
+      <Button
+        size="small"
+        onclick={() => tree!.scrollTo({ key: 'g100-25', align: 'top' })}
+      >
+        Scroll to item 100.25
+      </Button>
+      <Button
+        size="small"
+        onclick={() => tree!.scrollTo({ key: 'g0', align: 'top' })}
+      >
+        To the top
+      </Button>
     </div>
     <Tree bind:this={tree} aria-label="Many nodes" {treeData} height={240} defaultExpandAll />
   </div>

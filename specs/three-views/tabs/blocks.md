@@ -77,4 +77,4 @@ the scenarios that missed them were made stronger.
   Test: `e2e/tabs.spec.ts` ("A11y: a bar that scrolls is no Tab stop of its own").
   Also tried: Chromium and WebKit, a bar in a Card in a Modal.
 
-<!-- three-views stamp: date=2026-12-17 component=9ffc896ef1b7 sections=d59032131637 basic=6e84f22a8af2 items=63f7799af5b2 icon=3dac61324098 size=833146b435df card=6b9ee2981c7a editable=4a85fc45caf6 many=b17765657e4a more=723fd907b1ed placement=86c8e36a6a93 centered=5915ddc60cb3 indicator=aa433a4715f3 extra=fb7445f1427d bar=6af1a6325b04 panels=d90d6b69e4e2 guard=00f549f43aaf semantic=b47ffdae0fb1 icons=b65729064489 #api=d59032131637 #parts=d59032131637 #tokens=d59032131637 -->
+<!-- three-views stamp: date=2026-12-18 component=9ffc896ef1b7 sections=d59032131637 basic=6e84f22a8af2 items=63f7799af5b2 icon=3dac61324098 size=833146b435df card=6b9ee2981c7a editable=4a85fc45caf6 many=b17765657e4a more=6af3cce585ac placement=2006b9eb413f centered=5915ddc60cb3 indicator=aa433a4715f3 extra=396fea107def bar=6b60229f11d0 panels=d90d6b69e4e2 guard=00f549f43aaf semantic=b47ffdae0fb1 icons=b65729064489 #api=d59032131637 #parts=d59032131637 #tokens=d59032131637 -->

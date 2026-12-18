@@ -22,7 +22,13 @@
   <strong>{value}</strong>
 {/snippet}
 {#snippet action({ record }: { record: Person })}
-  <button type="button" class="link" onclick={() => (said = `Invited ${record.name}`)}>Invite {record.name}</button>
+  <button
+    type="button"
+    class="link"
+    onclick={() => (said = `Invited ${record.name}`)}
+  >
+    Invite {record.name}
+  </button>
 {/snippet}
 
 <div class="stack">

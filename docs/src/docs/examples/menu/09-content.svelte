@@ -18,13 +18,27 @@
 </script>
 
 {#snippet house()}
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+  <svg
+    viewBox="0 0 16 16"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+  >
     <path d="M2 8l6-5 6 5M4 7v6h8V7" />
   </svg>
 {/snippet}
 
 {#snippet people()}
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+  <svg
+    viewBox="0 0 16 16"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+  >
     <circle cx="8" cy="5" r="2.5" />
     <path d="M3 13c0-3 2-4.5 5-4.5s5 1.5 5 4.5" />
   </svg>
@@ -46,14 +60,26 @@
   <div class="field">
     <span class="caption">label and icon as snippets; expandIcon replaces the arrow (it gets open, disabled, key)</span>
     <div class="frame">
-      <Menu aria-label="Custom content" mode="inline" {items} expandIcon={plusMinus} openKeys={['users']} />
+      <Menu
+        aria-label="Custom content"
+        mode="inline"
+        {items}
+        expandIcon={plusMinus}
+        openKeys={['users']}
+      />
     </div>
   </div>
 
   <div class="field">
     <span class="caption">overflowedIndicator replaces the dots of a bar that does not fit; overflowLabel names it</span>
     <div class="narrow">
-      <Menu aria-label="Custom indicator" mode="horizontal" items={wide} overflowedIndicator={more} overflowLabel="More sections" />
+      <Menu
+        aria-label="Custom indicator"
+        mode="horizontal"
+        items={wide}
+        overflowedIndicator={more}
+        overflowLabel="More sections"
+      />
     </div>
   </div>
 </div>

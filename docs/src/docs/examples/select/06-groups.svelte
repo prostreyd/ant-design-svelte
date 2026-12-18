@@ -30,7 +30,14 @@
   let country = $state<SelectValue | null>('kg');
 </script>
 
-<Select bind:value={person} aria-label="Person" placeholder="Pick a person" showSearch options={people} style="width: 240px" />
+<Select
+  bind:value={person}
+  aria-label="Person"
+  placeholder="Pick a person"
+  showSearch
+  options={people}
+  style="width: 240px"
+/>
 <span>{person === null ? 'Nobody is chosen' : JSON.stringify(person)}</span>
 
 <Select

@@ -16,9 +16,20 @@
 
 <div class="stage">
   <div class="sheet">
-    <Form {form} name="dynamic" labelCol={{ span: 8 }} wrapperCol={{ span: 16 }} initialValues={{ users: [{ name: 'Ann' }, { name: '' }] }}>
+    <Form
+      {form}
+      name="dynamic"
+      labelCol={{ span: 8 }}
+      wrapperCol={{ span: 16 }}
+      initialValues={{ users: [{ name: 'Ann' }, { name: '' }] }}
+    >
       {#each Array.from({ length: count }, (_, index) => index) as index (index)}
-        <FormItem name={['users', index, 'name']} label="Name {index + 1}" preserve={false} rules={[{ required: true, message: 'Please input a name' }]}>
+        <FormItem
+          name={['users', index, 'name']}
+          label="Name {index + 1}"
+          preserve={false}
+          rules={[{ required: true, message: 'Please input a name' }]}
+        >
           {#snippet children(field)}
             <Input bind:value={field.value} status={field.status} {...field.attrs} />
           {/snippet}

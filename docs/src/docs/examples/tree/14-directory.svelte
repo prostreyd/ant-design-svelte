@@ -26,7 +26,13 @@
       <Radio value="doubleClick">doubleClick</Radio>
       <Radio value="none">false</Radio>
     </RadioGroup>
-    <DirectoryTree aria-label="Files" treeData={files} multiple {expandAction} expandedKeys={['src']} />
+    <DirectoryTree
+      aria-label="Files"
+      treeData={files}
+      multiple
+      {expandAction}
+      expandedKeys={['src']}
+    />
   </div>
 </div>
 

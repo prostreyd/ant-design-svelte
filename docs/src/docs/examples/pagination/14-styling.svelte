@@ -5,7 +5,12 @@
 <div class="stack">
   <div class="field">
     <span class="caption">class and style on the root</span>
-    <Pagination class="demo-boxed" style="--ads-pagination-item-radius: 16px" total={50} aria-label="Pagination with a class" />
+    <Pagination
+      class="demo-boxed"
+      style="--ads-pagination-item-radius: 16px"
+      total={50}
+      aria-label="Pagination with a class"
+    />
   </div>
 
   <div class="field">

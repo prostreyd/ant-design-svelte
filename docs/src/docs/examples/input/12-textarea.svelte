@@ -20,8 +20,17 @@
   onclear={() => (log = 'onclear')}
 />
 <span role="status">{log}; Enter pressed {presses} times</span>
-<InputTextArea count={{ max: 20, show: true }} value="a note that is longer than twenty characters" aria-label="Soft limit" />
+<InputTextArea
+  count={{ max: 20, show: true }}
+  value="a note that is longer than twenty characters"
+  aria-label="Soft limit"
+/>
 <InputTextArea status="error" variant="filled" aria-label="Filled error" value="Filled, error" />
-<InputTextArea size="small" variant="underlined" aria-label="Small underlined" placeholder="Small, underlined" />
+<InputTextArea
+  size="small"
+  variant="underlined"
+  aria-label="Small underlined"
+  placeholder="Small, underlined"
+/>
 <InputTextArea disabled aria-label="Disabled" value="Disabled" />
 <InputTextArea readonly aria-label="Read only" value="Read only" />

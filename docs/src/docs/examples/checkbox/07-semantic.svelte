@@ -3,7 +3,13 @@
 </script>
 
 <!-- class goes to the root; classNames adds classes to the root, icon and label parts. -->
-<Checkbox checked class="spaced" classNames={{ root: 'halo', label: 'strong' }}>With classes</Checkbox>
+<Checkbox
+  checked
+  class="spaced"
+  classNames={{ root: 'halo', label: 'strong' }}
+>
+  With classes
+</Checkbox>
 
 <!-- styles are inline styles per part; custom properties work too. -->
 <Checkbox
@@ -18,7 +24,10 @@
 </Checkbox>
 
 <!-- style is the inline style of the root; styles.root is written after it and wins. -->
-<Checkbox style="outline: 2px dashed #8c8c8c; outline-offset: 2px" styles={{ root: { opacity: 0.85 } }}>
+<Checkbox
+  style="outline: 2px dashed #8c8c8c; outline-offset: 2px"
+  styles={{ root: { opacity: 0.85 } }}
+>
   With style
 </Checkbox>
 

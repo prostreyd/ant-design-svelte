@@ -23,8 +23,21 @@
 
 <!-- name, required and type are native: the form submits the text of each field. -->
 <form onsubmit={submit} onreset={reset}>
-  <Input bind:value={email} type="email" name="email" required aria-label="Email" placeholder="Email" />
-  <InputPassword bind:value={password} name="password" required autocomplete="new-password" aria-label="New password" />
+  <Input
+    bind:value={email}
+    type="email"
+    name="email"
+    required
+    aria-label="Email"
+    placeholder="Email"
+  />
+  <InputPassword
+    bind:value={password}
+    name="password"
+    required
+    autocomplete="new-password"
+    aria-label="New password"
+  />
   <InputTextArea bind:value={about} name="about" aria-label="About you" placeholder="About you" />
   <Input type="number" name="age" aria-label="Age" placeholder="Age" />
   <span>

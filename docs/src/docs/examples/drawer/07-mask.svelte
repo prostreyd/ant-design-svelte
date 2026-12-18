@@ -32,7 +32,12 @@
     <Button onclick={() => clicks++}>Count a click</Button>
     <output class="caption">clicks: {clicks}</output>
   </div>
-  <Drawer bind:open title="Drawer: {kinds.find((entry) => entry.id === kind)?.label}" {mask} keyboard={kind !== 'keys'}>
+  <Drawer
+    bind:open
+    title="Drawer: {kinds.find((entry) => entry.id === kind)?.label}"
+    {mask}
+    keyboard={kind !== 'keys'}
+  >
     <p>{kind === 'none' ? 'The page behind is not dimmed: press "Count a click" while this panel is open.' : 'Press the mask, or Escape.'}</p>
     <p>{kind === 'fixed' ? 'The mask does not close it; the close button and Escape do.' : ''}</p>
     <p>{kind === 'keys' ? 'Escape does nothing here; the mask and the close button close it.' : ''}</p>

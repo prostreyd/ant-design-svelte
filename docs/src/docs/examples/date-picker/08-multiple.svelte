@@ -10,7 +10,10 @@
 <div class="stack">
   <div class="field">
     <span class="caption">multiple, order={sorted}</span>
-    <label class="row"><Switch bind:checked={sorted} aria-label="Keep the dates sorted" /> order</label>
+    <label class="row"><Switch
+      bind:checked={sorted}
+      aria-label="Keep the dates sorted"
+    /> order</label>
     <DatePicker aria-label="Training days" multiple order={sorted} bind:value={dates} />
     <span role="status">{dates.length} chosen</span>
   </div>
@@ -28,7 +31,15 @@
     <span class="caption">tagRender</span>
     <DatePicker aria-label="Own tags" multiple format="D MMM" value={days(3)}>
       {#snippet tagRender({ label, closable, onclose })}
-        <button type="button" class="chip" disabled={!closable} onclick={onclose} aria-label="Remove {label}">{label} ×</button>
+        <button
+          type="button"
+          class="chip"
+          disabled={!closable}
+          onclick={onclose}
+          aria-label="Remove {label}"
+        >
+          {label} ×
+        </button>
       {/snippet}
     </DatePicker>
   </div>

@@ -31,7 +31,13 @@
   <Modal closeOnOk bind:open={noClose} title="No close button" closable={false}>
     <p>Only Cancel, OK, Escape and the mask close it.</p>
   </Modal>
-  <Modal closeOnOk bind:open={own} title="Own icon" closeIcon={crossIcon} closable={{ 'aria-label': 'Close the dialog' }}>
+  <Modal
+    closeOnOk
+    bind:open={own}
+    title="Own icon"
+    closeIcon={crossIcon}
+    closable={{ 'aria-label': 'Close the dialog' }}
+  >
     <p>The cross is a snippet, and the button has its own name.</p>
   </Modal>
 </div>

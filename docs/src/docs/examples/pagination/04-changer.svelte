@@ -27,12 +27,22 @@
 
   <div class="field">
     <span class="caption">showSizeChanger, pageSizeOptions</span>
-    <Pagination showSizeChanger pageSize={5} pageSizeOptions={[5, 15, 30]} total={45} aria-label="Pagination with its own sizes" />
+    <Pagination
+      showSizeChanger
+      pageSize={5}
+      pageSizeOptions={[5, 15, 30]}
+      total={45}
+      aria-label="Pagination with its own sizes"
+    />
   </div>
 
   <div class="field">
     <span class="caption">totalBoundaryShowSizeChanger=&#123;20&#125;: shown from 21 items</span>
-    <Pagination totalBoundaryShowSizeChanger={20} total={30} aria-label="Pagination with a lower boundary" />
+    <Pagination
+      totalBoundaryShowSizeChanger={20}
+      total={30}
+      aria-label="Pagination with a lower boundary"
+    />
   </div>
 
   <div class="field">

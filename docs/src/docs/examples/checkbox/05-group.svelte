@@ -37,5 +37,10 @@
 />
 
 <!-- disabled disables the whole group. -->
-<CheckboxGroup disabled value={['Apple']} options={['Apple', 'Pear']} aria-label="Disabled fruits" />
+<CheckboxGroup
+  disabled
+  value={['Apple']}
+  options={['Apple', 'Pear']}
+  aria-label="Disabled fruits"
+/>
 <span role="status">{last}</span>

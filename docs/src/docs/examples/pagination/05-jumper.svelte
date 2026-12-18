@@ -9,7 +9,13 @@
 <div class="stack">
   <div class="field">
     <span class="caption">showQuickJumper: type a page, then press Enter or leave the field</span>
-    <Pagination bind:current={first} showQuickJumper showSizeChanger={false} total={500} aria-label="Pagination with a quick jumper" />
+    <Pagination
+      bind:current={first}
+      showQuickJumper
+      showSizeChanger={false}
+      total={500}
+      aria-label="Pagination with a quick jumper"
+    />
     <span role="status">Page {first}</span>
   </div>
 

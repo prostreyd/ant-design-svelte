@@ -13,7 +13,13 @@
 <div class="stack">
   <div class="field">
     <span class="caption">order=false: a night shift ends before it starts</span>
-    <TimeRangePicker aria-label="Night shift" format="HH:mm" order={false} separator="to" id={{ start: 'night-from', end: 'night-to' }} />
+    <TimeRangePicker
+      aria-label="Night shift"
+      format="HH:mm"
+      order={false}
+      separator="to"
+      id={{ start: 'night-from', end: 'night-to' }}
+    />
   </div>
   <div class="field">
     <span class="caption">allowEmpty: the end may stay empty</span>
@@ -31,7 +37,12 @@
   </div>
   <div class="field">
     <span class="caption">{'disabled={[true, false]}'}: the start is fixed</span>
-    <TimeRangePicker aria-label="Longer day" format="HH:mm" disabled={[true, false]} value={opening} />
+    <TimeRangePicker
+      aria-label="Longer day"
+      format="HH:mm"
+      disabled={[true, false]}
+      value={opening}
+    />
   </div>
   <div class="field">
     <span class="caption">disabledTime is told which end it is asked for</span>

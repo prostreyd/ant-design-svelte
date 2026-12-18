@@ -30,7 +30,12 @@
 
   <div class="field">
     <span class="caption">class and style</span>
-    <TypographyParagraph class="demo-note" style="padding-inline-start: 8px">A note with a bar.</TypographyParagraph>
+    <TypographyParagraph
+      class="demo-note"
+      style="padding-inline-start: 8px"
+    >
+      A note with a bar.
+    </TypographyParagraph>
   </div>
 </div>
 

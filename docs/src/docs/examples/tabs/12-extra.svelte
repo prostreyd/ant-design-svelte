@@ -14,7 +14,11 @@
   </div>
   <div class="field">
     <span class="caption">at both ends</span>
-    <Tabs {items} tabBarExtraContent={{ left: 'Tasks', right: add }} aria-label="Tasks of the team" />
+    <Tabs
+      {items}
+      tabBarExtraContent={{ left: 'Tasks', right: add }}
+      aria-label="Tasks of the team"
+    />
   </div>
 </div>
 

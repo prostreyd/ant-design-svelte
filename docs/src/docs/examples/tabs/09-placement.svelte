@@ -13,7 +13,11 @@
 <div class="stack">
   <div class="field">
     <span class="caption">tabPlacement</span>
-    <RadioGroup bind:value={tabPlacement} options={['top', 'end', 'bottom', 'start']} aria-label="Placement" />
+    <RadioGroup
+      bind:value={tabPlacement}
+      options={['top', 'end', 'bottom', 'start']}
+      aria-label="Placement"
+    />
   </div>
   <div class="field">
     <span class="caption">type</span>

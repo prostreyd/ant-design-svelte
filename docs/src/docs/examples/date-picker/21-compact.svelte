@@ -7,7 +7,12 @@
 <div class="stack">
   <div class="field">
     <SpaceCompact block>
-      <Select aria-label="Kind of date" bind:value={kind} options={['Check-in', 'Check-out']} style="width: 120px" />
+      <Select
+        aria-label="Kind of date"
+        bind:value={kind}
+        options={['Check-in', 'Check-out']}
+        style="width: 120px"
+      />
       <DatePicker aria-label="Date of the visit" />
       <Button type="primary">Search</Button>
     </SpaceCompact>

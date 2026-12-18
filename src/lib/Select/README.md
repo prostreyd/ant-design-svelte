@@ -43,7 +43,13 @@ the option is an array of objects. `maxTagCount` limits the tags: a number, or `
 tags as fit (the field then never grows in height).
 
 ```svelte
-<Select mode="multiple" bind:value={languages} options={['Svelte', 'Rust', 'Go']} aria-label="Languages" maxTagCount={2} />
+<Select
+  mode="multiple"
+  bind:value={languages}
+  options={['Svelte', 'Rust', 'Go']}
+  aria-label="Languages"
+  maxTagCount={2}
+/>
 <Select mode="tags" bind:value={tags} tokenSeparators={[',']} aria-label="Tags" />
 <Select showSearch options={people} optionFilterProp={['label', 'team']} aria-label="Person" />
 ```

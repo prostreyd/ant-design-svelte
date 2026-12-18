@@ -44,11 +44,19 @@
     </div>
     <div class="field">
       <span class="caption">shape of the button</span>
-      <RadioGroup bind:value={buttonShape} options={['default', 'square', 'round', 'circle']} aria-label="Shape of the button" />
+      <RadioGroup
+        bind:value={buttonShape}
+        options={['default', 'square', 'round', 'circle']}
+        aria-label="Shape of the button"
+      />
     </div>
     <div class="field">
       <span class="caption">shape of the avatar</span>
-      <RadioGroup bind:value={avatarShape} options={['circle', 'square']} aria-label="Shape of the avatar" />
+      <RadioGroup
+        bind:value={avatarShape}
+        options={['circle', 'square']}
+        aria-label="Shape of the avatar"
+      />
     </div>
   </div>
 </div>

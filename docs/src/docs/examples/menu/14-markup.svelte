@@ -29,7 +29,10 @@
 
   <div class="field">
     <span class="caption">Components appear in the order of the markup, also when &#123;#if&#125; and &#123;#each&#125; add and remove them</span>
-    <label class="check"><input type="checkbox" bind:checked={showBeta} /> Show the beta section</label>
+    <label class="check"><input
+      type="checkbox"
+      bind:checked={showBeta}
+    /> Show the beta section</label>
     <div class="frame">
       <Menu aria-label="Dynamic markup" mode="inline" bind:selectedKeys={beta}>
         <MenuItem key="stable">Stable</MenuItem>

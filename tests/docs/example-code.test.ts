@@ -1,5 +1,5 @@
 // The code of an example is read as much as it is run, so a tag that stands inside another tag or block has a line of
-// its own. The rule is about tags with no text beside them: a link in a sentence stays in its line. A snippet always
+// its own, and a tag too long for one line has one attribute on each line. The rule is about tags with no text beside them: a link in a sentence stays in its line. A snippet always
 // has its own lines, with a text beside it too. The sources of the library are not held to it: there two tags touch on
 // purpose, so that no space gets between them.
 import { globSync, readFileSync } from 'node:fs';
@@ -44,6 +44,72 @@ function crowdedLines(source: string): number[] {
   return [...lines].sort((a, b) => a - b);
 }
 
+/** The longest line that keeps a tag with several attributes on it. */
+const LINE = 100;
+
+const OPENED = new Set(['RegularElement', 'Component', 'SvelteElement', 'SvelteComponent', 'SvelteSelf', 'SlotElement']);
+
+/**
+ * The lines (from 1) of tags with two attributes or more that are written on one line longer than `LINE`, or that are broken
+ * over lines but keep two attributes, or an attribute and the `>`, on one line.
+ */
+function longTags(source: string): number[] {
+  const lines = new Set<number>();
+  const lineOf = (at: number) => source.slice(0, at).split('\n').length;
+  const lineText = (at: number) => source.split('\n')[lineOf(at) - 1]!;
+  const startsLine = (at: number) => /(^|\n)[ \t]*$/.test(source.slice(0, at));
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (typeof value !== 'object' || value === null) return;
+    const node = value as { type?: string; start: number; attributes?: { start: number; end: number }[] };
+    if (node.type && OPENED.has(node.type) && (node.attributes?.length ?? 0) >= 2) {
+      const attributes = node.attributes!;
+      // The end of the opening tag: its `>` after the last attribute.
+      const close = source.indexOf('>', attributes.at(-1)!.end);
+      const end = source[close - 1] === '/' ? close - 1 : close;
+      if (!source.slice(node.start, close).includes('\n')) {
+        if (lineText(node.start).length > LINE) lines.add(lineOf(node.start));
+      } else if (![...attributes.map((attribute) => attribute.start), end].every(startsLine)) {
+        lines.add(lineOf(node.start));
+      }
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit(parse(source, { modern: true }).fragment);
+  return [...lines].sort((a, b) => a - b);
+}
+
+describe('the rule: a long tag has one attribute on each line', () => {
+  const long = 'x'.repeat(LINE);
+  it.each([
+    ['a long tag', `<Card title="${long}" extra="More">Text</Card>`],
+    ['a long tag that closes itself', `<CardMeta title="${long}" description="Text" />`],
+    ['a long line made by the content', `<Button type="primary" size="small">${long}</Button>`],
+    ['two attributes on one line of a broken tag', '<Card\n  title="A" extra="B"\n>\n  Text\n</Card>'],
+    ['the `>` beside an attribute', '<Card\n  title="A"\n  extra="B">\n  Text\n</Card>'],
+    ['the `/>` beside an attribute', '<CardMeta\n  title="A"\n  description="B" />'],
+    ['an attribute beside the name', '<Card title="A"\n  extra="B"\n>\n  Text\n</Card>'],
+    ['a tag deep inside', `<div>\n  <p>\n    <Tag color="blue" bordered={false}>${long}</Tag>\n  </p>\n</div>`]
+  ])('%s is found', (_name, source) => {
+    expect(longTags(source)).not.toEqual([]);
+  });
+
+  it.each([
+    ['a short tag', '<Button type="primary" size="small" disabled>Save</Button>'],
+    ['a long tag with one attribute', `<CardMeta description="${long}" />`],
+    ['a long text in a tag with one attribute', `<p class="note">${long}</p>`],
+    ['one attribute on each line', '<Card\n  title="A"\n  extra="B"\n>\n  Text\n</Card>'],
+    ['one on each line, closing itself', '<CardMeta\n  title="A"\n  description="B"\n/>'],
+    ['a value of several lines', '<Card\n  title="A"\n  styles={{\n    header: { color: \'red\' }\n  }}\n>\n  Text\n</Card>']
+  ])('%s is left alone', (_name, source) => {
+    expect(longTags(source)).toEqual([]);
+  });
+
+  it('the line is named', () => {
+    expect(longTags(`<A />\n\n<B>\n  <C one="1" two="${long}" />\n</B>`)).toEqual([4]);
+  });
+});
+
 describe('the rule: a nested tag has a line of its own', () => {
   it.each([
     ['a tag in a component', '<Badge count={99}><span class="box"></span></Badge>'],
@@ -84,6 +150,8 @@ describe('the code that a reader sees', () => {
     expect(files.length).toBeGreaterThan(400);
     const crowded = files.flatMap((file) => crowdedLines(readFileSync(join(root, file), 'utf8')).map((line) => `${file}:${line}`));
     expect(crowded.sort()).toEqual([]);
+    const long = files.flatMap((file) => longTags(readFileSync(join(root, file), 'utf8')).map((line) => `${file}:${line}`));
+    expect(long.sort()).toEqual([]);
   });
 
   it('every `svelte` block of the README files', () => {
@@ -96,7 +164,8 @@ describe('the code that a reader sees', () => {
         // The lines before the code, and a script of its own for a block that has types but shows no script.
         const before = text.slice(0, match.index).split('\n').length;
         const script = match[1]!.includes('<script') ? '' : '<script lang="ts"></script>\n';
-        return crowdedLines(script + match[1]).map((line) => `${file}:${line + before - (script ? 1 : 0)}`);
+        const code = script + match[1];
+        return [...crowdedLines(code), ...longTags(code)].map((line) => `${file}:${line + before - (script ? 1 : 0)}`);
       });
     });
     expect(blocks).toBeGreaterThan(50);

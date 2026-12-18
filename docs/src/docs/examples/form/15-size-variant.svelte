@@ -43,10 +43,25 @@
     </div>
   </div>
   <div class="sheet">
-    <Form {form} name="pass" labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} {size} {variant} {disabled} initialValues={{ name: '', city: 'oslo' }}>
+    <Form
+      {form}
+      name="pass"
+      labelCol={{ span: 6 }}
+      wrapperCol={{ span: 18 }}
+      {size}
+      {variant}
+      {disabled}
+      initialValues={{ name: '', city: 'oslo' }}
+    >
       <FormItem name="name" label="Name">
         {#snippet children(field)}
-          <Input bind:value={field.value} disabled={field.disabled} size={field.size} variant={field.variant} {...field.attrs} />
+          <Input
+            bind:value={field.value}
+            disabled={field.disabled}
+            size={field.size}
+            variant={field.variant}
+            {...field.attrs}
+          />
         {/snippet}
       </FormItem>
       <FormItem name="city" label="City">

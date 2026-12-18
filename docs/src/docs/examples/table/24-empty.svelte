@@ -15,12 +15,23 @@
   </div>
   <div class="field">
     <span class="caption">locale.emptyText</span>
-    <Table aria-label="Nobody found" dataSource={[]} {columns} locale={{ emptyText: 'Nobody matches your search' }} />
+    <Table
+      aria-label="Nobody found"
+      dataSource={[]}
+      {columns}
+      locale={{ emptyText: 'Nobody matches your search' }}
+    />
   </div>
   <div class="field">
     <span class="caption">loading</span>
     <Checkbox bind:checked={loading}>loading</Checkbox>
-    <Table aria-label="Loading people" dataSource={[{ key: 1, name: 'John Brown', age: 32 }]} {columns} {loading} pagination={false} />
+    <Table
+      aria-label="Loading people"
+      dataSource={[{ key: 1, name: 'John Brown', age: 32 }]}
+      {columns}
+      {loading}
+      pagination={false}
+    />
   </div>
 </div>
 

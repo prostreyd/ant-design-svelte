@@ -22,12 +22,23 @@
 </script>
 
 <div class="stack">
-  <Button onclick={() => (collapsed = !collapsed)} aria-pressed={collapsed}>{collapsed ? 'Expand' : 'Collapse'}</Button>
+  <Button
+    onclick={() => (collapsed = !collapsed)}
+    aria-pressed={collapsed}
+  >
+    {collapsed ? 'Expand' : 'Collapse'}
+  </Button>
 
   <div class="field">
     <span class="caption">inlineCollapsed: icons only, a tip with the label (or title) on hover and focus, submenus in popups</span>
     <div class="frame">
-      <Menu mode="inline" aria-label="Collapsible menu" {items} inlineCollapsed={collapsed} bind:selectedKeys />
+      <Menu
+        mode="inline"
+        aria-label="Collapsible menu"
+        {items}
+        inlineCollapsed={collapsed}
+        bind:selectedKeys
+      />
     </div>
   </div>
 
@@ -37,7 +48,13 @@
       <Menu mode="inline" aria-label="No tips" {items} inlineCollapsed tooltip={false} />
     </div>
     <div class="frame small">
-      <Menu mode="inline" aria-label="Tips below" {items} inlineCollapsed tooltip={{ placement: 'bottom', mouseEnterDelay: 0.3 }} />
+      <Menu
+        mode="inline"
+        aria-label="Tips below"
+        {items}
+        inlineCollapsed
+        tooltip={{ placement: 'bottom', mouseEnterDelay: 0.3 }}
+      />
     </div>
   </div>
 </div>

@@ -46,7 +46,12 @@
           <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="email" label="Email (required={false})" required={false} rules={[{ required: true }]}>
+      <FormItem
+        name="email"
+        label="Email (required={false})"
+        required={false}
+        rules={[{ required: true }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} {...field.attrs} />
         {/snippet}

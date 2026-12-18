@@ -13,14 +13,29 @@
     <span class="caption">maxTagCount="responsive" (drag the corner to change the width)</span>
     <!-- One row: as many tags as fit, the rest in the last tag; typed text takes room from the tags. -->
     <div class="resizable">
-      <Select bind:value={team} aria-label="Team" mode="multiple" maxTagCount="responsive" options={people} placeholder="Pick people" allowClear />
+      <Select
+        bind:value={team}
+        aria-label="Team"
+        mode="multiple"
+        maxTagCount="responsive"
+        options={people}
+        placeholder="Pick people"
+        allowClear
+      />
     </div>
   </div>
 
   <div class="field">
     <span class="caption">maxTagPlaceholder</span>
     <!-- The snippet gets the hidden options. -->
-    <Select bind:value={reviewers} aria-label="Reviewers" mode="multiple" maxTagCount="responsive" options={people} style="width: 320px; max-width: 100%">
+    <Select
+      bind:value={reviewers}
+      aria-label="Reviewers"
+      mode="multiple"
+      maxTagCount="responsive"
+      options={people}
+      style="width: 320px; max-width: 100%"
+    >
       {#snippet maxTagPlaceholder(hidden)}
         <span title={hidden.map((option) => option.label).join(', ')}>{hidden.length} more</span>
       {/snippet}

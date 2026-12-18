@@ -13,7 +13,13 @@
   <RadioGroup bind:value={a} orientation="vertical" options={fruits} aria-label="Vertical" />
 
   <!-- vertical is a shorthand for it; orientation wins when both are set. -->
-  <RadioGroup bind:value={b} vertical optionType="button" options={fruits} aria-label="Vertical buttons" />
+  <RadioGroup
+    bind:value={b}
+    vertical
+    optionType="button"
+    options={fruits}
+    aria-label="Vertical buttons"
+  />
 
   <!-- block fills the width of the parent and shares it between the items. -->
   <RadioGroup

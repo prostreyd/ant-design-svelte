@@ -12,7 +12,11 @@
   </div>
   <div class="field">
     <span class="caption">format as a list: the first writes, each one reads</span>
-    <DatePicker aria-label="Several formats" format={['D MMM YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD']} value={today} />
+    <DatePicker
+      aria-label="Several formats"
+      format={['D MMM YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD']}
+      value={today}
+    />
   </div>
   <div class="field">
     <span class="caption">format as a function</span>

@@ -14,7 +14,13 @@
     </div>
   </div>
   <div class="sheet">
-    <Form {form} name="first" labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} initialValues={{ password: '' }}>
+    <Form
+      {form}
+      name="first"
+      labelCol={{ span: 6 }}
+      wrapperCol={{ span: 18 }}
+      initialValues={{ password: '' }}
+    >
       <FormItem
         name="password"
         label="Password"

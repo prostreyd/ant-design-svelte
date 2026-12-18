@@ -38,7 +38,14 @@
   <div class="field">
     <span class="caption">an icon with onclick, role="button", tabindex and keys</span>
     <div class="row">
-      <StarOutlined label="Add a star" role="button" tabindex={0} onclick={() => (stars += 1)} {onkeydown} style="cursor: pointer; font-size: 24px" />
+      <StarOutlined
+        label="Add a star"
+        role="button"
+        tabindex={0}
+        onclick={() => (stars += 1)}
+        {onkeydown}
+        style="cursor: pointer; font-size: 24px"
+      />
     </div>
     <span role="status">stars: {stars}</span>
   </div>

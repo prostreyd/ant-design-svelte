@@ -18,11 +18,20 @@
 
 <div class="stage">
   <div class="sheet">
-    <Form {form} name="instance" labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} initialValues={{ name: '', note: 'start' }}
+    <Form
+      {form}
+      name="instance"
+      labelCol={{ span: 6 }}
+      wrapperCol={{ span: 18 }}
+      initialValues={{ name: '', note: 'start' }}
       onvalueschange={(changed) => (change = JSON.stringify(changed))}
       onfieldschange={() => (events += 1)}
     >
-      <FormItem name="name" label="Name" rules={[{ required: true, message: 'Please input a name' }]}>
+      <FormItem
+        name="name"
+        label="Name"
+        rules={[{ required: true, message: 'Please input a name' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

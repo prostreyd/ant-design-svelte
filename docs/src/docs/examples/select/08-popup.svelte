@@ -23,11 +23,29 @@
   options={['bottomLeft', 'bottomRight', 'topLeft', 'topRight']}
   style="width: 200px"
 />
-<Select aria-label="Placement" placement={placement as SelectPlacement} options={moods} placeholder="Open me" style="width: 200px" />
+<Select
+  aria-label="Placement"
+  placement={placement as SelectPlacement}
+  options={moods}
+  placeholder="Open me"
+  style="width: 200px"
+/>
 
 <!-- popupMatchSelectWidth: a number is a width in px (never narrower than the field), false fits the content. -->
-<Select aria-label="A wider list" popupMatchSelectWidth={360} options={moods} placeholder="360px list" style="width: 160px" />
-<Select aria-label="A list as wide as its content" popupMatchSelectWidth={false} options={moods} placeholder="false" style="width: 160px" />
+<Select
+  aria-label="A wider list"
+  popupMatchSelectWidth={360}
+  options={moods}
+  placeholder="360px list"
+  style="width: 160px"
+/>
+<Select
+  aria-label="A list as wide as its content"
+  popupMatchSelectWidth={false}
+  options={moods}
+  placeholder="false"
+  style="width: 160px"
+/>
 
 <!-- listHeight: the list is at most this high and scrolls. onpopupscroll reports it. -->
 <Select
@@ -54,7 +72,13 @@
 <span role="status">{log}</span>
 
 <!-- container: where the panel is put. Here, into a box of the page instead of the end of the body. -->
-<Select aria-label="In a box" container={() => host!} options={moods} placeholder="container" style="width: 200px" />
+<Select
+  aria-label="In a box"
+  container={() => host!}
+  options={moods}
+  placeholder="container"
+  style="width: 200px"
+/>
 <div bind:this={host} class="host"></div>
 
 <style>

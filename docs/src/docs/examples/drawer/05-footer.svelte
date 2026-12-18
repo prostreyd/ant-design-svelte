@@ -19,7 +19,8 @@
       onclick={() => {
         log = 'saved';
         withButtons = false;
-      }}>Save</Button
+      }}
+    >Save</Button
     >
   </div>
 {/snippet}

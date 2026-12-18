@@ -8,7 +8,11 @@
 
 <!-- bind:open keeps the parent in step; onopenchange runs once per change the user causes. A press outside closes the tip
      before the click of an outside button arrives, so that button sets a value: `open = !open` would open it again. -->
-<Tooltip bind:open title="Controlled tooltip" onopenchange={(next) => (log = `onopenchange(${next})`)}>
+<Tooltip
+  bind:open
+  title="Controlled tooltip"
+  onopenchange={(next) => (log = `onopenchange(${next})`)}
+>
   <Button>Hover or focus me</Button>
 </Tooltip>
 <Button onclick={() => (open = true)}>Show from the parent</Button>

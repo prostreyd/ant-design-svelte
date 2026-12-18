@@ -11,7 +11,12 @@
   <Modal bind:open title="Where to?" onok={() => (open = false)}>
     <div class="field">
       <span class="caption">City</span>
-      <Select aria-label="City" options={['lisbon', 'porto', 'faro']} bind:value={city} style="width: 200px" />
+      <Select
+        aria-label="City"
+        options={['lisbon', 'porto', 'faro']}
+        bind:value={city}
+        style="width: 200px"
+      />
     </div>
   </Modal>
 </div>

@@ -13,7 +13,12 @@
 
   <div class="field">
     <span class="caption">simple: readOnly</span>
-    <Pagination simple={{ readOnly: true }} current={2} total={50} aria-label="Read only simple pagination" />
+    <Pagination
+      simple={{ readOnly: true }}
+      current={2}
+      total={50}
+      aria-label="Read only simple pagination"
+    />
   </div>
 
   <div class="field">

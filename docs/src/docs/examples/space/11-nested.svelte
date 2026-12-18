@@ -26,7 +26,10 @@
       <Tooltip title="Save the draft">
         <Button>Save</Button>
       </Tooltip>
-      <Dropdown trigger={['click']} menu={{ items: [{ key: 'copy', label: 'Save a copy' }, { key: 'template', label: 'Save as a template' }], onclick: (info) => (chosen = info.key) }}>
+      <Dropdown
+        trigger={['click']}
+        menu={{ items: [{ key: 'copy', label: 'Save a copy' }, { key: 'template', label: 'Save as a template' }], onclick: (info) => (chosen = info.key) }}
+      >
         <Button>More</Button>
       </Dropdown>
     </SpaceCompact>

@@ -41,7 +41,14 @@
     {/if}
   </span>
 {/snippet}
-<Select bind:value={tagged} aria-label="Custom tags" mode="multiple" options={people} tagRender={tag} style="width: 320px; max-width: 100%" />
+<Select
+  bind:value={tagged}
+  aria-label="Custom tags"
+  mode="multiple"
+  options={people}
+  tagRender={tag}
+  style="width: 320px; max-width: 100%"
+/>
 
 <!-- popupRender wraps the list; a press on the button does not take focus from the field or close the list. -->
 {#snippet panel(list: Snippet)}
@@ -52,7 +59,13 @@
     </div>
   </div>
 {/snippet}
-<Select bind:value={wrapped} aria-label="With a footer" options={people} popupRender={panel} style="width: 240px; max-width: 100%" />
+<Select
+  bind:value={wrapped}
+  aria-label="With a footer"
+  options={people}
+  popupRender={panel}
+  style="width: 240px; max-width: 100%"
+/>
 
 <style>
   .chip {

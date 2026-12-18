@@ -26,13 +26,27 @@
 </script>
 
 {#snippet edit({ record }: { record: Row })}
-  <button type="button" class="link" aria-label={`Edit ${record.name}`} onclick={() => (said = `Edit ${record.name}`)}>Edit</button>
+  <button
+    type="button"
+    class="link"
+    aria-label={`Edit ${record.name}`}
+    onclick={() => (said = `Edit ${record.name}`)}
+  >
+    Edit
+  </button>
 {/snippet}
 
 <div class="stack">
   <div class="field">
     <span class="caption">fixed columns, scroll.x 1400, scroll.y 300</span>
-    <Table aria-label="Wide list" {dataSource} {columns} scroll={{ x: 1400, y: 300 }} pagination={false} bordered />
+    <Table
+      aria-label="Wide list"
+      {dataSource}
+      {columns}
+      scroll={{ x: 1400, y: 300 }}
+      pagination={false}
+      bordered
+    />
     <span class="output" role="status">{said}</span>
   </div>
 </div>

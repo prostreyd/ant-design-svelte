@@ -15,7 +15,12 @@
       <Switch bind:checked={open} aria-label="Show the whole text" />
       <span>{open ? 'expanded' : 'cut'}</span>
     </div>
-    <TypographyParagraph bind:expanded={open} ellipsis={{ rows: 2, expandable: 'collapsible' }}>{long}</TypographyParagraph>
+    <TypographyParagraph
+      bind:expanded={open}
+      ellipsis={{ rows: 2, expandable: 'collapsible' }}
+    >
+      {long}
+    </TypographyParagraph>
   </div>
 
   <div class="field">

@@ -27,7 +27,11 @@
   <div class="field">
     <span class="caption">mode="vertical": submenus open in popups; popupOffset moves one of them by [4, 0]</span>
     <div class="frame">
-      <Menu aria-label="Vertical menu" {items} onopenchange={(keys) => (hoverLog = `onopenchange: ${JSON.stringify(keys)}`)} />
+      <Menu
+        aria-label="Vertical menu"
+        {items}
+        onopenchange={(keys) => (hoverLog = `onopenchange: ${JSON.stringify(keys)}`)}
+      />
     </div>
     <span role="status">{hoverLog || 'Point at a submenu'}</span>
   </div>

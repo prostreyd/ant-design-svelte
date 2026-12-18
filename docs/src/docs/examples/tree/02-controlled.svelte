@@ -22,7 +22,12 @@
 <div class="stack">
   <div class="field">
     <div class="row">
-      <Button size="small" onclick={() => (expandedKeys = ['north', 'hill', 'south'])}>Open all</Button>
+      <Button
+        size="small"
+        onclick={() => (expandedKeys = ['north', 'hill', 'south'])}
+      >
+        Open all
+      </Button>
       <Button size="small" onclick={() => (expandedKeys = [])}>Close all</Button>
       <Button size="small" onclick={() => (checkedKeys = [])}>Uncheck all</Button>
     </div>

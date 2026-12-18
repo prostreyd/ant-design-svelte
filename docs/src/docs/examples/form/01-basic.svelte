@@ -29,12 +29,20 @@
       onfinish={(values) => (result = `Success: ${JSON.stringify(values)}`)}
       onfinishfailed={() => (result = 'Failed: the form has errors.')}
     >
-      <FormItem name="username" label="Username" rules={[{ required: true, message: 'Please input your username!' }]}>
+      <FormItem
+        name="username"
+        label="Username"
+        rules={[{ required: true, message: 'Please input your username!' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="password" label="Password" rules={[{ required: true, message: 'Please input your password!' }]}>
+      <FormItem
+        name="password"
+        label="Password"
+        rules={[{ required: true, message: 'Please input your password!' }]}
+      >
         {#snippet children(field)}
           <Input type="password" bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

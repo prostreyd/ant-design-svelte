@@ -42,7 +42,12 @@ by setting `open = false`, and show the wait with `confirmLoading`. Or set **`cl
 rejection keeps it open.
 
 ```svelte
-<Modal bind:open title="Send the form" closeOnOk onok={() => fetch('/api/send', { method: 'POST' })}>
+<Modal
+  bind:open
+  title="Send the form"
+  closeOnOk
+  onok={() => fetch('/api/send', { method: 'POST' })}
+>
   …
 </Modal>
 ```

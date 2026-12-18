@@ -37,7 +37,12 @@
       rowSelection={{ checkStrictly: false, onchange: (keys) => (checked = keys) }}
       pagination={false}
     />
-    <span class="output" role="status">Selected: {checked.length ? checked.join(', ') : 'none'}</span>
+    <span
+      class="output"
+      role="status"
+    >
+      Selected: {checked.length ? checked.join(', ') : 'none'}
+    </span>
   </div>
 </div>
 

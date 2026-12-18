@@ -17,7 +17,14 @@
 <div class="stack">
   <div class="field">
     <span class="caption">blockNode: a title fills the rest of its row</span>
-    <Tree aria-label="Block nodes" treeData={parks} blockNode checkable expandedKeys={['north']} selectedKeys={['lake']} />
+    <Tree
+      aria-label="Block nodes"
+      treeData={parks}
+      blockNode
+      checkable
+      expandedKeys={['north']}
+      selectedKeys={['lake']}
+    />
   </div>
 </div>
 

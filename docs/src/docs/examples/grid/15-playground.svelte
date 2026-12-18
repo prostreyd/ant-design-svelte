@@ -11,17 +11,32 @@
 <div class="stack">
   <div class="field">
     <span class="caption">Horizontal gutter (px)</span>
-    <RadioGroup bind:value={horizontal} optionType="button" options={gutters} aria-label="Horizontal gutter" />
+    <RadioGroup
+      bind:value={horizontal}
+      optionType="button"
+      options={gutters}
+      aria-label="Horizontal gutter"
+    />
   </div>
 
   <div class="field">
     <span class="caption">Vertical gutter (px)</span>
-    <RadioGroup bind:value={vertical} optionType="button" options={gutters} aria-label="Vertical gutter" />
+    <RadioGroup
+      bind:value={vertical}
+      optionType="button"
+      options={gutters}
+      aria-label="Vertical gutter"
+    />
   </div>
 
   <div class="field">
     <span class="caption">Columns in a row</span>
-    <RadioGroup bind:value={count} optionType="button" options={counts} aria-label="Columns in a row" />
+    <RadioGroup
+      bind:value={count}
+      optionType="button"
+      options={counts}
+      aria-label="Columns in a row"
+    />
   </div>
 
   <div class="field">

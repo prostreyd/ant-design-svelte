@@ -25,7 +25,12 @@
 <!-- enterButton: true is a primary button with the icon; a string or a snippet is its content. -->
 <InputSearch aria-label="Search with a button" placeholder="Search" enterButton />
 <InputSearch aria-label="Search with text" placeholder="Search" enterButton="Search" size="large" />
-<InputSearch aria-label="Search with a snippet" placeholder="Search" enterButton={find} size="small" />
+<InputSearch
+  aria-label="Search with a snippet"
+  placeholder="Search"
+  enterButton={find}
+  size="small"
+/>
 <!-- loading shows a spinner and ignores the search action. -->
 <InputSearch aria-label="Loading" value="slow query" enterButton loading />
 <InputSearch aria-label="Custom icon" searchIcon={lens} placeholder="Custom icon" />

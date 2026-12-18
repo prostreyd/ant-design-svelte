@@ -19,7 +19,11 @@
   </div>
   <div class="field">
     <span class="caption">allowClear with an icon and a name</span>
-    <DatePicker aria-label="Own clear button" allowClear={{ clearIcon: '×', label: 'Forget the date' }} value={today} />
+    <DatePicker
+      aria-label="Own clear button"
+      allowClear={{ clearIcon: '×', label: 'Forget the date' }}
+      value={today}
+    />
   </div>
 </div>
 

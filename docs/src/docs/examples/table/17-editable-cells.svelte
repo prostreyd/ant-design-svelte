@@ -108,7 +108,13 @@
       />
     </div>
   {:else}
-    <button type="button" class="value" data-cell="{record.key}-{name}" aria-label="Edit {label.toLowerCase()}: {record[name]}" onclick={() => start(record, name)}>
+    <button
+      type="button"
+      class="value"
+      data-cell="{record.key}-{name}"
+      aria-label="Edit {label.toLowerCase()}: {record[name]}"
+      onclick={() => start(record, name)}
+    >
       {record[name]}
     </button>
   {/if}
@@ -136,7 +142,15 @@
     <div class="row">
       <Button type="primary" data-add onclick={add}>Add a row</Button>
     </div>
-    <Table aria-label="Editable cells" dataSource={rows} {columns} bordered tableLayout="fixed" scroll={{ x: 560 }} pagination={false} />
+    <Table
+      aria-label="Editable cells"
+      dataSource={rows}
+      {columns}
+      bordered
+      tableLayout="fixed"
+      scroll={{ x: 560 }}
+      pagination={false}
+    />
     <span class="output" role="status">{said}</span>
   </div>
 </div>

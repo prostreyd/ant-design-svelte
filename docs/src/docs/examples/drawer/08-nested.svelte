@@ -21,7 +21,12 @@
     <span class="caption">push of the parent</span>
     <div class="row">
       {#each Object.entries(labels) as [id, label] (id)}
-        <Button type={pushed === id ? 'primary' : 'default'} onclick={() => (pushed = id as typeof pushed)}>{label}</Button>
+        <Button
+          type={pushed === id ? 'primary' : 'default'}
+          onclick={() => (pushed = id as typeof pushed)}
+        >
+          {label}
+        </Button>
       {/each}
     </div>
   </div>

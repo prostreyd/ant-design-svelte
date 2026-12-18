@@ -30,7 +30,13 @@
     </div>
   </div>
   <div class="sheet">
-    <Form {form} name="initial" labelCol={{ span: 8 }} wrapperCol={{ span: 16 }} initialValues={{ name: 'Ann', secret: 'kept even when hidden' }}>
+    <Form
+      {form}
+      name="initial"
+      labelCol={{ span: 8 }}
+      wrapperCol={{ span: 16 }}
+      initialValues={{ name: 'Ann', secret: 'kept even when hidden' }}
+    >
       <FormItem name="name" label="Name (initialValues)">
         {#snippet children(field)}
           <Input bind:value={field.value} {...field.attrs} />

@@ -15,7 +15,11 @@ implementation is original for Svelte. The rules are checked by [`@rc-component/
 </script>
 
 <Form {form} name="signup" initialValues={{ username: '' }} onfinish={(values) => save(values)}>
-  <FormItem name="username" label="Username" rules={[{ required: true, message: 'Please input your username' }]}>
+  <FormItem
+    name="username"
+    label="Username"
+    rules={[{ required: true, message: 'Please input your username' }]}
+  >
     {#snippet children(field)}
       <Input bind:value={field.value} status={field.status} {...field.attrs} />
     {/snippet}
@@ -45,7 +49,12 @@ control that has a `status` prop, and spread `field.attrs` (`id`, `aria-describe
   const form = createForm<Profile>();
 </script>
 
-<Form {form} model={values} rules={{ username: [{ required: true }] }} onfinish={(submitted) => save(submitted.username)}>
+<Form
+  {form}
+  model={values}
+  rules={{ username: [{ required: true }] }}
+  onfinish={(submitted) => save(submitted.username)}
+>
   <FormItem name="username" label="Username">
     {#snippet children(field)}
       <Input bind:value={values.username} status={field.status} {...field.attrs} />

@@ -10,7 +10,13 @@
 
   <div class="field">
     <span class="caption">showLessItems: fewer numbers at the ends, jumps of 3 pages</span>
-    <Pagination showLessItems current={2} total={500} showSizeChanger={false} aria-label="Pagination with fewer items" />
+    <Pagination
+      showLessItems
+      current={2}
+      total={500}
+      showSizeChanger={false}
+      aria-label="Pagination with fewer items"
+    />
   </div>
 </div>
 
