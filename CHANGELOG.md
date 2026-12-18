@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-18
+
 ### Added
 
 - `Card` with `CardMeta` and `CardGrid`: a frame around the content of one subject, with a header, a picture, a row of actions,
