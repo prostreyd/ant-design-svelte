@@ -29,6 +29,17 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('line-medium')).toBeVisible();
 });
 
+// Firefox stops at a box that scrolls; found in a Card in a Modal.
+test('A11y: a bar that scrolls is no Tab stop of its own', async ({ page }) => {
+  const root = page.getByTestId('far');
+  await tabOf(root, 'Tab 1').evaluate((element) => element.closest('[data-testid]')!.insertAdjacentHTML('beforebegin', '<button id="before">before</button>'));
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  await expect(root.getByRole('tab', { selected: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(more(root)).toBeFocused();
+});
+
 test.describe('Tabs: B7 the sizes', () => {
   for (const [scene, height] of [
     ['line-small', 38], ['line-medium', 46], ['line-large', 56], ['card-small', 32], ['card-medium', 40], ['card-large', 48]

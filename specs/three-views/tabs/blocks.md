@@ -73,5 +73,8 @@ the scenarios that missed them were made stronger.
   sentence again and again, and nothing above the tabs to go away. Seen by the maintainer.
   Test: `docs/e2e/site.spec.ts` ("own bar example: a wheel takes the text above away, the bar stops at the top of the box").
   Also tried: a finger at 320, 390 and 768 px, both themes; the other examples say in their caption what to do.
+- **B13** (all widths, Firefox): a bar that scrolls was a Tab stop of its own, with a ring around all of it.
+  Test: `e2e/tabs.spec.ts` ("A11y: a bar that scrolls is no Tab stop of its own").
+  Also tried: Chromium and WebKit, a bar in a Card in a Modal.
 
-<!-- three-views stamp: date=2026-12-17 component=99507392fb9a sections=d59032131637 basic=6e84f22a8af2 items=63f7799af5b2 icon=3dac61324098 size=833146b435df card=6b9ee2981c7a editable=4a85fc45caf6 many=b17765657e4a more=723fd907b1ed placement=86c8e36a6a93 centered=5915ddc60cb3 indicator=aa433a4715f3 extra=fb7445f1427d bar=6af1a6325b04 panels=d90d6b69e4e2 guard=00f549f43aaf semantic=b47ffdae0fb1 icons=b65729064489 #api=d59032131637 #parts=d59032131637 #tokens=d59032131637 -->
+<!-- three-views stamp: date=2026-12-17 component=9ffc896ef1b7 sections=d59032131637 basic=6e84f22a8af2 items=63f7799af5b2 icon=3dac61324098 size=833146b435df card=6b9ee2981c7a editable=4a85fc45caf6 many=b17765657e4a more=723fd907b1ed placement=86c8e36a6a93 centered=5915ddc60cb3 indicator=aa433a4715f3 extra=fb7445f1427d bar=6af1a6325b04 panels=d90d6b69e4e2 guard=00f549f43aaf semantic=b47ffdae0fb1 icons=b65729064489 #api=d59032131637 #parts=d59032131637 #tokens=d59032131637 -->

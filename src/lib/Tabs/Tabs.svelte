@@ -493,7 +493,8 @@
     {#if extra.left}<div class="ads-tabs-extra ads-tabs-extra-start"><TabsText value={extra.left} /></div>{/if}
     <div class="ads-tabs-track" class:ads-tabs-track-centered={centered} bind:this={track}>
       <div class="ads-tabs-view" class:ads-tabs-hidden-before={hiddenBefore} class:ads-tabs-hidden-after={hiddenAfter}>
-        <div class="ads-tabs-scroller" bind:this={scroller} onscroll={handleScroll}>
+        <!-- No Tab stop: Firefox makes one of every box that scrolls. -->
+        <div class="ads-tabs-scroller" tabindex="-1" bind:this={scroller} onscroll={handleScroll}>
           <div class="ads-tabs-list" bind:this={list} onfocusin={handleFocusIn} onfocusout={handleFocusOut}>
             <div
               {...attributes.aria}
