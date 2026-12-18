@@ -30,6 +30,7 @@ import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
+import { demos as dividerDemos } from '../src/docs/data/divider.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
 import { demos as cardDemos } from '../src/docs/data/card.ts';
 import { demos as tabsDemos } from '../src/docs/data/tabs.ts';
@@ -306,6 +307,7 @@ const EXAMPLES = [
   ['popover', popoverDemos],
   ['tree', treeDemos],
   ['tag', tagDemos],
+  ['divider', dividerDemos],
   ['badge', badgeDemos],
   ['skeleton', skeletonDemos],
   ['tabs', tabsDemos],
@@ -528,7 +530,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 

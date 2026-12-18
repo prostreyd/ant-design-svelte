@@ -34,6 +34,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/button/', section: 'components', title: 'b.title', description: 'seo.button' },
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
   { path: '/components/date-picker/', section: 'components', title: 'dp.title', description: 'seo.datepicker' },
+  { path: '/components/divider/', section: 'components', title: 'dv.title', description: 'seo.divider' },
   { path: '/components/dropdown/', section: 'components', title: 'dd.title', description: 'seo.dropdown' },
   { path: '/components/drawer/', section: 'components', title: 'dr.title', description: 'seo.drawer' },
   { path: '/components/empty/', section: 'components', title: 'emp.title', description: 'seo.empty' },
@@ -101,7 +102,8 @@ export const componentGroups: ComponentGroup[] = [
     title: 'g.layout',
     items: [
       { name: 'Grid', note: 'n.grid', phase: 'now', path: '/components/grid/' },
-      { name: 'Space', note: 'n.space', phase: 'now', path: '/components/space/' }
+      { name: 'Space', note: 'n.space', phase: 'now', path: '/components/space/' },
+      { name: 'Divider', note: 'n.divider', phase: 'now', path: '/components/divider/' }
     ]
   },
   {

@@ -35,5 +35,6 @@ export const WIREFRAMES = [
   'Badge',
   'Skeleton',
   'Tabs',
-  'Card'
+  'Card',
+  'Divider'
 ] as const;

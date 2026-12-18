@@ -9,6 +9,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Divider`: a line between parts of a page, across the width with an optional title at the start, in the center or at the
+  end, or short and vertical between inline items; solid, dashed or dotted, with three sizes of space. Unlike Ant Design a
+  line with a title has no `separator` role, so a heading or a link in the title keeps its own; a vertical line is a
+  `<span>` that may stand inside a paragraph, says `aria-orientation="vertical"` and stays in the middle of a row of
+  actions built as a flex row; the deprecated `orientationMargin` is the token `--ads-divider-orientation-margin`; in
+  forced colors the line stays visible in WebKit too.
+
 ## [0.32.0] - 2026-12-18
 
 ### Added
