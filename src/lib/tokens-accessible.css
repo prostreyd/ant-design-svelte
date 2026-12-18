@@ -182,4 +182,7 @@
   --ads-badge-status-success: #389e0d;
   --ads-badge-status-default: #737373;
   --ads-badge-status-warning: #ad6800;
+  /* Card: the actions and the description are text (5.3:1 against a white page). */
+  --ads-card-actions-color: #6b6b6b;
+  --ads-card-meta-description-color: #6b6b6b;
 }

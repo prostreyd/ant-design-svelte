@@ -34,6 +34,8 @@ export const INTERNAL = 'internal';
  * @type {{ from: string, to: string, why: string }[]}
  */
 export const DEPENDENCIES = [
+  { from: 'Card', to: 'Skeleton', why: '`loading` shows the Skeleton the user sees elsewhere in place of the content' },
+  { from: 'Card', to: 'Tabs', why: 'the tabs of the header (`tabList`) are the Tabs the user sees elsewhere, set with the same props (`tabProps`)' },
   { from: 'DatePicker', to: 'Button', why: 'the Today and OK buttons of the panel are the same element the user sees elsewhere' },
   { from: 'Dropdown', to: 'Menu', why: 'the menu in the panel is the Menu the user sees elsewhere, set with the same props (`menu`)' },
   { from: 'Form', to: 'Grid', why: 'FormItem is a Row with a label Col and a control Col; labelCol and wrapperCol are Col props' },

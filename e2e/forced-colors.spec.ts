@@ -834,3 +834,26 @@ test.describe('Forced colors: Tabs', () => {
     expect(await computed(cards.nth(1), 'outline-style')).toBe('none');
   });
 });
+
+// The system drops the shadow of a borderless card and of a raised one: a line stands in its place (specs/card.md).
+test.describe('Forced colors: Card', () => {
+  test('a borderless card has an outline, a raised card and cell are marked', async ({ page }) => {
+    await page.goto('/#card');
+    await page.emulateMedia({ forcedColors: 'active' });
+    const highlight = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.cssText = 'forced-color-adjust: none; color: Highlight';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    await expect(page.getByTestId('borderless')).toHaveCSS('outline-style', 'solid');
+    await page.getByTestId('hover').hover();
+    await expect(page.getByTestId('hover')).toHaveCSS('border-top-color', highlight);
+    await page.getByTestId('hover-borderless').hover();
+    await expect(page.getByTestId('hover-borderless')).toHaveCSS('outline-color', highlight);
+    const cell = page.getByTestId('cells-plain').locator('.ads-card-grid').first();
+    await cell.hover();
+    await expect(cell).toHaveCSS('outline-color', highlight);
+  });
+});

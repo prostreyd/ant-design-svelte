@@ -259,8 +259,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination, empty, tag and badge tokens, and nothing else', () => {
-    const allowed = /^--ads-(typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color|tag-[a-z]+-color|badge-(mid-text|[a-z]+-text|status-(success|default|warning)))$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination, empty, tag, badge and card tokens, and nothing else', () => {
+    const allowed = /^--ads-(card-(actions|meta-description)-color|typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color|tag-[a-z]+-color|badge-(mid-text|[a-z]+-text|status-(success|default|warning)))$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -1520,6 +1520,17 @@ describe('badge tokens: the text on a fill (specs/badge.md, Q1)', () => {
   it('light with tokens-accessible.css: every status dot reaches 3:1 against a page', () => {
     for (const status of ['success', 'processing', 'default', 'error', 'warning']) {
       expect(ratio(lightAccessible, `--ads-badge-status-${status}`, '--ads-color-bg-container'), status).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+// The actions and the description of a Card are text (specs/card.md): 4.5:1 with the accessible tokens and in the dark theme.
+describe('card contrast', () => {
+  it.each([['light, accessible', lightAccessible], ['dark', new Map([...light, ...dark])]] as const)('%s: the texts reach 4.5:1', (_, tokens) => {
+    for (const name of ['--ads-card-actions-color', '--ads-card-meta-description-color']) {
+      const value = tokens.get(name)!;
+      const color = /^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? name;
+      expect(ratio(tokens, color, '--ads-color-bg-container'), name).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

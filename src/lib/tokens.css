@@ -1081,6 +1081,36 @@
   --ads-tabs-remove-color: var(--ads-color-text-tertiary);
   --ads-tabs-edge-shadow: rgba(0, 0, 0, 0.08);
   --ads-tabs-popup-max-height: 200px;
+
+  /*
+   * Card: the values of the Ant Design token table and of its demo (React 6.7.4, 2026-12-17, specs/card.md). The text of the
+   * actions and of a description is 3.4:1 against a white page: `tokens-accessible.css` darkens it.
+   */
+  --ads-card-bg: var(--ads-color-bg-container);
+  --ads-card-border-color: var(--ads-color-border-secondary);
+  --ads-card-radius: var(--ads-radius-lg);
+  --ads-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px 0 rgba(0, 0, 0, 0.03);
+  --ads-card-hover-shadow: 0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12), 0 5px 12px 4px rgba(0, 0, 0, 0.09);
+  --ads-card-hover-border-color: transparent;
+  --ads-card-header-bg: transparent;
+  --ads-card-header-height: 56px;
+  --ads-card-header-height-sm: 38px;
+  --ads-card-header-font-size: 16px;
+  --ads-card-header-font-size-sm: 14px;
+  --ads-card-header-padding: 24px;
+  --ads-card-header-padding-sm: 12px;
+  --ads-card-body-padding: 24px;
+  --ads-card-body-padding-sm: 12px;
+  --ads-card-inner-header-bg: rgba(0, 0, 0, 0.02);
+  --ads-card-inner-body-padding: 16px 24px;
+  --ads-card-extra-color: var(--ads-color-text);
+  --ads-card-actions-bg: var(--ads-color-bg-container);
+  --ads-card-actions-color: var(--ads-color-text-tertiary);
+  --ads-card-actions-color-hover: var(--ads-color-primary-text);
+  --ads-card-actions-item-margin: 12px 0;
+  --ads-card-meta-gap: 16px;
+  --ads-card-meta-title-font-size: 16px;
+  --ads-card-meta-description-color: var(--ads-color-text-tertiary);
 }
 
 :root[data-theme='dark'] {
@@ -1538,6 +1568,12 @@
   /* Tabs in the dark theme: the fill of a card, and a shadow that is seen on a dark page. */
   --ads-tabs-card-bg: rgba(255, 255, 255, 0.04);
   --ads-tabs-edge-shadow: rgba(0, 0, 0, 0.5);
+
+  /* Card in the dark theme: the white shadows of the React demo are hardly seen, so a raised card lights its border too. */
+  --ads-card-shadow: 0 1px 2px 0 rgba(255, 255, 255, 0.01), 0 1px 6px -1px rgba(255, 255, 255, 0.008), 0 2px 4px 0 rgba(255, 255, 255, 0.008);
+  --ads-card-hover-shadow: 0 1px 2px -2px rgba(255, 255, 255, 0.03), 0 3px 6px 0 rgba(255, 255, 255, 0.024), 0 5px 12px 4px rgba(255, 255, 255, 0.02);
+  --ads-card-hover-border-color: #6b6b6b;
+  --ads-card-inner-header-bg: rgba(255, 255, 255, 0.04);
 }
 
 /*

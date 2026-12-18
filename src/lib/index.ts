@@ -146,6 +146,27 @@ export type {
   TabsStyles,
   TabsType
 } from './Tabs/types.js';
+export { default as Card } from './Card/Card.svelte';
+export { default as CardGrid } from './Card/CardGrid.svelte';
+export { default as CardMeta } from './Card/CardMeta.svelte';
+export type {
+  CardAction,
+  CardClassNames,
+  CardContent,
+  CardGridProps,
+  CardMetaClassNames,
+  CardMetaProps,
+  CardMetaSemanticName,
+  CardMetaStyles,
+  CardProps,
+  CardSemanticName,
+  CardSize,
+  CardStyles,
+  CardTab,
+  CardTabProps,
+  CardType,
+  CardVariant
+} from './Card/types.js';
 export { default as Icon } from './Icon/Icon.svelte';
 export { getTwoToneColor, setTwoToneColor } from './Icon/twoTone.svelte.js';
 export { createFromIconfontCN } from './Icon/iconfont.js';

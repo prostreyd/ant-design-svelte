@@ -210,6 +210,19 @@ const OPERATORS = [
   { id: 'skeleton-avatar-shape', description: 'the avatar is never a square by itself', pattern: /title && !paragraph \? 'square'/g, replace: "false ? 'square'" },
   { id: 'skeleton-hidden', description: 'the shapes are exposed', pattern: /aria-hidden="true"\n  \{\.\.\.rest\}/g, replace: '{...rest}' },
 
+  // Card
+  { id: 'card-class', description: 'corrupt a Card class name', pattern: /'ads-card[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
+  { id: 'card-default-hoverable', description: 'the default of hoverable is turned', pattern: /hoverable = (true|false),/g, replace: (m) => `hoverable = ${m[1] !== 'true'},` },
+  { id: 'card-busy', description: 'a loading body is not busy', pattern: /aria-busy=\{loading \? 'true' : undefined\}/g, replace: 'aria-busy={undefined}' },
+  { id: 'card-lines', description: 'another number of lines', pattern: /rows: 4/g, replace: 'rows: 3' },
+  { id: 'card-index', description: 'an action gets its place among the shown ones', pattern: /\{@render content\(index\)\}/g, replace: '{@render content(0)}' },
+  { id: 'card-panel-name', description: 'the panel is not named by its tab', pattern: /, 'aria-labelledby': tab \}/g, replace: ' }' },
+  { id: 'card-panel-stop', description: 'the panel is no Tab stop', pattern: / tabindex: 0,/g, replace: '' },
+  { id: 'card-cells-leave', description: 'a cell that goes is still counted', pattern: /return \(\) => count\(-1\);/g, replace: 'return undefined;' },
+  { id: 'card-extra-order', description: 'the extra content of tabProps wins', pattern: /extra \?\? tabProps\?\.tabBarExtraContent/g, replace: 'tabProps?.tabBarExtraContent ?? extra' },
+  { id: 'card-tabs-handler', description: 'onchange of tabProps is not called', pattern: /tabProps\?\.onchange\?\.\(key\);/g, replace: '' },
+  { id: 'card-tabs-placement', description: 'the side of tabProps is taken', pattern: /\n  tabPlacement="top"/g, replace: '' },
+
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },

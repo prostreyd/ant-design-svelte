@@ -182,7 +182,8 @@ the hover text 3:1, below the 4.5:1 of WCAG: they follow the `primary-text` toke
 - **Change of a primitive:** `overflow` measures only widths; a column of tabs needs heights. Additive options
   `axis` and `slack` in `watchOverflow` (`specs/overflow.md`, O11, O12); Menu, Select and DatePicker do not change (Q6).
 - **Shared state:** a context for `TabPane`.
-- Card will take Tabs whole.
+- Card takes Tabs whole. Its body is the panel of the selected tab: Tabs reads a context of `internal/tabs` for it, which
+  changes no prop (`specs/card.md`, Q3).
 
 ## Scope (section 5.4)
 

@@ -14,6 +14,7 @@
   import { watchOverflow } from '../internal/overflow/overflow.js';
   import { focusQuietly } from '../internal/overlay/focus.js';
   import { classList, styleText } from '../internal/semantic.js';
+  import { takeTabPanel } from '../internal/tabs/panel.js';
   import { setTabsRegistry, type TabPaneEntry } from './context.js';
   import TabsMore from './TabsMore.svelte';
   import TabsText from './TabsText.svelte';
@@ -35,6 +36,8 @@
   const SLACK = 1;
 
   const uid = $props.id();
+  /** The panel a Card draws in its body. */
+  const outer = takeTabPanel();
 
   let {
     items = [],
@@ -177,6 +180,9 @@
   const tabId = (index: number) => `${uid}-tab-${index}`;
   const panelId = (index: number) => `${uid}-panel-${index}`;
   const removeId = (index: number) => `${uid}-remove-${index}`;
+  const controls = (tab: TabItem, index: number) =>
+    mounted(tab) ? panelId(index) : tab.key === current ? outer?.panelId() : undefined;
+  outer?.connect(() => (current === undefined ? undefined : tabId(indexOf(current))));
 
   const elementAt = (index: number) => (list?.querySelectorAll<HTMLElement>(':scope > [role="tablist"] > .ads-tabs-tab')[index] ?? null);
   const elementOf = (key: string | undefined) => elementAt(indexOf(key));
@@ -512,7 +518,7 @@
                   tabindex={tab.key === stop ? 0 : -1}
                   aria-selected={selected}
                   aria-disabled={tab.disabled ? 'true' : undefined}
-                  aria-controls={mounted(tab) ? panelId(index) : undefined}
+                  aria-controls={controls(tab, index)}
                   onclick={(event) => select(tab, event)}
                   onkeydown={(event) => handleKey(event, tab)}
                   onmousedown={(event) => {

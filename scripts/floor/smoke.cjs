@@ -72,7 +72,8 @@ const ENHANCEMENTS = [
   [/^color-scheme:/, 'dark native controls: Firefox before 96 keeps the light ones in the dark theme'],
   [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16'],
   [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker, and the scrollbar of a Table hidden under its sticky one: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one (the Table hides it there with ::-webkit-scrollbar)'],
-  [/^overflow-anchor:/, 'the virtual list keeps the place itself: an engine without the property (WebKit 15.4) has no anchoring of its own to turn off']
+  [/^overflow-anchor:/, 'the virtual list keeps the place itself: an engine without the property (WebKit 15.4) has no anchoring of its own to turn off'],
+  [/:has\(/, 'the body of a Card with cells has no padding in the server markup too (specs/card.md, Q5): Chrome before 105 and Firefox before 121 show it until the script runs']
 ];
 
 /**
@@ -1715,6 +1716,42 @@ async function tabsPage(context) {
   await page.close();
 }
 
+async function cardPage(context) {
+  const page = await newPage(context, base + '/#card');
+  await page.waitForSelector(idOf('rtl'));
+  await settle(page);
+
+  await check('card: the header is 56px high, the body has a padding of 24px', async () => {
+    const header = await rectOf(page, idOf('basic') + ' .ads-card-header');
+    const body = await rectOf(page, idOf('basic') + ' .ads-card-body');
+    return [Math.abs(header.height - 56) < 1 && Math.abs(body.height - 70) < 1, `header ${header.height}, body ${body.height}`];
+  });
+
+  await check('card: a card with cells has no padding, three cells stand in a row', async () => {
+    const body = await rectOf(page, idOf('cells') + ' .ads-card-body');
+    const first = await rectOf(page, idOf('cells') + ' .ads-card-grid');
+    const third = await rectOf(page, idOf('cells') + ' .ads-card-grid:nth-of-type(3)');
+    const inside = Math.abs(first.x - body.x) < 1 && Math.abs(third.y - first.y) < 1 && Math.abs(third.x + third.width - body.x - body.width) < 1;
+    return [inside, `body ${body.x}, first ${first.x}, third ends at ${third.x + third.width}`];
+  });
+
+  await check('card: the actions of a stretched card stand at its bottom', async () => {
+    const card = await rectOf(page, idOf('stretched'));
+    const actions = await rectOf(page, idOf('stretched') + ' .ads-card-actions');
+    const gap = card.y + card.height - actions.y - actions.height;
+    return [Math.abs(gap - 1) < 1, `gap ${gap}`];
+  });
+
+  await check('card: a press on a tab changes the content', async () => {
+    await page.click(idOf('tabs') + ' [role="tab"]:nth-child(2)');
+    await settle(page);
+    const text = await page.evaluate((s) => document.querySelector(s + ' [role="tabpanel"]').textContent.trim(), idOf('tabs'));
+    return [text === 'content b', text];
+  });
+
+  await page.close();
+}
+
 async function overlayPage(context) {
   const page = await newPage(context, base + '/#overlay');
   await page.waitForSelector(idOf('open-a'));
@@ -2432,6 +2469,7 @@ async function timePickerPage(context) {
     await iconPage(context);
     await menuPage(context);
     await tabsPage(context);
+    await cardPage(context);
     await dropdownPage(context);
     await overlayPage(context);
     await modalPage(context);
