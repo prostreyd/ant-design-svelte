@@ -3513,15 +3513,19 @@ test.describe('demos of a component page: reading order', () => {
       const before = await boxes();
       await demo(0).getByRole('button', { name: 'Show code' }).click();
       await expect(demo(0).locator('.demo-code')).toBeVisible();
-      const after = await boxes();
-      const opened = after[0].bottom - before[0].bottom;
-      expect(opened).toBeGreaterThan(100);
-      // Firefox rounds the place in the page after the scroll by a few millionths of a pixel.
-      for (const i of [1, 3]) {
-        expect(Math.abs(after[i].top - before[i].top), `demo ${i + 1} (right column) stays`).toBeLessThan(0.5);
-        expect(Math.abs(after[i].bottom - before[i].bottom), `demo ${i + 1} (right column) keeps its height`).toBeLessThan(0.5);
-      }
-      expect(Math.abs(after[2].top - before[2].top - opened), 'demo 3 moves down by the height of the code').toBeLessThan(1.5);
+      // The columns are placed again by a ResizeObserver, in the next frame after the code shows: read until they are (once,
+      // right after the click, demo 3 was still in its old place on WebKit in CI, 659.8 px above).
+      await expect(async () => {
+        const after = await boxes();
+        const opened = after[0].bottom - before[0].bottom;
+        expect(opened).toBeGreaterThan(100);
+        // Firefox rounds the place in the page after the scroll by a few millionths of a pixel.
+        for (const i of [1, 3]) {
+          expect(Math.abs(after[i].top - before[i].top), `demo ${i + 1} (right column) stays`).toBeLessThan(0.5);
+          expect(Math.abs(after[i].bottom - before[i].bottom), `demo ${i + 1} (right column) keeps its height`).toBeLessThan(0.5);
+        }
+        expect(Math.abs(after[2].top - before[2].top - opened), 'demo 3 moves down by the height of the code').toBeLessThan(1.5);
+      }).toPass({ timeout: 5000 });
     });
 
     // The code of a narrow demo drops down over the whole list, from the left column and from the right one alike.
