@@ -804,6 +804,18 @@
   --ads-empty-image-fill-light: #fafafa;
   --ads-empty-image-bg: #ffffff;
 
+  /*
+   * Divider (specs/divider.md): the line is `colorSplit` of Ant Design, the title the heading and body text colors. The
+   * line is decoration and is not held to 3:1. `orientation-margin` is the share of the free width the near line takes
+   * when the title stands at the start or at the end.
+   */
+  --ads-divider-color: rgba(5, 5, 5, 0.06);
+  --ads-divider-text-color: var(--ads-color-text);
+  --ads-divider-plain-text-color: var(--ads-color-text);
+  --ads-divider-orientation-margin: 0.05;
+  --ads-divider-text-padding-inline: 1em;
+  --ads-divider-vertical-margin-inline: 8px;
+
   /* Tree: a list of nodes with children (specs/tree.md). The narrow screen below has a smaller indent. */
   --ads-tree-title-height: 24px;
   --ads-tree-indent: 24px;
@@ -1431,6 +1443,8 @@
   --ads-empty-image-fill: #272727;
   --ads-empty-image-fill-light: #1d1d1d;
   --ads-empty-image-bg: #141414;
+  /* Divider in the dark theme: `colorSplit` of the dark theme of Ant Design. */
+  --ads-divider-color: rgba(253, 253, 253, 0.12);
   /*
    * Tree in the dark theme; its other colors follow the shared ones. The selected node is brighter than the #111a2c of
    * Ant Design, which showed less than a hovered node.

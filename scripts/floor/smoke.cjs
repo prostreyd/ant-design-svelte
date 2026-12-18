@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the Divider lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -858,6 +858,41 @@ async function emptyPage(context) {
     const drawing = await rect(PANEL + ' svg.ads-empty-image-simple');
     await page.screenshot({ path: path.join(outDir, `${engine}-empty.png`) });
     return [box.height === 35 && Math.abs(drawing.height - 35) <= 0.5, `box ${box.height}, drawing ${drawing.width}x${drawing.height}`];
+  });
+
+  await page.close();
+}
+
+async function dividerPage(context) {
+  const page = await newPage(context, base + '/#divider');
+  await page.waitForFunction(() => Boolean(window.__dividerLab));
+  await settle(page);
+  const show = (scene) => page.evaluate((next) => window.__dividerLab.set(Object.assign({ props: {} }, next)), scene);
+  const rect = (selector) => rectOf(page, selector);
+
+  await check('divider: a titled line at the start gives the near piece 5% of the free width (flex-grow from a token)', async () => {
+    await show({ props: { titlePlacement: 'start' }, title: 'Title' });
+    const root = await rect(idOf('divider'));
+    const start = await rect(idOf('divider') + ' .ads-divider-rail-start');
+    const text = await rect(idOf('divider') + ' .ads-divider-content');
+    const free = root.width - text.width;
+    return [Math.abs(start.width - free * 0.05) <= 1 && start.height === 1, `start ${start.width} of ${free}, height ${start.height}`];
+  });
+
+  await check('divider: a vertical line inside a paragraph is 0.9em high and 8px from its neighbors', async () => {
+    await show({ props: { vertical: true }, place: 'paragraph' });
+    const line = await rect(idOf('divider'));
+    const edit = await rect(idOf('paragraph') + ' a');
+    const inside = await page.evaluate(() => Boolean(document.querySelector('[data-testid="paragraph"] .ads-divider')));
+    return [inside && line.width === 1 && Math.abs(line.height - 12.6) <= 0.5 && Math.abs(line.x - edit.right - 8) <= 0.5, `${line.width}x${line.height}, gap ${line.x - edit.right}`];
+  });
+
+  await check('divider: a vertical line in a row of actions (a flex row, items stretched) stands in the middle of the row', async () => {
+    await show({ props: { vertical: true }, place: 'toolbar' });
+    const line = await rect(idOf('divider'));
+    const row = await rect(idOf('toolbar'));
+    const off = line.y + line.height / 2 - (row.y + row.height / 2);
+    return [Math.abs(off) <= 1.5, `off the middle by ${off}`];
   });
 
   await page.close();
@@ -2462,6 +2497,7 @@ async function timePickerPage(context) {
     await notificationPage(context);
     await spinPage(context);
     await emptyPage(context);
+    await dividerPage(context);
     await virtualListPage(context);
     await treePage(context);
     await tablePage(context);

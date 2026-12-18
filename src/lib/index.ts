@@ -61,6 +61,17 @@ export type {
   EmptySemanticName,
   EmptyStyles
 } from './Empty/types.js';
+export { default as Divider } from './Divider/Divider.svelte';
+export type {
+  DividerClassNames,
+  DividerOrientation,
+  DividerProps,
+  DividerSemanticName,
+  DividerSize,
+  DividerStyles,
+  DividerTitlePlacement,
+  DividerVariant
+} from './Divider/types.js';
 export { default as Tag } from './Tag/Tag.svelte';
 export { default as CheckableTag } from './Tag/CheckableTag.svelte';
 export { default as CheckableTagGroup } from './Tag/CheckableTagGroup.svelte';

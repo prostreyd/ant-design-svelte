@@ -57,6 +57,7 @@ const CASES: Record<string, Case> = {
   TreeNode: { child: 'style' },
   DirectoryTree: { props: { treeData: [{ key: 'a', title: 'A' }] } },
   Empty: {},
+  Divider: { props: { children } },
   Tag: { props: { children } },
   CheckableTag: { props: { children } },
   CheckableTagGroup: { props: { options: ['A', 'B'] } },

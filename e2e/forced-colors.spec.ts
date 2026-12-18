@@ -857,3 +857,39 @@ test.describe('Forced colors: Card', () => {
     await expect(cell).toHaveCSS('outline-color', highlight);
   });
 });
+
+test.describe('Forced colors: Divider (specs/divider.md)', () => {
+  type DividerLab = { set(next: Record<string, unknown>): void };
+  const show = (page: Page, scene: Record<string, unknown>) =>
+    page.evaluate((args) => (window as unknown as { __dividerLab: DividerLab }).__dividerLab.set(args), { props: {}, ...scene });
+  const system = (page: Page, keyword: string) =>
+    page.evaluate((name) => {
+      const probe = document.createElement('div');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.color = name;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, keyword);
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#divider');
+    await page.waitForFunction(() => Boolean((window as unknown as { __dividerLab?: unknown }).__dividerLab));
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  });
+
+  test('every form of the line is drawn in the text color, so it stays visible', async ({ page }) => {
+    const text = await system(page, 'CanvasText');
+    const divider = page.getByTestId('divider');
+    await show(page, {});
+    expect(await computed(divider, 'border-top-color')).toBe(text);
+    await show(page, { title: 'Title' });
+    for (const rail of await divider.locator('.ads-divider-rail').all()) {
+      expect(await computed(rail, 'border-top-color')).toBe(text);
+    }
+    await show(page, { props: { vertical: true }, place: 'paragraph' });
+    expect(await computed(divider, 'border-left-color')).toBe(text);
+  });
+});
