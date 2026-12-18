@@ -29,7 +29,8 @@
       onclick={() => {
         log = 'Cancel pressed';
         open = false;
-      }}>Cancel</Button
+      }}
+    >Cancel</Button
     >
     <Button
       size="small"
@@ -37,7 +38,8 @@
       onclick={() => {
         log = 'OK pressed';
         open = false;
-      }}>OK</Button
+      }}
+    >OK</Button
     >
   </div>
 {/snippet}

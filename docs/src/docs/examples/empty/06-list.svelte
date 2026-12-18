@@ -18,7 +18,12 @@
         {#each tasks as task, index (task)}
           <li>
             <span>{task}</span>
-            <Button size="small" onclick={() => (tasks = tasks.filter((_, i) => i !== index))}>Remove</Button>
+            <Button
+              size="small"
+              onclick={() => (tasks = tasks.filter((_, i) => i !== index))}
+            >
+              Remove
+            </Button>
           </li>
         {/each}
       </ul>

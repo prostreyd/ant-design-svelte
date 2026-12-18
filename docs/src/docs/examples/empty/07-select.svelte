@@ -5,12 +5,23 @@
 <div class="stack">
   <div class="field">
     <span class="caption">A Select with no options shows the simple Empty</span>
-    <Select aria-label="Nothing to choose" placeholder="Open me" options={[]} style="width: 220px" />
+    <Select
+      aria-label="Nothing to choose"
+      placeholder="Open me"
+      options={[]}
+      style="width: 220px"
+    />
   </div>
 
   <div class="field">
     <span class="caption">notFoundContent replaces it</span>
-    <Select aria-label="Own empty text" placeholder="Open me" options={[]} notFoundContent="Nobody here" style="width: 220px" />
+    <Select
+      aria-label="Own empty text"
+      placeholder="Open me"
+      options={[]}
+      notFoundContent="Nobody here"
+      style="width: 220px"
+    />
   </div>
 </div>
 

@@ -5,7 +5,13 @@
 <div class="stack">
   <div class="field">
     <span class="caption">responsive: small on a window narrower than 576 px</span>
-    <Pagination responsive current={5} total={200} showSizeChanger={false} aria-label="Responsive pagination" />
+    <Pagination
+      responsive
+      current={5}
+      total={200}
+      showSizeChanger={false}
+      aria-label="Responsive pagination"
+    />
   </div>
 </div>
 

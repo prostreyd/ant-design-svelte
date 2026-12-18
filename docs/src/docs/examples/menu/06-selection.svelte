@@ -18,7 +18,12 @@
   <div class="field">
     <span class="caption">Single selection: a click replaces the choice; onselect runs when it changes</span>
     <div class="frame">
-      <Menu aria-label="Single selection" {items} bind:selectedKeys={single} onselect={({ key }) => (singleLog = `onselect: ${key}`)} />
+      <Menu
+        aria-label="Single selection"
+        {items}
+        bind:selectedKeys={single}
+        onselect={({ key }) => (singleLog = `onselect: ${key}`)}
+      />
     </div>
     <span role="status">selectedKeys: {single.join(', ')}; {singleLog || 'no change yet'}</span>
   </div>

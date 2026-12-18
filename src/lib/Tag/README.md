@@ -29,7 +29,12 @@ import 'svelte-ant-design/tokens.css';
 <Tag href="https://example.com" target="_blank">Link</Tag>
 
 <CheckableTag bind:checked>Movies</CheckableTag>
-<CheckableTagGroup aria-label="Topics" options={['Movies', 'Books', 'Music']} multiple bind:value={topics} />
+<CheckableTagGroup
+  aria-label="Topics"
+  options={['Movies', 'Books', 'Music']}
+  multiple
+  bind:value={topics}
+/>
 ```
 
 ## Tag props

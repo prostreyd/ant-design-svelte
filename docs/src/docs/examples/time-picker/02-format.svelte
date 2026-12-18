@@ -19,7 +19,11 @@
   </div>
   <div class="field">
     <span class="caption">a function writes; nothing typed is read</span>
-    <TimePicker aria-label="In words" format={(time) => `${time.getHours()} h ${time.getMinutes()} min`} value={moment} />
+    <TimePicker
+      aria-label="In words"
+      format={(time) => `${time.getHours()} h ${time.getMinutes()} min`}
+      value={moment}
+    />
   </div>
 </div>
 

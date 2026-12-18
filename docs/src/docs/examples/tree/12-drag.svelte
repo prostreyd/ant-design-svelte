@@ -40,7 +40,14 @@
 <div class="stack">
   <div class="field">
     <span class="caption">drag with the mouse, or focus a node and press Alt with an arrow</span>
-    <Tree aria-label="A week of tasks" {treeData} draggable blockNode defaultExpandAll ondrop={drop} />
+    <Tree
+      aria-label="A week of tasks"
+      {treeData}
+      draggable
+      blockNode
+      defaultExpandAll
+      ondrop={drop}
+    />
     <span class="output" role="status">{said}</span>
   </div>
 </div>

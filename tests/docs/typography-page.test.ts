@@ -98,7 +98,7 @@ describe('Typography page: examples', () => {
       ['onclick', /onclick=\{\(\) => \(clicks/],
       ['classNames', /classNames=\{\{/],
       ['styles', /styles=\{\{/],
-      ['class and style', /class="demo-note" style=/],
+      ['class and style', /class="demo-note"\s+style=/],
       ['href and target', /href="https:\/\/svelte.dev" target="_blank"/]
     ] as const
   )('shows %s in an example', (_name, pattern) => {

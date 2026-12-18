@@ -18,7 +18,12 @@
   <div class="field">
     <span class="caption">focusable: focusTriggerAfterClose false</span>
     <Button onclick={() => (lost = true)}>Focus does not come back</Button>
-    <Modal closeOnOk bind:open={lost} title="No return" focusable={{ focusTriggerAfterClose: false }}>
+    <Modal
+      closeOnOk
+      bind:open={lost}
+      title="No return"
+      focusable={{ focusTriggerAfterClose: false }}
+    >
       <p>After it closes, focus stays where it is.</p>
     </Modal>
   </div>
@@ -26,7 +31,12 @@
   <div class="field">
     <span class="caption">focusable: autoFocusButton ok</span>
     <Button onclick={() => (primary = true)}>Focus on OK</Button>
-    <Modal bind:open={primary} title="Focus on OK" focusable={{ autoFocusButton: 'ok' }} onok={() => (primary = false)}>
+    <Modal
+      bind:open={primary}
+      title="Focus on OK"
+      focusable={{ autoFocusButton: 'ok' }}
+      onok={() => (primary = false)}
+    >
       <p>The OK button has focus when it opens.</p>
     </Modal>
   </div>

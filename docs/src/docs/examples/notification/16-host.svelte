@@ -7,7 +7,12 @@
 <!-- <NotificationHost> draws the notifications where you put it. Its props are the settings and win over notification.config(). Without one the library
      makes its own layer. Only one host is active at a time. -->
 {#if mounted}
-  <NotificationHost placement="bottomLeft" bottom={72} duration={8} labels={{ close: 'Dismiss', success: 'Done', error: 'Failed' }} />
+  <NotificationHost
+    placement="bottomLeft"
+    bottom={72}
+    duration={8}
+    labels={{ close: 'Dismiss', success: 'Done', error: 'Failed' }}
+  />
 {/if}
 
 <div class="stack">

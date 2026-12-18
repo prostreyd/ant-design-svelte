@@ -15,7 +15,12 @@
       styles={{ label: { 'font-weight': 600 }, extra: { 'font-style': 'italic' }, content: { 'border-inline-start': '3px solid var(--ads-color-primary)', 'padding-inline-start': '8px' } }}
       initialValues={{ name: '' }}
     >
-      <FormItem name="name" label="Name" extra="Styled through classNames and styles." rules={[{ required: true, message: 'Please input a name' }]}>
+      <FormItem
+        name="name"
+        label="Name"
+        extra="Styled through classNames and styles."
+        rules={[{ required: true, message: 'Please input a name' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

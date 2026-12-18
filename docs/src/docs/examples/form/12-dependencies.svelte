@@ -6,8 +6,18 @@
 
 <div class="stage">
   <div class="sheet">
-    <Form {form} name="register" labelCol={{ span: 8 }} wrapperCol={{ span: 16 }} initialValues={{ password: '', confirm: '' }}>
-      <FormItem name="password" label="Password" rules={[{ required: true, message: 'Please input your password!' }]}>
+    <Form
+      {form}
+      name="register"
+      labelCol={{ span: 8 }}
+      wrapperCol={{ span: 16 }}
+      initialValues={{ password: '', confirm: '' }}
+    >
+      <FormItem
+        name="password"
+        label="Password"
+        rules={[{ required: true, message: 'Please input your password!' }]}
+      >
         {#snippet children(field)}
           <Input type="password" bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

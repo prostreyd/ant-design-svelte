@@ -34,7 +34,8 @@
             // The list draws the tags, so the list removes one: the tag does not hide itself.
             event.preventDefault();
             remove(index);
-          }}>{tag}</Tag
+          }}
+        >{tag}</Tag
         >
       {/each}
     </div>
@@ -42,7 +43,13 @@
   <div class="field">
     <span class="caption">New tag</span>
     <div class="row" bind:this={addRow}>
-      <Input bind:value={draft} placeholder="Tag name" aria-label="New tag" style="width: 160px" onkeydown={(event) => event.key === 'Enter' && add()} />
+      <Input
+        bind:value={draft}
+        placeholder="Tag name"
+        aria-label="New tag"
+        style="width: 160px"
+        onkeydown={(event) => event.key === 'Enter' && add()}
+      />
       <Button onclick={add}>Add</Button>
     </div>
     <span class="status" role="status">{tags.length} tags</span>

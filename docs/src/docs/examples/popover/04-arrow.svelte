@@ -8,14 +8,23 @@
 <div class="stack">
   <div class="field wide">
     <span class="caption">placement="topLeft", the arrow by default: near the corner of the card</span>
-    <Popover title="Title" content="The arrow points at the left part of the button." placement="topLeft">
+    <Popover
+      title="Title"
+      content="The arrow points at the left part of the button."
+      placement="topLeft"
+    >
       <Button block>A wide trigger</Button>
     </Popover>
   </div>
 
   <div class="field wide">
     <span class="caption">placement="topLeft", arrow: pointAtCenter: at the middle of the trigger</span>
-    <Popover title="Title" content="The arrow points at the middle of the button." placement="topLeft" arrow={{ pointAtCenter: true }}>
+    <Popover
+      title="Title"
+      content="The arrow points at the middle of the button."
+      placement="topLeft"
+      arrow={{ pointAtCenter: true }}
+    >
       <Button block>A wide trigger</Button>
     </Popover>
   </div>

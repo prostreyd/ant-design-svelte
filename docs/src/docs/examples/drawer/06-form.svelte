@@ -34,14 +34,32 @@
   <Button type="primary" onclick={() => (open = true)}>New account</Button>
   <Drawer bind:open title="Create a new account" size="large" footer={actions}>
     <Form {form} layout="vertical" initialValues={{ name: '', email: '' }}>
-      <FormItem name="name" label="Name" rules={[{ required: true, message: 'Please enter a name' }]}>
+      <FormItem
+        name="name"
+        label="Name"
+        rules={[{ required: true, message: 'Please enter a name' }]}
+      >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} placeholder="Please enter a name" {...field.attrs} />
+          <Input
+            bind:value={field.value}
+            status={field.status}
+            placeholder="Please enter a name"
+            {...field.attrs}
+          />
         {/snippet}
       </FormItem>
-      <FormItem name="email" label="Email" rules={[{ required: true, message: 'Please enter an email' }]}>
+      <FormItem
+        name="email"
+        label="Email"
+        rules={[{ required: true, message: 'Please enter an email' }]}
+      >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} placeholder="Please enter an email" {...field.attrs} />
+          <Input
+            bind:value={field.value}
+            status={field.status}
+            placeholder="Please enter an email"
+            {...field.attrs}
+          />
         {/snippet}
       </FormItem>
     </Form>

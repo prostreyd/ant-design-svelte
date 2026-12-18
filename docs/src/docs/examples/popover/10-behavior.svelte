@@ -10,7 +10,13 @@
   <!-- Delays in seconds: the card waits before it shows and before it hides. -->
   <div class="field">
     <span class="caption">mouseEnterDelay: 0.5, mouseLeaveDelay: 1</span>
-    <Popover title="Slow" content="Shows after half a second." mouseEnterDelay={0.5} mouseLeaveDelay={1} trigger="hover">
+    <Popover
+      title="Slow"
+      content="Shows after half a second."
+      mouseEnterDelay={0.5}
+      mouseLeaveDelay={1}
+      trigger="hover"
+    >
       <Button>Delays</Button>
     </Popover>
   </div>
@@ -20,7 +26,14 @@
   <div class="field">
     <span class="caption">anchor</span>
     <div class="row">
-      <Popover bind:open={anchorOpen} title="Anchored" content="Placed at the tag." anchor={target} trigger={[]} placement="bottom">
+      <Popover
+        bind:open={anchorOpen}
+        title="Anchored"
+        content="Placed at the tag."
+        anchor={target}
+        trigger={[]}
+        placement="bottom"
+      >
         <Button onclick={() => (anchorOpen = !anchorOpen)}>{anchorOpen ? 'Hide' : 'Show'} at the tag</Button>
       </Popover>
       <span class="tag" bind:this={target}>Here</span>
@@ -30,7 +43,12 @@
   <!-- autoAdjustOverflow={false}: the card keeps its side even where there is no room. -->
   <div class="field">
     <span class="caption">autoAdjustOverflow: false</span>
-    <Popover title="Stays on the left" content="Even off the screen." placement="left" autoAdjustOverflow={false}>
+    <Popover
+      title="Stays on the left"
+      content="Even off the screen."
+      placement="left"
+      autoAdjustOverflow={false}
+    >
       <Button>Never flips</Button>
     </Popover>
   </div>
@@ -38,7 +56,11 @@
   <!-- container: the card is moved into this element instead of the end of the page (it scrolls with it). -->
   <div class="field" bind:this={host}>
     <span class="caption">container</span>
-    <Popover title="In the container" content="A child of the box around the button." container={host}>
+    <Popover
+      title="In the container"
+      content="A child of the box around the button."
+      container={host}
+    >
       <Button>In its container</Button>
     </Popover>
   </div>

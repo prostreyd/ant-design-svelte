@@ -30,7 +30,12 @@
       }}
       pagination={{ pageSize: 5 }}
     />
-    <span class="output" role="status">Selected: {selected.length ? selected.join(', ') : 'none'}</span>
+    <span
+      class="output"
+      role="status"
+    >
+      Selected: {selected.length ? selected.join(', ') : 'none'}
+    </span>
   </div>
 </div>
 

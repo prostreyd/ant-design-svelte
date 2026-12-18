@@ -26,14 +26,27 @@
   <div class="field">
     <span class="caption">theme="dark"</span>
     <div class="frame">
-      <Menu aria-label="Dark menu" theme="dark" mode="inline" {items} selectedKeys={['1']} openKeys={['sub']} />
+      <Menu
+        aria-label="Dark menu"
+        theme="dark"
+        mode="inline"
+        {items}
+        selectedKeys={['1']}
+        openKeys={['sub']}
+      />
     </div>
   </div>
 
   <div class="field">
     <span class="caption">theme="dark", horizontal</span>
     <div class="bar">
-      <Menu aria-label="Dark top navigation" theme="dark" mode="horizontal" {items} selectedKeys={['1']} />
+      <Menu
+        aria-label="Dark top navigation"
+        theme="dark"
+        mode="horizontal"
+        {items}
+        selectedKeys={['1']}
+      />
     </div>
   </div>
 </div>

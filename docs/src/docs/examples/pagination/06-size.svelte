@@ -6,7 +6,13 @@
   {#each ['small', 'medium', 'large'] as const as size (size)}
     <div class="field">
       <span class="caption">size="{size}"</span>
-      <Pagination {size} current={3} total={500} showQuickJumper aria-label="Pagination of size {size}" />
+      <Pagination
+        {size}
+        current={3}
+        total={500}
+        showQuickJumper
+        aria-label="Pagination of size {size}"
+      />
     </div>
   {/each}
 

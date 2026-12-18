@@ -19,7 +19,11 @@
   </div>
   <div class="field">
     <span class="caption">allowClear with its own icon and name</span>
-    <TimePicker aria-label="Reset" allowClear={{ label: 'Reset the time', clearIcon: '↺' }} value={moment} />
+    <TimePicker
+      aria-label="Reset"
+      allowClear={{ label: 'Reset the time', clearIcon: '↺' }}
+      value={moment}
+    />
   </div>
   <div class="field">
     <span class="caption">placeholder</span>

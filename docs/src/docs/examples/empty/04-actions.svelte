@@ -13,7 +13,12 @@
       {/snippet}
       <Button type="primary" onclick={() => (pressed += 1)}>Create a project</Button>
     </Empty>
-    <span class="status" role="status">{pressed === 0 ? '' : `Create was pressed ${pressed} times`}</span>
+    <span
+      class="status"
+      role="status"
+    >
+      {pressed === 0 ? '' : `Create was pressed ${pressed} times`}
+    </span>
   </div>
 </div>
 

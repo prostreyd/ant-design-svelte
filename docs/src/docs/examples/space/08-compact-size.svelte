@@ -10,7 +10,12 @@
       <span class="caption">size="{size}"</span>
       <!-- The controls take the size of the block; one with a size of its own keeps it. -->
       <SpaceCompact {size}>
-        <Select aria-label="Kind, {size}" value="All" options={['All', 'New']} style="width: 90px" />
+        <Select
+          aria-label="Kind, {size}"
+          value="All"
+          options={['All', 'New']}
+          style="width: 90px"
+        />
         <Input aria-label="Query, {size}" placeholder="Query" style="width: 150px" />
         <Button>Go</Button>
       </SpaceCompact>

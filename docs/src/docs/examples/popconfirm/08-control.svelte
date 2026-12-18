@@ -11,7 +11,11 @@
 <div class="field">
   <span class="caption">bind:open, onopenchange</span>
   <div class="row">
-    <Popconfirm title="Close the issue?" bind:open onopenchange={(next) => (log = `onopenchange(${next})`)}>
+    <Popconfirm
+      title="Close the issue?"
+      bind:open
+      onopenchange={(next) => (log = `onopenchange(${next})`)}
+    >
       <Button>Close issue</Button>
     </Popconfirm>
     <Button type="dashed" onclick={() => (open = true)}>Ask from the parent</Button>

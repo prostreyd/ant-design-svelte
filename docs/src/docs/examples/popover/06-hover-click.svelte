@@ -9,7 +9,12 @@
 
 <!-- Two popovers on one button: a hover card with a hint, and a click card with the actions. While the click card is open,
      the hover card stays closed. -->
-<Popover title="Hover title" content="Click the button for the actions." trigger="hover" bind:open={() => hovered, (next) => (hovered = next && !clicked && !touch)}>
+<Popover
+  title="Hover title"
+  content="Click the button for the actions."
+  trigger="hover"
+  bind:open={() => hovered, (next) => (hovered = next && !clicked && !touch)}
+>
   <Popover
     title="Click title"
     trigger="click"

@@ -14,7 +14,10 @@
   </div>
   <div class="field">
     <span class="caption">12 hours, steps of 15 minutes, no seconds</span>
-    <DatePicker aria-label="Meeting" showTime={{ use12Hours: true, minuteStep: 15, showSecond: false, defaultOpenValue: nine }} />
+    <DatePicker
+      aria-label="Meeting"
+      showTime={{ use12Hours: true, minuteStep: 15, showSecond: false, defaultOpenValue: nine }}
+    />
   </div>
   <div class="field">
     <span class="caption">needConfirm=false, showNow=false</span>

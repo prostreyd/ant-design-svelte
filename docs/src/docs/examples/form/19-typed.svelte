@@ -23,7 +23,11 @@
       onfinish={(values) => (result = `Welcome, ${values.username.toUpperCase()}`)}
       onvalueschange={(changed, all) => (latest = `${Object.keys(changed).join(', ')} changed; newsletter is ${all.newsletter}`)}
     >
-      <FormItem name="username" label="Username" rules={[{ required: true, message: 'Please input a username' }]}>
+      <FormItem
+        name="username"
+        label="Username"
+        rules={[{ required: true, message: 'Please input a username' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}

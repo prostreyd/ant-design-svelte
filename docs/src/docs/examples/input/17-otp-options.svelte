@@ -20,7 +20,12 @@
   <!-- formatter maps the whole text to the displayed text. -->
   <div class="field">
     <span class="caption">formatter</span>
-    <InputOTP formatter={(value) => value.toUpperCase()} aria-label="Uppercase" length={4} value="ab" />
+    <InputOTP
+      formatter={(value) => value.toUpperCase()}
+      aria-label="Uppercase"
+      length={4}
+      value="ab"
+    />
   </div>
 
   <!-- separator is text, or a snippet that receives the index of the cell before it. -->
@@ -36,7 +41,14 @@
   <!-- size, variant and status apply to every cell. The cells ask for a one-time code by default; autocomplete="off" turns that off. -->
   <div class="field">
     <span class="caption">size, variant, status, autocomplete</span>
-    <InputOTP size="large" variant="filled" status="error" autocomplete="off" aria-label="Large, filled, error" length={4} />
+    <InputOTP
+      size="large"
+      variant="filled"
+      status="error"
+      autocomplete="off"
+      aria-label="Large, filled, error"
+      length={4}
+    />
   </div>
   <div class="field">
     <span class="caption">size, variant</span>

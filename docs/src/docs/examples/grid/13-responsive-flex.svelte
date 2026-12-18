@@ -8,7 +8,13 @@
     <span class="caption">flex 100% / 50% / 40% / 20% / 10% from xs / sm / md / lg / xl</span>
     <Row>
       {#each [0, 1, 2, 3, 4] as index (index)}
-        <Col xs={{ flex: '100%' }} sm={{ flex: '50%' }} md={{ flex: '40%' }} lg={{ flex: '20%' }} xl={{ flex: '10%' }}>
+        <Col
+          xs={{ flex: '100%' }}
+          sm={{ flex: '50%' }}
+          md={{ flex: '40%' }}
+          lg={{ flex: '20%' }}
+          xl={{ flex: '10%' }}
+        >
           <div class="box" class:alt={index % 2 === 1}>Col</div>
         </Col>
       {/each}

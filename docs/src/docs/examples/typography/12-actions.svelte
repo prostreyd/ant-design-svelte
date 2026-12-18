@@ -20,7 +20,12 @@
 
   <div class="field">
     <span class="caption">expand, edit and copy together</span>
-    <TypographyParagraph content={long} editable copyable ellipsis={{ rows: 2, expandable: true }} />
+    <TypographyParagraph
+      content={long}
+      editable
+      copyable
+      ellipsis={{ rows: 2, expandable: true }}
+    />
   </div>
 </div>
 

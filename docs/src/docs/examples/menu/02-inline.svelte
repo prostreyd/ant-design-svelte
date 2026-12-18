@@ -47,7 +47,13 @@
   <div class="field">
     <span class="caption">inlineIndent=&#123;12&#125;</span>
     <div class="frame">
-      <Menu mode="inline" aria-label="Narrow indent" {items} inlineIndent={12} openKeys={['sub2', 'sub21']} />
+      <Menu
+        mode="inline"
+        aria-label="Narrow indent"
+        {items}
+        inlineIndent={12}
+        openKeys={['sub2', 'sub21']}
+      />
     </div>
   </div>
 </div>

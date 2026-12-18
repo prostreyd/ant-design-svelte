@@ -20,8 +20,20 @@
 </script>
 
 <form onsubmit={submit} onreset={reset}>
-  <Checkbox bind:checked={terms} name="terms" value="accepted" required>I accept the terms</Checkbox>
-  <CheckboxGroup bind:value={topics} name="topic" options={['news', 'offers']} aria-label="Topics" />
+  <Checkbox
+    bind:checked={terms}
+    name="terms"
+    value="accepted"
+    required
+  >
+    I accept the terms
+  </Checkbox>
+  <CheckboxGroup
+    bind:value={topics}
+    name="topic"
+    options={['news', 'offers']}
+    aria-label="Topics"
+  />
   <Button htmlType="submit" type="primary">Save</Button>
   <Button htmlType="reset">Reset</Button>
 </form>

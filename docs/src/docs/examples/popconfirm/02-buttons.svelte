@@ -38,7 +38,12 @@
 
   <div class="field">
     <span class="caption">showCancel=&#123;false&#125;: one button, which takes the focus</span>
-    <Popconfirm title="The file is saved." okText="Got it" showCancel={false} onconfirm={() => (saidSingle = 'read')}>
+    <Popconfirm
+      title="The file is saved."
+      okText="Got it"
+      showCancel={false}
+      onconfirm={() => (saidSingle = 'read')}
+    >
       <Button>Save</Button>
     </Popconfirm>
     <span class="output" role="status">{saidSingle}</span>

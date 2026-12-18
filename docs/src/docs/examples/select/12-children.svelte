@@ -21,7 +21,14 @@
       <SelectOption value={key} label={`Option ${key.toUpperCase()}`} />
     {/each}
   </SelectOptGroup>
-  <SelectOption value="rich" label="Rich option" title="Searched by its label" class="markup-option">{@render bold()}</SelectOption>
+  <SelectOption
+    value="rich"
+    label="Rich option"
+    title="Searched by its label"
+    class="markup-option"
+  >
+    {@render bold()}
+  </SelectOption>
   <SelectOption value="off" label="Not available" disabled />
 </Select>
 <span>{JSON.stringify(value)}</span>
@@ -29,7 +36,12 @@
 <Button onclick={() => (keys = [...keys].reverse())}>Reverse the group</Button>
 
 <!-- A non-empty options prop wins: the children are ignored. -->
-<Select bind:value={ignored} aria-label="Options win" options={['from options']} style="width: 240px">
+<Select
+  bind:value={ignored}
+  aria-label="Options win"
+  options={['from options']}
+  style="width: 240px"
+>
   <SelectOption value="ignored" label="Ignored" />
 </Select>
 

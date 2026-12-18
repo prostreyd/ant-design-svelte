@@ -135,15 +135,44 @@
 {#snippet operation({ record }: { record: Person })}
   {#if editingKey === record.key}
     <span class="links">
-      <button type="button" class="link" aria-label="Save {record.name}" onclick={save}>Save</button>
+      <button
+        type="button"
+        class="link"
+        aria-label="Save {record.name}"
+        onclick={save}
+      >
+        Save
+      </button>
       <!-- Cancel asks first; "Keep editing" leaves the row open and gives the focus back to the field. -->
-      <Popconfirm title="Discard the changes to {record.name}?" okText="Discard" cancelText="Keep editing" onconfirm={discard} oncancel={keepEditing}>
-        <button type="button" class="link" data-cancel aria-label="Cancel editing {record.name}">Cancel</button>
+      <Popconfirm
+        title="Discard the changes to {record.name}?"
+        okText="Discard"
+        cancelText="Keep editing"
+        onconfirm={discard}
+        oncancel={keepEditing}
+      >
+        <button
+          type="button"
+          class="link"
+          data-cancel
+          aria-label="Cancel editing {record.name}"
+        >
+          Cancel
+        </button>
       </Popconfirm>
     </span>
   {:else}
     <!-- One row at a time: the other Edits wait until it is saved or cancelled. -->
-    <button type="button" class="link" data-edit={record.key} aria-label="Edit {record.name}" disabled={editingKey !== null} onclick={() => edit(record)}>Edit</button>
+    <button
+      type="button"
+      class="link"
+      data-edit={record.key}
+      aria-label="Edit {record.name}"
+      disabled={editingKey !== null}
+      onclick={() => edit(record)}
+    >
+      Edit
+    </button>
   {/if}
 {/snippet}
 

@@ -22,7 +22,11 @@
           <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="two" label="Tooltip props" tooltip={{ title: 'Placed below', placement: 'bottom', icon: 'i', iconLabel: 'About this field' }}>
+      <FormItem
+        name="two"
+        label="Tooltip props"
+        tooltip={{ title: 'Placed below', placement: 'bottom', icon: 'i', iconLabel: 'About this field' }}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
@@ -37,7 +41,12 @@
           <Input bind:value={field.value} status={field.status} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="five" label="Label click off" htmlFor={null} extra="htmlFor={null}: a click on the label does not toggle the switch.">
+      <FormItem
+        name="five"
+        label="Label click off"
+        htmlFor={null}
+        extra="htmlFor={null}: a click on the label does not toggle the switch."
+      >
         {#snippet children(field)}
           <Switch bind:checked={field.value} {...field.attrs} />
         {/snippet}

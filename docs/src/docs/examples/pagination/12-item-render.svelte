@@ -8,7 +8,13 @@
 <!-- Real links: they can be opened in a new tab, and a search engine follows them. In SvelteKit,
      `data-sveltekit-reset="false"` keeps the scroll position and the focus when such a link is followed. -->
 {#snippet link(item: PaginationItemInfo)}
-  <a {...item.attributes} href="?page={item.page}" data-sveltekit-reset="false">{@render item.content()}</a>
+  <a
+    {...item.attributes}
+    href="?page={item.page}"
+    data-sveltekit-reset="false"
+  >
+    {@render item.content()}
+  </a>
 {/snippet}
 
 <!-- A button of your own: words instead of the arrows. -->
@@ -27,7 +33,12 @@
 
   <div class="field">
     <span class="caption">Words for previous and next</span>
-    <Pagination bind:current={other} itemRender={words} total={50} aria-label="Pagination with words" />
+    <Pagination
+      bind:current={other}
+      itemRender={words}
+      total={50}
+      aria-label="Pagination with words"
+    />
   </div>
 </div>
 

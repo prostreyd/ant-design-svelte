@@ -20,13 +20,26 @@
 <div class="stack">
   <div class="field">
     <span class="caption">parents and children go together</span>
-    <Tree aria-label="Checks that go together" treeData={parks} checkable defaultExpandAll bind:checkedKeys={together} />
+    <Tree
+      aria-label="Checks that go together"
+      treeData={parks}
+      checkable
+      defaultExpandAll
+      bind:checkedKeys={together}
+    />
     <span class="output">{JSON.stringify(together)}</span>
   </div>
 
   <div class="field">
     <span class="caption">checkStrictly: each node on its own</span>
-    <Tree aria-label="Strict checks" treeData={parks} checkable checkStrictly defaultExpandAll bind:checkedKeys={strict} />
+    <Tree
+      aria-label="Strict checks"
+      treeData={parks}
+      checkable
+      checkStrictly
+      defaultExpandAll
+      bind:checkedKeys={strict}
+    />
     <span class="output">{JSON.stringify(strict)}</span>
   </div>
 </div>

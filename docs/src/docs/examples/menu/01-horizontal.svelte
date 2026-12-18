@@ -47,7 +47,13 @@
   <div class="field">
     <span class="caption">A narrow container: what does not fit waits in the "…" item (overflowLabel)</span>
     <div class="narrow">
-      <Menu mode="horizontal" aria-label="Narrow navigation" overflowLabel="More sections" {items} selectedKeys={['docs']} />
+      <Menu
+        mode="horizontal"
+        aria-label="Narrow navigation"
+        overflowLabel="More sections"
+        {items}
+        selectedKeys={['docs']}
+      />
     </div>
   </div>
 </div>

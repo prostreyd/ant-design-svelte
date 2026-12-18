@@ -35,7 +35,11 @@
   <!-- A group is named with aria-labelledby (or aria-label), so a screen reader says what the choice is about. -->
   <div class="field">
     <span id="color-title">Pick a colour</span>
-    <RadioGroup bind:value={color} options={['red', 'green', 'blue']} aria-labelledby="color-title" />
+    <RadioGroup
+      bind:value={color}
+      options={['red', 'green', 'blue']}
+      aria-labelledby="color-title"
+    />
   </div>
 </div>
 

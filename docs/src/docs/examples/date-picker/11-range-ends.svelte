@@ -35,7 +35,12 @@
   </div>
   <div class="field">
     <span class="caption">order=false, separator, id</span>
-    <DateRangePicker aria-label="Night shift" order={false} separator="to" id={{ start: 'shift-from', end: 'shift-to' }} />
+    <DateRangePicker
+      aria-label="Night shift"
+      order={false}
+      separator="to"
+      id={{ start: 'shift-from', end: 'shift-to' }}
+    />
   </div>
 </div>
 

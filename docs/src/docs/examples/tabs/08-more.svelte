@@ -7,7 +7,12 @@
   let query = $state('');
 </script>
 
-<Tabs {items} bind:activeKey={city} more={{ trigger: 'click', popupRender: search }} aria-label="Cities" />
+<Tabs
+  {items}
+  bind:activeKey={city}
+  more={{ trigger: 'click', popupRender: search }}
+  aria-label="Cities"
+/>
 
 {#snippet search({ restTabs, close }: import('svelte-ant-design').TabsPopupInfo)}
   <div class="search">

@@ -7,7 +7,13 @@
 {#snippet withFooter({ menu }: { menu: import('svelte').Snippet })}
   {@render menu()}
   <div class="footer">
-    <Button type="primary" size="small" onclick={() => (note = 'Saved the view')}>Save the view</Button>
+    <Button
+      type="primary"
+      size="small"
+      onclick={() => (note = 'Saved the view')}
+    >
+      Save the view
+    </Button>
   </div>
 {/snippet}
 

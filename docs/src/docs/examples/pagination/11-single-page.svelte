@@ -12,7 +12,11 @@
       <span>{many ? '25 items' : '5 items'}</span>
     </div>
     <div class="slot">
-      <Pagination hideOnSinglePage total={many ? 25 : 5} aria-label="Pagination that hides on one page" />
+      <Pagination
+        hideOnSinglePage
+        total={many ? 25 : 5}
+        aria-label="Pagination that hides on one page"
+      />
     </div>
   </div>
 

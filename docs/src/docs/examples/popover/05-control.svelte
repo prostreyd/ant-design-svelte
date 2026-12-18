@@ -13,7 +13,13 @@
 <!-- bind:open keeps the parent in step; onopenchange runs once per change the user causes, not for the Close button. -->
 <div class="field">
   <span class="caption">bind:open, trigger="click"</span>
-  <Popover bind:open title="Title" {content} trigger="click" onopenchange={(next) => (log = `onopenchange(${next})`)}>
+  <Popover
+    bind:open
+    title="Title"
+    {content}
+    trigger="click"
+    onopenchange={(next) => (log = `onopenchange(${next})`)}
+  >
     <Button type="primary">Click me</Button>
   </Popover>
   <span role="status">{log}</span>

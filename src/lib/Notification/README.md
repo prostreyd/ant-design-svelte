@@ -70,7 +70,12 @@ library's own layer while it is mounted. Its props are the settings and win over
   import { NotificationHost } from 'svelte-ant-design';
 </script>
 
-<NotificationHost placement="bottomRight" bottom={48} maxCount={4} labels={{ error: 'Ошибка', close: 'Закрыть' }} />
+<NotificationHost
+  placement="bottomRight"
+  bottom={48}
+  maxCount={4}
+  labels={{ error: 'Ошибка', close: 'Закрыть' }}
+/>
 ```
 
 Only one host is active at a time: the one mounted last. Another renders nothing and warns while developing.

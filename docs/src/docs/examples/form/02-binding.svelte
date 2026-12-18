@@ -22,7 +22,11 @@
           <Switch bind:checked={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
-      <FormItem name="agree" label="Checkbox" rules={[{ type: 'enum', enum: [true], message: 'You must agree' }]}>
+      <FormItem
+        name="agree"
+        label="Checkbox"
+        rules={[{ type: 'enum', enum: [true], message: 'You must agree' }]}
+      >
         {#snippet children(field)}
           <Checkbox bind:checked={field.value} {...field.attrs}>I agree</Checkbox>
         {/snippet}
@@ -65,7 +69,11 @@
           />
         {/snippet}
       </FormItem>
-      <FormItem name="amount" label="Function binding" rules={[{ type: 'number', min: 1, message: 'A number from 1' }]}>
+      <FormItem
+        name="amount"
+        label="Function binding"
+        rules={[{ type: 'number', min: 1, message: 'A number from 1' }]}
+      >
         {#snippet children(field)}
           <Input
             bind:value={() => String(field.value ?? ''), (text) => (field.value = text === '' ? undefined : Number(text))}

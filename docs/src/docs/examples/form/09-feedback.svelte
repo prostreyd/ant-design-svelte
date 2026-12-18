@@ -56,14 +56,25 @@
           </Input>
         {/snippet}
       </FormItem>
-      <FormItem name="mail" label="Email" hasFeedback={{ icons: { success: tick } }} rules={[{ type: 'email', message: 'Not an email' }]}>
+      <FormItem
+        name="mail"
+        label="Email"
+        hasFeedback={{ icons: { success: tick } }}
+        rules={[{ type: 'email', message: 'Not an email' }]}
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs}>
             {#snippet suffix()}{@render field.feedback?.()}{/snippet}
           </Input>
         {/snippet}
       </FormItem>
-      <FormItem name="manual" label="Status by hand" hasFeedback validateStatus={status} help="validateStatus: {status}">
+      <FormItem
+        name="manual"
+        label="Status by hand"
+        hasFeedback
+        validateStatus={status}
+        help="validateStatus: {status}"
+      >
         {#snippet children(field)}
           <Input bind:value={field.value} status={field.status} {...field.attrs}>
             {#snippet suffix()}{@render field.feedback?.()}{/snippet}

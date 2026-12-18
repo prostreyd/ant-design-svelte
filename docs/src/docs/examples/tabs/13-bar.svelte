@@ -49,7 +49,11 @@
   </div>
   <div class="field">
     <span class="caption">tabBarStyle: no gray line</span>
-    <Tabs tabBarStyle="border-bottom: none; margin-bottom: 4px" {items} aria-label="Bar without a line" />
+    <Tabs
+      tabBarStyle="border-bottom: none; margin-bottom: 4px"
+      {items}
+      aria-label="Bar without a line"
+    />
   </div>
   <div class="field">
     <span class="caption">tabBarGutter: 12 px between the tabs</span>

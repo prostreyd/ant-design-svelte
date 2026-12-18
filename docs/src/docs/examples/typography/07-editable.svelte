@@ -28,7 +28,10 @@
 
   <div class="field">
     <span class="caption">icon, tooltip</span>
-    <TypographyParagraph bind:content={custom} editable={{ icon: pencil, tooltip: 'Click to edit' }} />
+    <TypographyParagraph
+      bind:content={custom}
+      editable={{ icon: pencil, tooltip: 'Click to edit' }}
+    />
   </div>
 
   <div class="field">
@@ -50,7 +53,11 @@
       <Button onclick={() => (holding = true)}>Edit the sentence</Button>
       <TypographyText type="secondary">{holding ? 'editing' : 'reading'}</TypographyText>
     </div>
-    <TypographyParagraph bind:content={held} bind:editing={holding} editable={{ triggerType: [] }} />
+    <TypographyParagraph
+      bind:content={held}
+      bind:editing={holding}
+      editable={{ triggerType: [] }}
+    />
   </div>
 
   {#snippet pencil()}

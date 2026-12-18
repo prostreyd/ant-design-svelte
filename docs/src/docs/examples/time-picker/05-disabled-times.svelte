@@ -16,7 +16,12 @@
   </div>
   <div class="field">
     <span class="caption">hideDisabledOptions: they are not shown</span>
-    <TimePicker aria-label="Visit, short list" format="HH:mm" disabledTime={openingHours} hideDisabledOptions />
+    <TimePicker
+      aria-label="Visit, short list"
+      format="HH:mm"
+      disabledTime={openingHours}
+      hideDisabledOptions
+    />
   </div>
 </div>
 
