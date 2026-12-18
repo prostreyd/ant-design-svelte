@@ -9,6 +9,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Card` with `CardMeta` and `CardGrid`: a frame around the content of one subject, with a header, a picture, a row of actions,
+  tabs in the header (`tabList`, also closable ones), cells, a skeleton while the content loads and a look for a card inside another one. Unlike Ant
+  Design a picture of any kind is cut to the corners, a long corner of the header wraps, a title given as a snippet is not cut,
+  a raised card is seen in the dark theme, the actions of a stretched card stand at its bottom, and with tabs the body is their
+  panel for a screen reader.
+
+### Fixed
+
+- `Tabs`: in Firefox a bar with too many tabs was a stop of the `Tab` key of its own, with a focus ring around all of it.
+
 ## [0.31.0] - 2026-12-17
 
 ### Added

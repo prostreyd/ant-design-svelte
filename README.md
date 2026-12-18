@@ -20,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.31.0`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.31.0`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Card` (with `CardMeta` and `CardGrid`), `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
 
 ## Browser support
 
@@ -28,12 +28,13 @@ Chrome 89, Firefox 85 and Safari 15.4, and newer versions. The tests of every ch
 and WebKit. The lowest versions run in a smoke test of every change too, and a release waits for it (`npm run test:floor`:
 Chromium 90, the nearest build to Chrome 89 that is available, Firefox 85 and WebKit 15.4). Not tested: a real Safari on macOS or iOS, and touch
 devices. A newer feature that an older browser lacks falls back to the plain look: the high-contrast block (before
-Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-behavior` (before Safari 16).
+Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-behavior` (before Safari 16). A
+`Card` with cells shows its padding until the script runs where `:has()` is not known (before Chrome 105 and Firefox 121).
 
 ## Screen readers
 
 Most components have automated tests with a real screen reader, Orca with Firefox on Linux (`screen-reader/`), and a
-release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Badge`,
+release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Badge`, the tabs of `Card`,
 `Popconfirm`, `Popover`, `Tabs`, `Tag` and `Tree`. `Grid` and `Skeleton` add nothing to be read. Not checked at all: NVDA, JAWS, VoiceOver and the screen
 readers of phones.
 
@@ -94,6 +95,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Tag](https://prostreyd.github.io/ant-design-svelte/components/tag/),
 [Badge](https://prostreyd.github.io/ant-design-svelte/components/badge/),
 [Tabs](https://prostreyd.github.io/ant-design-svelte/components/tabs/),
+[Card](https://prostreyd.github.io/ant-design-svelte/components/card/),
 [Skeleton](https://prostreyd.github.io/ant-design-svelte/components/skeleton/),
 [Typography](https://prostreyd.github.io/ant-design-svelte/components/typography/),
 [Message](https://prostreyd.github.io/ant-design-svelte/components/message/),
@@ -122,6 +124,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Tag/README.md`](./src/lib/Tag/README.md),
 [`src/lib/Badge/README.md`](./src/lib/Badge/README.md),
 [`src/lib/Tabs/README.md`](./src/lib/Tabs/README.md),
+[`src/lib/Card/README.md`](./src/lib/Card/README.md),
 [`src/lib/Skeleton/README.md`](./src/lib/Skeleton/README.md),
 [`src/lib/Typography/README.md`](./src/lib/Typography/README.md),
 [`src/lib/Message/README.md`](./src/lib/Message/README.md),

@@ -90,6 +90,9 @@
   {:else if name === 'Tabs'}
     <path d="M14 28h132" /><path class="acc" d="M14 28h34" /><rect class="fl" x="16" y="14" width="30" height="7" rx="3" />
     <rect class="fl" x="60" y="14" width="30" height="7" rx="3" /><rect class="fl" x="104" y="14" width="30" height="7" rx="3" /><path d="M14 42h110M14 56h76" />
+  {:else if name === 'Card'}
+    <rect x="36" y="8" width="88" height="56" rx="5" /><path d="M36 23h88" /><rect class="acc" x="44" y="13" width="30" height="6" rx="3" />
+    <rect class="fl" x="44" y="32" width="72" height="6" rx="3" /><rect class="fl" x="44" y="45" width="48" height="6" rx="3" />
   {:else if name === 'Tag'}
     <rect x="14" y="16" width="38" height="16" rx="4" /><rect class="fl" x="58" y="16" width="38" height="16" rx="4" />
     <rect x="102" y="16" width="44" height="16" rx="4" /><path class="acc" d="M134 21l6 6M140 21l-6 6" />

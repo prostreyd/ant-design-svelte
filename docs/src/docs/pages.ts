@@ -59,6 +59,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/table/', section: 'components', title: 'tb.title', description: 'seo.table' },
   { path: '/components/badge/', section: 'components', title: 'bd.title', description: 'seo.badge' },
   { path: '/components/skeleton/', section: 'components', title: 'sk.title', description: 'seo.skeleton' },
+  { path: '/components/card/', section: 'components', title: 'card.title', description: 'seo.card' },
   { path: '/components/tabs/', section: 'components', title: 'tabs.title', description: 'seo.tabs' },
   { path: '/components/tag/', section: 'components', title: 'tg.title', description: 'seo.tag' },
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
@@ -134,7 +135,8 @@ export const componentGroups: ComponentGroup[] = [
       { name: 'Popover', note: 'n.popover', phase: 'now', path: '/components/popover/' },
       { name: 'Tree', note: 'n.tree', phase: 'now', path: '/components/tree/' },
       { name: 'Tag', note: 'n.tag', phase: 'now', path: '/components/tag/' },
-      { name: 'Badge', note: 'n.badge', phase: 'now', path: '/components/badge/' }
+      { name: 'Badge', note: 'n.badge', phase: 'now', path: '/components/badge/' },
+      { name: 'Card', note: 'n.card', phase: 'now', path: '/components/card/' }
     ]
   },
   {

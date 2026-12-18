@@ -31,6 +31,7 @@ import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
+import { demos as cardDemos } from '../src/docs/data/card.ts';
 import { demos as tabsDemos } from '../src/docs/data/tabs.ts';
 import { demos as skeletonDemos } from '../src/docs/data/skeleton.ts';
 import { allPages, componentGroups, componentsIn, localize, type SitePath } from '../src/docs/pages.ts';
@@ -74,7 +75,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape', '.ads-card'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -308,6 +309,7 @@ const EXAMPLES = [
   ['badge', badgeDemos],
   ['skeleton', skeletonDemos],
   ['tabs', tabsDemos],
+  ['card', cardDemos],
   ['spin', spinDemos],
   ['modal', modalDemos],
   ['drawer', drawerDemos],
@@ -526,7 +528,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -2476,6 +2478,64 @@ test.describe('Skeleton page', () => {
       expect(await heights(), 'the list').toEqual(items);
     });
   }
+});
+
+test.describe('Card page', () => {
+  const demoOf = (page: Page, title: string) =>
+    page.locator('section.demo').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).locator('.demo-pre');
+
+  test('every example is the real component', async ({ page }) => {
+    await open(page, 'components/card/');
+    const examples = page.locator('section.demo');
+    await expect(examples).toHaveCount(cardDemos.length);
+    for (let i = 0; i < cardDemos.length; i++) await expect(examples.nth(i).locator('.demo-pre .ads-card').first()).toBeVisible();
+  });
+
+  test('actions example: each button knows its message and its place', async ({ page }) => {
+    await open(page, 'components/card/');
+    const demo = demoOf(page, 'Actions from data');
+    await demo.getByRole('button', { name: 'Refuse' }).click();
+    await expect(demo.getByRole('status')).toHaveText('Leave request: Refuse');
+    await demo.getByRole('button', { name: 'Pay' }).click();
+    await expect(demo.getByRole('status')).toHaveText('New invoice: Pay');
+  });
+
+  test('whole card example: a press at the edge of the card follows the link', async ({ page }) => {
+    await open(page, 'components/card/');
+    const card = demoOf(page, 'The whole card is a link').locator('.ads-card');
+    const box = (await card.boundingBox())!;
+    await card.click({ position: { x: 4, y: box.height - 4 } });
+    await expect(page).toHaveURL(/#api$/);
+  });
+
+  test('columns example: the cards are equally high, with the actions at one level', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'components/card/');
+    const bottoms = await demoOf(page, 'In columns').locator('.ads-card-actions').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().bottom)));
+    expect(bottoms).toHaveLength(3);
+    expect(new Set(bottoms).size).toBe(1);
+  });
+
+  test('loading example: the switch brings the content', async ({ page }) => {
+    await open(page, 'components/card/');
+    const demo = demoOf(page, 'Loading');
+    await expect(demo.locator('.ads-skeleton')).toBeVisible();
+    await demo.getByRole('switch').click();
+    await expect(demo.getByText('18 °C, light rain')).toBeVisible();
+    await expect(demo.locator('.ads-skeleton')).toHaveCount(0);
+  });
+
+  test('tabs examples: the content follows the tab, and two groups do not share a state', async ({ page }) => {
+    await open(page, 'components/card/');
+    const demo = demoOf(page, 'Tabs');
+    await demo.getByRole('tab', { name: 'Steps' }).click();
+    await expect(demo.getByRole('tabpanel', { name: 'Steps' })).toContainText('Mix everything');
+    await expect(demo.getByRole('status')).toHaveText('ontabchange("steps")');
+    const settings = demoOf(page, 'Settings of the tabs');
+    await settings.getByRole('tab', { name: 'Week' }).first().click();
+    await expect(settings.getByRole('tabpanel').nth(0)).toContainText('96 visitors');
+    await expect(settings.getByRole('tabpanel').nth(1)).toContainText('14 visitors');
+  });
 });
 
 test.describe('Tabs page', () => {
