@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-18
+
 ### Added
 
 - `Divider`: a line between parts of a page, across the width with an optional title at the start, in the center or at the
