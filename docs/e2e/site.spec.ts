@@ -2642,6 +2642,16 @@ test.describe('Tabs page', () => {
         const bar = () => box.evaluate((element) => Math.round(element.querySelector('.sticky')!.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop));
         await expect.poll(bar).toBe(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        // A tap on a box that still glides only stops it, and Chromium sends no click: as for a person, wait until it rests.
+        let last = -1;
+        await expect
+          .poll(async () => {
+            const now = await box.evaluate((element) => element.scrollTop);
+            const resting = now === last;
+            last = now;
+            return resting;
+          }, { intervals: [150] })
+          .toBe(true);
         // The bar that stays is still a bar: a tap changes the panel under it.
         await box.getByRole('tab', { name: 'Method' }).tap();
         await expect(box.getByText('Peel and slice the apples.')).toBeAttached();
