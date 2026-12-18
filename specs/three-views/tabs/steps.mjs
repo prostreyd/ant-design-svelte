@@ -135,7 +135,23 @@ const drag = async (page, locator, dx, dy) => {
     await page.waitForTimeout(16);
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(700);
+  await rest(page, locator);
+};
+
+/**
+ * Waits until the finger has stopped moving anything: the box glides on after a swipe, and a tap on a box that glides only
+ * stops it (Chromium sends no click then). A fixed pause is too short on a slow machine.
+ */
+const rest = async (page, locator) => {
+  const where = () => locator.evaluate((one) => [one.scrollLeft, one.scrollTop, scrollX, scrollY].join());
+  let last = '';
+  for (let tries = 0; tries < 40; tries++) {
+    const now = await where();
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(150);
+  }
+  throw new Error('the page does not come to rest');
 };
 
 const scenarios = [];
