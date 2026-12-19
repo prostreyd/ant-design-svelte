@@ -20,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.33.0`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Card` (with `CardMeta` and `CardGrid`), `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Divider`, `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`). More components are planned.
+Version `0.33.0`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Card` (with `CardMeta` and `CardGrid`), `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Divider`, `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`), `ConfigProvider` (the language, direction, size, theme and defaults of the components inside, and `getConfig`). More components are planned.
 
 ## Browser support
 
@@ -35,7 +35,7 @@ Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-be
 
 Most components have automated tests with a real screen reader, Orca with Firefox on Linux (`screen-reader/`), and a
 release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Badge`, the tabs of `Card`,
-`Popconfirm`, `Popover`, `Tabs`, `Tag` and `Tree`. `Grid`, `Skeleton` and `Divider` add nothing to be read (a titled `Divider` is read as its title). Not checked at all: NVDA, JAWS, VoiceOver and the screen
+`Popconfirm`, `Popover`, `Tabs`, `Tag` and `Tree`. `Grid`, `Skeleton`, `Divider` and `ConfigProvider` add nothing to be read (a titled `Divider` is read as its title). Not checked at all: NVDA, JAWS, VoiceOver and the screen
 readers of phones.
 
 ## Installation
@@ -48,7 +48,8 @@ Requires `svelte` `^5.0.0` as a peer dependency. The package has four runtime de
 [`@rc-component/async-validator`](https://www.npmjs.com/package/@rc-component/async-validator) checks the rules of `Form`;
 [`dayjs`](https://www.npmjs.com/package/dayjs) does the date math of the pickers, behind one file;
 [`@ant-design/icons-svg`](https://www.npmjs.com/package/@ant-design/icons-svg) is the data of the drawings of `Icon`;
-[`@ant-design/colors`](https://www.npmjs.com/package/@ant-design/colors) makes the second color of the two-tone icons. The
+[`@ant-design/colors`](https://www.npmjs.com/package/@ant-design/colors) makes the palettes: the second color of the two-tone
+icons and the shades of a `ConfigProvider` theme color. The
 rest of the library is an original implementation, except the two pictures of `Empty`, which are the drawings of Ant Design
 (MIT License, Copyright (c) 2015-present Ant UED; [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)).
 
@@ -101,8 +102,9 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Typography](https://prostreyd.github.io/ant-design-svelte/components/typography/),
 [Message](https://prostreyd.github.io/ant-design-svelte/components/message/),
 [Modal](https://prostreyd.github.io/ant-design-svelte/components/modal/),
-[Drawer](https://prostreyd.github.io/ant-design-svelte/components/drawer/) and
-[Notification](https://prostreyd.github.io/ant-design-svelte/components/notification/) pages of the documentation site for
+[Drawer](https://prostreyd.github.io/ant-design-svelte/components/drawer/),
+[Notification](https://prostreyd.github.io/ant-design-svelte/components/notification/) and
+[ConfigProvider](https://prostreyd.github.io/ant-design-svelte/components/config-provider/) pages of the documentation site for
 examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/README.md),
 [`src/lib/Checkbox/README.md`](./src/lib/Checkbox/README.md),
 [`src/lib/DatePicker/README.md`](./src/lib/DatePicker/README.md),
@@ -117,6 +119,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Select/README.md`](./src/lib/Select/README.md),
 [`src/lib/Space/README.md`](./src/lib/Space/README.md),
 [`src/lib/Divider/README.md`](./src/lib/Divider/README.md),
+[`src/lib/ConfigProvider/README.md`](./src/lib/ConfigProvider/README.md),
 [`src/lib/Spin/README.md`](./src/lib/Spin/README.md),
 [`src/lib/Switch/README.md`](./src/lib/Switch/README.md),
 [`src/lib/TimePicker/README.md`](./src/lib/TimePicker/README.md),
@@ -162,7 +165,8 @@ width.
 
 `tokens.css` does not touch the rest of your page: it sets no `color-scheme` for the light
 theme. For the dark palette set `data-theme="dark"` on the `<html>` element; that selector also
-sets `color-scheme: dark`.
+sets `color-scheme: dark`. For one part of a page, or for a brand color, radius or font, use a `ConfigProvider` with a
+`theme` ([`src/lib/ConfigProvider/README.md`](./src/lib/ConfigProvider/README.md)).
 
 ## Development
 

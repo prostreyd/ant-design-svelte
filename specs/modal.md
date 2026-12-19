@@ -309,6 +309,9 @@ Not implemented. It waited for `Skeleton`, which is released since 0.30.0, so no
 - **A released component is touched, once (D4 B):** the layer of `Message` (`MessageLayer.svelte`) gets the attribute `data-ads-overlay-keep`, so that a message opened or still on the page while a Modal is open stays readable (`specs/overlay.md`, O2). One line,
   no change for a user; a test in `tests/Message.test.ts`. The icons branch also changes `MessageIcon.svelte` (an adapter), with no change in what it draws.
 - **Between components:** the plan expects only `Button`; `ModalHost` and `modal` are part of the Modal; no cycle (`Button` does not use `Modal`).
+- **`internal/config`** (2026-12-18, with ConfigProvider): the layer moved to the body carries the direction and the
+  palette of the providers above it (`specs/config-provider.md`, C5); the layer made for `modal.confirm(...)` with no host
+  takes the settings of the outermost mounted provider (Q9, C12).
 
 ## Findings for the primitives (fixed in the primitives worktree, then merged here)
 

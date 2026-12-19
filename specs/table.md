@@ -411,6 +411,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **Shared state:** none.
 - **Packages:** none.
 - New entries in `DEPENDENCIES` of `scripts/check-architecture.mjs`: `Table` → each component above, with the reason.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` defaults to the `componentSize` of the providers above (`specs/config-provider.md`, C1, C7, C8).
 
 ## Agreed decisions (2026-12-07)
 

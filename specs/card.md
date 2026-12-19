@@ -154,6 +154,7 @@ heights and text sizes.
   `options.ts`, `env.ts`.
 - **Shared state:** a context between Card and `CardGrid` (B10).
 - **Not in the library:** Avatar (1.x). The `avatar` of `CardMeta` is a snippet, so nothing waits for it; the examples use a picture.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` defaults to the `componentSize` of the providers above when it is a size of the card (`specs/config-provider.md`, C1, C7, C8).
 
 ## Scope (section 5.4)
 

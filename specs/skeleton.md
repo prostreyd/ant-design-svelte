@@ -139,6 +139,7 @@ no contrast of them. Sizes get tokens too (`--ads-skeleton-*`); heights of the s
 - **Part or primitive (`internal/`):** none. Helpers: `semantic.ts`, `options.ts`, `env.ts`.
 - **Shared state:** none.
 - Card and Statistic will take Skeleton whole; `loading` of Modal and Drawer can follow.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `size` of SkeletonAvatar, SkeletonButton and SkeletonInput defaults to the `componentSize` of the providers above (`specs/config-provider.md`, C1, C7, C8).
 
 ## Scope v1.0 (section 5.4)
 

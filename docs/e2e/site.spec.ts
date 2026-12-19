@@ -31,6 +31,7 @@ import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
 import { demos as dividerDemos } from '../src/docs/data/divider.ts';
+import { demos as configProviderDemos } from '../src/docs/data/config-provider.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
 import { demos as cardDemos } from '../src/docs/data/card.ts';
 import { demos as tabsDemos } from '../src/docs/data/tabs.ts';
@@ -308,6 +309,7 @@ const EXAMPLES = [
   ['tree', treeDemos],
   ['tag', tagDemos],
   ['divider', dividerDemos],
+  ['config-provider', configProviderDemos],
   ['badge', badgeDemos],
   ['skeleton', skeletonDemos],
   ['tabs', tabsDemos],
@@ -530,7 +532,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification', 'ConfigProvider'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -756,6 +758,60 @@ test.describe('home page', () => {
     await page.getByRole('option', { name: 'Pending' }).click();
     await expect(rows).toHaveCount(2);
     await expect(example).toContainText('2 of 8');
+  });
+});
+
+test.describe('ConfigProvider page', () => {
+  test('disabled: the Name placeholder follows the disabled text colour in the dark theme (B4)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+    await open(page, 'components/config-provider/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const demo = page.locator('#example-disabled .demo-pre');
+    const name = demo.getByRole('textbox', { name: 'Name' });
+    const toggle = demo.getByRole('switch');
+    const placeholder = () => name.evaluate((el) => getComputedStyle(el, '::placeholder').color);
+    await expect(name).toBeDisabled();
+    await expect(name).toHaveAttribute('placeholder', 'Name');
+    const disabled = await name.evaluate((el) => getComputedStyle(el).color);
+    await expect.poll(placeholder).toBe(disabled);
+    await toggle.click();
+    await expect(name).toBeEnabled();
+    await expect.poll(placeholder).not.toBe(disabled);
+    await toggle.click();
+    await expect(name).toBeDisabled();
+    await expect.poll(placeholder).toBe(disabled);
+  });
+
+  test('container: both options fit inside the scroll box when the Select opens (B2)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/config-provider/');
+    const box = page.locator('#example-container .box');
+    await box.getByRole('combobox', { name: 'Region' }).click();
+    const options = box.getByRole('option');
+    await expect(options).toHaveCount(2);
+    await expect.poll(() => box.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      return [...element.querySelectorAll('[role="option"]')].every((option) => {
+        const rect = option.getBoundingClientRect();
+        return rect.height > 0 && rect.top >= frame.top && rect.bottom <= frame.bottom;
+      });
+    })).toBe(true);
+    await options.last().click();
+    await expect(box.getByRole('combobox', { name: 'Region' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('container: the whole tooltip is visible inside the scroll box (B3)', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await open(page, 'components/config-provider/');
+    const box = page.locator('#example-container .box');
+    await box.getByRole('button', { name: 'Hint' }).hover();
+    const tip = box.getByRole('tooltip');
+    await expect(tip).toBeVisible();
+    await expect.poll(() => tip.evaluate((element) => {
+      const frame = element.closest('.box')!.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return rect.left >= frame.left && rect.right <= frame.right && rect.top >= frame.top && rect.bottom <= frame.bottom;
+    })).toBe(true);
   });
 });
 

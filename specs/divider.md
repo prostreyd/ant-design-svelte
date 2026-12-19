@@ -139,6 +139,8 @@ Names are final at implementation; the values are the observed ones.
 - **Shared state:** none.
 - `MenuDivider` (a line inside a Menu) stays as it is: it is a registration in the Menu tree, not a drawn element.
 - ColorPicker (later) will take Divider whole, as planned.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `divider` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Scope v1.0 (section 5.4)
 

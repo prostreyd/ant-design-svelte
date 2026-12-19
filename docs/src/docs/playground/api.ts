@@ -56,6 +56,10 @@ export const COMPONENT_API: Record<string, Source[]> = {
   TabPane: [{ page: 'tabs', table: 'paneRows' }],
   Tag: [{ page: 'tag', table: 'apiRows' }],
   Divider: [{ page: 'divider', table: 'apiRows' }],
+  ConfigProvider: [
+    { page: 'config-provider', table: 'apiRows' },
+    { page: 'config-provider', table: 'keyRows' }
+  ],
   CheckableTag: [{ page: 'tag', table: 'checkableRows' }],
   CheckableTagGroup: [{ page: 'tag', table: 'groupRows' }],
   Icon: [{ page: 'icon', table: 'apiRows' }],

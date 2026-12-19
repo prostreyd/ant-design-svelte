@@ -586,6 +586,8 @@ Rule 5.5 of the rules for AI assistants: what this component uses besides its ow
   (Card, Descriptions, Table cells, Result, Statistic if the plan says so).
 - **Not copied:** the ruler for the cut is written here (`TextBase.svelte` with `ellipsis.ts`); no other component has a second user of it today. If
   Table or List later need the same measuring, it moves to `internal/` **before** the second user, not copied (rule 5.5).
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `typography` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Quality matrix
 

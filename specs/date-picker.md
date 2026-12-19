@@ -335,6 +335,7 @@ The first demo of each page.
 | The look of the field | repeated, not shared | the frame of `Input` and `Select` (variants, status, states) from the `--ads-input-*` tokens, its height from the tokens of `Button` (`specs/input.md`, "Height"), one parity test in a browser |
 
 Not needed: `TimePicker` and `Calendar` come after and take `picker-core`; no public `Tag`.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size`, `disabled` and `variant` default to the `componentSize`, `componentDisabled` and `variant` of the providers above (a ConfigProvider, a Form), after a compact block (`specs/config-provider.md`, C1, C7, C8).
 
 ## Order of the work
 

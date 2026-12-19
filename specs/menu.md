@@ -493,6 +493,8 @@ built, so the analysis is done after the fact, against `origin/main` at `f1c68ba
   until Layout exists.
 - **Primitive `icons`** (since 2026-11-18, `specs/icons.md`): `MenuIcon.svelte` is a thin adapter over the shared `internal/icons/Icon.svelte`, which draws the arrow and the
   "…" exactly as before; the class names (`ads-menu-icon`) are unchanged.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `menu` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Requirements this puts on the popup primitive
 

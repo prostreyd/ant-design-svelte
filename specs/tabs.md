@@ -184,6 +184,7 @@ the hover text 3:1, below the 4.5:1 of WCAG: they follow the `primary-text` toke
 - **Shared state:** a context for `TabPane`.
 - Card takes Tabs whole. Its body is the panel of the selected tab: Tabs reads a context of `internal/tabs` for it, which
   changes no prop (`specs/card.md`, Q3).
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` defaults to the `componentSize` of the providers above (`specs/config-provider.md`, C1, C7, C8).
 
 ## Scope (section 5.4)
 

@@ -212,6 +212,8 @@ Rule 5.5: no component is imported.
 | --- | --- | --- |
 | `internal/compact` | primitive, new | The size context of a compact block, read by the controls of C10 and reset by what they open. |
 | helpers | helper | `env`, `options`, `semantic` from `src/lib/internal/`. |
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `space` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Quality matrix
 

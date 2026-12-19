@@ -46,4 +46,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   pages around it. No test: the order of the registry is a choice of the site, the pager only follows it.
   Also tried: the side menu (Divider under Layout, after Space) and the overview card.
 
-<!-- three-views stamp: date=2026-12-18 component=cdce0aa9fe0f sections=fc627cb577de horizontal=c9131dadd720 title=ec61b309cbb4 plain=dde50fb2713c size=0a922a0389f2 vertical=46f46e77139e variant=7ce7c0f34e17 heading=b05ebcbc5ab1 semantic=7403fbcf10cd #api=fc627cb577de #parts=fc627cb577de #tokens=fc627cb577de -->
+- **Rechecked 2026-12-19** after the ConfigProvider branch (the component reads the settings of a provider; with no
+  provider it draws what it drew): the pictures of every block in the ten views are identical, pixel for pixel, to
+  those of `origin/main`, and every scenario of cases.md ran again on the new code.
+
+<!-- three-views stamp: date=2026-12-19 component=1756d25cc908 sections=fc627cb577de horizontal=c9131dadd720 title=ec61b309cbb4 plain=dde50fb2713c size=0a922a0389f2 vertical=46f46e77139e variant=7ce7c0f34e17 heading=b05ebcbc5ab1 semantic=7403fbcf10cd #api=fc627cb577de #parts=fc627cb577de #tokens=fc627cb577de -->

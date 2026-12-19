@@ -223,6 +223,8 @@ New tokens: `--ads-popconfirm-z-index` (1060), `--ads-popconfirm-icon-color` (th
 | A way to give the Popover card the alert dialog role, the name and the description (Q1, A) | small additive change in `internal/popup/` read by Popover; no public API | Without it the card is a `dialog` with no name (the title lives in Popover's content). |
 
 `scripts/check-architecture.mjs` gets two entries: Popconfirm → Popover, Popconfirm → Button.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `popconfirm` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Scope v1.0 (section 5.4)
 

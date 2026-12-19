@@ -393,6 +393,8 @@ Rule 5.5 of the rules for AI assistants: what this component uses besides its ow
 |---|---|---|
 | `internal/popup` | primitive | Places and shows the panel next to the trigger; the primitive is shared with Select and the next anchored components. Its trigger part (`trigger.ts`) follows the child and links `aria-describedby`. |
 | helpers | helper | `contrast`, `env`, `options`, `semantic` from `src/lib/internal/`. |
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `tooltip` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Quality matrix
 

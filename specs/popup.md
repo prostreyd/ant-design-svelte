@@ -673,6 +673,17 @@ over an open list that does not scroll the wheel did not move the page in Chromi
 The property is now applied only while the list really scrolls (`data-scrollable`, measured after each
 change of the options and once more in the next frame). Behavior of a list that scrolls is unchanged.
 
+## A panel in a scrolled container (2026-12-19, known limitation)
+
+The panel is kept inside the window (R2, the flips and the gap from the edge measure the viewport), not inside the
+visible part of its `container`. When `container` is a box with `overflow: auto` or `hidden`, a panel that fits the
+window can still open past the visible part of the box and be clipped by it: the list of a Select near the bottom of the
+box, a tooltip above an anchor at the top of it. Found by an outside review of the ConfigProvider page (2026-12-19, B2
+and B3 of `specs/three-views/config-provider/blocks.md`); it was there before ConfigProvider, the `container` of a Select
+or a Tooltip behaves the same. The example of that page avoids it (`align-content: start`, `placement="bottomLeft"`).
+Not fixed yet: keeping the panel inside the visible part of a scrolled container is a change of this primitive, to be
+made in a branch of its own; until then the pages of ConfigProvider and of this spec say so.
+
 ## Страница на сайте
 
 None: the primitive is internal. Each component built on it documents its popup props on its own page.

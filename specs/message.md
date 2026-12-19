@@ -379,6 +379,9 @@ built, so the analysis is done after the fact, against `origin/main` at `1e1ee4f
   keys, handles, hosts, settings) was moved the same day in the next branch (`refactor/list-core`), see the next item.
 - **Primitive `icons`** (since 2026-11-18, `specs/icons.md`): `MessageIcon.svelte` is a thin adapter over the shared `internal/icons/Icon.svelte`, which draws the
   four status discs, the spinner and the cross exactly as this component drew them before; the class names (`ads-message-svg`) are unchanged.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the list moved to the body carries the direction and the
+  palette of the providers above the host (`specs/config-provider.md`, C5); the layer made with no host takes the settings
+  of the outermost mounted provider (Q9, C12).
 
 ## Decisions for the owner (D1 to D4 answered on 2026-11-16)
 

@@ -363,6 +363,8 @@ the hover 1.23). In forced colors, selection, the drop line and the highlight us
 - **Shared state:** none.
 - **Against the plan of 2026-11-17:** `Icon` whole, the checkbox box and the markup part were not in it.
 - **Packages:** none.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `tree` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Agreed decisions (2026-12-04)
 

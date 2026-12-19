@@ -57,4 +57,8 @@ Chinese:
   Test: `docs/e2e/site.spec.ts` ("the focus stays on the button").
   Also tried: the switch of the list, which keeps it.
 
-<!-- three-views stamp: date=2026-12-18 component=37534c17540b sections=df28815ea01a basic=6c7f0dcbd9d0 avatar=f776be1b7838 active=e53388566908 lines=f453494dcdf5 shapes=431ae2ce842a node=4f23200f6cea loading=376040da899a list=035b2c159945 semantic=a4ce925bfc12 #api=df28815ea01a #parts=df28815ea01a #tokens=df28815ea01a -->
+- **Rechecked 2026-12-19** after the ConfigProvider branch (the component reads the settings of a provider; with no
+  provider it draws what it drew): the pictures of every block in the ten views are identical, pixel for pixel, to
+  those of `origin/main`, and every scenario of cases.md ran again on the new code.
+
+<!-- three-views stamp: date=2026-12-19 component=559f83970384 sections=df28815ea01a basic=6c7f0dcbd9d0 avatar=f776be1b7838 active=e53388566908 lines=f453494dcdf5 shapes=431ae2ce842a node=4f23200f6cea loading=376040da899a list=035b2c159945 semantic=a4ce925bfc12 #api=df28815ea01a #parts=df28815ea01a #tokens=df28815ea01a -->

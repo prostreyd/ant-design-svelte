@@ -9,6 +9,43 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `ConfigProvider`: settings for every component inside it. `locale` translates the built-in texts of all components
+  (the packages `svelte-ant-design/locales/en`, `ru` and `zh-cn`, which a DatePicker took before, now hold the texts of
+  every component); `direction` sets `dir` also on popups, dialogs and notices moved to the end of the page;
+  `componentSize`, `componentDisabled` and `variant` give the defaults of the fields; `theme` takes the seed tokens
+  `colorPrimary`, `colorError`, `colorLink`, `borderRadius`, `fontSize`, `fontFamily`, `controlHeight` and `motion`, and
+  `algorithm: 'dark'` for a dark part of a light page; `container`, `renderEmpty`, `virtual` and `popupMatchSelectWidth`;
+  one key per component (`button`, `tag`, `modal`, …) with its `class`, `style`, `classNames`, `styles` and the defaults
+  of some props. Providers nest. `getConfig()` reads the settings in force. `modal.*`, `message.*` and `notification.*`
+  with no host take the settings of the outermost provider. Unlike Ant Design the provider draws a wrapper with
+  `display: contents`, which carries the direction and the theme.
+  Nested providers preserve inherited form validation messages by rule. In production, invalid theme tokens,
+  algorithms, disabled and virtualization flags and popup widths fall back to the inherited settings.
+- `tokens.css` and `tokens-accessible.css` declare the tokens again on the wrapper of a theme (`[data-ads-theme]`), so
+  that a token derived from another follows the theme there. The selectors that existed keep their meaning.
+
+### Changed
+
+- `Form`: `disabled`, `size` and `variant` now reach every field of the library inside the form by themselves, as from a
+  ConfigProvider; a field's own prop wins, and `field.disabled`, `field.size` and `field.variant` still give them to a
+  field of your own.
+- The defaults of `disabled`, `size`, `variant`, `locale` and of the props a ConfigProvider key can give are now "unset"
+  in the components; with no provider the components draw and say what they did before.
+
+### Fixed
+
+- `Input`, `InputTextArea`, `Select`, `DatePicker` and `TimePicker`: the placeholder of a disabled field is grey like its
+  text. In the dark theme, and with `tokens-accessible.css`, it kept the bright color of an enabled field, so an empty
+  disabled field looked usable.
+
+### Documentation
+
+- The rules of the project ask a new component to take the settings of ConfigProvider: its size, `disabled` and
+  `variant`, a key of its own, a section of the language packages, the direction and theme of what it moves to the end of
+  the page, and its rows in the shared tests; what it does not take is written in its specification.
+
 ## [0.33.0] - 2026-12-18
 
 ### Added

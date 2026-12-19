@@ -334,6 +334,7 @@ would add the portal primitive; that needs the maintainer's decision first.
 The code already has four private copies of a border-drawn loading ring (Button, Switch, and the icons of Input and Select).
 Spin's dots are a different drawing and share nothing with them, so no copy is made; merging those four is a separate cleanup
 and is **not** part of this component.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` defaults to the `componentSize` of the providers above (`specs/config-provider.md`, C1, C7, C8).
 
 ## Quality matrix
 

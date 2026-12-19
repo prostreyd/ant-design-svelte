@@ -231,6 +231,8 @@ So all three build Popover on their Tooltip, and the role and ARIA of a tooltip 
 | `Tooltip` as a whole | **not taken** (Q1, decided 2026-12-10; deviation from `ai/dependencies.md`, recorded there) | The user does not see a Tooltip: different role, look and ARIA. All three Ant Design libraries build Popover on their Tooltip, and the tooltip role of the card comes from it. |
 | `internal/overlay` | primitive | `tabbables` and `focusQuietly` from `focus.ts`: what Tab reaches in the card, and focus without scrolling. |
 | helpers | helper | `contrast`, `options`, `presetColors` (moved from Tooltip on this branch), `semantic`. |
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `popover` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Scope v1.0 (section 5.4)
 

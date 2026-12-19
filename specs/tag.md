@@ -173,6 +173,8 @@ Each item has a test; the names of the tests start with the number.
 - **Shared state:** none: `CheckableTagGroup` draws its items from `options` itself (each item is a `CheckableTag`).
 - `internal/tags/SelectionTags.svelte` (tags of Select) stays as it is: `internal/` does not import components; the look
   is close but not shared.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `tag` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Scope v1.0 (section 5.4)
 

@@ -251,6 +251,9 @@ become part of this branch and ship with it in one release). Nothing is missing:
 - **Branches.** `feat/notification` is built on the three extraction branches, in order. They ship with this component in one release (the version comes
   with Notification, +0.1.0; the Form may join, rule 11.2).
 - **The plan** `ai/dependencies.md` is corrected (timer, layer, list-core, pile rows).
+- **`internal/config`** (2026-12-18, with ConfigProvider): the layer moved to the body carries the direction and the
+  palette of the providers above the host (`specs/config-provider.md`, C5); the layer made with no host takes the settings
+  of the outermost mounted provider (Q9, C12).
 
 ## Decisions for the owner (D1 to D7, all answered 2026-11-19)
 

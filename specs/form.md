@@ -237,7 +237,8 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
   (Q3 B: handed to the controls by hand through `field`); `getFormInstance()`. `disabled` is core and handed over the same way.
 - **Reserved for v1.1 (name and contract fixed now, so the addition is additive):** `FormList` (and `operation`),
   `FormErrorList`, `FormProvider`; `noStyle`; the **automatic** propagation of `disabled`, `size`, `variant` and the status to
-  our controls (a context, with `ConfigProvider`; the props above stay and keep their meaning); `Form.Item.useStatus`
+  our controls (a context, with `ConfigProvider`; the props above stay and keep their meaning; **done 2026-12-18** for
+  `disabled`, `size` and `variant`, `specs/config-provider.md` C8b; the status stays reserved); `Form.Item.useStatus`
   (`getFormItemStatus()`); locale of the default messages through `ConfigProvider`.
 - **Vue additions taken on request (2026-11-18, revision R):** `Form` `model` and form-level `rules`; and a typed instance,
   `createForm<Values>()`, that neither original has in this form (React types `FormInstance<Values>` only for some members).
@@ -752,6 +753,7 @@ the status of the field (v1.1)*.
 - **Deviation from the plan:** none. New entries for `scripts/check-architecture.mjs` (`DEPENDENCIES`), a decision of the owner
   by rule 5.5: `Form → Grid` (a row of label and control, `labelCol` / `wrapperCol` are `Col` props) and `Form → Tooltip` (the
   label tooltip). Neither closes a cycle (`Grid` and `Tooltip` import no component).
+- **`internal/config`** (2026-12-18, with ConfigProvider): the Form is itself a source of `componentDisabled`, `componentSize` and `variant` for the controls inside, on top of the providers above (the automatic propagation this spec reserved) (`specs/config-provider.md`, C1, C7, C8).
 
 ## Quality matrix
 

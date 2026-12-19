@@ -152,7 +152,7 @@ async function runScenario(browser, { row, step, component, example, origin, out
           target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
         }, text);
       try {
-        await step.run({ page: tab, section, view, focus, paste });
+        await step.run({ page: tab, section, view, focus, paste, scope });
       } catch (error) {
         entry.failed = messageOf(error);
       }

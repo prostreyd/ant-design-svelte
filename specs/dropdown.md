@@ -333,6 +333,8 @@ Step 0 against `origin/main` at `4c77b3a` (0.16.2).
 - **Shared:** `internal/semantic.ts`, `internal/options.ts`, `internal/env.ts`.
 - **External packages:** none.
 - **What later components take from the Dropdown:** Breadcrumb, Table and Transfer draw the public `Dropdown`.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `dropdown` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Requirements this puts on the Menu and the popup primitive
 

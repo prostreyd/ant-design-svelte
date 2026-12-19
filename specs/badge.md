@@ -142,6 +142,8 @@ sides, 4 px corners, a fold of 8 by 6 px.
   the Tooltip published (`--ads-tooltip-preset-<name>`).
 - **Shared state:** none.
 - FloatButton will take Badge whole later.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `badge` and `ribbon` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Scope v1.0 (section 5.4)
 

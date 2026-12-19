@@ -66,4 +66,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   body of cells can be scrolled, and a raised corner cell takes the corner of the card").
   Also tried: a body with `overflow: auto` of the page, a card with tabs, the focus ring of the body.
 
-<!-- three-views stamp: date=2026-12-18 component=6b7921d445f1 sections=7a2eff0fa5bd basic=4e229f6a2cf3 simple=930764739154 variant=8a4ccc9b2b64 cover=6d36014c68d6 meta=1bd443772adb actions=c25bdcdd8451 hoverable=558e2d3571ac columns=6366e2208888 loading=22bd5bc7b9c9 cells=477cdd833c34 inner=af58c9d505b2 tabs=b6076157d724 tab-props=1bc01ac10810 long=6046a696bee0 semantic=29e824daaf32 #api=7a2eff0fa5bd #parts=7a2eff0fa5bd #tokens=7a2eff0fa5bd -->
+- **Rechecked 2026-12-19** after the ConfigProvider branch (the component reads the settings of a provider; with no
+  provider it draws what it drew): the pictures of every block in the ten views are identical, pixel for pixel, to
+  those of `origin/main`, and every scenario of cases.md ran again on the new code.
+
+<!-- three-views stamp: date=2026-12-19 component=fa102da96c28 sections=7a2eff0fa5bd basic=4e229f6a2cf3 simple=930764739154 variant=8a4ccc9b2b64 cover=6d36014c68d6 meta=1bd443772adb actions=c25bdcdd8451 hoverable=558e2d3571ac columns=6366e2208888 loading=22bd5bc7b9c9 cells=477cdd833c34 inner=af58c9d505b2 tabs=b6076157d724 tab-props=1bc01ac10810 long=6046a696bee0 semantic=29e824daaf32 #api=7a2eff0fa5bd #parts=7a2eff0fa5bd #tokens=7a2eff0fa5bd -->

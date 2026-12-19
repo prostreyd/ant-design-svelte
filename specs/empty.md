@@ -180,6 +180,8 @@ small shared helper, not a part of a feature. No new package.
 whole. This is a **deviation from the plan**: its row for Select said it has no component dependency, because the import analysis
 of 2026-11-17 did not see the empty state that comes through ConfigProvider. The row is corrected, and
 `scripts/check-architecture.mjs` lists `Select` to `Empty`. Later consumers by the plan: Table and ConfigProvider.
+- **`internal/config`** (2026-12-18, with ConfigProvider): the `empty` key of the providers above gives `class`, `style`,
+  `classNames`, `styles` and the defaults of the table of keys (`specs/config-provider.md`, Q10, C13).
 
 ## Select: the empty list (Q4 B)
 

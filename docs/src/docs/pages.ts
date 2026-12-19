@@ -33,6 +33,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/', section: 'components', title: 'c.overview', description: 'seo.components' },
   { path: '/components/button/', section: 'components', title: 'b.title', description: 'seo.button' },
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
+  { path: '/components/config-provider/', section: 'components', title: 'cp.title', description: 'seo.configprovider' },
   { path: '/components/date-picker/', section: 'components', title: 'dp.title', description: 'seo.datepicker' },
   { path: '/components/divider/', section: 'components', title: 'dv.title', description: 'seo.divider' },
   { path: '/components/dropdown/', section: 'components', title: 'dd.title', description: 'seo.dropdown' },
@@ -152,6 +153,10 @@ export const componentGroups: ComponentGroup[] = [
       { name: 'Message', note: 'n.message', phase: 'now', path: '/components/message/' },
       { name: 'Notification', note: 'n.notification', phase: 'now', path: '/components/notification/' }
     ]
+  },
+  {
+    title: 'g.other',
+    items: [{ name: 'ConfigProvider', note: 'n.configprovider', phase: 'now', path: '/components/config-provider/' }]
   }
 ];
 

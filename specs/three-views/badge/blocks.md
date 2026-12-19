@@ -62,4 +62,8 @@ eight of the component:
   Test: `tests/Badge.test.ts` ("removes the tooltip, and the number is still read").
   Also tried: an empty title, tabs and line breaks, a dot; the `count` and the two `text` (B4, B8).
 
-<!-- three-views stamp: date=2026-12-18 component=cefae1debcc8 sections=f3acd43412f6 basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=f3acd43412f6 #parts=f3acd43412f6 #tokens=f3acd43412f6 -->
+- **Rechecked 2026-12-19** after the ConfigProvider branch (the component reads the settings of a provider; with no
+  provider it draws what it drew): the pictures of every block in the ten views are identical, pixel for pixel, to
+  those of `origin/main`, and every scenario of cases.md ran again on the new code.
+
+<!-- three-views stamp: date=2026-12-19 component=f2a8cbba2839 sections=f3acd43412f6 basic=d1acf236778d standalone=d5fdaedff521 overflow=2b1265722d64 dot=2f85ebe46fe6 dynamic=bee668f0d833 link=4f9859c4aa66 offset=27eccacc9b2c size=ef8ec7f21597 status=8cec4a0175e5 colorful=6362cdd256f0 ribbon=658650d6b983 semantic=c2a6d14c471d #api=f3acd43412f6 #parts=f3acd43412f6 #tokens=f3acd43412f6 -->

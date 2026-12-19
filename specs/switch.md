@@ -280,3 +280,4 @@ Each item is at least one test; the test name is the item.
 Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 None. Switch draws everything itself. Shared helpers from `src/lib/internal/` (`options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` and `disabled` default to the `componentSize` (when it is a size of the switch) and `componentDisabled` of the providers above (`specs/config-provider.md`, C1, C7, C8).

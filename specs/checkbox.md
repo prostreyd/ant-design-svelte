@@ -407,3 +407,4 @@ Browser (Playwright, `e2e/checkbox.spec.ts`):
 Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
 No component. One part: **`internal/checkbox-box`**, the drawn box (the square, the mark, the bar of "partly checked" and their states), taken out of Checkbox on 2026-12-04 so that `Tree` draws the same box ([tree.md](tree.md)). The look and the API of Checkbox did not change. The group shares state through Checkbox's own context. Shared helpers from `src/lib/internal/` (`env`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `disabled` of a Checkbox outside a group and of a CheckboxGroup defaults to the `componentDisabled` of the providers above (a ConfigProvider, a Form) (`specs/config-provider.md`, C1, C7, C8).

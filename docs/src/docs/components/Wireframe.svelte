@@ -96,6 +96,10 @@
   {:else if name === 'Divider'}
     <path d="M14 10h132M14 20h92" /><path class="acc" d="M14 38h44M102 38h44" /><rect class="fl" x="64" y="33" width="32" height="10" rx="3" />
     <path d="M14 60h30M58 60h30M102 60h30" /><path class="acc" d="M51 54v12M95 54v12" />
+  {:else if name === 'ConfigProvider'}
+    <rect class="dash" x="8" y="6" width="144" height="64" rx="8" />
+    <rect class="fl" x="20" y="16" width="34" height="14" rx="3" /><rect x="60" y="16" width="80" height="14" rx="3" />
+    <path d="M20 46h120M20 58h120" /><circle class="acc" cx="52" cy="46" r="4" /><circle class="acc" cx="110" cy="58" r="4" />
   {:else if name === 'Tag'}
     <rect x="14" y="16" width="38" height="16" rx="4" /><rect class="fl" x="58" y="16" width="38" height="16" rx="4" />
     <rect x="102" y="16" width="44" height="16" rx="4" /><path class="acc" d="M134 21l6 6M140 21l-6 6" />

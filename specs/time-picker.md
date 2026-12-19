@@ -287,6 +287,7 @@ The first demo of each page unless said.
 | `dayjs` | through the adapter only | there |
 
 `overflow`, which the plan lists, is not needed: TimePicker has no tags. TimePicker and DatePicker do not render each other.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size`, `disabled` and `variant` default to the `componentSize`, `componentDisabled` and `variant` of the providers above (a ConfigProvider, a Form), after a compact block (`specs/config-provider.md`, C1, C7, C8).
 
 ## Order of the work
 

@@ -273,6 +273,7 @@ Step 0 of the workflow, done on 2026-12-03 against `origin/main` (61032c1, 0.20.
 - **Not taken:** `Input` and `Button`. The two fields and the controls are native elements, as the plan lists neither: they are not the field or the button a user sees elsewhere.
 - **New entries in `DEPENDENCIES`** of `scripts/check-architecture.mjs`: `Pagination` to `Select`, to `Icon` and to `Grid` (`Breakpoints`). No cycle: none of the three imports
   Pagination.
+- **`internal/config`** (2026-12-18, with ConfigProvider): `size` defaults to the `componentSize` of the providers above, after the small size of `responsive` on a narrow screen (`specs/config-provider.md`, C1, C7, C8).
 
 ## Решения для владельца
 
