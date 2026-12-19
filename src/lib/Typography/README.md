@@ -102,5 +102,5 @@ measures once per change of width or text; a text cut that way shows plain text,
 ## Differences from Ant Design
 
 `bind:content`, `bind:editing` and `bind:expanded` are props, not fields of the objects (no `defaultExpanded`); `copyable.icon` is one
-snippet that gets `copied`; `classNames` and `styles` take objects; `format: 'text/html'` and table styles are reserved for v1.1; the labels are English
-until ConfigProvider (v1.1).
+snippet that gets `copied`; `classNames` and `styles` take objects; `format: 'text/html'` and table styles are reserved for v1.1; the labels come from
+the `locale` of ConfigProvider, English without one.

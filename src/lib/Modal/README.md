@@ -165,7 +165,8 @@ Options of a static dialog (`ModalFuncOptions`): the same ones that make sense f
 ## Scope decisions and differences from Ant Design
 
 - `Modal.useModal` and `contextHolder` are replaced by `<ModalHost />` placed in the tree. `getContainer` is `container`.
-  `ConfigProvider` defaults and locale, `mask.blur`, `width` by breakpoint and `loading` are planned for a later version.
+  The `modal` key and the `locale` of ConfigProvider give defaults and the button texts. `mask.blur`, `width` by
+  breakpoint and `loading` are planned for a later version.
 - `closeOnOk` is new. The plain `Modal` takes `focusable.autoFocusButton` too (in React only the static methods have it), and
   a static dialog is an alert dialog.
 - Not taken: the Vue and Angular `bodyStyle`, `maskStyle`, `nzDraggable`, `nzCloseOnNavigation`, a list of footer buttons, and

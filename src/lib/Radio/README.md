@@ -181,7 +181,7 @@ It darkens the unchecked border (`#737373`) and the selected hover fill (`#0958d
 - An unnamed group makes a unique name and is never submitted; in React the random name is submitted with the form.
 - Standalone radios that share a `name` are not kept in step (Angular emits `false` to the radio that was deselected); use a group.
 - `size` also accepts `middle` and `default`; `orientation` and `vertical` are both there, and `orientation` wins.
-- The global configuration of `classNames` and `styles` comes with the `ConfigProvider` component.
+- The `radio` key of ConfigProvider gives `classNames` and `styles` to every Radio and RadioButton inside.
 - See [`specs/radio.md`](../../../specs/radio.md) for the full comparison and the reasoning.
 
 ## Live examples

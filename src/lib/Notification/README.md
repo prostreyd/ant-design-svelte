@@ -190,7 +190,8 @@ The `Modal` of this library does not need it: its layer keeps the notification l
   of the React `closable` is `closeIcon` and `onclose` here.
 - A role per type and a hidden type word, the pauses for focus, an open pile and a hidden page, a close function that is not
   thenable, and the reason of `onclose` are new.
-- The `ConfigProvider` settings come with a ConfigProvider component.
+- The `notification` key of a ConfigProvider gives the settings of a host inside it, under its props; with no host, the
+  library's own layer takes the key and the language of the outermost provider.
 - See [`specs/notification.md`](../../../specs/notification.md) for the full comparison and the reasoning.
 
 ## Live examples

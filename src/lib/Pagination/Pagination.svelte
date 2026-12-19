@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /*
    * The Pagination (specs/pagination.md): a navigation landmark with a list of controls that pick one page of a long list. It holds no data:
    * it keeps the page number and the page size and reports their changes. The page list is decided in `pages.ts`; this file draws it,
@@ -47,8 +51,8 @@
     align = 'start',
     hideOnSinglePage = false,
     showLessItems = false,
-    showSizeChanger = undefined,
-    totalBoundaryShowSizeChanger = DEFAULT_SIZE_CHANGER_BOUNDARY,
+    showSizeChanger: showSizeChangerOwn = undefined,
+    totalBoundaryShowSizeChanger: totalBoundaryShowSizeChangerOwn = undefined,
     pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
     showQuickJumper = false,
     simple = false,
@@ -58,13 +62,27 @@
     locale = undefined,
     onchange,
     onshowsizechange,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     'aria-label': ariaLabel = undefined,
     ...rest
   }: PaginationProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'pagination'));
+  // The look of the `pagination` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.pagination as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const showSizeChanger = $derived(pick(showSizeChangerOwn, preset?.showSizeChanger as typeof showSizeChangerOwn, undefined));
+  const totalBoundaryShowSizeChanger = $derived(pick(totalBoundaryShowSizeChangerOwn, preset?.totalBoundaryShowSizeChanger as typeof totalBoundaryShowSizeChangerOwn, DEFAULT_SIZE_CHANGER_BOUNDARY));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   // A Pagination inside a `SpaceCompact` is not a part of the block, and neither is its size changer.
   setCompact(undefined);
@@ -73,12 +91,12 @@
   const screens = new Breakpoints({ fallback: 'md' });
 
   const resolvedSize = $derived.by(() => {
-    const asked = size ?? (responsive && screens.xs ? 'small' : 'medium');
+    const asked = size ?? (responsive && screens.xs ? 'small' : (fromList(config.current.componentSize, SIZES) ?? 'medium'));
     const known = resolveOption('Pagination', 'size', asked, SIZES, 'medium');
     return known === 'large' || known === 'small' ? known : 'medium';
   });
   const resolvedAlign = $derived(resolveOption('Pagination', 'align', align, ALIGNS, 'start'));
-  const texts = $derived({ ...PAGINATION_LOCALE, ...locale });
+  const texts = $derived({ ...PAGINATION_LOCALE, ...lang, ...locale });
 
   // ---- The numbers -------------------------------------------------------------------------------------------
 

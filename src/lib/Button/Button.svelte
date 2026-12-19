@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinStyle, type PresetLook } from '../internal/config/look.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import type { ButtonProps } from './types.js';
   import { getCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
@@ -7,8 +10,8 @@
   let {
     type = 'default',
     size = undefined,
-    shape = 'default',
-    disabled = false,
+    shape: shapeOwn = undefined,
+    disabled: disabledProp = undefined,
     loading = false,
     danger = false,
     block = false,
@@ -25,12 +28,23 @@
     iconPlacement = 'start',
     onclick,
     children,
-    class: customClass,
+    class: ownClass,
+    style: ownStyle = undefined,
     tabindex = undefined,
     'aria-busy': ariaBusy = undefined,
     'aria-disabled': ariaDisabled = undefined,
     ...rest
   }: ButtonProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `button` key of the providers above joins the button's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.button as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const shape = $derived(pick(shapeOwn, look?.shape as typeof shapeOwn, 'default'));
+  const customClass = $derived(joinClass(look?.class, ownClass));
+  const customStyle = $derived(joinStyle(look?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const BUTTON_TYPES = ['primary', 'default', 'dashed', 'text', 'link'] as const;
   const BUTTON_SIZES = ['large', 'medium', 'middle', 'small'] as const;
@@ -45,7 +59,7 @@
   // Values outside the contract throw in development and fall back to the default in production.
   const resolved = $derived({
     type: resolveOption('Button', 'type', type, BUTTON_TYPES, 'default'),
-    size: resolveOption('Button', 'size', size ?? compact?.size ?? 'medium', BUTTON_SIZES, 'medium'),
+    size: resolveOption('Button', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, BUTTON_SIZES) ?? 'medium', BUTTON_SIZES, 'medium'),
     shape: resolveOption('Button', 'shape', shape, BUTTON_SHAPES, 'default'),
     htmlType: resolveOption('Button', 'htmlType', htmlType, BUTTON_HTML_TYPES, 'button'),
     iconPlacement: resolveOption(
@@ -133,6 +147,7 @@
 {#if href !== undefined}
   <a
     {...rest}
+    style={customStyle}
     class={classes}
     href={isDisabled ? undefined : href}
     role={isDisabled ? 'link' : undefined}
@@ -156,6 +171,7 @@
 {:else}
   <button
     {...rest}
+    style={customStyle}
     class={classes}
     type={resolved.htmlType}
     {disabled}

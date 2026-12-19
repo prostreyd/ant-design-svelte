@@ -1,5 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { keyWithLabels, withKey } from '../internal/config/look.js';
+  import { localeSection } from '../internal/config/locale.js';
   import { isProduction } from '../internal/env.js';
   import MessageLayer from './MessageLayer.svelte';
   import { getSnapshot, registerHost, subscribe, type HostRegistration } from './store.js';
@@ -36,7 +39,9 @@
 
   let { top, duration, maxCount, container, closable, labels, classNames, styles, stack }: MessageHostProps = $props();
 
-  const settings = () => ({ top, duration, maxCount, container, closable, labels, classNames, styles, stack });
+  // The `message` key and the language of the providers above give what the host leaves unset (ConfigProvider, C6, C13).
+  const config = readConfig();
+  const settings = () => withKey(keyWithLabels(config.current.components.message, localeSection(config.current.locale, 'message')), { top, duration, maxCount, container, closable, labels, classNames, styles, stack });
 
   // Registered while the component lives, and only in a browser: module state on a server is shared by every request.
   // The host mounted last is the active one; another renders nothing, and says so once while developing.

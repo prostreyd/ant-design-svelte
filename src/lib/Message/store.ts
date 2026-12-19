@@ -31,6 +31,9 @@ import type {
   MessageOptions,
   MessageType
 } from './types.js';
+import { OUTERMOST_READER } from '../internal/config/context.svelte.js';
+import { localeSection } from '../internal/config/locale.js';
+import { keyWithLabels } from '../internal/config/look.js';
 
 export { EXIT_FALLBACK, type PauseReason } from '../internal/list/listStore.js';
 
@@ -110,7 +113,13 @@ function resolveSettings(host: MessageConfig, config: MessageConfig): MessageSet
 const store = createListStore<MessageRecord, MessageConfig, MessageSettings>({
   keyPrefix: 'ads-message',
   mergedKeys: ['labels', 'classNames', 'styles'],
-  resolve: resolveSettings
+  resolve: resolveSettings,
+  // With no host mounted, the `message` key and the language of the outermost ConfigProvider stand in its place (Q9).
+  unhosted: () =>
+    keyWithLabels(
+      OUTERMOST_READER.current.components.message,
+      localeSection(OUTERMOST_READER.current.locale, 'message')
+    ) as MessageConfig | undefined
 });
 
 /** The current state. The same object until something changes. */
@@ -133,6 +142,9 @@ export const destroyMessages = store.destroy;
 
 /** Sets defaults for every message. A value of `undefined` takes a setting back to its default. */
 export const setConfig = store.setConfig;
+
+/** Resolves the settings again (the key of the outermost provider changed). */
+export const refresh = store.refresh;
 
 /**
  * Registers a `MessageHost`. The host mounted last is the active one: it renders the messages, and its props are

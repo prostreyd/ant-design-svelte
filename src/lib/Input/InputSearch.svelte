@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { pick } from '../internal/config/merge.js';
   import type { Snippet } from 'svelte';
   import type { InputFocusOptions, InputSearchProps } from './types.js';
   import Button from '../Button/Button.svelte';
@@ -14,19 +17,31 @@
     enterButton = false,
     loading = false,
     onsearch,
-    searchIcon = undefined,
+    searchIcon: searchIconOwn = undefined,
     size = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     suffix = undefined,
     addonAfter = undefined,
     onpressenter,
     onclear,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: InputSearchProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `inputSearch` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.inputSearch as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const searchIcon = $derived(pick(searchIconOwn, preset?.searchIcon as typeof searchIconOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   let inner: ReturnType<typeof Input> | undefined = $state();
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClassNames, joinStyles, type PresetLook } from '../internal/config/look.js';
   /*
    * The Dropdown (specs/dropdown.md): a trigger and a Menu in a panel next to it. The panel is the popup primitive; the
    * menu is the public Menu, given as an object or written in a snippet. The menu learns where it is from a context
@@ -37,9 +39,16 @@
     container,
     destroyOnHidden = false,
     popupRender,
-    classNames,
-    styles
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined
   }: DropdownProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `dropdown` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.dropdown as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(look?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(look?.styles, ownStyles));
 
   const resolvedPlacement = $derived(
     resolveOption('Dropdown', 'placement', placement, POPUP_PLACEMENTS, 'bottomLeft') as DropdownPlacement

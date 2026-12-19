@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { pick } from '../internal/config/merge.js';
   import type { InputFocusOptions, InputPasswordProps } from './types.js';
   import Input from './Input.svelte';
   import InputIcon from './InputIcon.svelte';
@@ -8,11 +12,21 @@
     visible = $bindable(false),
     visibilityToggle = true,
     onvisiblechange,
-    iconRender,
+    iconRender: iconRenderOwn = undefined,
     suffix = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     ...rest
   }: InputPasswordProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'input'));
+  // The look of the `inputPassword` key of the providers above joins the field's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.inputPassword as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const iconRender = $derived(pick(iconRenderOwn, look?.iconRender as typeof iconRenderOwn, undefined));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   let inner: ReturnType<typeof Input> | undefined = $state();
 
@@ -43,7 +57,7 @@
     <button
       type="button"
       class="ads-input-password-toggle"
-      aria-label={toggleConfig?.label ?? 'Show password'}
+      aria-label={toggleConfig?.label ?? lang?.showPassword ?? 'Show password'}
       aria-pressed={visible}
       tabindex={toggleConfig?.tabIndex}
       {disabled}
@@ -63,6 +77,10 @@
   bind:this={inner}
   bind:value
   {...rest}
+  class={joinClass(look?.class, rest.class)}
+  style={joinStyle(look?.style, rest.style)}
+  classNames={joinClassNames(look?.classNames, rest.classNames)}
+  styles={joinStyles(look?.styles, rest.styles)}
   {disabled}
   type={visible ? 'text' : 'password'}
   suffix={suffix || toggleShown ? affix : undefined}

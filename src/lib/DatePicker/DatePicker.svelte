@@ -1,4 +1,8 @@
 <script lang="ts" generics="Multiple extends boolean = false">
+  import { pickerLocale } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /*
    * A field for a date, a week, a month, a quarter or a year, with a calendar in a panel (specs/date-picker.md). The field and
    * the panel are shared parts (`internal/picker-core`); this component holds the value, what is typed, what is not confirmed
@@ -66,14 +70,14 @@
     mode = undefined,
     pickerValue = $bindable(undefined),
     placeholder = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     inputReadOnly = false,
-    allowClear = true,
+    allowClear: allowClearOwn = undefined,
     size = undefined,
-    variant = 'outlined',
+    variant = undefined,
     status = undefined,
     prefix = undefined,
-    suffix = undefined,
+    suffix: suffixOwn = undefined,
     prevIcon = undefined,
     nextIcon = undefined,
     superPrevIcon = undefined,
@@ -83,7 +87,7 @@
     open = $bindable(false),
     placement = 'bottomLeft',
     container = undefined,
-    locale = en,
+    locale: localeOwn = undefined,
     onchange,
     onopenchange,
     onpanelchange,
@@ -93,15 +97,30 @@
     onblur,
     onkeydown,
     oninput,
-    classNames = undefined,
-    styles = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     id = undefined,
     'aria-invalid': ariaInvalid = undefined,
     'aria-describedby': ariaDescribedby = undefined,
     ...rest
   }: DatePickerProps<Multiple> = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
+  const locale = $derived(pick(localeOwn, pickerLocale(config.current.locale), en));
+  // The look of the `datePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.datePicker as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const allowClear = $derived(pick(allowClearOwn, preset?.allowClear as typeof allowClearOwn, true));
+  const suffix = $derived(pick(suffixOwn, preset?.suffix as typeof suffixOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const uid = $props.id();
   const panelId = `${uid}-panel`;
@@ -113,8 +132,8 @@
 
   const resolved = $derived({
     picker: resolveOption('DatePicker', 'picker', picker, PICKERS, 'date'),
-    size: resolveOption('DatePicker', 'size', size ?? compact?.size ?? 'medium', SIZES, 'medium'),
-    variant: resolveOption('DatePicker', 'variant', variant, VARIANTS, 'outlined'),
+    size: resolveOption('DatePicker', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium', SIZES, 'medium'),
+    variant: resolveOption('DatePicker', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, VARIANTS) ?? 'outlined', VARIANTS, 'outlined'),
     status: status === undefined ? undefined : resolveOption('DatePicker', 'status', status, STATUSES, 'error'),
     placement: resolveOption('DatePicker', 'placement', placement, PLACEMENTS, 'bottomLeft'),
     mode: mode === undefined ? undefined : resolveOption('DatePicker', 'mode', mode, PANEL_MODES, 'date')

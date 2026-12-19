@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import { onMount, untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import Empty from '../Empty/Empty.svelte';
@@ -42,18 +46,18 @@
     options = [],
     fieldNames = undefined,
     placeholder = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     loading = false,
     size = undefined,
-    variant = 'outlined',
+    variant = undefined,
     status = undefined,
     prefix = undefined,
-    suffix = undefined,
-    allowClear = false,
-    removeIcon = undefined,
-    menuItemSelectedIcon = undefined,
-    loadingIcon = undefined,
-    showSearch = undefined,
+    suffix: suffixOwn = undefined,
+    allowClear: allowClearOwn = undefined,
+    removeIcon: removeIconOwn = undefined,
+    menuItemSelectedIcon: menuItemSelectedIconOwn = undefined,
+    loadingIcon: loadingIconOwn = undefined,
+    showSearch: showSearchOwn = undefined,
     searchValue = $bindable(''),
     onsearch,
     filterOption = true,
@@ -73,7 +77,7 @@
     open = $bindable(false),
     onopenchange,
     placement = 'bottomLeft',
-    popupMatchSelectWidth = true,
+    popupMatchSelectWidth: popupMatchSelectWidthProp = undefined,
     listHeight = 256,
     container = undefined,
     popupRender = undefined,
@@ -90,10 +94,10 @@
     oninput,
     autocomplete = 'new-password',
     children = undefined,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     id = undefined,
     tabindex = undefined,
     'aria-label': ariaLabel = undefined,
@@ -102,6 +106,28 @@
     'aria-invalid': ariaInvalid = undefined,
     ...rest
   }: SelectProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'select'));
+  // The look of the `select` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.select as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const allowClear = $derived(pick(allowClearOwn, preset?.allowClear as typeof allowClearOwn, false));
+  const loadingIcon = $derived(pick(loadingIconOwn, preset?.loadingIcon as typeof loadingIconOwn, undefined));
+  const menuItemSelectedIcon = $derived(pick(menuItemSelectedIconOwn, preset?.menuItemSelectedIcon as typeof menuItemSelectedIconOwn, undefined));
+  const removeIcon = $derived(pick(removeIconOwn, preset?.removeIcon as typeof removeIconOwn, undefined));
+  const showSearch = $derived(pick(showSearchOwn, preset?.showSearch as typeof showSearchOwn, undefined));
+  const suffix = $derived(pick(suffixOwn, preset?.suffix as typeof suffixOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const popupMatchSelectWidth = $derived(pick(popupMatchSelectWidthProp, config.current.popupMatchSelectWidth, true));
+  // The empty state of the providers above (ConfigProvider `renderEmpty`), drawn in place of the Empty.
+  const renderEmpty = $derived(config.current.renderEmpty as Snippet<[componentName: string]> | undefined);
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const uid = $props.id();
   // In a compact block (specs/space.md) the field is joined; what is written beside it or in its list is not.
@@ -116,8 +142,8 @@
   // back to the default in a production build.
   const resolved = $derived({
     mode: resolveOption('Select', 'mode', mode, SELECT_MODES, 'default'),
-    size: normalizeSize(resolveOption('Select', 'size', size ?? compact?.size ?? 'medium', SELECT_SIZES, 'medium')),
-    variant: resolveOption('Select', 'variant', variant, SELECT_VARIANTS, 'outlined'),
+    size: normalizeSize(resolveOption('Select', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SELECT_SIZES) ?? 'medium', SELECT_SIZES, 'medium')),
+    variant: resolveOption('Select', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, SELECT_VARIANTS) ?? 'outlined', SELECT_VARIANTS, 'outlined'),
     status: resolveStatus(status),
     placement: resolveOption('Select', 'placement', placement, SELECT_PLACEMENTS, 'bottomLeft')
   });
@@ -854,8 +880,14 @@
     {/each}
   </div>
   {#if visibleEntries.length === 0}
-    <div class="ads-select-empty" class:ads-select-empty-default={notFoundContent === undefined} bind:this={emptyElement}>
-      {#if notFoundContent === undefined}<Empty image="simple" />{:else}{@render content(notFoundContent)}{/if}
+    <div class="ads-select-empty" class:ads-select-empty-default={notFoundContent === undefined && !renderEmpty} bind:this={emptyElement}>
+      {#if notFoundContent !== undefined}
+        {@render content(notFoundContent)}
+      {:else if renderEmpty}
+        {@render renderEmpty('Select')}
+      {:else}
+        <Empty image="simple" />
+      {/if}
     </div>
   {/if}
   {#if searchable}
@@ -935,7 +967,7 @@
       type="button"
       class={classList('ads-select-clear', !clearVisible && 'ads-select-clear-hidden', classNames?.clear)}
       style={styleText(styles?.clear)}
-      aria-label={clearConfig?.label ?? 'Clear'}
+      aria-label={clearConfig?.label ?? lang?.clear ?? 'Clear'}
       tabindex={clearConfig?.tabIndex}
       onclick={clear}
     >
@@ -1273,6 +1305,12 @@
     white-space: nowrap;
     pointer-events: none;
   }
+  /* A placeholder is bright enough to read (the dark theme, tokens-accessible.css); a disabled field greys it like its
+     text, so that it does not look usable. */
+  .ads-select-disabled .ads-select-placeholder {
+    color: var(--ads-color-text-disabled);
+  }
+
 
   .ads-select-single .ads-select-search ~ .ads-select-placeholder {
     display: none;

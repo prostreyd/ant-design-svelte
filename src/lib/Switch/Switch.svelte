@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import type { Snippet } from 'svelte';
   import type { SwitchProps } from './types.js';
   import { resolveOption } from '../internal/options.js';
@@ -8,19 +11,29 @@
     checked = $bindable(false),
     onchange,
     onclick,
-    disabled = false,
+    disabled: disabledProp = undefined,
     loading = false,
-    size = 'medium',
+    size = undefined,
     checkedChildren,
     unCheckedChildren,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     'aria-busy': ariaBusy = undefined,
     'aria-disabled': ariaDisabled = undefined,
     ...rest
   }: SwitchProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `switch` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.switch as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const SWITCH_SIZES = ['medium', 'small', 'default'] as const;
 
@@ -29,7 +42,7 @@
   // Validated on every render. Values outside the contract throw in development and fall
   // back to `medium` in production. `default` is rendered exactly like `medium`.
   const resolvedSize = $derived(
-    resolveOption('Switch', 'size', size, SWITCH_SIZES, 'medium') === 'small' ? 'small' : 'medium'
+    resolveOption('Switch', 'size', size ?? fromList(config.current.componentSize, SWITCH_SIZES) ?? 'medium', SWITCH_SIZES, 'medium') === 'small' ? 'small' : 'medium'
   );
 
   const isOn = $derived(Boolean(checked));

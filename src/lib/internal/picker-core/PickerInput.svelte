@@ -44,6 +44,12 @@
     opacity: 1;
   }
 
+  /* A placeholder is bright enough to read (the dark theme, tokens-accessible.css); a disabled field greys it like its
+     text, so that it does not look usable. */
+  .ads-picker-input:disabled::placeholder {
+    color: var(--ads-color-text-disabled);
+  }
+
   .ads-picker-input:disabled {
     -webkit-text-fill-color: currentColor;
   }

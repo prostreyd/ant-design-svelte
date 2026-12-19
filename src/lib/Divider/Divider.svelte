@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /**
    * The Divider (specs/divider.md): a line between blocks, with an optional title in it, or a short vertical line between
    * inline items. A line without a title is a `separator`; a line with a title is plain content, so a link or a heading in
@@ -23,12 +25,21 @@
     variant: variantProp = undefined,
     size: sizeProp = undefined,
     children,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: DividerProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `divider` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.divider as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const ORIENTATIONS: readonly DividerOrientation[] = ['horizontal', 'vertical'];
   const PLACEMENTS: readonly DividerTitlePlacement[] = ['start', 'center', 'end'];
@@ -54,7 +65,11 @@
   const isVertical = $derived(orientation === 'vertical');
   const placement = $derived(checked('titlePlacement', placementProp, PLACEMENTS, 'center'));
   const variant = $derived(
-    variantProp === undefined ? (dashed ? 'dashed' : 'solid') : checked('variant', variantProp, VARIANTS, 'solid')
+    (variantProp ?? (preset?.variant as typeof variantProp)) === undefined
+      ? dashed
+        ? 'dashed'
+        : 'solid'
+      : checked('variant', (variantProp ?? preset?.variant) as typeof variantProp, VARIANTS, 'solid')
   );
   const size = $derived.by((): 'sm' | 'md' | 'lg' | undefined => {
     if (sizeProp === 'small') return 'sm';

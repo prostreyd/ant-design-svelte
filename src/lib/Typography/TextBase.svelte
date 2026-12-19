@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { tick, untrack, type Snippet } from 'svelte';
   import CheckOutlined from '../Icon/icons/CheckOutlined.svelte';
   import CopyOutlined from '../Icon/icons/CopyOutlined.svelte';
@@ -60,12 +63,26 @@
     shimmer = false,
     children,
     onclick,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: Props = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'typography'));
+  const copyWord = $derived(lang?.copy ?? 'Copy');
+  const copiedWord = $derived(lang?.copied ?? 'Copied');
+  const editWord = $derived(lang?.edit ?? 'Edit');
+  // The look of the `typography` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.typography as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(look?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(look?.styles, ownStyles));
+  const customClass = $derived(joinClass(look?.class, ownClass));
+  const customStyle = $derived(joinStyle(look?.style, ownStyle));
 
   const COPIED_MS = 3000;
   const PLACEMENTS = ['start', 'end'] as const;
@@ -147,8 +164,8 @@
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   const copyTips = $derived(copyConfig?.tooltips);
-  const copyTip = $derived(copyTips === false ? null : copyTips ? copyTips[copied ? 1 : 0] : copied ? 'Copied' : 'Copy');
-  const copyName = $derived(typeof copyTip === 'string' && copyTip !== '' ? copyTip : copied ? 'Copied' : 'Copy');
+  const copyTip = $derived(copyTips === false ? null : copyTips ? copyTips[copied ? 1 : 0] : copied ? copiedWord : copyWord);
+  const copyName = $derived(typeof copyTip === 'string' && copyTip !== '' ? copyTip : copied ? copiedWord : copyWord);
 
   async function copy(event: MouseEvent): Promise<void> {
     if (kind === 'link') event.preventDefault();
@@ -192,8 +209,8 @@
   let finishing = false;
   let tabbing = false;
 
-  const editTip = $derived(editConfig?.tooltip === false ? null : (editConfig?.tooltip ?? 'Edit'));
-  const editName = $derived(typeof editTip === 'string' && editTip !== '' ? editTip : 'Edit');
+  const editTip = $derived(editConfig?.tooltip === false ? null : (editConfig?.tooltip ?? editWord));
+  const editName = $derived(typeof editTip === 'string' && editTip !== '' ? editTip : editWord);
 
   /** The text of a part is one line: a line break typed during a composition, or pasted, is dropped. */
   const singleLine = (text: string): string => text.replace(/[\r\n]+/g, '');
@@ -554,7 +571,7 @@
     {:else if ellipsisConfig?.symbol !== undefined && !expanded}
       {ellipsisConfig.symbol}
     {:else}
-      {expanded ? 'Collapse' : 'Expand'}
+      {expanded ? (lang?.collapse ?? 'Collapse') : (lang?.expand ?? 'Expand')}
     {/if}
   </button>
 {/snippet}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClassNames, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { contrastText } from '../internal/contrast.js';
   import { resolveOption } from '../internal/options.js';
   import Popup from '../internal/popup/Popup.svelte';
@@ -26,10 +28,17 @@
     zIndex,
     container,
     destroyOnHidden = false,
-    classNames,
-    styles,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     anchor
   }: TooltipProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `tooltip` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.tooltip as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(look?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(look?.styles, ownStyles));
 
   const TRIGGERS = ['hover', 'focus', 'click', 'contextMenu'] as const;
   const panelId = $derived(`ads-tooltip-${uid}`);

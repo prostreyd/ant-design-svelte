@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /**
    * The Empty (specs/empty.md): a picture, a line of text and, when given, actions, for "there is nothing here". It holds no
    * data and is not interactive. The root has no role and is not a live region: whoever changes the result announces it.
@@ -10,19 +14,33 @@
   import EmptySimpleImage from './EmptySimpleImage.svelte';
 
   let {
-    description = 'No data',
-    image = 'default',
+    description: descriptionOwn = undefined,
+    image: imageOwn = undefined,
     imageAlt = undefined,
     children,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: EmptyProps = $props();
 
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'empty'));
+  const description = $derived(pick(descriptionOwn, lang?.description, 'No data'));
+  // The look of the `empty` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.empty as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const image = $derived(pick(imageOwn, preset?.image as typeof imageOwn, 'default'));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+
   /** The name of a picture that is the only thing that says there is nothing here. */
-  const FALLBACK_NAME = 'No data';
+  const FALLBACK_NAME = $derived(lang?.description ?? 'No data');
 
   const hasDescription = $derived(description !== false && description !== null && description !== '');
 

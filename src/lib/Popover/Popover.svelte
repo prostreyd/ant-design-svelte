@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClassNames, joinStyles, type PresetLook } from '../internal/config/look.js';
   /**
    * Popover: a card with a title and content next to an element (specs/popover.md). The card is a non-modal dialog: a click
    * opening moves focus into it, Tab from the trigger reaches it, Escape closes it and gives focus back to the trigger.
@@ -36,10 +38,17 @@
     zIndex,
     container,
     destroyOnHidden = false,
-    classNames,
-    styles,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     anchor
   }: PopoverProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `popover` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.popover as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(look?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(look?.styles, ownStyles));
 
   const TRIGGERS = ['hover', 'focus', 'click', 'contextMenu'] as const;
   const cardId = $derived(`ads-popover-${uid}`);

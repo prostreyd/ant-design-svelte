@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import type { RadioOption, RadioValue, RadioGroupProps } from './types.js';
   import Radio from './Radio.svelte';
   import RadioButton from './RadioButton.svelte';
@@ -20,11 +22,11 @@
     optionType = 'default',
     children,
     buttonStyle = 'outline',
-    size = 'medium',
+    size = undefined,
     orientation = undefined,
     vertical = false,
     block = false,
-    disabled = false,
+    disabled: disabledProp = undefined,
     name = undefined,
     onchange,
     classNames,
@@ -34,13 +36,17 @@
     ...rest
   }: RadioGroupProps = $props();
 
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
+
   // Stable between the server and the client, unique per group.
   const uid = $props.id();
 
   const resolved = $derived({
     optionType: resolveOption('RadioGroup', 'optionType', optionType, RADIO_OPTION_TYPES, 'default'),
     buttonStyle: resolveOption('RadioGroup', 'buttonStyle', buttonStyle, RADIO_BUTTON_STYLES, 'outline'),
-    size: normalizeSize(resolveOption('RadioGroup', 'size', size, RADIO_SIZES, 'medium')),
+    size: normalizeSize(resolveOption('RadioGroup', 'size', size ?? fromList(config.current.componentSize, RADIO_SIZES) ?? 'medium', RADIO_SIZES, 'medium')),
     // `orientation` wins over `vertical` when both are given, as in React.
     orientation:
       orientation === undefined

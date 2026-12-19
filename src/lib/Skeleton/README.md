@@ -73,5 +73,5 @@ container that takes its width from its content (an `inline-block`, a cell of an
 ## Notes
 
 - Differences from Ant Design: `Skeleton.Button` is `SkeletonButton`, and so on; `shape="square"` is a real square; the corners
-  are the ones of our `Button` and `Input`; `classNames` and `styles` take objects and only `Skeleton` has them. The default
-  `size` from ConfigProvider is reserved for v1.1.
+  are the ones of our `Button` and `Input`; `classNames` and `styles` take objects and only `Skeleton` has them. The parts take
+  the `componentSize` of ConfigProvider when they have no `size` of their own.

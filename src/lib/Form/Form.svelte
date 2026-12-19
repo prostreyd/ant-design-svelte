@@ -1,8 +1,12 @@
 <script lang="ts" generics="Values extends object = Record<string, unknown>">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { untrack } from 'svelte';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { setFormContext } from './context.js';
+  import { readConfig, setConfig } from '../internal/config/context.svelte.js';
+  import { localeSection } from '../internal/config/locale.js';
+  import { mergeConfig, mergeRecords, pick } from '../internal/config/merge.js';
   import { createForm, type FormHooks, type FormStore } from './store.svelte.js';
   import type { FormFinishFailedInfo, FormLayout, FormProps, FormValidateTrigger } from './types.js';
 
@@ -19,31 +23,58 @@
     layout = 'horizontal',
     labelCol,
     wrapperCol,
-    labelAlign = 'end',
+    labelAlign: labelAlignOwn = undefined,
     labelWrap = false,
-    colon = true,
-    requiredMark = true,
+    colon: colonOwn = undefined,
+    requiredMark: requiredMarkOwn = undefined,
     validateTrigger = 'change',
     validateMessages,
     preserve = true,
     disabled,
     size,
-    variant,
-    tooltip,
-    scrollToFirstError = { focus: true },
+    variant: variantOwn = undefined,
+    tooltip: tooltipOwn = undefined,
+    scrollToFirstError: scrollToFirstErrorOwn = undefined,
     feedbackIcons,
-    classNames,
-    styles,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     onfinish,
     onfinishfailed,
     onvalueschange,
     onfieldschange,
     novalidate = true,
-    class: customClass,
-    style,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     children,
     ...rest
   }: FormProps<Values> = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `form` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.form as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const colon = $derived(pick(colonOwn, preset?.colon as typeof colonOwn, true));
+  const labelAlign = $derived(pick(labelAlignOwn, preset?.labelAlign as typeof labelAlignOwn, 'end'));
+  const requiredMark = $derived(pick(requiredMarkOwn, preset?.requiredMark as typeof requiredMarkOwn, true));
+  const scrollToFirstError = $derived(pick(scrollToFirstErrorOwn, preset?.scrollToFirstError as typeof scrollToFirstErrorOwn, { focus: true }));
+  const tooltip = $derived(pick(tooltipOwn, preset?.tooltip as typeof tooltipOwn, undefined));
+  const variant = $derived(pick(variantOwn, preset?.variant as typeof variantOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const style = $derived(joinStyle(preset?.style, ownStyle));
+
+  // The fields inside take `disabled`, `size` and `variant` of the form when they set none of their own, as from a
+  // ConfigProvider (specs/form.md, reserved; specs/config-provider.md, Q6). Unset, the providers above apply.
+  const formConfig = $derived(
+    mergeConfig(config.current, { componentDisabled: disabled, componentSize: size, variant })
+  );
+  setConfig({
+    get current() {
+      return formConfig;
+    }
+  });
 
   // The store is the consumer's (`createForm()`), or the form makes one and keeps it. It is kept here, not only in the
   // prop: a parent that passes its props as a spread and updates them takes a locally assigned prop back.
@@ -89,7 +120,17 @@
     get onfieldschange() {
       return onfieldschange;
     },
-    messages: () => validateMessages
+    // The messages of the form over those of the `form` key of the providers above, key by key (Q10, C13).
+    // The form's messages over those of the `form` key, over those of the language of the providers above, key by key
+    // (ConfigProvider C6, C13); what none gives stays English.
+    messages: () =>
+      mergeRecords(
+        mergeRecords(
+          localeSection(config.current.locale, 'form')?.validateMessages,
+          preset?.validateMessages as Record<string, unknown> | undefined
+        ),
+        validateMessages as Record<string, unknown> | undefined
+      ) as typeof validateMessages
   };
 
   let prepared: FormStore<Values> | undefined;

@@ -78,5 +78,5 @@ Native attributes go to the root (`<span>`, or `<div>` for the ribbon).
 ## Notes
 
 - Differences from Ant Design: `Badge.Ribbon` is `BadgeRibbon`; the black text above; `title` is read by a screen reader,
-  for a dot too; a ribbon without a text is not drawn; `classNames` and `styles` take objects. Global defaults are
-  reserved for ConfigProvider in v1.1.
+  for a dot too; a ribbon without a text is not drawn; `classNames` and `styles` take objects. Global defaults come from the
+  `badge` and `ribbon` keys of ConfigProvider (their `classNames` and `styles`).

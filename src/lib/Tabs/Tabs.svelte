@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /*
    * Tabs (specs/tabs.md): a bar of tabs and the panel of the selected one. The bar is a native scroller. The strip under the
    * selected tab is a part of that tab, so it needs no measuring; it slides from the tab before. The close buttons, "+" and
@@ -44,31 +48,48 @@
     children,
     activeKey = $bindable(),
     type = 'line',
-    size = 'medium',
+    size: sizeProp = undefined,
     tabPlacement = 'top',
     centered = false,
     tabBarGutter,
     tabBarStyle,
     tabBarExtraContent,
     animated,
-    indicator,
+    indicator: indicatorOwn = undefined,
     hideAdd = false,
-    addIcon,
-    removeIcon,
+    addIcon: addIconOwn = undefined,
+    removeIcon: removeIconOwn = undefined,
     destroyOnHidden = false,
-    more,
+    more: moreOwn = undefined,
     renderTabBar,
     locale,
     onchange,
     onedit,
     ontabclick,
     ontabscroll,
-    class: customClass,
-    style: customStyle,
-    classNames,
-    styles,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     ...rest
   }: TabsProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'tabs'));
+  // The look of the `tabs` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.tabs as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const addIcon = $derived(pick(addIconOwn, preset?.addIcon as typeof addIconOwn, undefined));
+  const indicator = $derived(pick(indicatorOwn, preset?.indicator as typeof indicatorOwn, undefined));
+  const more = $derived(pick(moreOwn, preset?.more as typeof moreOwn, undefined));
+  const removeIcon = $derived(pick(removeIconOwn, preset?.removeIcon as typeof removeIconOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const size = $derived(sizeProp ?? fromList(config.current.componentSize, ['small', 'medium', 'middle', 'large'] as const) ?? 'medium');
 
   const look = $derived(resolveOption('Tabs', 'type', type, TABS_TYPES, 'line'));
   const step = $derived(
@@ -80,7 +101,7 @@
   const editable = $derived(look === 'editable-card');
   const slides = $derived(typeof animated === 'object' ? (animated?.inkBar ?? true) : (animated ?? true));
   const fades = $derived(typeof animated === 'object' ? (animated?.tabPane ?? false) : (animated ?? false));
-  const texts = $derived({ ...LOCALE, ...locale });
+  const texts = $derived({ ...LOCALE, ...lang, ...locale });
   const extra = $derived<TabsExtraContent>(
     typeof tabBarExtraContent === 'object' && tabBarExtraContent !== null ? tabBarExtraContent : { right: tabBarExtraContent }
   );

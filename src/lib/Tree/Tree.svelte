@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { pick } from '../internal/config/merge.js';
   import { onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { slide } from 'svelte/transition';
@@ -96,15 +99,15 @@
     loadData = undefined,
     filterTreeNode = undefined,
     height = undefined,
-    virtual = true,
+    virtual: virtualProp = undefined,
     scrollWidth = undefined,
     draggable = false,
     allowDrop = undefined,
     children = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
-    classNames = undefined,
-    styles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     onexpand = undefined,
     onselect = undefined,
     oncheck = undefined,
@@ -125,6 +128,17 @@
     /** Set by `DirectoryTree` only: a click on a title also opens folders, and several are selected as in a file manager. */
     directory?: { expandAction: TreeExpandAction };
   } = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `tree` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.tree as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  // `virtual: false` of a provider turns the virtual list off (React semantics: only `false` acts).
+  const virtual = $derived(pick(virtualProp, config.current.virtual === false ? false : undefined, true));
 
   let root: HTMLDivElement | undefined = $state();
   let registryElement: HTMLElement | undefined = $state();

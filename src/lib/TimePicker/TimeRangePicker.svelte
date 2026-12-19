@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { pickerLocale } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /*
    * A field for a start and an end time (specs/time-picker.md, R1 to R7): two inputs and one set of columns for the end that
    * is asked. What happens to the ends is shared with DateRangePicker (`internal/picker-core`); this component says what a
@@ -47,21 +51,21 @@
     presets = [],
     placeholder = undefined,
     inputLabels = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     allowEmpty = [false, false],
-    separator = undefined,
+    separator: separatorOwn = undefined,
     order = true,
     inputReadOnly = false,
-    allowClear = true,
+    allowClear: allowClearOwn = undefined,
     size = undefined,
-    variant = 'outlined',
+    variant = undefined,
     status = undefined,
     prefix = undefined,
-    suffix = undefined,
+    suffix: suffixOwn = undefined,
     open = $bindable(false),
     placement = 'bottomLeft',
     container = undefined,
-    locale = en,
+    locale: localeOwn = undefined,
     onchange,
     oncalendarchange,
     onok,
@@ -69,14 +73,30 @@
     onclear,
     onfocus,
     onblur,
-    classNames = undefined,
-    styles = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     id = undefined,
     autofocus = false,
     ...rest
   }: TimeRangePickerProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
+  const locale = $derived(pick(localeOwn, pickerLocale(config.current.locale), en));
+  // The look of the `timePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.timePicker as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const allowClear = $derived(pick(allowClearOwn, preset?.allowClear as typeof allowClearOwn, true));
+  const suffix = $derived(pick(suffixOwn, preset?.suffix as typeof suffixOwn, undefined));
+  const separator = $derived(pick(separatorOwn, preset?.separator as typeof separatorOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const uid = $props.id();
   const panelId = `${uid}-panel`;
@@ -87,8 +107,8 @@
   $effect(() => compact?.addPicker());
 
   const resolved = $derived({
-    size: resolveOption('TimeRangePicker', 'size', size ?? compact?.size ?? 'medium', SIZES, 'medium'),
-    variant: resolveOption('TimeRangePicker', 'variant', variant, VARIANTS, 'outlined'),
+    size: resolveOption('TimeRangePicker', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium', SIZES, 'medium'),
+    variant: resolveOption('TimeRangePicker', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, VARIANTS) ?? 'outlined', VARIANTS, 'outlined'),
     status: status === undefined ? undefined : resolveOption('TimeRangePicker', 'status', status, STATUSES, 'error'),
     placement: resolveOption('TimeRangePicker', 'placement', placement, PLACEMENTS, 'bottomLeft')
   });

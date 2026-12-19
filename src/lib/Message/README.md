@@ -169,7 +169,8 @@ The `Modal` of this library does not need it: its layer keeps the message layer 
   `prefers-reduced-motion`). `duration` is in seconds as in React and Vue (Angular: milliseconds).
 - A role per type and a hidden type word (see Accessibility), `closable`, and the pauses for focus and for a hidden page are
   new. `stack` is in React 6.4.0 only.
-- The `ConfigProvider` settings come with a ConfigProvider component.
+- The `message` key of a ConfigProvider gives the settings of a host inside it, under its props; with no host, the
+  library's own layer takes the key and the language of the outermost provider.
 - See [`specs/message.md`](../../../specs/message.md) for the full comparison and the reasoning.
 
 ## Live examples

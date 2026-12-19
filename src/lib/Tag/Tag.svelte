@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import type { TagVariant, TagProps } from './types.js';
   import { CUSTOM_FILL_ALPHA, TAG_VARIANTS, namedColorStyle, resolveTagColor } from './colors.js';
   import { classList, styleText } from '../internal/semantic.js';
@@ -8,21 +12,35 @@
 
   let {
     color = undefined,
-    variant: variantProp = 'filled',
+    variant: variantOwn = undefined,
     icon = undefined,
     closable = false,
-    closeIcon = undefined,
+    closeIcon: closeIconOwn = undefined,
     onclose = undefined,
     disabled = false,
     href = undefined,
     target = undefined,
     children,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: TagProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'tag'));
+  // The look of the `tag` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.tag as PresetLook | undefined);
+  const variantProp = $derived(pick(variantOwn, preset?.variant as typeof variantOwn, 'filled'));
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const closeIcon = $derived(pick(closeIconOwn, preset?.closeIcon as typeof closeIconOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const variant = $derived.by((): TagVariant => {
     if ((TAG_VARIANTS as readonly string[]).includes(variantProp)) return variantProp;
@@ -40,7 +58,7 @@
     closeIcon === false || closeIcon === null ? false : closable === true || closableObject !== null || closeIcon !== undefined
   );
   const closeSnippet = $derived(closableObject?.closeIcon ?? (typeof closeIcon === 'function' ? closeIcon : undefined));
-  const closeLabel = $derived(closableObject?.['aria-label'] ?? 'Close');
+  const closeLabel = $derived(closableObject?.['aria-label'] ?? lang?.close ?? 'Close');
   const closeDisabled = $derived(disabled || closableObject?.disabled === true);
 
   // Removed by its own close button; the owner who wants it back renders a new one.

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { pick } from '../internal/config/merge.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /*
    * An equal gap between elements (specs/space.md, SP1 to SP9). The children are the flex items themselves, without an
    * element of ours around them.
@@ -14,17 +17,28 @@
   let {
     orientation = undefined,
     vertical = false,
-    size = 'small',
+    size: sizeOwn = undefined,
     align = undefined,
     wrap = false,
     separator = undefined,
-    classNames = undefined,
-    styles = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     children = undefined,
     ...rest
   }: SpaceProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `space` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.space as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const size = $derived(pick(sizeOwn, preset?.size as typeof sizeOwn, 'small'));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const isVertical = $derived(resolveVertical('Space', orientation, vertical));
   const aligned = $derived(align === undefined ? undefined : resolveOption('Space', 'align', align, SPACE_ALIGNS, 'center'));

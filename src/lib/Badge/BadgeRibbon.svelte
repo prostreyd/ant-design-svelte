@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /** The ribbon (specs/badge.md): a strip with a short text over the top corner of a card, with a folded end. */
   import type { BadgeRibbonPlacement, BadgeRibbonProps } from './types.js';
   import { fillStyle, resolveBadgeColor, textOn } from './colors.js';
@@ -10,12 +12,21 @@
     color = undefined,
     placement: placementProp = 'end',
     children,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: BadgeRibbonProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `ribbon` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.ribbon as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const PLACEMENTS = ['start', 'end'] as const satisfies readonly BadgeRibbonPlacement[];
   const placement = $derived(resolveOption('BadgeRibbon', 'placement', placementProp, PLACEMENTS, 'end'));

@@ -64,4 +64,4 @@ Native attributes go to the root `<div>`.
 - The `Select` shows an `Empty` with the simple picture in a list with no option.
 - The texts `No data` are English; `description` and `imageAlt` replace them.
 - Differences from Ant Design: `image="simple"` instead of `Empty.PRESENTED_IMAGE_SIMPLE`, `imageAlt` is new, `classNames` and
-  `styles` take objects. A default empty state for the whole application is reserved for ConfigProvider in v1.1.
+  `styles` take objects. A default empty state for the whole application is the `renderEmpty` of ConfigProvider.

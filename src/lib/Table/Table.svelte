@@ -1,4 +1,8 @@
 <script lang="ts" generics="T">
+  import { localeSection } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /**
    * The Table (specs/table.md): rows of records in columns, sorted, filtered, split into pages, selected and expanded, in
    * one native `<table>` whatever scrolls (P2, T35).
@@ -77,8 +81,8 @@
   let {
     dataSource = [],
     columns = undefined,
-    rowKey = 'key',
-    size = 'large',
+    rowKey: rowKeyOwn = undefined,
+    size: sizeProp = undefined,
     bordered = false,
     showHeader = true,
     loading = false,
@@ -88,8 +92,8 @@
     summary = undefined,
     pagination = undefined,
     rowSelection = undefined,
-    expandable = undefined,
-    scroll = undefined,
+    expandable: expandableOwn = undefined,
+    scroll: scrollOwn = undefined,
     sticky = false,
     tableLayout = undefined,
     sortDirections = ['ascend', 'descend'],
@@ -106,21 +110,39 @@
     bodyCell = undefined,
     headerCell = undefined,
     children = undefined,
-    classNames = undefined,
-    styles = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     onchange = undefined,
     onscroll = undefined,
     onresizecolumn = undefined,
     ...rest
   }: TableProps<T> = $props();
 
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'table'));
+  // The look of the `table` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.table as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const expandable = $derived(pick(expandableOwn, preset?.expandable as typeof expandableOwn, undefined));
+  const rowKey = $derived(pick(rowKeyOwn, preset?.rowKey as typeof rowKeyOwn, 'key'));
+  const scroll = $derived(pick(scrollOwn, preset?.scroll as typeof scrollOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  // The empty state of the providers above (ConfigProvider `renderEmpty`), drawn when the table has no text of its own.
+  const renderEmpty = $derived(config.current.renderEmpty as Snippet<[componentName: string]> | undefined);
+  const size = $derived(sizeProp ?? fromList(config.current.componentSize, TABLE_SIZES) ?? 'large');
+
   const uid = $props.id();
 
   // ---- Options --------------------------------------------------------------------------------------------------
 
-  const locale = $derived({ ...TABLE_LOCALE, ...givenLocale });
+  const locale = $derived({ ...TABLE_LOCALE, ...lang, ...givenLocale });
   const sizeName = $derived.by(() => {
     const resolved = resolveOption('Table', 'size', size, TABLE_SIZES, 'large');
     return resolved === 'middle' ? 'medium' : resolved;
@@ -1578,6 +1600,8 @@
             </div>
           {:else if emptyGiven}
             {#if typeof locale.emptyText === 'string'}{locale.emptyText}{:else}{@render locale.emptyText()}{/if}
+          {:else if renderEmpty}
+            {@render renderEmpty('Table')}
           {:else}
             <Empty image="simple" description={locale.emptyText as string} />
           {/if}

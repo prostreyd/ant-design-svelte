@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /*
    * The Menu (specs/menu.md). This component owns the state (what is selected, what is open), the hover timing of popup
    * submenus, the keyboard, the overflow of a horizontal bar and the collapsing of an inline menu; the lists (`MenuList`)
@@ -58,24 +62,38 @@
     inlineIndent = 24,
     forceSubMenuRender = false,
     overflowedIndicator = undefined,
-    overflowLabel = 'More',
+    overflowLabel: overflowLabelOwn = undefined,
     subMenuOpenDelay = 0,
     subMenuCloseDelay = 0.1,
     triggerSubMenuAction = 'hover',
-    expandIcon = undefined,
+    expandIcon: expandIconOwn = undefined,
     tooltip = undefined,
-    classNames = undefined,
-    styles = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     popupRender = undefined,
     onclick = undefined,
     onselect = undefined,
     ondeselect = undefined,
     onopenchange = undefined,
     children = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: MenuProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'menu'));
+  const overflowLabel = $derived(pick(overflowLabelOwn, lang?.more, 'More'));
+  // The look of the `menu` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.menu as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const expandIcon = $derived(pick(expandIconOwn, preset?.expandIcon as typeof expandIconOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const ownMode = $derived(resolveOption('Menu', 'mode', mode, MENU_MODES, 'vertical'));
   const resolvedMode = $derived(host ? 'vertical' : ownMode);

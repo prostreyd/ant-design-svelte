@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import { tick } from 'svelte';
   import type { InputFocusOptions, InputOTPProps } from './types.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
-  import { normalizeSize } from './field.js';
+  import { INPUT_SIZES, INPUT_VARIANTS, normalizeSize } from './field.js';
   import { setCompact } from '../internal/compact/context.js';
   import Input from './Input.svelte';
 
@@ -13,19 +16,33 @@
     mask = false,
     formatter,
     separator = undefined,
-    disabled = false,
-    size = 'medium',
-    variant = 'outlined',
+    disabled: disabledProp = undefined,
+    size: sizeProp = undefined,
+    variant: variantProp = undefined,
     status = undefined,
     autocomplete = 'one-time-code',
     onchange,
     oninput,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: InputOTPProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `otp` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.otp as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
+  const size = $derived(sizeProp ?? fromList(config.current.componentSize, INPUT_SIZES) ?? 'medium');
+  const variant = $derived(
+    variantProp ?? (preset?.variant as typeof variantProp) ?? fromList(config.current.variant, INPUT_VARIANTS) ?? 'outlined'
+  );
 
   // The cells are not part of a compact block around them (specs/space.md, C10).
   setCompact(undefined);

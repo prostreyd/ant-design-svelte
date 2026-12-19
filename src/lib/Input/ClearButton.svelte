@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { localeSection } from '../internal/config/locale.js';
   import type { Snippet } from 'svelte';
   import type { InputAllowClear } from './types.js';
   import InputIcon from './InputIcon.svelte';
@@ -20,6 +22,10 @@
     onclear: (event: MouseEvent) => void;
   } = $props();
 
+  const provider = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(provider.current.locale, 'input'));
+
   const icon: string | Snippet | undefined = $derived(config?.clearIcon);
 </script>
 
@@ -33,7 +39,7 @@
   class="ads-input-clear {extraClass}"
   {style}
   class:ads-input-clear-hidden={!visible}
-  aria-label={config?.label ?? 'Clear'}
+  aria-label={config?.label ?? lang?.clear ?? 'Clear'}
   tabindex={config?.tabIndex}
   onmousedown={(event) => event.preventDefault()}
   onclick={onclear}

@@ -33,6 +33,9 @@ import {
   type NotificationType,
   type NotificationIcon
 } from './types.js';
+import { OUTERMOST_READER } from '../internal/config/context.svelte.js';
+import { localeSection } from '../internal/config/locale.js';
+import { keyWithLabels } from '../internal/config/look.js';
 
 export { EXIT_FALLBACK, type PauseReason } from '../internal/list/listStore.js';
 
@@ -145,7 +148,13 @@ function resolveSettings(host: NotificationConfig, config: NotificationConfig): 
 const store = createListStore<NotificationRecord, NotificationConfig, NotificationSettings>({
   keyPrefix: 'ads-notification',
   mergedKeys: ['labels', 'classNames', 'styles'],
-  resolve: resolveSettings
+  resolve: resolveSettings,
+  // With no host mounted, the `notification` key and the language of the outermost ConfigProvider stand in its place (Q9).
+  unhosted: () =>
+    keyWithLabels(
+      OUTERMOST_READER.current.components.notification,
+      localeSection(OUTERMOST_READER.current.locale, 'notification')
+    ) as NotificationConfig | undefined
 });
 
 /** The current state. The same object until something changes. */
@@ -171,6 +180,9 @@ export const destroyNotifications = store.destroy;
 
 /** Sets defaults for every notification. A value of `undefined` takes a setting back to its default. */
 export const setConfig = store.setConfig;
+
+/** Resolves the settings again (the key of the outermost provider changed). */
+export const refresh = store.refresh;
 
 /**
  * Registers a `NotificationHost`. The host mounted last is the active one: it renders the notifications, and its props are

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   /**
    * The Badge (specs/badge.md): a number or a dot on the corner of an element, or, without children, a mark that stands in
    * the line, with a text after a dot. What is drawn is hidden from a screen reader, which reads one text instead.
@@ -24,12 +26,21 @@
     offset = undefined,
     title = undefined,
     children,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     ...rest
   }: BadgeProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The look of the `badge` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.badge as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
 
   const SIZES = ['medium', 'small'] as const satisfies readonly BadgeSize[];
   const STATUSES = ['success', 'processing', 'default', 'error', 'warning'] as const satisfies readonly BadgeStatus[];

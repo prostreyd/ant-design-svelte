@@ -73,4 +73,4 @@ outside production; in production the default is drawn and the title of a vertic
   `--ads-divider-orientation-margin` on the divider (`style="--ads-divider-orientation-margin: 0"` keeps only its 8 px). A line with a title has no `separator` role. `classNames` and `styles` take objects.
 - A horizontal divider is as wide as its container. In a container that takes the width of its content (an inline
   block, a flex item without a width) it is as wide as that content: give the container a width.
-- Global defaults through ConfigProvider are reserved for v1.1.
+- Global defaults come from the `divider` key of ConfigProvider (`variant` and the look).

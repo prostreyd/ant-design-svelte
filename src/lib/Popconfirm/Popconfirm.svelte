@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { joinClassNames, joinStyles, type PresetLook } from '../internal/config/look.js';
   /**
    * Popconfirm: a question with OK and Cancel next to the control that starts an action (specs/popconfirm.md). It is a
    * Popover whose card is an alert dialog named by the question; a press opening moves focus to Cancel, the safe answer.
@@ -16,8 +20,8 @@
     title,
     description,
     icon,
-    okText = 'OK',
-    cancelText = 'Cancel',
+    okText: okTextOwn = undefined,
+    cancelText: cancelTextOwn = undefined,
     okType = 'primary',
     okButtonProps,
     cancelButtonProps,
@@ -40,9 +44,20 @@
     container,
     destroyOnHidden = false,
     anchor,
-    classNames,
-    styles
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined
   }: PopconfirmProps = $props();
+
+  // The settings of the providers above (ConfigProvider).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'popconfirm'));
+  const okText = $derived(pick(okTextOwn, lang?.okText, 'OK'));
+  const cancelText = $derived(pick(cancelTextOwn, lang?.cancelText, 'Cancel'));
+  // The look of the `popconfirm` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const look = $derived(config.current.components.popconfirm as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(look?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(look?.styles, ownStyles));
 
   const titleId = $derived(`ads-popconfirm-${uid}-title`);
   const descriptionId = $derived(`ads-popconfirm-${uid}-description`);

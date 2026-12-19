@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { configAttributes, configStyle } from '../internal/config/portal.js';
+  import { OUTERMOST_READER, readConfig, setConfig } from '../internal/config/context.svelte.js';
   import { classList, styleText } from '../internal/semantic.js';
   import { createPile } from '../internal/pile/pile.svelte.js';
   import { portal, resolveContainer } from '../internal/portal/portal.svelte.js';
   import MessageItem from './MessageItem.svelte';
-  import { getSnapshot, setPaused, subscribe } from './store.js';
+  import { getSnapshot, refresh, setPaused, subscribe } from './store.js';
 
   /**
    * Draws the open messages: a fixed layer at the top of the window, with one row for each. It is used by `MessageHost`
@@ -11,6 +14,20 @@
    * or `undefined` for that layer; the layer draws only while it is the one the store names as active.
    */
   let { hostId }: { hostId: number | undefined } = $props();
+
+  // A host takes the settings of the providers above it; the layer the library makes on the body stands outside every
+  // provider and takes those of the outermost one mounted (ConfigProvider, Q9). The content drawn inside reads the same.
+  // svelte-ignore state_referenced_locally
+  const config = hostId === undefined ? OUTERMOST_READER : readConfig();
+  setConfig(config);
+  const configAttrs = $derived(configAttributes(config.current));
+  // The layer of no host resolves its settings again when the `message` key of the outermost provider changes (Q9, C13).
+  $effect(() => {
+    if (hostId !== undefined) return;
+    void config.current.components.message;
+    void config.current.locale;
+    untrack(refresh);
+  });
 
   let snap = $state.raw(getSnapshot());
   $effect(() => {
@@ -39,14 +56,15 @@
 
   // The layer lives in the container (the body by default), not where the host sits in the tree: a parent with a
   // transform or a filter would otherwise be the box that `position: fixed` is measured against (`internal/portal`).
-  const target = () => resolveContainer(settings.container);
+  const target = () => resolveContainer(settings.container ?? (config.current.container as typeof settings.container));
 </script>
 
 {#if active && rows.length > 0}
   <div
     class={classList('ads-message-list', settings.classNames.list)}
-    style={styleText(top !== undefined && `top: ${top}`, settings.styles.list)}
+    style={styleText(configStyle(config.current), top !== undefined && `top: ${top}`, settings.styles.list)}
     data-ads-overlay-keep=""
+    {...configAttrs}
     {@attach portal(target)}
   >
     <div

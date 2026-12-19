@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { localeSection } from '../internal/config/locale.js';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import Col from '../Grid/Col.svelte';
@@ -58,6 +60,10 @@
     children,
     ...rest
   }: FormItemProps = $props();
+
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'form'));
 
   // An item outside a `Form` is a plain row: it has the defaults and a store of its own.
   const standalone = {
@@ -372,7 +378,7 @@
             {:else}
               {#if showStar}<span class="ads-form-item-mark" aria-hidden="true">*</span>{/if}
               {@render labelContent()}
-              {#if showOptional}<span class="ads-form-item-optional">(optional)</span>{/if}
+              {#if showOptional}<span class="ads-form-item-optional">{lang?.optional ?? '(optional)'}</span>{/if}
             {/if}
             <!-- With a tooltip the colon stands after its icon, outside the label. -->
             {#if !tooltipConfig}{@render colonMark()}{/if}
@@ -380,7 +386,7 @@
           {#if tooltipConfig}
             {@const { icon, iconLabel, ...tooltipProps } = tooltipConfig}
             <Tooltip {...tooltipProps}>
-              <button type="button" class="ads-form-item-tooltip" aria-label={iconLabel ?? 'More information'}>
+              <button type="button" class="ads-form-item-tooltip" aria-label={iconLabel ?? lang?.tooltip ?? 'More information'}>
                 {#if typeof icon === 'function'}
                   {@render icon()}
                 {:else if typeof icon === 'string'}

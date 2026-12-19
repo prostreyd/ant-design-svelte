@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { pick } from '../internal/config/merge.js';
   import { onDestroy } from 'svelte';
   import type { RadioValue, RadioProps } from './types.js';
   import RadioBox from '../internal/radio-box/RadioBox.svelte';
@@ -9,20 +12,31 @@
 
   let {
     checked = $bindable(false),
-    disabled = false,
+    disabled: disabledProp = undefined,
     value = undefined,
     name = undefined,
     children,
     onchange,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     title = undefined,
     ...rest
   }: RadioProps = $props();
 
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `radio` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.radio as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+
   const group = getRadioGroup();
+  // In a group the group has read the provider; the item adds its own `disabled` to the group's.
+  const disabled = $derived(pick(disabledProp, group ? undefined : config.current.componentDisabled, false));
 
   // A radio takes part in its group only with a value: the group tells the items apart by it.
   // Without one it keeps its own state (and throws while developing, so the mistake is found early).

@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { configAttributes, configStyle } from '../internal/config/portal.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
   import { untrack } from 'svelte';
   import Button from '../Button/Button.svelte';
   import { waitForLeave } from '../internal/anim/leave.js';
@@ -27,35 +32,55 @@
     okText = undefined,
     cancelText = undefined,
     okType = 'primary',
-    okButtonProps = undefined,
-    cancelButtonProps = undefined,
+    okButtonProps: okButtonPropsOwn = undefined,
+    cancelButtonProps: cancelButtonPropsOwn = undefined,
     confirmLoading = false,
     onok,
     closeOnOk = false,
     oncancel,
-    closable = true,
-    closeIcon,
-    mask = true,
+    closable: closableOwn = undefined,
+    closeIcon: closeIconOwn = undefined,
+    mask: maskOwn = undefined,
     keyboard = true,
-    centered = false,
+    centered: centeredOwn = undefined,
     width,
     zIndex,
     container,
     destroyOnHidden = false,
     forceRender = false,
-    focusable,
+    focusable: focusableOwn = undefined,
     scrollLock = true,
     zoomFromClick = false,
     modalRender,
-    class: customClass,
-    style: customStyle,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     wrapClassName,
-    classNames,
-    styles,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     onafteropenchange,
     onafterclose,
     ...rest
   }: ModalProps = $props();
+
+  // The layer lands in the body: it carries the direction and the palette of the providers above (ConfigProvider, C5).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'modal'));
+  // The look of the `modal` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.modal as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const cancelButtonProps = $derived(pick(cancelButtonPropsOwn, preset?.cancelButtonProps as typeof cancelButtonPropsOwn, undefined));
+  const centered = $derived(pick(centeredOwn, preset?.centered as typeof centeredOwn, false));
+  const closable = $derived(pick(closableOwn, preset?.closable as typeof closableOwn, true));
+  const closeIcon = $derived(pick(closeIconOwn, preset?.closeIcon as typeof closeIconOwn, undefined));
+  const focusable = $derived(pick(focusableOwn, preset?.focusable as typeof focusableOwn, undefined));
+  const mask = $derived(pick(maskOwn, preset?.mask as typeof maskOwn, true));
+  const okButtonProps = $derived(pick(okButtonPropsOwn, preset?.okButtonProps as typeof okButtonPropsOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const configAttrs = $derived(configAttributes(config.current));
 
   /** The layer exists in the page: from the first opening (or from the start with `forceRender`), until `destroyOnHidden` removes it. */
   let mounted = $state(false);
@@ -106,9 +131,11 @@
   });
 
   function resolveContainer(): HTMLElement | null {
-    if (container === false) return null;
-    if (typeof container === 'string') return document.querySelector<HTMLElement>(container) ?? document.body;
-    return ((typeof container === 'function' ? container() : (container as PortalContainer)) as HTMLElement | null | undefined) ?? document.body;
+    // The own container, else the one of the providers above (ConfigProvider `container`), else the body.
+    const chosen = container ?? (config.current.container as typeof container);
+    if (chosen === false) return null;
+    if (typeof chosen === 'string') return document.querySelector<HTMLElement>(chosen) ?? document.body;
+    return ((typeof chosen === 'function' ? chosen() : (chosen as PortalContainer)) as HTMLElement | null | undefined) ?? document.body;
   }
 
   // The layer is moved to its container each time it is shown, and the portal takes it out again when the Modal is gone.
@@ -284,6 +311,7 @@
     if (event.target !== wrapperElement || !started || !maskClosable) return;
     cancel(event);
   }
+
 </script>
 
 {#snippet text(value: ModalText)}
@@ -291,11 +319,11 @@
 {/snippet}
 
 {#snippet cancelButton()}
-  <Button {...cancelButtonProps} onclick={handleCancelButton} data-ads-modal-cancel="">{@render text(cancelText ?? 'Cancel')}</Button>
+  <Button {...cancelButtonProps} onclick={handleCancelButton} data-ads-modal-cancel="">{@render text(cancelText ?? lang?.cancelText ?? 'Cancel')}</Button>
 {/snippet}
 
 {#snippet okButton()}
-  <Button type={okType} {...okButtonProps} loading={okLoading} onclick={handleOk} data-ads-modal-ok="">{@render text(okText ?? 'OK')}</Button>
+  <Button type={okType} {...okButtonProps} loading={okLoading} onclick={handleOk} data-ads-modal-ok="">{@render text(okText ?? lang?.okText ?? 'OK')}</Button>
 {/snippet}
 
 {#snippet origin()}
@@ -310,7 +338,7 @@
         type="button"
         class={classList('ads-modal-close', classNames?.close)}
         style={styleText(styles?.close)}
-        aria-label={closableConfig['aria-label'] ?? 'Close'}
+        aria-label={closableConfig['aria-label'] ?? lang?.close ?? 'Close'}
         disabled={closableConfig.disabled}
         onclick={handleClose}
       >
@@ -341,8 +369,9 @@
 
 {#if mounted}
   <div
+    {...configAttrs}
     class={classList('ads-modal-root', classNames?.root)}
-    style={styleText(zIndex !== undefined && `z-index: ${zIndex}`, styles?.root)}
+    style={styleText(configStyle(config.current), zIndex !== undefined && `z-index: ${zIndex}`, styles?.root)}
     hidden={!shown}
     bind:this={rootElement}
     {@attach portal(target)}

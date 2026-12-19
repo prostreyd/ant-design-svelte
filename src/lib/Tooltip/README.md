@@ -132,8 +132,8 @@ default box (white on `#262626`, which is the 85% black of Ant Design over a whi
   `overlayClassName`, `overlayStyle`, `overlayInnerStyle` and `destroyTooltipOnHide` (Vue, and old React names) and the
   Angular methods `show()`, `hide()` and `updatePosition()` are not implemented: `bind:open`, `classNames` / `styles` as
   objects and the automatic following of the layout cover them.
-- `anchor` takes the place of Angular's `nzTooltipOrigin`. The `ConfigProvider` settings and `tooltip.unique` come with a
-  ConfigProvider component.
+- `anchor` takes the place of Angular's `nzTooltipOrigin`. The `tooltip` key of ConfigProvider gives `classNames` and
+  `styles`; the global `unique`, `arrow`, `trigger` and delays are reserved.
 - See [`specs/tooltip.md`](../../../specs/tooltip.md) for the full comparison and the reasoning.
 
 ## Live examples

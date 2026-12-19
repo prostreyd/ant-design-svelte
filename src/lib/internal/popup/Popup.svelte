@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { configAttributes, configStyle } from '../config/portal.js';
+  import { readConfig } from '../config/context.svelte.js';
   import { untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import { waitForLeave } from '../anim/leave.js';
@@ -226,7 +228,9 @@
   // The panel is moved to its container each time it is shown, and again if the container changes while it is shown
   // (the attachment on the panel, `internal/portal`): popups of equal z-index stack in the order of opening (R10). It
   // also takes the panel out of the container when the component is gone.
-  const target = () => (shown ? resolveContainer(container, anchorElement) : null);
+  // The owner's container, else the one of the providers above (ConfigProvider `container`), else the body.
+  const target = () =>
+    shown ? resolveContainer(container ?? (config.current.container as PopupContainer | undefined), anchorElement) : null;
 
   $effect(() => {
     if (panel) panel.style.zIndex = zIndex === undefined ? '' : String(zIndex);
@@ -451,12 +455,24 @@
     if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
     event.preventDefault();
   }
+
+  // The panel lands in the body: it carries the direction and the palette of the providers above (ConfigProvider, C5).
+  const config = readConfig();
+  const configAttrs = $derived(configAttributes(config.current));
 </script>
 
 {#if mounted && anchor !== null}
   <!-- data-ads-overlay-keep: the layer of a popup is made once and kept in the body, so a Modal or a Drawer that opens later would put it out of reach (inert)
        before the popup opens from inside it. A popup is shown by something that is reachable, so it is never part of the page behind a layer. -->
-  <div class={panelClass} hidden={!shown || away} data-ads-overlay-keep="" bind:this={panel} {@attach portal(target)}>
+  <div
+    {...configAttrs}
+    style={configStyle(config.current)}
+    class={panelClass}
+    hidden={!shown || away}
+    data-ads-overlay-keep=""
+    bind:this={panel}
+    {@attach portal(target)}
+  >
     <div
       {...rest}
       class={classList('ads-popup-frame', customClass)}

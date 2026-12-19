@@ -82,5 +82,5 @@ fullscreen mask so the text keeps 4.5:1.
 
 `description` replaces the deprecated `tip`, `classNames.root` replaces `wrapperClassName`, and `size="default"` is only an alias of
 `medium`. `percent="auto"` is an indeterminate ring that turns, not a progress simulated in script. `indicator` is a snippet and
-`classNames` and `styles` take objects. There is no `Spin.setDefaultIndicator`; a default indicator and size are reserved for
-ConfigProvider in v1.1.
+`classNames` and `styles` take objects. There is no `Spin.setDefaultIndicator`; the default indicator and size come from
+ConfigProvider (`spin.indicator`, `componentSize`).

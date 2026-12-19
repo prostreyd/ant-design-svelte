@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList } from '../internal/config/merge.js';
   /** A shape of a Button that is still loading (specs/skeleton.md). */
   import type { SkeletonButtonProps } from './types.js';
   import SkeletonShape from './SkeletonShape.svelte';
@@ -6,13 +8,17 @@
 
   let {
     active = false,
-    size = 'medium',
+    size: sizeProp = undefined,
     shape = 'default',
     block = false,
     class: customClass,
     style: customStyle,
     ...rest
   }: SkeletonButtonProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  const size = $derived(sizeProp ?? fromList(config.current.componentSize, ['large', 'medium', 'middle', 'small'] as const) ?? 'medium');
 </script>
 
 <SkeletonShape

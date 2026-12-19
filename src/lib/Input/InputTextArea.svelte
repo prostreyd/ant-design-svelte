@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   import { tick } from 'svelte';
   import type { InputFocusOptions, InputTextAreaProps } from './types.js';
   import { getCompact } from '../internal/compact/context.js';
@@ -20,10 +23,10 @@
 
   let {
     value = $bindable(''),
-    disabled = false,
+    disabled: disabledProp = undefined,
     readonly = false,
     size = undefined,
-    variant = 'outlined',
+    variant = undefined,
     status = undefined,
     allowClear = false,
     showCount = false,
@@ -34,10 +37,10 @@
     onchange,
     onpressenter,
     onclear,
-    classNames,
-    styles,
-    class: customClass,
-    style: customStyle,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     oninput,
     onkeydown,
     oncompositionstart,
@@ -46,6 +49,16 @@
     'aria-invalid': ariaInvalid = undefined,
     ...rest
   }: InputTextAreaProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The look of the `textArea` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.textArea as PresetLook | undefined);
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const countId = $props.id();
   // In a compact block (specs/space.md) the field is joined with its neighbors.
@@ -60,8 +73,8 @@
   const text = $derived(value ?? '');
 
   const resolved = $derived({
-    size: normalizeSize(resolveOption('InputTextArea', 'size', size ?? compact?.size ?? 'medium', INPUT_SIZES, 'medium')),
-    variant: resolveOption('InputTextArea', 'variant', variant, INPUT_VARIANTS, 'outlined'),
+    size: normalizeSize(resolveOption('InputTextArea', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, INPUT_SIZES) ?? 'medium', INPUT_SIZES, 'medium')),
+    variant: resolveOption('InputTextArea', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, INPUT_VARIANTS) ?? 'outlined', INPUT_VARIANTS, 'outlined'),
     status: resolveStatus('InputTextArea', status)
   });
 
@@ -512,6 +525,12 @@
   .ads-input-textarea::placeholder {
     color: var(--ads-input-placeholder);
     opacity: 1;
+  }
+
+  /* A placeholder is bright enough to read (the dark theme, tokens-accessible.css); a disabled field greys it like its
+     text, so that it does not look usable. */
+  .ads-input-disabled .ads-input-textarea::placeholder {
+    color: var(--ads-color-text-disabled);
   }
 
   .ads-input-disabled .ads-input-textarea {

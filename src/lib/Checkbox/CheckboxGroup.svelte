@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { pick } from '../internal/config/merge.js';
   import type { CheckboxOption, CheckboxValue, CheckboxGroupProps } from './types.js';
   import Checkbox from './Checkbox.svelte';
   import { setCheckboxGroup } from './context.js';
@@ -8,7 +10,7 @@
     value = $bindable([]),
     options = [],
     children,
-    disabled = false,
+    disabled: disabledProp = undefined,
     name = undefined,
     onchange,
     classNames,
@@ -17,6 +19,10 @@
     style: customStyle,
     ...rest
   }: CheckboxGroupProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const normalized = $derived<CheckboxOption[]>(
     options.map((option) =>

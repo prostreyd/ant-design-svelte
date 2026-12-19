@@ -1,5 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { keyWithLabels, withKey } from '../internal/config/look.js';
+  import { localeSection } from '../internal/config/locale.js';
   import { isProduction } from '../internal/env.js';
   import NotificationLayer from './NotificationLayer.svelte';
   import { getSnapshot, registerHost, subscribe, type HostRegistration } from './store.js';
@@ -27,7 +30,9 @@
     stack
   }: NotificationConfig = $props();
 
-  const settings = () => ({
+  // The `notification` key and the language of the providers above give what the host leaves unset (ConfigProvider, C6, C13).
+  const config = readConfig();
+  const settings = () => withKey(keyWithLabels(config.current.components.notification, localeSection(config.current.locale, 'notification')), {
     top,
     bottom,
     placement,

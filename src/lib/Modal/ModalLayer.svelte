@@ -1,5 +1,6 @@
 <script lang="ts">
   import StaticDialog from './StaticDialog.svelte';
+  import { OUTERMOST_READER, readConfig, setConfig } from '../internal/config/context.svelte.js';
   import { getSnapshot, subscribe } from './store.js';
 
   /**
@@ -9,6 +10,11 @@
    * its own layer into the body.
    */
   let { hostId }: { hostId: number | undefined } = $props();
+
+  // A host takes the settings of the providers above it; the layer the library makes on the body stands outside every
+  // provider and takes those of the outermost one mounted (ConfigProvider, Q9). The dialogs drawn here read the same.
+  // svelte-ignore state_referenced_locally
+  setConfig(hostId === undefined ? OUTERMOST_READER : readConfig());
 
   let snap = $state.raw(getSnapshot());
   $effect(() => {

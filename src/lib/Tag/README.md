@@ -94,5 +94,5 @@ Native attributes go to the root (`<span>`, or `<a>` with `href`).
 
 - Differences from Ant Design: the deprecated `bordered` is not taken (use `variant`); the text on a full fill is black
   or white, whichever contrasts more (Ant Design writes white); the close button and the CheckableTag are native
-  buttons; `classNames` and `styles` take objects. Global defaults for `closable`, `closeIcon` and `variant` are
-  reserved for ConfigProvider in v1.1.
+  buttons; `classNames` and `styles` take objects. Global defaults for `closeIcon` and `variant` come
+  from the `tag` key of ConfigProvider.

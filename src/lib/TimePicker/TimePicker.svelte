@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { pickerLocale } from '../internal/config/locale.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { fromList, pick } from '../internal/config/merge.js';
   /*
    * A field for a time of day, with columns of hours, minutes and seconds in a panel (specs/time-picker.md). The field, the
    * columns and what happens to a value are shared parts (`internal/picker-core`); this component says what a time is and
@@ -42,18 +46,18 @@
     cellRender = undefined,
     extraFooter = undefined,
     placeholder = undefined,
-    disabled = false,
+    disabled: disabledProp = undefined,
     inputReadOnly = false,
-    allowClear = true,
+    allowClear: allowClearOwn = undefined,
     size = undefined,
-    variant = 'outlined',
+    variant = undefined,
     status = undefined,
     prefix = undefined,
-    suffix = undefined,
+    suffix: suffixOwn = undefined,
     open = $bindable(false),
     placement = 'bottomLeft',
     container = undefined,
-    locale = en,
+    locale: localeOwn = undefined,
     onchange,
     onok,
     onopenchange,
@@ -62,14 +66,29 @@
     onblur,
     onkeydown,
     oninput,
-    classNames = undefined,
-    styles = undefined,
-    class: customClass = undefined,
-    style: customStyle = undefined,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     id = undefined,
     'aria-invalid': ariaInvalid = undefined,
     ...rest
   }: TimePickerProps = $props();
+
+  // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
+  const config = readConfig();
+  // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
+  const locale = $derived(pick(localeOwn, pickerLocale(config.current.locale), en));
+  // The look of the `timePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.timePicker as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const allowClear = $derived(pick(allowClearOwn, preset?.allowClear as typeof allowClearOwn, true));
+  const suffix = $derived(pick(suffixOwn, preset?.suffix as typeof suffixOwn, undefined));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   const uid = $props.id();
   const panelId = `${uid}-panel`;
@@ -80,8 +99,8 @@
   $effect(() => compact?.addPicker());
 
   const resolved = $derived({
-    size: resolveOption('TimePicker', 'size', size ?? compact?.size ?? 'medium', SIZES, 'medium'),
-    variant: resolveOption('TimePicker', 'variant', variant, VARIANTS, 'outlined'),
+    size: resolveOption('TimePicker', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium', SIZES, 'medium'),
+    variant: resolveOption('TimePicker', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, VARIANTS) ?? 'outlined', VARIANTS, 'outlined'),
     status: status === undefined ? undefined : resolveOption('TimePicker', 'status', status, STATUSES, 'error'),
     placement: resolveOption('TimePicker', 'placement', placement, PLACEMENTS, 'bottomLeft')
   });

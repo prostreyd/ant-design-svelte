@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { localeSection } from '../internal/config/locale.js';
+  import { pick } from '../internal/config/merge.js';
+  import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
+  import { configAttributes, configStyle } from '../internal/config/portal.js';
+  import { readConfig } from '../internal/config/context.svelte.js';
   import { untrack } from 'svelte';
   import { waitForLeave } from '../internal/anim/leave.js';
   import { setCompact } from '../internal/compact/context.js';
@@ -27,30 +32,46 @@
     footer = undefined,
     placement = 'right',
     size = 'default',
-    closable = true,
+    closable: closableOwn = undefined,
     closeIcon,
-    mask = true,
+    mask: maskOwn = undefined,
     keyboard = true,
     push = undefined,
     zIndex,
     container,
     destroyOnHidden = false,
     forceRender = false,
-    focusable,
+    focusable: focusableOwn = undefined,
     resizable = false,
     maxSize,
     minSize,
     drawerRender,
-    class: customClass,
-    style: customStyle,
+    class: ownClass = undefined,
+    style: ownStyle = undefined,
     rootClassName,
     rootStyle,
-    classNames,
-    styles,
+    classNames: ownClassNames = undefined,
+    styles: ownStyles = undefined,
     onclose,
     onafteropenchange,
     ...rest
   }: DrawerProps = $props();
+
+  // The layer lands in the body: it carries the direction and the palette of the providers above (ConfigProvider, C5).
+  const config = readConfig();
+  // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
+  const lang = $derived(localeSection(config.current.locale, 'drawer'));
+  // The look of the `drawer` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
+  const preset = $derived(config.current.components.drawer as PresetLook | undefined);
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
+  const closable = $derived(pick(closableOwn, preset?.closable as typeof closableOwn, true));
+  const focusable = $derived(pick(focusableOwn, preset?.focusable as typeof focusableOwn, undefined));
+  const mask = $derived(pick(maskOwn, preset?.mask as typeof maskOwn, true));
+  const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
+  const styles = $derived(joinStyles(preset?.styles, ownStyles));
+  const customClass = $derived(joinClass(preset?.class, ownClass));
+  const customStyle = $derived(joinStyle(preset?.style, ownStyle));
+  const configAttrs = $derived(configAttributes(config.current));
 
   /** The layer exists in the page: from the first opening (or from the start with `forceRender`), until `destroyOnHidden` removes it. */
   let mounted = $state(false);
@@ -160,9 +181,11 @@
   });
 
   function resolveContainer(): HTMLElement | null {
-    if (container === false) return null;
-    if (typeof container === 'string') return document.querySelector<HTMLElement>(container) ?? document.body;
-    return ((typeof container === 'function' ? container() : (container as PortalContainer)) as HTMLElement | null | undefined) ?? document.body;
+    // The own container, else the one of the providers above (ConfigProvider `container`), else the body.
+    const chosen = container ?? (config.current.container as typeof container);
+    if (chosen === false) return null;
+    if (typeof chosen === 'string') return document.querySelector<HTMLElement>(chosen) ?? document.body;
+    return ((typeof chosen === 'function' ? chosen() : (chosen as PortalContainer)) as HTMLElement | null | undefined) ?? document.body;
   }
 
   // The layer is moved to its container each time it is shown, and the portal takes it out again when the Drawer is gone.
@@ -380,6 +403,7 @@
     resizeTo(raw);
     resizeConfig.onresizeend?.();
   }
+
 </script>
 
 {#snippet text(value: DrawerText)}
@@ -391,7 +415,7 @@
     type="button"
     class={classList('ads-drawer-close', closeAtEnd && 'ads-drawer-close-end', classNames?.close)}
     style={styleText(styles?.close)}
-    aria-label={closableConfig['aria-label'] ?? 'Close'}
+    aria-label={closableConfig['aria-label'] ?? lang?.close ?? 'Close'}
     disabled={closableConfig.disabled}
     onclick={handleClose}
   >
@@ -424,8 +448,9 @@
 
 {#if mounted}
   <div
+    {...configAttrs}
     class={classList('ads-drawer-root', rootClassName, classNames?.root)}
-    style={styleText(zIndex !== undefined && `z-index: ${zIndex}`, rootStyle, styles?.root)}
+    style={styleText(configStyle(config.current), zIndex !== undefined && `z-index: ${zIndex}`, rootStyle, styles?.root)}
     hidden={!shown}
     data-state={dataState}
     data-placement={placement}
@@ -476,7 +501,7 @@
             aria-valuenow={measuredSize}
             aria-valuemin={limits.min}
             aria-valuemax={limits.max}
-            aria-label={resizeConfig['aria-label'] ?? 'Resize'}
+            aria-label={resizeConfig['aria-label'] ?? lang?.resize ?? 'Resize'}
             data-dragging={dragging || undefined}
             onpointerdown={startResize}
             onpointermove={moveResize}
