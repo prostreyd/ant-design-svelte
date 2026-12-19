@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-19
+
 ### Added
 
 - `ConfigProvider`: settings for every component inside it. `locale` translates the built-in texts of all components
