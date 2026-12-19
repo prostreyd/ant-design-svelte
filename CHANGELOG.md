@@ -38,6 +38,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- `TimePicker` and the time of `DatePicker` with `changeOnScroll`: a column turned by the wheel chose nothing when the
+  browser applied the scroll more than 150 ms after the turn (a busy page, WebKit). The wait now goes on for that scroll,
+  up to a second.
+
 - `Input`, `InputTextArea`, `Select`, `DatePicker` and `TimePicker`: the placeholder of a disabled field is grey like its
   text. In the dark theme, and with `tokens-accessible.css`, it kept the bright color of an enabled field, so an empty
   disabled field looked usable.

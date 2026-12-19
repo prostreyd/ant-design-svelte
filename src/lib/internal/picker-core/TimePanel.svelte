@@ -22,6 +22,12 @@
 
   /** A column that the user scrolls has come to rest when nothing moved it for this long. */
   const REST = 150;
+  /**
+   * How long a turn of the wheel may wait for the column to move. A busy browser (WebKit on a loaded machine) applies the
+   * scroll of a wheel later than REST: the wait goes on for the scroll that comes; a scroll later than this is not the
+   * user's (a column put back on its number) and chooses nothing.
+   */
+  const LATE_SCROLL = 1000;
 
   interface Props {
     /** The time shown; a time not chosen yet marks nothing. */
@@ -162,7 +168,7 @@
 
   /** The columns the user is scrolling: where each started, and the wait for it to rest. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- timers; nothing is drawn from it
-  const scrolling = new Map<TimeColumn, { from: number; timer?: ReturnType<typeof setTimeout> }>();
+  const scrolling = new Map<TimeColumn, { from: number; since: number; timer?: ReturnType<typeof setTimeout> }>();
   /** A finger or a button of the mouse is down: the column cannot have come to rest. */
   let held = false;
 
@@ -186,7 +192,7 @@
   function userScrolls(column: TimeColumn): void {
     const list = listOf(column);
     if (!changeOnScroll || !open || !list) return;
-    if (!scrolling.has(column)) scrolling.set(column, { from: list.scrollTop });
+    if (!scrolling.has(column)) scrolling.set(column, { from: list.scrollTop, since: Date.now() });
     waitForRest(column);
   }
 
@@ -208,8 +214,13 @@
     const list = listOf(column);
     // A held column waits for the release, which starts the wait again.
     if (!state || !list || held) return;
+    if (list.scrollTop === state.from) {
+      // Not moved yet: the scroll of a late wheel restarts the wait when it comes (onscroll); with none by then the turn
+      // is forgotten, so that a later scroll that is not the user's chooses nothing.
+      state.timer = setTimeout(() => forget(column), Math.max(0, LATE_SCROLL - (Date.now() - state.since)));
+      return;
+    }
     scrolling.delete(column);
-    if (list.scrollTop === state.from) return;
     // The list is on the screen, so its column is one of these.
     const { items } = lists.find((each) => each.column === column) as (typeof lists)[number];
     const elements = Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'));

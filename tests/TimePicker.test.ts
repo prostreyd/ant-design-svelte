@@ -821,6 +821,31 @@ describe('TimePicker: changeOnScroll (T10)', () => {
     expect(onchange).toHaveBeenCalledOnce();
   });
 
+  it('a scroll that comes after the wait (a busy browser applies the wheel late) still chooses', async () => {
+    const { onchange } = await opened();
+    const list = layOut('Hour');
+    await fireEvent.wheel(list);
+    // The wait ends before the column has moved: WebKit on a loaded machine applied the wheel later than that (CI, 2026-12-19).
+    await rest();
+    expect(onchange).not.toHaveBeenCalled();
+    list.scrollTop = 5 * HEIGHT;
+    await fireEvent.scroll(list);
+    await rest();
+    expect(time(onchange.mock.lastCall?.[0])).toBe('05:00:00');
+    expect(onchange).toHaveBeenCalledOnce();
+  });
+
+  it('a wheel that moved nothing does not make a much later scroll a choice', async () => {
+    const { onchange } = await opened();
+    const list = layOut('Hour');
+    await fireEvent.wheel(list);
+    await vi.advanceTimersByTimeAsync(2000);
+    list.scrollTop = 5 * HEIGHT;
+    await fireEvent.scroll(list);
+    await rest();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it('the wait starts again while the column moves', async () => {
     const { onchange } = await opened();
     const list = await scroll('Hour', 2 * HEIGHT);
