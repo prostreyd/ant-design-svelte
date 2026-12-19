@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, methodRows, tokenRows } from '../../docs/src/docs/data/switch';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const switchSource = read('src/lib/Switch/Switch.svelte');
@@ -27,7 +28,7 @@ function declaredProps(): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: SwitchProps = \$props\(\);/.exec(switchSource)?.[1];
   expect(body, '$props() destructuring not found in Switch.svelte').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), switchSource);
 }
 
 describe('Switch page: API table', () => {

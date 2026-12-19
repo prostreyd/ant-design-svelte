@@ -116,7 +116,8 @@ const OTHERWISE: Record<string, string> = {
   MenuDivider: 'a line with no props of its look',
   TableColumn: 'describes a column and draws nothing',
   TableColumnGroup: 'describes a group of columns and draws nothing',
-  TableSummary: 'says where the summary stands, the rows and the cells in it take the props'
+  TableSummary: 'says where the summary stands, the rows and the cells in it take the props',
+  ConfigProvider: 'a wrapper with no box (display: contents) that the user does not style; it gives the settings of the components inside'
 };
 
 /** The parts that `classNames` and `styles` of a component address, from its types. */

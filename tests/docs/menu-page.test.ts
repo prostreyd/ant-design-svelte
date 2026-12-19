@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, itemTables, tokenRows } from '../../docs/src/docs/data/menu';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const menuSource = read('src/lib/Menu/Menu.svelte');
@@ -29,7 +30,10 @@ function members(name: string): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: MenuProps = \$props\(\);/.exec(menuSource)?.[1];
   expect(body, '$props() destructuring not found in Menu.svelte').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withProviderFallback(
+    new Map([...body!.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])),
+    menuSource
+  );
 }
 
 describe('Menu page: API table', () => {

@@ -20,6 +20,7 @@ import {
 } from '../../docs/src/docs/data/table';
 import { TABLE_LOCALE } from '../../src/lib/Table/locale';
 import { modal } from '../../src/lib/Modal/modal';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const table = read('src/lib/Table/Table.svelte');
@@ -43,7 +44,7 @@ function declared(start: string, end = '\n}'): string[] {
 function defaults(): Map<string, string> {
   const body = /^ {2}let \{\n([\s\S]*?)\n {2}\}: [^=]*= \$props\(\);/m.exec(table)?.[1];
   expect(body, '$props() destructuring not found').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+)(?:: \w+)? = ([^\n]*?),?$/gm)].map((match) => [match[1], match[2].trim()]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+)(?:: \w+)? = ([^\n]*?),?$/gm)].map((match) => [match[1], match[2].trim()])), table);
 }
 
 const sorted = (list: string[]) => [...list].sort();

@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, fieldRows, helperRows, itemApiRows, methodRows, ruleRows, tokenRows } from '../../docs/src/docs/data/form';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const typesSource = read('src/lib/Form/types.ts');
@@ -31,7 +32,10 @@ function declaredProps(source: string, startMarker: string): string[] {
 function declaredDefaults(source: string): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: \w+(?:<[^>]*>)? = \$props\(\);/.exec(source)?.[1];
   expect(body, '$props() destructuring not found').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withProviderFallback(
+    new Map([...body!.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])),
+    source
+  );
 }
 
 describe('Form page: Form API table', () => {
@@ -72,7 +76,8 @@ describe('Form page: Form API table', () => {
 
   it('the scrollToFirstError default is the documented one, and the form really passes it', () => {
     expect(apiRows.find((row) => row.name === 'scrollToFirstError')!.default).toBe('{ focus: true }');
-    expect(formSource).toContain('scrollToFirstError = { focus: true }');
+    // The form's own value, else the `form` key of a ConfigProvider, else this default (specs/config-provider.md, C13).
+    expect(formSource).toContain('pick(scrollToFirstErrorOwn, preset?.scrollToFirstError as typeof scrollToFirstErrorOwn, { focus: true })');
   });
 });
 

@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import type { Component } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRows, demos, partRows, tokenRows } from '../../docs/src/docs/data/spin';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const spinSource = read('src/lib/Spin/Spin.svelte');
@@ -28,7 +29,7 @@ function declaredProps(): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: SpinProps = \$props\(\);/.exec(spinSource)?.[1];
   expect(body, '$props() destructuring not found in Spin.svelte').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()])), spinSource);
 }
 
 describe('Spin page: API table', () => {

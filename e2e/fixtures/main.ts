@@ -28,6 +28,7 @@ import SpinLab from './SpinLab.svelte';
 import EmptyLab from './EmptyLab.svelte';
 import TagLab from './TagLab.svelte';
 import DividerLab from './DividerLab.svelte';
+import ConfigProviderLab from './ConfigProviderLab.svelte';
 import BadgeLab from './BadgeLab.svelte';
 import SkeletonLab from './SkeletonLab.svelte';
 import TabsLab from './TabsLab.svelte';
@@ -71,6 +72,7 @@ const pages: Record<string, typeof App> = {
   '#empty': EmptyLab,
   '#tag': TagLab,
   '#divider': DividerLab,
+  '#config-provider': ConfigProviderLab,
   '#badge': BadgeLab,
   '#skeleton': SkeletonLab,
   '#tabs': TabsLab,

@@ -7,6 +7,7 @@ import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, paneRows, partRows, tokenRows } from '../../docs/src/docs/data/tabs';
 import type { ApiRow } from '../../docs/src/docs/data/button';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const tokensCss = read('src/lib/tokens.css');
@@ -29,7 +30,10 @@ describe('Tabs page: the API tables', () => {
 
   it('the default column matches the $props() destructuring', () => {
     const body = propsOf('src/lib/Tabs/Tabs.svelte', 'TabsProps');
-    const defaults = new Map([...body.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].replace(/^\$bindable\((.*)\)$/, '$1')]));
+    const defaults = withProviderFallback(
+      new Map([...body.matchAll(/^ {4}(\w+) = (.+?),?$/gm)].map((m) => [m[1], m[2].replace(/^\$bindable\((.*)\)$/, '$1')])),
+      read('src/lib/Tabs/Tabs.svelte')
+    );
     for (const row of apiRows) expect(row.default, row.name).toBe(defaults.get(row.name) || '—');
     for (const row of paneRows) expect(row.default, row.name).toBe('—');
   });

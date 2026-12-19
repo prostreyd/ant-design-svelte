@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, partRows, tokenRows } from '../../docs/src/docs/data/empty';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const componentSource = read('src/lib/Empty/Empty.svelte');
@@ -29,7 +30,7 @@ function declaredProps(): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: EmptyProps = \$props\(\);/.exec(componentSource)?.[1];
   expect(body, '$props() destructuring not found in Empty.svelte').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()])), componentSource);
 }
 
 describe('Empty page: API table', () => {

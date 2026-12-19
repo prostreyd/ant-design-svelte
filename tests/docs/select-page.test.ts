@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, groupApiRows, methodRows, optionApiRows, tokenRows } from '../../docs/src/docs/data/select';
+import { withProviderFallback } from './providerDefaults';
 
 const root = join(import.meta.dirname, '..', '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -46,7 +47,7 @@ function union(name: string): string[] {
 function declaredDefaults(source: string, type: string): Map<string, string> {
   const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${type} = \\$props\\(\\);`).exec(source)?.[1];
   expect(body, `$props() destructuring of ${type} not found`).toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
 }
 
 /** The own block of `export type SelectProps = Omit<...> & { ... };`. */

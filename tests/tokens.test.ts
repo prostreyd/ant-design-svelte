@@ -8,11 +8,14 @@ const read = (file: string) => readFileSync(join(import.meta.dirname, '..', 'src
 const tokensCss = read('tokens.css');
 const accessibleCss = read('tokens-accessible.css');
 
-/** The custom properties of the block with exactly this selector, comments removed. */
+/**
+ * The custom properties of the block whose selector list holds exactly this selector, comments removed. The list may also
+ * name the wrapper of a ConfigProvider theme (`[data-ads-theme]`, specs/config-provider.md, C9).
+ */
 function block(css: string, selector: string): Map<string, string> {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const match of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (match[1].trim() !== selector) continue;
+    if (!match[1].split(',').some((part) => part.trim() === selector)) continue;
     return new Map([...match[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
   }
   throw new Error(`${selector} not found`);
@@ -1389,7 +1392,8 @@ describe('Empty: the description', () => {
 
 describe('a screen narrower than 400 px (specs/narrow-screens.md)', () => {
   const source = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '');
-  const media = /@media \(max-width: 399\.98px\) \{\s*:root \{([^{}]*)\}\s*\}/.exec(source);
+  // The block names `:root` and, before it, the wrapper of a ConfigProvider theme (specs/config-provider.md, C9).
+  const media = /@media \(max-width: 399\.98px\) \{\s*\[data-ads-theme\],\s*:root \{([^{}]*)\}\s*\}/.exec(source);
   const narrow = new Map([...(media?.[1] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
 
   it('is one block of sizes in tokens.css', () => {

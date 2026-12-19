@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, directoryRows, keyRows, methodRows, nodeRows, tokenRows } from '../../docs/src/docs/data/tree';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const tree = read('src/lib/Tree/Tree.svelte');
@@ -25,7 +26,10 @@ function declared(name: string): string[] {
 function defaults(source: string): Map<string, string> {
   const body = /^ {2}let \{\n([\s\S]*?)\n {2}\}: [^=]*= \$props\(\);/m.exec(source)?.[1];
   expect(body, '$props() destructuring not found').toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = (?:\$bindable\()?([^,\n)]*)\)?,?$/gm)].map((match) => [match[1], match[2].trim()]));
+  return withProviderFallback(
+    new Map([...body!.matchAll(/^ {4}(\w+) = (?:\$bindable\()?([^,\n)]*)\)?,?$/gm)].map((match) => [match[1], match[2].trim()])),
+    source
+  );
 }
 
 describe('Tree page: API tables', () => {

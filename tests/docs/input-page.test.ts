@@ -15,6 +15,7 @@ import {
   textAreaApiRows,
   tokenRows
 } from '../../docs/src/docs/data/input';
+import { withProviderFallback } from './providerDefaults';
 
 const root = join(import.meta.dirname, '..', '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -59,7 +60,7 @@ function componentOwnProps(name: string): string[] {
 function declaredDefaults(source: string, name: string): Map<string, string> {
   const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${name}Props = \\$props\\(\\);`).exec(source)?.[1];
   expect(body, `$props() destructuring of ${name} not found`).toBeDefined();
-  return withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
+  return withProviderFallback(withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source), source);
 }
 
 /** A size that is not named comes from a compact block around the component, or is the fallback written here. */

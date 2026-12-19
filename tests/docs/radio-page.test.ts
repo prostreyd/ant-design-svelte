@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, buttonApiRows, demos, groupApiRows, methodRows, optionRows, tokenRows } from '../../docs/src/docs/data/radio';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const radioSource = read('src/lib/Radio/Radio.svelte');
@@ -36,7 +37,7 @@ function declaredProps(name: string): string[] {
 function declaredDefaults(source: string, name: string): Map<string, string> {
   const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${name}Props = \\$props\\(\\);`).exec(source)?.[1];
   expect(body, `$props() destructuring of ${name} not found`).toBeDefined();
-  return new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')]));
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
 }
 
 const components = [

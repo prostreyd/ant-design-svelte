@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { addonRows, apiRows, compactRows, demos, itemRows, tokenRows } from '../../docs/src/docs/data/space';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const typesSource = read('src/lib/Space/types.ts');
@@ -31,7 +32,10 @@ describe('Space page: API tables', () => {
 
   it.each(family)('%s: the default column matches the component', (name) => {
     const body = /let \{([\s\S]*?)\}: \w+Props = \$props\(\);/.exec(sourceOf[name])?.[1] ?? '';
-    const defaults = new Map([...body.matchAll(/(\w+) = ([^,\n]+?)(?:,|\n|\s*$)/g)].map((match) => [match[1], match[2].trim()]));
+    const defaults = withProviderFallback(
+      new Map([...body.matchAll(/(\w+) = ([^,\n]+?)(?:,|\n|\s*$)/g)].map((match) => [match[1], match[2].trim()])),
+      sourceOf[name]
+    );
     for (const row of tables[name].filter((item) => !item.name.includes('/') && item.name !== 'native attributes')) {
       const declared = defaults.get(row.name);
       expect(row.default, `${name}.${row.name}`).toBe(declared === undefined || declared === 'undefined' ? '—' : declared);

@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, localeRows, methodRows, rangeRows, timeRows, tokenRows } from '../../docs/src/docs/data/date-picker';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const typesSource = read('src/lib/DatePicker/types.ts');
@@ -36,11 +37,14 @@ const documented = (rows: typeof apiRows) =>
 /** The defaults of the destructured props of a component; `$bindable(x)` stands for x. */
 function defaultsOf(name: keyof typeof sourceOf): Map<string, string> {
   const body = new RegExp(`let \\{\\n([\\s\\S]*?)\\n  \\}: ${name}Props(?:<\\w+>)? = \\$props\\(\\);`).exec(sourceOf[name])![1];
-  return new Map(
+  return withProviderFallback(
+    new Map(
     [...body.matchAll(/^ {4}(\w+)(?:: \w+)? = (.+?),?$/gm)].map((match) => {
       const value = /^\$bindable\((.*)\)$/.exec(match[2])?.[1] ?? match[2];
       return [match[1], value === '' || value === 'undefined' ? '—' : value];
     })
+  ),
+    sourceOf[name]
   );
 }
 

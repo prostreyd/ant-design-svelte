@@ -362,11 +362,18 @@ describe('FORM-11: disabled, size and variant reach the control through field', 
     expect(input.closest('.ads-input')).toHaveClass('ads-input-large', 'ads-input-filled');
   });
 
-  it('Form changes no control by itself', () => {
+  it('Form gives disabled, size and variant to the controls inside without field (specs/config-provider.md, Q6)', () => {
     render(FormPassHarness, { props: { formProps: { disabled: true, size: 'large', variant: 'filled' }, pass: false } });
     const input = screen.getByRole('textbox', { name: 'A' });
+    expect(input).toBeDisabled();
+    expect(input.closest('.ads-input')).toHaveClass('ads-input-large', 'ads-input-filled');
+  });
+
+  it('Form unset: the controls keep their own defaults', () => {
+    render(FormPassHarness, { props: { formProps: {}, pass: false } });
+    const input = screen.getByRole('textbox', { name: 'A' });
     expect(input).not.toBeDisabled();
-    expect(input.closest('.ads-input')).not.toHaveClass('ads-input-large');
+    expect(input.closest('.ads-input')).toHaveClass('ads-input-medium', 'ads-input-outlined');
   });
 
   it('without the props the field says undefined, so the control keeps its own state', () => {

@@ -6,6 +6,7 @@ import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, tokenRows } from '../../docs/src/docs/data/button';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const buttonSource = read('src/lib/Button/Button.svelte');
@@ -27,7 +28,7 @@ function declaredProps(): string[] {
 function declaredDefaults(): Map<string, string> {
   const body = /let \{([\s\S]*?)\}: ButtonProps = \$props\(\);/.exec(buttonSource)?.[1];
   expect(body, '$props() destructuring not found in Button.svelte').toBeDefined();
-  return withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()])), buttonSource);
+  return withProviderFallback(withBlockFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim()])), buttonSource), buttonSource);
 }
 
 /** A size that is not named comes from a compact block around the component, or is the fallback written here. */

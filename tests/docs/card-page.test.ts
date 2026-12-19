@@ -7,6 +7,7 @@ import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { apiRows, demos, gridRows, metaPartRows, metaRows, partRows, tokenRows } from '../../docs/src/docs/data/card';
 import type { ApiRow } from '../../docs/src/docs/data/button';
+import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
 const tokensCss = read('src/lib/tokens.css');
@@ -35,8 +36,9 @@ for (const [name, file, typeName, rows] of tables) {
     it('the default column matches the $props() destructuring', () => {
       const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${typeName} = \\$props\\(\\);`).exec(source)?.[1];
       expect(body).toBeDefined();
-      const defaults = new Map(
-        [...body!.matchAll(/^ {4}(\w+)(?:: \w+)? = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])
+      const defaults = withProviderFallback(
+        new Map([...body!.matchAll(/^ {4}(\w+)(?:: \w+)? = (.+?),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])),
+        source
       );
       for (const row of rows) {
         if (row.name === 'native attributes') continue;
