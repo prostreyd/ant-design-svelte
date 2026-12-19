@@ -685,3 +685,18 @@ export type {
   TableStyles,
   TableTitleInfo
 } from './Table/types.js';
+export { default as ConfigProvider } from './ConfigProvider/ConfigProvider.svelte';
+export { getConfig } from './ConfigProvider/getConfig.js';
+export type {
+  ConfigInfo,
+  ConfigProviderAlgorithm,
+  ConfigProviderComponentKey,
+  ConfigProviderComponents,
+  ConfigProviderContainer,
+  ConfigProviderDirection,
+  ConfigProviderLocale,
+  ConfigProviderProps,
+  ConfigProviderSize,
+  ConfigProviderTheme,
+  ConfigProviderVariant
+} from './ConfigProvider/types.js';

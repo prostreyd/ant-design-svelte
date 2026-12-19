@@ -3,8 +3,13 @@
  *
  * Ant Design-style design tokens exposed as CSS custom properties. Components
  * consume these via `var(--...)`; never hardcode design values in component styles.
+ *
+ * `[data-ads-theme]` is the wrapper of a ConfigProvider with a theme (specs/config-provider.md, C9): the tokens are
+ * declared on it again, so that a token derived from another (`var(...)`) is computed from the values of the theme
+ * there, and not from the values of the page. `light` and `dark` choose the palette, `inherit` takes the one of the page.
  */
 
+[data-ads-theme],
 :root {
   /* Colors */
   --ads-color-primary: #1677ff;
@@ -1125,6 +1130,8 @@
   --ads-card-meta-description-color: var(--ads-color-text-tertiary);
 }
 
+[data-ads-theme='dark'],
+:root[data-theme='dark'] [data-ads-theme='inherit'],
 :root[data-theme='dark'] {
   color-scheme: dark;
 
@@ -1596,6 +1603,7 @@
  * It is as specific as the first `:root`, so a token that an application sets in its own `:root` wins at every width.
  */
 @media (max-width: 399.98px) {
+  [data-ads-theme],
   :root {
     --ads-control-height: 28px;
     --ads-control-height-lg: 36px;

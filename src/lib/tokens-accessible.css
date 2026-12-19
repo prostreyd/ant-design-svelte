@@ -17,9 +17,12 @@
  * Every text pair is at least 4.5:1 and every track, handle, checkbox border and input border at least 3:1, in every state. The dark
  * theme needs no override and is not touched: the selector below does not apply when
  * `data-theme="dark"` is set. The selector is more specific than the `:root` of tokens.css, so the
- * order of the two imports does not matter.
+ * order of the two imports does not matter. The light wrapper of a ConfigProvider theme (`data-ads-theme`, C9) takes the
+ * same values, with a selector more specific than the one of tokens.css.
  */
 
+[data-ads-theme][data-ads-theme='light'],
+:root:not([data-theme='dark']) [data-ads-theme='inherit'],
 :root:not([data-theme='dark']) {
   --ads-color-primary-solid: #1668dc;
   --ads-color-primary-solid-hover: #0958d9;

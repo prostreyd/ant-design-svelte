@@ -1,9 +1,9 @@
 /*
- * The colors of two-tone icons. The one file that imports `@ant-design/colors` (rule 5.5, criterion 3): the second
- * color of a two-tone drawing is the lightest shade of the ten-step palette of the first, which is what Ant Design draws
- * (`#eb2f96` gives `#fff0f6`, measured on its demo); the package is the same palette function React, Vue and Angular use.
+ * The colors of two-tone icons. The second color of a two-tone drawing is the lightest shade of the ten-step palette of
+ * the first, which is what Ant Design draws (`#eb2f96` gives `#fff0f6`, measured on its demo). The palette comes from
+ * `internal/palette.ts`, the one file that imports `@ant-design/colors`.
  */
-import { generate } from '@ant-design/colors';
+import { palette } from '../internal/palette.js';
 import type { TwoToneColor } from './types.js';
 
 /** The colors of a two-tone icon that has none of its own: the theme (`--ads-icon-twotone-*` in `tokens.css`). */
@@ -15,7 +15,7 @@ const NOT_A_LITERAL = /var\(|env\(|currentcolor|inherit|initial|unset/i;
 /** The pair of colors for one color or a pair. */
 export function toPair(color: TwoToneColor): [string, string] {
   if (Array.isArray(color)) return [color[0], color[1]];
-  return [color, NOT_A_LITERAL.test(color) ? DEFAULT_TWO_TONE[1] : generate(color)[0]];
+  return [color, NOT_A_LITERAL.test(color) ? DEFAULT_TWO_TONE[1] : palette(color)[0]];
 }
 
 // The global value. A rendered icon reads it through `resolveTwoTone`, so a change reaches it.

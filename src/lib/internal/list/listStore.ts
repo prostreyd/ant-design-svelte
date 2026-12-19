@@ -81,6 +81,11 @@ export interface ListStoreOptions<Config extends object, Settings extends { maxC
   mergedKeys: readonly (keyof Config)[];
   /** The settings of the active host (`{}` with none) over the global ones, made into the component's settings. */
   resolve(host: Config, config: Config): Settings;
+  /**
+   * The settings that stand in the place of a host while none is mounted: the key of the outermost ConfigProvider
+   * (specs/config-provider.md, Q9). Read each time the settings are resolved.
+   */
+  unhosted?: () => Config | undefined;
 }
 
 export interface ListStore<Rec extends ListRecord, Config extends object, Settings> {
@@ -111,6 +116,8 @@ export interface ListStore<Rec extends ListRecord, Config extends object, Settin
   registerHost(settings: Config): ListHostRegistration<Config>;
   /** Forgets everything without calling `onclose`: the records, the timers, the settings and the hosts. For tests. */
   reset(): void;
+  /** Resolves the settings again: what `unhosted` gives has changed. */
+  refresh(): void;
 }
 
 interface Entry<Rec extends ListRecord> {
@@ -158,7 +165,8 @@ export function createListStore<Rec extends ListRecord, Config extends object, S
   let snapshot: ListSnapshot<Rec, Settings> | null = null;
   let watchingVisibility = false;
 
-  const resolveNow = (): Settings => options.resolve(hosts.length > 0 ? hosts[hosts.length - 1].settings : ({} as Config), config);
+  const resolveNow = (): Settings =>
+    options.resolve(hosts.length > 0 ? hosts[hosts.length - 1].settings : (options.unhosted?.() ?? ({} as Config)), config);
 
   function notify(): void {
     snapshot = null;
@@ -342,5 +350,24 @@ export function createListStore<Rec extends ListRecord, Config extends object, S
     notify();
   }
 
-  return { getSnapshot, subscribe, settings: resolveNow, open, setPaused, timer: timerOf, closeById, finalize, destroy, setConfig, registerHost, reset };
+  function refresh(): void {
+    enforceMaxCount();
+    notify();
+  }
+
+  return {
+    getSnapshot,
+    subscribe,
+    settings: resolveNow,
+    open,
+    setPaused,
+    timer: timerOf,
+    closeById,
+    finalize,
+    destroy,
+    setConfig,
+    registerHost,
+    reset,
+    refresh
+  };
 }

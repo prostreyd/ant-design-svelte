@@ -1,0 +1,81 @@
+/**
+ * The language of the library (specs/config-provider.md, Q4, C6): one object gives the calendar and the texts of the
+ * pickers and the built-in texts of every other component. `svelte-ant-design/locales/en`, `ru`, `zh-cn` are such
+ * objects; a ConfigProvider passes one down, a picker still takes one as its `locale`.
+ *
+ * The sections are plain texts, so that this file imports no component. A component reads its section and lays its own
+ * prop over it (C1); what the section leaves out stays English.
+ */
+import type { DatePickerLocale } from '../picker-core/locale.js';
+
+export interface LocaleSections {
+  empty?: { description?: string };
+  modal?: { okText?: string; cancelText?: string; close?: string };
+  popconfirm?: { okText?: string; cancelText?: string };
+  pagination?: {
+    label?: string;
+    prevPage?: string;
+    nextPage?: string;
+    prev5?: string;
+    next5?: string;
+    prev3?: string;
+    next3?: string;
+    page?: string;
+    pageNumber?: (page: number) => string;
+    itemsPerPage?: string;
+    pageSize?: string;
+    jumpTo?: string;
+    jumpToUnit?: string;
+    jumpToConfirm?: string;
+  };
+  table?: {
+    emptyText?: string;
+    filterTitle?: string;
+    filterConfirm?: string;
+    filterReset?: string;
+    filterEmptyText?: string;
+    filterCheckAll?: string;
+    filterSearchPlaceholder?: string;
+    selectAll?: string;
+    selectInvert?: string;
+    selectNone?: string;
+    selectionAll?: string;
+    selectRow?: string;
+    selectionMenu?: string;
+    sortTitle?: string;
+    triggerAsc?: string;
+    triggerDesc?: string;
+    cancelSort?: string;
+    expand?: string;
+    collapse?: string;
+    expandAll?: string;
+    collapseAll?: string;
+    resizeColumn?: string;
+    loading?: string;
+  };
+  tabs?: { add?: string; remove?: string; more?: string };
+  select?: { clear?: string };
+  input?: { clear?: string; showPassword?: string };
+  typography?: { copy?: string; copied?: string; edit?: string; expand?: string; collapse?: string };
+  form?: { optional?: string; tooltip?: string; validateMessages?: Readonly<Record<string, unknown>> };
+  tag?: { close?: string };
+  drawer?: { close?: string; resize?: string };
+  menu?: { more?: string };
+  message?: { info?: string; success?: string; error?: string; warning?: string; loading?: string; close?: string };
+  notification?: { open?: string; info?: string; success?: string; error?: string; warning?: string; close?: string };
+}
+
+/** A language package: the calendar and texts of the pickers, and the sections of the other components. */
+export type Locale = DatePickerLocale & LocaleSections;
+
+/** The section of one component in the language of the providers above, or `undefined`. */
+export function localeSection<K extends keyof LocaleSections>(locale: unknown, name: K): LocaleSections[K] | undefined {
+  return (locale as LocaleSections | undefined)?.[name];
+}
+
+/** The language of the providers above when it can drive a picker (it has a calendar), else `undefined`. */
+export function pickerLocale(locale: unknown): DatePickerLocale | undefined {
+  return typeof locale === 'object' && locale !== null && 'calendar' in locale && 'texts' in locale
+    ? (locale as DatePickerLocale)
+    : undefined;
+}
