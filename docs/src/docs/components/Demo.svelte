@@ -40,6 +40,7 @@
   const t = useT();
   /** The component of the page (`button` on /components/button/): the playground finds the example by it and the id. */
   const component = $derived(logicalPath(page.route.id).split('/')[2]);
+  const playground = $derived(`${localHref('/playground/')}?example=${component}/${id}`);
   let open = $state(false);
   /** Open panels lie over the other column: the one opened last lies on top, and Escape closes it first. */
   let layer = $state(0);
@@ -47,14 +48,54 @@
   let section: HTMLElement;
   let toggle: HTMLButtonElement;
 
-  function setOpen(next: boolean) {
+  let panel: HTMLDivElement;
+  let motion: Animation | undefined;
+  let scrollable = $state(false);
+
+  // Only long lines need a keyboard stop. Recheck when the columns or viewport resize.
+  function watchOverflow(pre: HTMLPreElement) {
+    if (!open) return;
+    const measure = () => {
+      scrollable = pre.scrollWidth > pre.clientWidth;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(pre);
+    return () => observer.disconnect();
+  }
+
+  async function setOpen(next: boolean) {
     open = next;
-    layer = next ? ++opened.count : 0;
+    // Keep the panel above its neighbours until it has finished closing.
+    if (next) layer = ++opened.count;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      motion?.cancel();
+      motion = undefined;
+    } else if (motion) {
+      motion.reverse();
+    } else {
+      await tick();
+      if (next !== open) return;
+      const expanded = { height: `${panel.offsetHeight}px`, opacity: 1, overflow: 'hidden' };
+      const collapsed = { height: '0px', opacity: 0, overflow: 'hidden' };
+      motion = panel.animate(next ? [collapsed, expanded] : [expanded, collapsed], {
+        duration: 200, easing: next ? 'ease-out' : 'ease-in', fill: 'both'
+      });
+    }
+    if (motion) {
+      const current = motion;
+      await current.finished.catch(() => {});
+      if (motion !== current || next !== open) return;
+      motion = undefined;
+      current.cancel();
+    }
+    if (!next) layer = 0;
   }
 
   /** Closing from the panel: the focus goes back to the toggle, and the example comes back into view if it left it. */
   async function hide() {
-    setOpen(false);
+    await setOpen(false);
+    if (open) return;
     await tick();
     const box = section.getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) {
@@ -80,7 +121,7 @@
 <svelte:window {onkeydown} />
 
 <!-- The id of the block is what the table of contents links to: the whole example comes into view, not only its title. -->
-<section bind:this={section} class="demo" style:z-index={layer || null} id="example-{id}" class:open class:wide aria-labelledby="demo-{id}">
+<section bind:this={section} class="demo" style:z-index={layer || null} id="example-{id}" class:open={layer > 0} class:wide aria-labelledby="demo-{id}">
   <div class="demo-pre" class:surface class:col={column}>
     <Example />
   </div>
@@ -99,7 +140,7 @@
     <Tooltip title={t('demo.edit')}>
       <a
         class="icon-btn"
-        href="{localHref('/playground/')}?example={component}/{id}"
+        href={playground}
         target="_blank"
         rel="noopener"
         aria-label="{t('demo.edit')} ({t('demo.newtab')})"
@@ -123,15 +164,19 @@
     </Tooltip>
     <span class="sr-only" role="status">{copier.copied ? t('copy.done') : copier.failed ? t('copy.failed') : ''}</span>
   </div>
-  <div class="demo-code" id="code-{id}" hidden={!open}>
-    <!-- Long lines scroll sideways, so keyboard users need to be able to focus the block. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <pre tabindex="0"><code><Html html={highlight(code, 'svelte')} /></code></pre>
-    <!-- Long code goes on past the screen: while any of it is in view, this button stays at the bottom of the screen. -->
+  <div bind:this={panel} class="demo-code" id="code-{id}" hidden={!layer} inert={!open}>
+    <!-- Keep both actions together while scrolling through long examples. -->
     <div class="demo-hide">
-      <button type="button" aria-controls="code-{id}" onclick={hide}>
-        <Icon name="code-slash" />{t('demo.hide')}<kbd aria-hidden="true">Esc</kbd>
-      </button>
+      <div class="demo-code-actions">
+        <button type="button" aria-controls="code-{id}" onclick={hide}>
+          <Icon name="code-slash" />{t('demo.hide')}<kbd aria-hidden="true">Esc</kbd>
+        </button>
+        <a href={playground} target="_blank" rel="noopener" aria-label="{t('demo.editCode')} ({t('demo.newtab')})">
+          <Icon name="bolt" />{t('demo.editCode')}
+        </a>
+      </div>
     </div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <pre {@attach watchOverflow} tabindex={scrollable ? 0 : -1}><code><Html html={highlight(code, 'svelte')} /></code></pre>
   </div>
 </section>

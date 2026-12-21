@@ -176,17 +176,20 @@ pre { margin: 0; padding: 16px 24px; overflow: auto; background: var(--s-code); 
 .demos.packed .demo:is([data-column='left'], [data-column='right']) .demo-code { width: calc(200% + 20px); margin-bottom: -1px; border: 1px solid var(--s-border); border-radius: 0 0 8px 8px; background: var(--s-code); box-shadow: var(--s-shadow); }
 .demos.packed .demo[data-column='left'] .demo-code { margin-left: -1px; }
 .demos.packed .demo[data-column='right'] .demo-code { margin-left: calc(-100% - 19px); }
-/* "Hide code" at the bottom of the screen while the code is in view, at the end of the code when that is in view. The button
-   sticks inside a track laid over the code, 30 px in from its top and 16 px from its bottom: with only the top of the code on
-   the screen, the button stops 30 px under the top of the code and does not climb over the buttons of the example. The track
-   lets clicks and text selection through to the code. */
+/* The two actions stick to the viewport bottom within the code, at least 30 px below its top.
+   Only the controls intercept clicks, so the text between them remains selectable. */
 .demo.open .demo-code { position: relative; }
 .demo-code pre { padding-bottom: 64px; }
 .demo-hide { position: absolute; inset: 30px 0 16px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; pointer-events: none; }
-.demo-hide button { position: sticky; bottom: 16px; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--ads-color-bg-container); color: var(--ads-color-text); box-shadow: var(--s-shadow); font: inherit; font-size: 13px; cursor: pointer; }
-.demo-hide button:hover { color: var(--s-link); }
+.demo-code-actions { position: sticky; bottom: 16px; display: flex; gap: 8px; }
+.demo-code-actions :is(button, a) { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--ads-color-bg-container); color: var(--ads-color-text); box-shadow: var(--s-shadow); font: inherit; font-size: 13px; cursor: pointer; }
+.demo-code-actions :is(button, a):hover { color: var(--s-link); }
+.demo-code-actions :is(button, a):focus-visible { outline: 2px solid var(--s-link); outline-offset: 2px; }
+@media (max-width: 400px) {
+  .demo-code-actions :is(button, a) { gap: 5px; padding: 0 9px; }
+}
 .demo-hide kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--s-border); border-radius: 4px; color: var(--ads-color-text-secondary); }
-@media (hover: none) { .demo-hide kbd { display: none; } }
+@media (hover: none), (max-width: 400px) { .demo-hide kbd { display: none; } }
 .hl-tag { color: var(--s-hl-tag); } .hl-attr { color: var(--s-hl-attr); } .hl-str { color: var(--s-hl-str); } .hl-key { color: var(--s-hl-key); } .hl-expr { color: var(--s-hl-expr); } .hl-com { color: var(--s-hl-com); }
 .codebox { position: relative; border: 1px solid var(--s-border); border-radius: 8px; overflow: hidden; margin: 12px 0; }
 .codebox .icon-btn { position: absolute; top: 8px; right: 8px; }

@@ -3474,6 +3474,102 @@ test.describe('demos of a component page: reading order', () => {
       })
     );
 
+  test('Hide code comes before Edit code visually and by keyboard, and Edit opens the same playground', async ({ page }) => {
+    await open(page, 'components/button/');
+    const demo = page.locator('#example-types');
+    const toggle = demo.locator('.demo-act button[aria-expanded]');
+    await toggle.press('Enter');
+    const hide = demo.locator('.demo-hide button');
+    const edit = demo.getByRole('link', { name: 'Edit code (opens in a new tab)' });
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(hide).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(edit).toBeFocused();
+    await expect(edit).toHaveAttribute('href', (await demo.locator('.demo-act a').getAttribute('href'))!);
+    await expect(edit).toHaveAttribute('target', '_blank');
+    const left = (await hide.boundingBox())!;
+    expect(left.x + left.width).toBeLessThan((await edit.boundingBox())!.x);
+    await page.mouse.move(0, 0);
+    const neutral = await hide.evaluate((el) => getComputedStyle(el).color);
+    await expect(edit).toHaveCSS('color', neutral);
+    await hide.hover();
+    await expect(hide).not.toHaveCSS('color', neutral);
+    const hover = await hide.evaluate((el) => getComputedStyle(el).color);
+    await edit.hover();
+    await expect(edit).toHaveCSS('color', hover);
+    await page.keyboard.press('Escape');
+    await expect(demo.locator('.demo-code')).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test('Tab visits code only when lines overflow and can leave the panel in either direction', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'components/button/');
+    const demo = page.locator('#example-types');
+    const toggle = demo.locator('.demo-act button[aria-expanded]');
+    const hide = demo.locator('.demo-hide button');
+    const edit = demo.locator('.demo-hide a');
+    const pre = demo.locator('.demo-code pre');
+    await toggle.press('Enter');
+    for (const width of [1440, 320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = width === 320;
+      await expect.poll(() => pre.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(overflow);
+      await expect(pre).toHaveJSProperty('tabIndex', overflow ? 0 : -1);
+      await edit.press('Tab');
+      if (overflow) {
+        await expect(pre).toBeFocused();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => pre.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+        await page.keyboard.press('Tab');
+      }
+      await expect(demo.locator(':focus')).toHaveCount(0);
+      await page.keyboard.press('Shift+Tab');
+      if (overflow) {
+        await expect(pre).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+      }
+      await expect(edit).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(hide).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(toggle).toBeFocused();
+    }
+  });
+
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`code expands and collapses with motion preference ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await open(page, 'components/button/');
+      const demo = page.locator('section.demo').first();
+      const code = demo.locator('.demo-code');
+      for (const expanding of [true, false]) {
+        const heights = await demo.evaluate(async (section) => {
+          const panel = section.querySelector<HTMLElement>('.demo-code')!;
+          section.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+          await new Promise(requestAnimationFrame);
+          const animation = panel.getAnimations()[0];
+          if (!animation) return [];
+          animation.pause();
+          const duration = Number(animation.effect!.getTiming().duration);
+          const sizes = [0.25, 0.75].map((fraction) => {
+            animation.currentTime = duration * fraction;
+            return panel.getBoundingClientRect().height;
+          });
+          animation.play();
+          return sizes;
+        });
+        if (reducedMotion === 'reduce') expect(heights).toEqual([]);
+        else if (expanding) expect(heights[1]).toBeGreaterThan(heights[0]);
+        else expect(heights[1]).toBeLessThan(heights[0]);
+        await expect.poll(() => code.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        await expect(code).toBeVisible({ visible: expanding });
+      }
+    });
+  }
+
   test.describe('on a laptop', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
     for (const path of componentPaths) {
@@ -3553,6 +3649,7 @@ test.describe('demos of a component page: reading order', () => {
         expect(Math.abs(box!.x - list!.x), 'the code starts at the left edge of the list').toBeLessThan(1);
         expect(Math.abs(box!.width - list!.width), 'the code is as wide as the list').toBeLessThan(1);
         // A point of the code over the other column belongs to the code, not to the demo under it.
+        await code.evaluate((panel) => Promise.all(panel.getAnimations().map((animation) => animation.finished)));
         await code.locator('pre').evaluate((pre) => pre.scrollIntoView({ block: 'center' }));
         const over = await code.evaluate((panel, right) => {
           const r = panel.getBoundingClientRect();
@@ -3598,6 +3695,8 @@ test.describe('demos of a component page: reading order', () => {
       const hide = demo.locator('.demo-hide').getByRole('button', { name: 'Hide code' });
       await expect(async () => {
         const box = (await hide.boundingBox())!;
+        const edit = (await demo.locator('.demo-hide a').boundingBox())!;
+        expect(Math.abs(edit.y - box.y)).toBeLessThan(1);
         const height = page.viewportSize()!.height;
         expect(box.y + box.height).toBeLessThanOrEqual(height);
         expect(box.y + box.height).toBeGreaterThan(height - 100);

@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- Example code panels now expand and collapse smoothly and respect reduced motion.
+  Tab reaches Hide code and Edit code before the code block, which only takes focus when lines overflow horizontally.
 - On the home page, Get Started opens the component catalogue and Installation opens the setup guide.
   The introduction now links to the Ant Design design language.
 

@@ -198,6 +198,7 @@ export const strings = {
   "demo.hide": { en: "Hide code", ru: "Скрыть код", zh: "隐藏代码" },
   "demo.show": { en: "Show code", ru: "Показать код", zh: "显示代码" },
   "demo.edit": { en: "Edit in the playground", ru: "Изменить в песочнице", zh: "在演练场中编辑" },
+  "demo.editCode": { en: "Edit code", ru: "Изменить код", zh: "编辑代码" },
   "demo.newtab": { en: "opens in a new tab", ru: "откроется в новой вкладке", zh: "在新标签页中打开" },
   "e404.home": { en: "Back to the home page", ru: "На главную", zh: "返回首页" },
   "e404.text": { en: "There is no such page. Check the address or go back to the home page.", ru: "Такой страницы нет. Проверьте адрес или вернитесь на главную.", zh: "没有这个页面。请检查地址，或返回首页。" },
