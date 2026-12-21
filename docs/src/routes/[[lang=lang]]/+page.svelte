@@ -59,8 +59,8 @@
       <h1><T k="hero.t1" /> <span class="home-accent">Svelte 5</span> <T k="hero.t2" /></h1>
       <p class="home-lead"><T k="hero.lead" /></p>
       <div class="home-cta">
-        <Button type="primary" size="large" href={localHref('/docs/getting-started/')}>{t('hero.cta1')}</Button>
-        <Button size="large" href={localHref('/components/')}>{t('hero.cta2')}</Button>
+        <Button type="primary" size="large" href={localHref('/components/')}>{t('hero.cta1')}</Button>
+        <Button size="large" href={localHref('/docs/getting-started/')}>{t('start.h.install')}</Button>
       </div>
       <div class="home-install">
         <code><span class="p" aria-hidden="true">$</span> npm install svelte-ant-design</code>
@@ -157,7 +157,7 @@
           <li><b>{t('home.qs2')}</b><code>import 'svelte-ant-design/tokens.css'</code></li>
           <li><b>{t('home.qs3')}</b><code>&lt;Button type="primary"&gt;</code></li>
         </ol>
-        <div class="home-qs-cta"><Button href={localHref('/docs/getting-started/')}>{t('hero.cta1')} →</Button></div>
+        <div class="home-qs-cta"><Button href={localHref('/docs/getting-started/')}>{t('start.h.install')} →</Button></div>
       </div>
       <div class="home-code"><CodeBlock code={quickStart.code} kind={quickStart.kind} /></div>
     </div>

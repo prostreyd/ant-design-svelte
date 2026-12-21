@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- On the home page, Get Started opens the component catalogue and Installation opens the setup guide.
+  The introduction now links to the Ant Design design language.
+
 ## [0.33.0] - 2026-12-18
 
 ### Added

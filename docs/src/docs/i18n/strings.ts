@@ -278,7 +278,7 @@ export const strings = {
   "hdr.nav": { en: "Main navigation", ru: "Основная навигация", zh: "主导航" },
   "hdr.theme": { en: "Toggle theme", ru: "Сменить тему", zh: "切换主题" },
   "hdr.version": { en: "Version", ru: "Версия", zh: "版本" },
-  "hero.cta1": { en: "Get started", ru: "Начать работу", zh: "快速开始" },
+  "hero.cta1": { en: "Get Started", ru: "Начать работу", zh: "快速开始" },
   "hero.cta2": { en: "Browse components", ru: "Смотреть компоненты", zh: "浏览组件" },
   "hero.lead": { en: "An independent implementation built with runes and snippets. Typed, accessible, with design tokens and a dark theme.", ru: "Независимая реализация на Runes и snippets. Типизированная, доступная, с дизайн-токенами и тёмной темой.", zh: "基于 Runes 与 snippets 的独立实现。带完整类型、注重无障碍，并提供设计令牌和暗色主题。" },
   "hero.t1": { en: "Ant Design–⁠style components, written for", ru: "Компоненты в стиле Ant Design, написанные для", zh: "为" },

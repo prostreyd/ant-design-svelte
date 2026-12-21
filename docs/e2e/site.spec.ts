@@ -706,13 +706,25 @@ test.describe('the sidebar and the table of contents, with a header that scrolls
 });
 
 test.describe('home page', () => {
-  const BROWSE: Record<Lang, string> = { en: 'Browse components', ru: 'Смотреть компоненты', zh: '浏览组件' };
+  const START = { en: 'Get Started', ru: 'Начать работу', zh: '快速开始' };
+  const INSTALL = { en: 'Installation', ru: 'Установка', zh: '安装' };
   for (const lang of LANGS) {
-    test(`"Browse components" opens the page with the list of components, not the first component (${lang})`, async ({ page }) => {
+    test(`Get Started opens the component catalogue (${lang})`, async ({ page }) => {
       await open(page, rel('/', lang));
-      await page.locator('.home-hero .home-cta').getByRole('link', { name: BROWSE[lang] }).click();
+      const actions = page.locator('.home-hero .home-cta').getByRole('link');
+      await expect(actions).toHaveText([START[lang], INSTALL[lang]]);
+      await actions.first().click();
       await expect(page).toHaveURL(new RegExp(`/${rel('/components/', lang)}$`));
       await expect(page.locator('a.card[data-component="Button"]')).toBeVisible();
+    });
+
+    test(`Installation and quick start lead to the same guide (${lang})`, async ({ page }) => {
+      await open(page, rel('/', lang));
+      const guide = new RegExp(`/${rel('/docs/getting-started/', lang)}$`);
+      await expect(page.locator('.home-qs-cta a')).toHaveAttribute('href', guide);
+      await page.locator('.home-hero').getByRole('link', { name: INSTALL[lang], exact: true }).click();
+      await expect(page).toHaveURL(guide);
+      await expect(page.locator('#install')).toHaveText(INSTALL[lang]);
     });
   }
 
