@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- A popup example responds to the first hover even when the pointer reaches it before the scroll observer runs.
 - Long translated component headings wrap on narrow screens. Examples that need JavaScript to link
   labels to custom controls now initialize without waiting for a scroll.
 - Opening any component from the catalogue updates the URL and introduction immediately, keeps the

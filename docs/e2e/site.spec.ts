@@ -51,6 +51,13 @@ async function open(page: Page, url: string) {
   return page.goto(url, { waitUntil: 'networkidle' });
 }
 
+// A prerendered example can be visible to locators before it has measured its layout
+// or created its interactive controls. Reach it the same way a reader does.
+async function activatePreview(preview: Locator) {
+  await preview.scrollIntoViewIfNeeded();
+  await expect(preview).toHaveAttribute('data-interactive', '');
+}
+
 interface Violation {
   id: string;
   impact: string | null;
@@ -1876,6 +1883,7 @@ test.describe('Select page', () => {
     for (const [viewport, high] of [[{ width: 1280, height: 800 }, 32], [{ width: 390, height: 800 }, 28]] as const) {
       await page.setViewportSize(viewport);
       await open(page, 'components/select/');
+      await activatePreview(demo.locator('.demo-pre'));
       await expect.poll(heights, `${viewport.width}px`).toEqual([high, high]);
       // Eight names do not fit: the rest of them wait in the last tag, and nothing leaves the screen.
       await expect(demo.locator('[data-ads-rest]:not([data-ads-hidden])')).toHaveCount(2);
@@ -2394,6 +2402,16 @@ test.describe('Popover page', () => {
     await expect(demo.getByRole('status')).toHaveText('onopenchange(true)');
   });
 
+  test('the pointer activates a distant popup before the first mouseenter', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await open(page, 'components/popover/');
+    const preview = demoOf(page, 'Arrow').locator('.demo-pre');
+    await expect(preview).not.toHaveAttribute('data-interactive', '');
+    // Dispatch without scrolling so IntersectionObserver cannot activate the preview first.
+    await preview.getByRole('button', { name: 'A wide trigger' }).first().dispatchEvent('pointerover');
+    await expect(preview).toHaveAttribute('data-interactive', '');
+  });
+
   // The example is about one thing: with an edge placement the card stays, and only the arrow moves to the middle of the trigger.
   test('arrow example: the two cards stand alike, and only pointAtCenter points the arrow at the middle of the trigger', async ({ page }) => {
     await open(page, 'components/popover/');
@@ -2644,6 +2662,7 @@ test.describe('Badge page', () => {
 
   test('colors example: a CSS color is drawn after the page comes from the server', async ({ page }) => {
     await open(page, 'components/badge/');
+    await activatePreview(demoOf(page, 'Colors'));
     const own = demoOf(page, 'Colors').locator('.ads-badge-number').nth(-2);
     await expect(own).toHaveCSS('background-color', 'rgb(0, 0, 0)');
     await expect(own).toHaveCSS('color', 'rgb(250, 219, 20)');
@@ -2818,6 +2837,7 @@ test.describe('Tabs page', () => {
   test('own list example: the search finds a hidden tab', async ({ page }) => {
     await open(page, 'components/tabs/');
     const demo = demoOf(page, 'Own list of hidden tabs');
+    await activatePreview(demo);
     await demo.locator('.ads-tabs-more').click();
     await page.getByRole('textbox', { name: 'Find a city' }).fill('osl');
     await page.getByRole('button', { name: 'Oslo' }).click();
@@ -3017,6 +3037,7 @@ test.describe('Popconfirm page', () => {
   test('behavior example: the question of the box opens inside the box', async ({ page }) => {
     await open(page, 'components/popconfirm/');
     const demo = demoOf(page, 'Behavior').locator('.demo-pre');
+    await activatePreview(demo);
     await demo.getByRole('button', { name: 'Clear' }).click();
     const question = page.getByRole('alertdialog', { name: 'Clear the box?' });
     await expect(question).toBeVisible();
@@ -3275,6 +3296,7 @@ test.describe('Grid page', () => {
     await page.setViewportSize({ width: 800, height: 900 });
     await open(page, 'components/grid/');
     const demo = demoOf(page, 'Breakpoints in code');
+    await activatePreview(demo.locator('.demo-pre'));
     const current = demo.locator('output');
     await expect(current).toHaveText('md');
     await expect(demo.locator('.demo-pre').getByText('The screen is at least 768 px wide')).toBeVisible();
@@ -3606,6 +3628,7 @@ test.describe('Typography page', () => {
   test('ellipsis demo: the cut texts take their rows, the status says so, and the tip shows the whole text', async ({ page }) => {
     await open(page, 'components/typography/');
     const demo = demoOf(page, 'Ellipsis');
+    await activatePreview(pre(demo));
     const fields = pre(demo).locator('.field');
     const height = (index: number) => fields.nth(index).locator('.ads-typography').first().evaluate((e) => Math.round(e.getBoundingClientRect().height));
     expect(await height(0)).toBe(22);
@@ -3618,6 +3641,7 @@ test.describe('Typography page', () => {
   test('expand demos: each paragraph expands on its own', async ({ page }) => {
     await open(page, 'components/typography/');
     const demo = demoOf(page, 'Expand and collapse');
+    await activatePreview(pre(demo));
     const fields = pre(demo).locator('.field');
     const height = (index: number) => fields.nth(index).locator('.ads-typography').first().evaluate((e) => e.getBoundingClientRect().height);
     const before = [await height(0), await height(1), await height(2)];
@@ -5096,6 +5120,7 @@ test.describe('Icon page', () => {
   test('iconfont demo: the sprite the page makes is loaded and its symbols are drawn, with the shared style', async ({ page }) => {
     await open(page, 'components/icon/');
     const demo = pre(demoOf(page, 'iconfont.cn'));
+    await activatePreview(demo);
     const ring = demo.locator('.field').first().getByRole('img', { name: 'Ring', exact: true });
     await expect(ring).toBeVisible();
     await expect.poll(() => ring.locator('use').evaluate((use) => (use as SVGGraphicsElement).getBBox().width), { timeout: 10000 }).toBeGreaterThan(5);
@@ -6295,8 +6320,9 @@ test.describe('the compact block of a date or time page', () => {
       test(`${path} at ${width} px: the placeholder is whole and the block fills the example`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await open(page, path);
+        await activatePreview(page.locator('#example-compact .demo-pre'));
         const field = page.getByRole('combobox', { name: label });
-        // Waited for: the server renders a row, and the column of a narrow screen comes when the page is hydrated.
+        // The server renders a row. On narrow screens the controls stack after hydration.
         if (width === 320) {
           const block = field.locator('xpath=ancestor::div[contains(@class, "ads-space-compact")][1]');
           await expect.poll(async () => (await block.boundingBox())!.width).toBeGreaterThan(250);

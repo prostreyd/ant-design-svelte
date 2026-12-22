@@ -42,7 +42,9 @@ function schedule(target: Element, activate: () => void) {
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) activate();
   }, { rootMargin: '320px' });
-  const events = ['pointerdown', 'focusin', 'click', 'keydown'];
+  // A fast scroll can put the pointer over a trigger before IntersectionObserver runs.
+  // Attach on pointerover so the first mouseenter reaches the popup.
+  const events = ['pointerover', 'pointerdown', 'focusin', 'click', 'keydown'];
   function stop() {
     observer.disconnect();
     for (const event of events) target.removeEventListener(event, activate, true);
