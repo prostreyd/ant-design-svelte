@@ -637,6 +637,248 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
   });
 }
 
+test.describe('component navigation', () => {
+  test('the Russian Popconfirm heading fits a 320 px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'ru/components/');
+    await page.locator('a.card[data-component="Popconfirm"]').click();
+    await expect(page.locator('.component-article h1 small')).toHaveText('Подтверждение');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
+  test('a delayed article shows progress under its own heading and clears both indicators on arrival', async ({ page }) => {
+    await open(page, 'ru/components/');
+    const card = page.locator('a.card[data-component="Checkbox"]');
+    const progress = page.locator('.nav-progress');
+    const spinners = page.locator('.article-loading .ads-spin');
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/components/checkbox/article.bin', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await card.hover();
+      await expect(progress).toHaveCount(0);
+      await expect(spinners).toHaveCount(0);
+      await card.press('Enter');
+      await expect(progress).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Загрузка страницы' })).toBeAttached();
+      await expect(page.locator('h1')).toContainText('Checkbox');
+      await expect(page.locator('.component-article')).toHaveAttribute('aria-busy', 'true');
+      await expect(spinners).toBeVisible();
+      await expect(spinners).toHaveCount(1);
+    } finally {
+      release();
+    }
+    await expect(page).toHaveURL(/\/ru\/components\/checkbox\/$/);
+    await expect(progress).toHaveCount(0);
+    await expect(page.locator('.demo-pre .ads-checkbox').first()).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect(page.locator('.nav-progress')).toHaveCount(0);
+    await expect(spinners).toHaveCount(0);
+  });
+
+  for (const group of componentGroups) {
+    test(`all available cards in ${group.title} open interactive articles without a new document`, async ({ page }) => {
+      test.slow();
+      await open(page, 'components/');
+      await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
+      const header = await page.locator('header.hdr').elementHandle();
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('request', (request) => { if (request.isNavigationRequest()) errors.push(request.url()); });
+      for (const item of group.items) {
+        if (!item.path) continue;
+        const slug = item.path.split('/')[2];
+        const card = page.locator(`a.card[data-component="${item.name}"]`);
+        await card.click();
+        await expect(page.locator('h1')).toContainText(item.name);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(item.path + '$'));
+        const first = page.locator('.demo').first();
+        await first.locator('.demo-act [aria-expanded]').click();
+        const key = (await first.getAttribute('id'))!.slice('example-'.length);
+        const file = new URL(`../src/docs/examples/${slug}/01-${key}.svelte`, import.meta.url);
+        expect(await first.locator('.demo-code pre').textContent()).toBe(readFileSync(file, 'utf8'));
+        await expect(first.locator('.demo-pre')).toHaveAttribute('data-interactive', '');
+        await expect(first.locator('.demo-act a')).toHaveAttribute('href', new RegExp('example=' + slug + '/' + key + '$'));
+        expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
+        await page.goBack();
+        await expect(card).toBeVisible();
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  for (const [name, list] of [['Button', demos], ['Table', tableDemos], ['Form', formDemos]] as const) {
+    test(`${name} opens in the same shell with working source disclosures before scripts and activates distant examples on demand`, async ({ page }) => {
+      await open(page, 'components/');
+      const slug = name.toLowerCase();
+      await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
+      const header = await page.locator('header.hdr').elementHandle();
+      const sidebar = await page.locator('nav.side').elementHandle();
+      const documents: string[] = [];
+      page.on('request', (req) => { if (req.isNavigationRequest()) documents.push(req.url()); });
+      let send!: () => void;
+      const html = new Promise<void>((resolve) => { send = resolve; });
+      await page.route(`**/components/${slug}/article.bin`, async (route) => {
+        await html;
+        await route.continue();
+      });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      await page.route('**/_app/immutable/**', async (route) => {
+        if (['script', 'stylesheet'].includes(route.request().resourceType())) await gate;
+        await route.continue();
+      });
+      const first = page.locator('.demo').first();
+      const last = page.locator('.demo-pre').last();
+      const icons = first.locator('.icon-btn:visible');
+      const positions = () => icons.evaluateAll((buttons) => {
+        const origin = buttons[0].getBoundingClientRect();
+        return buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return [box.x - origin.x, box.y - origin.y, box.width, box.height];
+        });
+      });
+      let initial: number[][];
+      const source = readFileSync(new URL(`../src/docs/examples/${slug}/01-${list[0].slug}.svelte`, import.meta.url), 'utf8');
+      try {
+        await page.locator(`a.card[data-component="${name}"]`).click();
+        await expect(page).toHaveURL(new RegExp('/components/' + slug + '/$'));
+        await expect(page.locator('h1')).toContainText(name);
+        await expect(page.locator('.nav-progress')).toBeVisible();
+        expect(documents).toEqual([]);
+        send();
+        await expect(page.locator('.demo-pre > :first-child')).toHaveCount(list.length);
+        await expect(page.locator('code[data-source]')).toHaveCount(list.length);
+        await expect(page.locator('.demo-pre .ads-btn').first()).toHaveCSS('border-radius', '6px');
+        await expect(icons).toHaveCount(3);
+        initial = await positions();
+        await expect(icons.nth(0)).toHaveAccessibleName('Copy code');
+        await expect(icons.nth(1)).toHaveAttribute('href', new RegExp('playground/\\?example=' + slug + '/'));
+        await expect(icons.nth(2)).toHaveAccessibleName('Show code');
+        await expect(first.locator('summary svg:visible')).toHaveCount(1);
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+            writeText: async (text: string) => { document.body.dataset.copied = text; }
+          } });
+        });
+        await icons.first().click();
+        expect(await page.locator('body').getAttribute('data-copied')).toBe(source);
+        await first.locator('summary').click();
+        await expect(first.locator('summary')).toHaveAccessibleName('Hide code');
+        await expect(first.locator('pre')).toBeVisible();
+        expect(await first.locator('pre').textContent()).toBe(source);
+      } finally {
+        send();
+        release();
+      }
+      await expect(first.locator('.demo-code pre .hl-key').first()).toBeVisible();
+      expect(await positions()).toEqual(initial);
+      expect(await first.locator('.demo-code pre').textContent()).toBe(source);
+      await expect(first.locator('.demo-pre')).toHaveAttribute('data-interactive', '');
+      await expect(last).not.toHaveAttribute('data-interactive', '');
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toHaveAttribute('data-interactive', '');
+      expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
+      expect(await sidebar!.evaluate((el) => el === document.querySelector('nav.side'))).toBe(true);
+      await page.goBack();
+      await expect(page.locator('a.card[data-component="Button"]')).toBeVisible();
+      await page.goForward();
+      await expect(first.locator('.demo-act button[aria-expanded]')).toBeVisible();
+      expect(documents).toEqual([]);
+    });
+  }
+
+  test('Back cancels a slow article and Enter opens the next result without reloading', async ({ page }) => {
+    await open(page, 'components/');
+    const search = page.getByRole('searchbox', { name: 'Find a component' });
+    await expect(search).toBeFocused();
+    const header = await page.locator('header.hdr').elementHandle();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/components/table/article.bin', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.locator('a.card[data-component="Table"]').click();
+      await expect(page.locator('h1')).toContainText('Table');
+      await expect(page.locator('.nav-progress')).toBeVisible();
+      await page.goBack();
+      await expect(search).toBeVisible();
+      await search.fill('button');
+      await search.press('Enter');
+      await expect(page.locator('h1')).toContainText('Button');
+    } finally {
+      release();
+    }
+    await expect(page.locator('.demo-pre[data-interactive]').first()).toBeVisible();
+    await expect(page.locator('.nav-progress')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/components\/button\/$/);
+    expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
+  });
+
+  test('an immediate jump to the last example lands there while previews are still mounting', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'components/');
+    // The sidebar uses client routing only after hydration, signalled by catalogue autofocus.
+    await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
+    const id = `example-${tableDemos[tableDemos.length - 1].slug}`;
+    await page.evaluate((id) => new Promise<void>((resolve) => {
+      document.querySelector<HTMLAnchorElement>('a[data-ads-key="/components/table/"]')!.click();
+      function jump() {
+        const link = document.querySelector<HTMLAnchorElement>(`.toc a[href="#${id}"]`);
+        if (!link) return requestAnimationFrame(jump);
+        link.click();
+        resolve();
+      }
+      requestAnimationFrame(jump);
+    }), id);
+    await expect(page.locator('.demo-pre > :first-child')).toHaveCount(tableDemos.length);
+    await expect.poll(() => page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 24))).toBeLessThan(2);
+  });
+
+  test('the first screen is ready before distant tables and all previews finish without scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'components/');
+    // The sidebar uses client routing only after hydration, signalled by catalogue autofocus.
+    await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
+    const table = page.locator('a.card[data-component="Table"]');
+    await table.evaluate((card) => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const firstPaint = await table.evaluate((card) => {
+      card.ownerDocument.querySelector<HTMLAnchorElement>('a[data-ads-key="/components/table/"]')!.click();
+      return new Promise<{ top: number; visible: number; empty: number; deferred: number }>((resolve) => {
+        function sample() {
+          const previews = [...document.querySelectorAll('.demos.packed .demo-pre')];
+          if (!previews.length) return requestAnimationFrame(sample);
+          const visible = previews.filter((el) => el.getBoundingClientRect().top < innerHeight);
+          resolve({
+            top: scrollY,
+            visible: visible.length,
+            empty: visible.filter((el) => !el.childElementCount).length,
+            deferred: previews.filter((el) => !el.childElementCount).length
+          });
+        }
+        requestAnimationFrame(sample);
+      });
+    });
+    expect(firstPaint.top).toBe(0);
+    expect(firstPaint.visible).toBeGreaterThan(0);
+    expect(firstPaint.empty).toBe(0);
+    expect(firstPaint.deferred).toBeGreaterThan(0);
+    await expect(page.locator('.demo-pre > :first-child')).toHaveCount(tableDemos.length);
+    await expect(page.locator('.demo-code pre')).toHaveCount(0);
+    await page.locator('.demo').first().getByRole('button', { name: 'Show code' }).click();
+    await expect(page.locator('.demo-code pre')).toHaveCount(1);
+    await expect(page.locator('.demo-code pre .hl-key').first()).toBeVisible();
+  });
+});
+
 test.describe('components overview search', () => {
   const field = (page: Page, name = 'Find a component') => page.getByRole('searchbox', { name });
 
@@ -4475,6 +4717,16 @@ test.describe('Form page', () => {
     }
   });
 
+  test('registering the fields above a form keeps its submit button in place', async ({ page }) => {
+    const submit = liveOf(page, 'A typed form').getByRole('button', { name: 'Submit' });
+    const top = () => submit.evaluate((button) => Math.round(button.getBoundingClientRect().top + scrollY));
+    const before = await top();
+    await submit.scrollIntoViewIfNeeded();
+    await expect(page.locator('#example-dynamic .demo-pre')).toHaveAttribute('data-interactive', '');
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(await top()).toBe(before);
+  });
+
   test('typed: the callbacks get the typed values, and a change from code is not a change by the user', async ({ page }) => {
     const demo = liveOf(page, 'A typed form');
     await demo.getByRole('button', { name: 'Submit' }).click();
@@ -6005,7 +6257,9 @@ test.describe('Table page', () => {
   test('the Ajax example asks the server again for a filter, and the filter comes from the server', async ({ page }) => {
     await open(page, 'components/table/');
     const demo = demoOf(page, 'Ajax');
+    await demo.scrollIntoViewIfNeeded();
     const said = demo.locator('.output');
+    await expect(demo.locator('tbody tr.ads-table-row')).toHaveCount(10);
     await expect(said).toHaveText('Loaded page 1 of 9');
     await demo.getByRole('button', { name: 'Filter menu: Gender' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Female' }).click();
@@ -6019,6 +6273,7 @@ test.describe('Table page', () => {
   test('the Ajax example: the switch makes the server fail, and Try again turns it off and loads', async ({ page }) => {
     await open(page, 'components/table/');
     const demo = demoOf(page, 'Ajax');
+    await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('.output')).toHaveText('Loaded page 1 of 9');
     const failing = demo.getByRole('switch', { name: /Server fails/ });
     await failing.click();

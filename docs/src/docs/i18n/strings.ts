@@ -352,6 +352,7 @@ export const strings = {
   "seo.playground": { en: "Edit an example of svelte-ant-design in the browser and see it run at once.", ru: "Измените пример svelte-ant-design прямо в браузере и сразу увидите результат.", zh: "在浏览器中直接编辑 svelte-ant-design 的组件示例，代码在页面内编译并立即运行，修改结果实时可见，无需安装任何依赖。" },
   "nav.components": { en: "Components", ru: "Компоненты", zh: "组件" },
   "nav.docs": { en: "Docs", ru: "Документация", zh: "文档" },
+  "nav.loading": { en: "Loading page", ru: "Загрузка страницы", zh: "正在加载页面" },
   "nav.home": { en: "Home", ru: "Главная", zh: "首页" },
   "ov.find": { en: "Find a component", ru: "Найти компонент", zh: "查找组件" },
   "ov.hint": { en: "Enter opens the first match, Escape clears the field.", ru: "Enter открывает первый найденный компонент, Escape очищает поле.", zh: "按 Enter 打开第一个匹配的组件，按 Escape 清空输入框。" },

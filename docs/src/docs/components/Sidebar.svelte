@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { page } from '$app/state';
   import { Menu } from 'svelte-ant-design';
+  import { currentPath } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
   import { componentItems, docsItems } from '#docs/nav-menu';
-  import { logicalPath } from '#docs/pages';
 
   /** The documentation and the component reference have separate menus, both drawn by the library `Menu`. */
   let { section }: { section: 'docs' | 'components' } = $props();
   const t = useT();
-  const current = $derived(logicalPath(page.route.id));
+  const current = $derived(currentPath());
   const items = $derived(section === 'docs' ? docsItems(t) : componentItems(t, true));
   const label = $derived(t(section === 'docs' ? 'side.docs.aria' : 'side.comp.aria'));
 </script>

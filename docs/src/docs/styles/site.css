@@ -123,11 +123,12 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .crumbs a { color: var(--ads-color-text-secondary); }
 .title-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .art h1 { font-size: 34px; letter-spacing: -.01em; }
-.art h1 small { margin-left: 12px; font-size: 18px; font-weight: 400; color: var(--ads-color-text-secondary); }
+.art .title-row h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.art h1 small { font-size: 18px; font-weight: 400; color: var(--ads-color-text-secondary); }
 .art h2 { font-size: 22px; margin: 44px 0 14px; scroll-margin-top: 24px; }
 .art .lede { margin: 14px 0; font-size: 15.5px; color: var(--ads-color-text-secondary); line-height: 1.8; }
-.art > p, .art li { line-height: 1.8; }
-.art > p { margin: 12px 0; }
+:is(.art, .component-article) > p, .art li { line-height: 1.8; }
+:is(.art, .component-article) > p { margin: 12px 0; }
 .art ul, .art ol { margin: 8px 0; padding-left: 22px; }
 .art li { margin: 4px 0; }
 .art :not(pre) > code { padding: 1px 6px; border-radius: 5px; background: var(--ads-color-bg-text-hover); font-size: 12.5px; }
@@ -164,7 +165,15 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .demo-title { position: absolute; top: -12px; left: 16px; padding: 0 8px; background: var(--ads-color-bg-container); font-weight: 500; }
 .demo-desc { color: var(--ads-color-text-secondary); font-size: 13px; }
 .demo-act { display: flex; justify-content: center; gap: 4px; padding: 4px 0 6px; border-top: 1px dashed var(--s-border); }
-.demo-act .icon-btn { width: 30px; height: 30px; }
+/* The native disclosure occupies the third icon slot until the code panel takes over. */
+.demo-act.pending::after { content: ''; width: 30px; }
+.demo-source { position: relative; }
+.demo-source summary { position: absolute; top: -36px; left: calc(50% + 19px); list-style: none; }
+.demo-source summary::-webkit-details-marker { display: none; }
+.demo-source summary > span { display: grid; }
+.demo-source[open] summary > span:first-child, .demo-source:not([open]) summary > span:last-child { display: none; }
+.demo-act .icon-btn, .demo-source .icon-btn { width: 30px; height: 30px; }
+.demo-source[open] summary,
 .demo-act .icon-btn[aria-expanded='true'] { color: var(--s-link); background: var(--s-primary-soft); }
 .demo-code { display: none; border-top: 1px dashed var(--s-border); }
 .demo.open .demo-code { display: block; }

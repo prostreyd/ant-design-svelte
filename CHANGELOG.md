@@ -11,6 +11,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- Long translated component headings wrap on narrow screens. Examples that need JavaScript to link
+  labels to custom controls now initialize without waiting for a scroll.
+- Opening any component from the catalogue updates the URL and introduction immediately, keeps the
+  header and menu in place, and loads the prerendered article separately. Examples become interactive near the
+  viewport. The copy, playground and source icons stay in place and work while the application loads.
+- Component pages highlight source code on first reveal and render nearby examples first during navigation.
+  New pages open at their destination without scrolling up from the previous page.
+  Slower transitions show a progress bar and a spinner below the component introduction.
 - Example code panels now expand and collapse smoothly and respect reduced motion.
   Tab reaches Hide code and Edit code before the code block, which only takes focus when lines overflow horizontally.
 - On the home page, Get Started opens the component catalogue and Installation opens the setup guide.

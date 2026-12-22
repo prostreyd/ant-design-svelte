@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { hasContext } from 'svelte';
+  import { articleContext } from '#docs/navigation';
   import { page } from '$app/state';
   import { VERSION } from 'svelte-ant-design';
   import { LANG_INFO, LANGS, plain, translate, type Lang } from '#docs/i18n';
@@ -12,6 +14,7 @@
    */
   let { path }: { path: SitePath } = $props();
 
+  const hasArticleParent = hasContext(articleContext);
   const lang = $derived(page.data.lang);
   const def = $derived.by(() => {
     const found = allPages.find((p) => p.path === path);
@@ -75,7 +78,9 @@
   const structuredScript = $derived(`<script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\u003c')}</${'script'}>`);
 </script>
 
+<!-- The outer shell owns metadata when the page is rendered as an independent article. -->
 <svelte:head>
+{#if !hasArticleParent}
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={here} />
@@ -101,4 +106,5 @@
   <!-- The JSON is built from the static registry and strings of this repository, never from user input. -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html structuredScript}
+{/if}
 </svelte:head>

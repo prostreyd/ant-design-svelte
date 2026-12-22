@@ -12,6 +12,8 @@
 //
 // Before the page is hydrated, and on a phone (one column), the CSS of `.demos` lays the list out alone.
 
+import { flushSync } from 'svelte';
+
 /** The space between two demos, in both directions; the same as the gap of `.demos` in site.css. */
 export const GAP = 16;
 /** Up to this width the list is one column (the media query of `.demos` in site.css). */
@@ -51,6 +53,65 @@ export function placeDemos(demos: { height: number; wide: boolean }[]): { slots:
 
 const STYLES = ['position', 'top', 'left', 'width'] as const;
 
+const previews = new WeakMap<Element, () => void>();
+
+/** Collect previews for one layout pass, without measuring between component mounts. */
+export function queuePreview(pre: Element, render: () => void) {
+  previews.set(pre, render);
+  return () => previews.delete(pre);
+}
+
+/** Mount the first screen before paint, then fill the rest in document order in small batches. */
+function stagePreviews(list: HTMLElement, layout: () => void, pin: (hash: string) => void) {
+  const ahead = 320;
+  let frame = 0;
+  const pending: { pre: HTMLElement; render: () => void }[] = [];
+  function stop() {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('keydown', finish, true);
+    window.removeEventListener('click', finish, true);
+  }
+  function finish(event: KeyboardEvent | MouseEvent) {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    if (event.type === 'click' && !link) return;
+    if (link && (event.type === 'click' || (event instanceof KeyboardEvent && event.key === 'Enter'))) pin(link.hash);
+    stop();
+    // The browser resolves a fragment before ResizeObserver runs. Commit both the previews
+    // and their new positions before the default action scrolls to the target.
+    flushSync(() => {
+      for (const { render } of pending.splice(0)) render();
+    });
+    layout();
+  }
+  function batch() {
+    // Keep up with scrolling without forcing the whole page to mount on the first wheel event.
+    let count = 2;
+    while (count < pending.length && pending[count].pre.getBoundingClientRect().top < innerHeight + ahead) count++;
+    for (const { render } of pending.splice(0, count)) render();
+    if (pending.length) frame = requestAnimationFrame(batch);
+    else stop();
+  }
+
+  // Wait for child attachments and column placement. Filling empty previews can only push
+  // later ones down, so the first pass also covers everything visible after they mount.
+  queueMicrotask(() => {
+    if (!list.isConnected) return;
+    for (const pre of list.querySelectorAll<HTMLElement>(':scope > .demo > .demo-pre')) {
+      const render = previews.get(pre);
+      if (!render) continue;
+      if (pre.getBoundingClientRect().top + scrollY < innerHeight + ahead) render();
+      else pending.push({ pre, render });
+    }
+    if (!pending.length) return;
+    // Keyboard navigation, find-in-page and jumps from the contents need the complete document.
+    window.addEventListener('keydown', finish, true);
+    window.addEventListener('click', finish, true);
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(batch); });
+  });
+
+  return stop;
+}
+
 /** Svelte attachment for `.demos`. */
 export function demoColumns(list: HTMLElement): () => void {
   const media = window.matchMedia(ONE_COLUMN);
@@ -87,15 +148,25 @@ export function demoColumns(list: HTMLElement): () => void {
   // The browser brought the demo of the address into view by the layout before hydration, and the demos above it still change
   // their heights while they mount. Scroll anchoring skips absolutely placed blocks, so the demo is kept in view here until the
   // reader scrolls, follows a link, or two seconds pass.
-  const asked = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  let pinned = asked && list.contains(asked) ? asked : null;
+  let pinned: HTMLElement | null = null;
+  let timer: ReturnType<typeof setTimeout>;
   const INPUT = ['wheel', 'touchstart', 'keydown', 'pointerdown', 'hashchange'] as const;
-  const unpin = () => {
+  const unpin = (event?: Event) => {
+    if (event?.type === 'hashchange' && location.hash === `#${pinned?.id}`) return;
     pinned = null;
+    clearTimeout(timer);
     for (const name of INPUT) window.removeEventListener(name, unpin);
   };
-  if (pinned) for (const name of INPUT) window.addEventListener(name, unpin, { passive: true });
-  const timer = setTimeout(unpin, 2000);
+  // Some previews measure their contents again after mounting. Keep an early click in
+  // the contents aligned through those resizes, just like a visit with a fragment.
+  function pin(hash: string) {
+    const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    if (!target || !list.contains(target)) return;
+    pinned = target;
+    for (const name of INPUT) window.addEventListener(name, unpin, { passive: true });
+    timer = setTimeout(unpin, 2000);
+  }
+  pin(location.hash);
   const relayout = () => {
     layout();
     pinned?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -117,11 +188,12 @@ export function demoColumns(list: HTMLElement): () => void {
   media.addEventListener('change', layout);
   watch();
   relayout();
+  const stopPreviews = stagePreviews(list, layout, pin);
   return () => {
+    stopPreviews();
     resizes.disconnect();
     mutations.disconnect();
     media.removeEventListener('change', layout);
-    clearTimeout(timer);
     unpin();
     unpack();
   };

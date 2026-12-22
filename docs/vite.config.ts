@@ -30,6 +30,25 @@ export default defineConfig({
   },
   server: { fs: { allow: ['..'] } },
   plugins: [
+    // The static document and the catalogue fragment both include escaped demo sources.
+    // Keep the ordinary ?raw import as a lazy fallback for sidebar navigation. Playground
+    // imports bypass this hook because they always need the original individual files.
+    {
+      name: 'article-example-source',
+      enforce: 'pre',
+      resolveId(id, importer, options) {
+        if (options.ssr || !importer?.endsWith('-examples.ts')) return;
+        const match = /\/examples\/([\w-]+)\/\d+-([\w-]+)\.svelte\?raw$/.exec(id);
+        if (match) return `\0article-source:${match[1]}/${match[2]}:${id.split('/').pop()}`;
+      },
+      load(id) {
+        if (!id.startsWith('\0article-source:')) return;
+        const [, key, file] = id.split(':');
+        const fallback = `#docs/examples/${key.split('/')[0]}/${file}`;
+        return `const text = document.querySelector('code[data-source="${key}"]')?.textContent;
+          export default text ?? (await import(${JSON.stringify(fallback)})).default;`;
+      }
+    },
     sveltekit({
       compilerOptions: {
         // Runes mode for the site and the library sources; dependencies decide for themselves.

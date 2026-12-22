@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { Button, Switch, Table, type TableFilters, type TableSortOrder } from 'svelte-ant-design';
 
   interface User {
@@ -44,15 +44,17 @@
     });
   }
 
-  let dataSource = $state<User[]>([]);
-  let total = $state(0);
+  // Render the first page immediately and refresh it when the example becomes interactive.
+  const pageSize = 10;
+  let dataSource = $state<User[]>(USERS.slice(0, pageSize));
+  let total = $state(USERS.length);
   let loading = $state(false);
-  let pagination = $state({ current: 1, pageSize: 10 });
+  let pagination = $state({ current: 1, pageSize });
   let failed = $state('');
   let said = $state('');
   let area: HTMLDivElement;
   let latest = 0;
-  let last: Query = { current: 1, pageSize: 10, order: null, genders: [] };
+  let last: Query = { current: 1, pageSize, order: null, genders: [] };
 
   async function load(query: Query, byPerson: boolean) {
     const ticket = ++latest;
@@ -94,7 +96,7 @@
     load(last, true);
   }
 
-  load(last, false);
+  onMount(() => { void load(last, false); });
 </script>
 
 {#snippet failure()}
@@ -172,6 +174,7 @@
   }
 
   .output {
+    min-height: 1lh;
     color: var(--ads-color-text-secondary);
     font-size: 12px;
     overflow-wrap: anywhere;
