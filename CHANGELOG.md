@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-22
+
 ### Fixed
 
 - Button keeps its resting colors when focused by keyboard. The focus ring sits closer to the button
