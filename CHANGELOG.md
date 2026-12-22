@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- Button keeps its resting colors when focused by keyboard. The focus ring sits closer to the button
+  and stays visible when the pointer hovers over it.
+
 ### Documentation
 
 - A popup example responds to the first hover even when the pointer reaches it before the scroll observer runs.

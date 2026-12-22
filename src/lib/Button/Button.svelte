@@ -180,8 +180,8 @@
 
 <style>
   /*
-   * Every variant only sets the private `--_*` colour variables below. The hover,
-   * focus-visible and active rules then read them, so type, `danger` and `ghost`
+   * Every variant only sets the private `--_*` colour variables below. The hover
+   * and active rules then read them, so type, `danger` and `ghost`
    * combine without fighting over specificity. Solid fills use the `-solid` tokens and
    * foreground colours on the page background use the `-text` tokens; both keep
    * WCAG AA contrast (4.5:1) in the light and dark themes.
@@ -232,7 +232,14 @@
 
   .ads-btn:focus-visible {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: var(--ads-focus-outline-offset);
+    outline-offset: calc(var(--ads-focus-outline-offset) / 2);
+  }
+
+  /* Keep the full token color in browsers without color-mix. */
+  @supports (color: color-mix(in srgb, black, transparent)) {
+    .ads-btn:focus-visible {
+      outline-color: color-mix(in srgb, var(--ads-color-focus-outline) 86%, transparent);
+    }
   }
 
   .ads-btn-large {
@@ -341,7 +348,7 @@
     --_border-active: var(--ads-color-danger-text-active);
   }
 
-  .ads-btn:not(.ads-btn-disabled):not(.ads-btn-loading):is(:hover, :focus-visible) {
+  .ads-btn:not(.ads-btn-disabled):not(.ads-btn-loading):hover {
     color: var(--_fg-hover);
     background: var(--_bg-hover);
     border-color: var(--_border-hover);
