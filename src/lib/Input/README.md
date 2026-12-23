@@ -96,7 +96,7 @@ The other four components:
 | `value` | `string` (`$bindable`) | `''` | The text. Use `bind:value`; a plain value is the initial text. A function binding can refuse an edit. |
 | `type` | `string` | `'text'` | Native `type` (`text`, `search`, `email`, `tel`, `url`, `number`). Use `InputPassword` for a password. |
 | `disabled`, `readonly` | `boolean` | `false` | Native attributes; a read-only field has no clear button. |
-| `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | 40, 32 or 24px high. `middle` and `default` are aliases of `medium`. |
+| `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | 40, 32 or 24px high (36, 28 or 24px on a screen narrower than 400px). `middle` and `default` are aliases of `medium`. |
 | `variant` | `'outlined' \| 'filled' \| 'borderless' \| 'underlined'` | `'outlined'` | Visual variant. |
 | `status` | `'error' \| 'warning'` | — | `error` also sets `aria-invalid="true"`. |
 | `prefix`, `suffix` | `string \| Snippet` | — | Inside the border, before and after the text. |

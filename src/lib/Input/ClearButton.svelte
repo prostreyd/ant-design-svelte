@@ -36,7 +36,7 @@
 -->
 <button
   type="button"
-  class="ads-input-clear {extraClass}"
+  class="ads-input-clear {typeof icon === 'string' ? 'ads-input-clear-shrink' : ''} {extraClass}"
   {style}
   class:ads-input-clear-hidden={!visible}
   aria-label={config?.label ?? lang?.clear ?? 'Clear'}
@@ -47,7 +47,7 @@
   {#if icon === undefined}
     <InputIcon name="clear" />
   {:else if typeof icon === 'string'}
-    {icon}
+    <span class="ads-input-clear-text">{icon}</span>
   {:else}
     {@render icon()}
   {/if}
@@ -72,6 +72,21 @@
     line-height: 1;
     cursor: pointer;
     transition: color var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  .ads-input-clear-shrink {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-input-clear-text {
+    /* The line is as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ads-input-clear:hover {

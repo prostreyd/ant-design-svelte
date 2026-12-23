@@ -187,7 +187,7 @@
 </script>
 
 {#snippet content(node: string | Snippet)}
-  {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
+  {#if typeof node === 'string'}<span class="ads-input-text">{node}</span>{:else}{@render node()}{/if}
 {/snippet}
 
 <!--
@@ -205,7 +205,7 @@
     onmousedown={(event) => focusFromBox(event, input, disabled)}
   >
     {#if prefix}
-      <span class={classList('ads-input-prefix', classNames?.prefix)} style={styleText(styles?.prefix)}
+      <span class={classList('ads-input-prefix', typeof prefix === 'string' && 'ads-input-part-text', classNames?.prefix)} style={styleText(styles?.prefix)}
         >{@render content(prefix)}</span
       >
     {/if}
@@ -238,12 +238,12 @@
     {#if counting.show}
       <span
         id={countId}
-        class={classList('ads-input-count', overLimit && 'ads-input-count-exceeded', classNames?.count)}
+        class={classList('ads-input-count', overLimit && 'ads-input-count-exceeded', counting.formatter && 'ads-input-part-text', classNames?.count)}
         style={styleText(styles?.count)}>{countText(counting, text)}</span
       >
     {/if}
     {#if suffix}
-      <span class={classList('ads-input-suffix', classNames?.suffix)} style={styleText(styles?.suffix)}
+      <span class={classList('ads-input-suffix', typeof suffix === 'string' && 'ads-input-part-text', classNames?.suffix)} style={styleText(styles?.suffix)}
         >{@render content(suffix)}</span
       >
     {/if}
@@ -253,11 +253,13 @@
 {#if grouped}
   <span class={classList('ads-input-group', lookClass, rootClass)} style={styleText(customStyle, styles?.root)}>
     {#if addonBefore}
-      <span class="ads-input-addon ads-input-addon-before">{@render content(addonBefore)}</span>
+      <span class={classList('ads-input-addon ads-input-addon-before', typeof addonBefore === 'string' && 'ads-input-part-text')}
+        >{@render content(addonBefore)}</span>
     {/if}
     {@render field()}
     {#if addonAfter}
-      <span class="ads-input-addon ads-input-addon-after">{@render content(addonAfter)}</span>
+      <span class={classList('ads-input-addon ads-input-addon-after', typeof addonAfter === 'string' && 'ads-input-part-text')}
+        >{@render content(addonAfter)}</span>
     {/if}
   </span>
 {:else}
@@ -445,6 +447,18 @@
     outline-offset: 0;
   }
 
+  /* A field with a status keeps the color of its border, so the focus gets the same outline, over the neighbors. */
+  .ads-input.ads-input-status-error:focus-within,
+  .ads-input.ads-input-status-warning:focus-within {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 0;
+  }
+
+  .ads-input-status-error:focus-within,
+  .ads-input-status-warning:focus-within {
+    z-index: 1;
+  }
+
   /* Forced colors replace the border color and drop the shadow ring that mark the focus, so it gets an outline. */
   @media (forced-colors: active) {
     .ads-input:not(.ads-input-disabled):focus-within {
@@ -485,6 +499,16 @@
   .ads-input-compact:focus-within {
     position: relative;
     z-index: 3;
+  }
+
+  /*
+   * Beside an addon or a search button the field gives up its room first, down to its least width; only then a long
+   * text beside it is cut (`.ads-input-part-text`). The same holds inside of the field, see `.ads-input-input`.
+   */
+  .ads-input.ads-input-has-addon-before,
+  .ads-input.ads-input-has-addon-after {
+    flex-shrink: 1000000;
+    min-width: min(4em, 33%);
   }
 
   .ads-input.ads-input-has-addon-before {
@@ -539,9 +563,9 @@
   }
 
   .ads-input-input {
-    flex: 1 1 auto;
+    flex: 1 1000000 auto;
     box-sizing: border-box;
-    min-width: 0;
+    min-width: min(3em, 50%);
     height: calc(var(--_fs) * var(--_lh));
     margin: 0;
     padding: 0;
@@ -580,11 +604,17 @@
   }
 
   .ads-input-prefix,
-  .ads-input-suffix,
-  .ads-input-count {
+  .ads-input-suffix {
     display: flex;
     flex: none;
     align-items: center;
+  }
+
+  .ads-input-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ads-input-prefix {
@@ -596,9 +626,20 @@
   }
 
   .ads-input-count {
+    flex: none;
     margin-inline-start: var(--ads-input-gap);
+    overflow: hidden;
     color: var(--ads-input-count-color);
+    text-overflow: ellipsis;
+    /* The text sets its own direction, so "3 / 20" is not turned around in a right-to-left page. */
+    unicode-bidi: plaintext;
     white-space: nowrap;
+  }
+
+  /* A part that is a text can shrink, and the text ends with an ellipsis. A snippet keeps its width: it may hold controls. */
+  .ads-input-part-text {
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .ads-input-count-exceeded {

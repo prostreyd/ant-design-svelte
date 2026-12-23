@@ -192,6 +192,18 @@ test.describe('Input visual states', () => {
     await expect(page.getByTestId('in-warning')).not.toHaveAttribute('aria-invalid', /.*/);
   });
 
+  test('status: a focused field draws the focus outline on every variant, because its border keeps the colour of the status', async ({ page }) => {
+    const color = await resolveToken(page, 'outline-color', '--ads-color-focus-outline');
+    for (const id of ['in-error', 'in-warning', 'in-error-filled', 'in-warning-underlined']) {
+      const box = boxOf(page.getByTestId(id));
+      expect(await computed(box, 'outline-style'), id).toBe('none');
+      await page.getByTestId(id).focus();
+      await expect(box, id).toHaveCSS('outline-style', 'solid');
+      await expect(box, id).toHaveCSS('outline-width', '2px');
+      await expect(box, id).toHaveCSS('outline-color', color);
+    }
+  });
+
   test('disabled: dimmed colours, not-allowed cursor, no hover colour and no focus', async ({ page }) => {
     const field = page.getByTestId('in-disabled');
     const box = boxOf(field);
@@ -409,6 +421,17 @@ test.describe('Input behavior in a real browser', () => {
     await expect(cells).toHaveCount(4);
     await expect(cells.nth(0)).toHaveValue('1');
     await expect(cells.nth(3)).toHaveValue('4');
+  });
+
+  test('one-time code: typed over an old one with the same character in the same place, it is the new code', async ({ page }) => {
+    const cells = page.getByTestId('otp').getByRole('textbox');
+    await cells.first().click();
+    await page.keyboard.type('1234', { delay: 30 });
+    await expect(page.getByTestId('otp-value')).toHaveText('1234');
+    await cells.first().click();
+    await page.keyboard.type('1956', { delay: 30 });
+    await expect(page.getByTestId('otp-value')).toHaveText('1956');
+    await expect(cells.nth(3)).toBeFocused();
   });
 
   test('one-time code: a cell past the first empty one hands focus to the first empty cell', async ({ page }) => {
@@ -679,6 +702,11 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('in-borderless').focus();
       const { outline } = await contrastOf(page.getByTestId('in-borderless'));
       if (outline === null || outline < 3) failures.push(`borderless outline ${outline}`);
+      for (const id of ['in-error', 'in-warning', 'in-error-filled', 'in-warning-underlined']) {
+        await page.getByTestId(id).focus();
+        const ring = (await contrastOf(page.getByTestId(id))).outline;
+        if (ring === null || ring < 3) failures.push(`${id} outline ${ring}`);
+      }
       expect(failures).toEqual([]);
     });
 
@@ -769,5 +797,100 @@ test.describe('Input default colors (tokens.css alone)', () => {
     const box = boxOf(page.getByTestId('in-disabled'));
     expect(await computed(box, 'background-color')).toBe('rgba(0, 0, 0, 0.04)');
     expect(await computed(box, 'border-top-color')).toBe('rgb(217, 217, 217)');
+  });
+});
+
+test.describe('Input with little room', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#input');
+  });
+
+  test('a long text beside the field is cut: every part stays inside and the text of the field keeps room', async ({ page }) => {
+    const faults = await page.getByTestId('long').evaluate((list) => {
+      const out: string[] = [];
+      for (const root of list.children) {
+        const edge = root.getBoundingClientRect();
+        const native = root.querySelector('input, textarea') as HTMLElement;
+        const name = native.getAttribute('aria-label');
+        if (native.getBoundingClientRect().width < 30) out.push(`${name}: ${native.getBoundingClientRect().width}px for the text`);
+        if (edge.width > 261) out.push(`${name}: ${edge.width}px wide`);
+        for (const part of root.querySelectorAll('*')) {
+          const r = part.getBoundingClientRect();
+          if (r.left < edge.left - 0.5 || r.right > edge.right + 0.5) out.push(`${name}: ${part.className} is outside`);
+        }
+      }
+      return out;
+    });
+    expect(faults).toEqual([]);
+  });
+
+  test('a short text beside the field stays whole: the field gives up its room first', async ({ page }) => {
+    const cut = await page.getByTestId('short').evaluate((list) =>
+      [...list.querySelectorAll('.ads-input-text, .ads-input-count, .ads-input-search-content, .ads-input-password-suffix')].map((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return { text: part.textContent, cut: range.getBoundingClientRect().width - part.getBoundingClientRect().width > 0.1 };
+      })
+    );
+    expect(cut.map((one) => one.text)).toEqual(['$', '30', 'USD', 'kg', '.com', 'Find', 'kg']);
+    expect(cut.filter((one) => one.cut)).toEqual([]);
+  });
+
+  test('one-time code: a long separator is cut and the cells keep room for a character', async ({ page }) => {
+    const group = page.getByTestId('otp-long-separator');
+    const edge = (await group.boundingBox())!;
+    expect(edge.width).toBeLessThanOrEqual(261);
+    for (const cell of await group.locator('.ads-input').all()) {
+      const rect = (await cell.boundingBox())!;
+      expect(rect.width).toBeGreaterThanOrEqual(10);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(edge.x + edge.width + 0.5);
+    }
+  });
+
+  test('one-time code: with little room the cells shrink first, so a short separator stays whole', async ({ page }) => {
+    const group = page.getByTestId('otp-short-separator');
+    const cut = await group.locator('.ads-input-otp-separator-text').evaluateAll((all) =>
+      all.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return Math.max(0, range.getBoundingClientRect().width - element.parentElement!.getBoundingClientRect().width);
+      })
+    );
+    expect(cut).toHaveLength(5);
+    expect(Math.max(...cut)).toBeLessThan(0.1);
+    expect((await group.boundingBox())!.width).toBeLessThanOrEqual(231.5);
+  });
+
+  test('one-time code: twelve cells and long separators stay in the width of a phone', async ({ page }) => {
+    const group = (await page.getByTestId('otp-many').boundingBox())!;
+    const last = (await page.getByTestId('otp-many').locator('.ads-input').last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(group.x + group.width + 0.5);
+    expect(group.width).toBeLessThanOrEqual(261);
+  });
+
+  test('one-time code: beside a label in a flex row the cells shrink instead of going past its end', async ({ page }) => {
+    const row = (await page.getByTestId('otp-row').boundingBox())!;
+    const last = (await page.getByTestId('otp-in-row').locator('.ads-input').last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
+  });
+
+  test('textarea: a disabled one has no resize handle', async ({ page }) => {
+    await expect(page.getByTestId('area-disabled')).toHaveCSS('resize', 'none');
+  });
+
+  test('right-to-left: the count reads "3 / 20", with the count on the left', async ({ page }) => {
+    for (const id of ['rtl-count', 'rtl-area-count']) {
+      const [count, max] = await part(page.getByTestId(id), 'count').evaluate((element) => {
+        const text = element.firstChild as Text;
+        const left = (from: number, to: number) => {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          return range.getBoundingClientRect().left;
+        };
+        return [left(0, 1), left(4, 6)];
+      });
+      expect(count, id).toBeLessThan(max);
+    }
   });
 });

@@ -259,6 +259,13 @@ describe('InputSearch', () => {
     expect(enterButton()!.querySelector('b')).toHaveTextContent('lens');
   });
 
+  it('searchIcon: a text on the button can shrink, so that a long one is cut and does not go past the field', () => {
+    render(InputSearch, { props: { ...named, searchIcon: 'Look through everything', enterButton: true } });
+    const button = screen.getByRole('button', { name: 'Search' });
+    expect(button).toHaveTextContent('Look through everything');
+    expect(button.style.minWidth).toMatch(/^0(px)?$/);
+  });
+
   // --- Input props, parts ---
 
   it('value: bind:value follows typing; a function binding that refuses an edit puts the text back', async () => {

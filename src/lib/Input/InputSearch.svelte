@@ -50,6 +50,8 @@
   const ownMargins = compact ? '--ads-compact-mi: 0px; --ads-compact-mb: 0px' : undefined;
 
   const hasButton = $derived(Boolean(enterButton));
+  // The end of the field holds a text that can be cut: the suffix, or a text as the icon (specs/input.md, "Long texts").
+  const shrinks = $derived(typeof suffix === 'string' || (!hasButton && typeof searchIcon === 'string'));
 
   // The search button and an addon after the field are the same place: both together is a mistake.
   $effect.pre(() => {
@@ -91,7 +93,7 @@
   {#if searchIcon === undefined}
     <InputIcon name="search" />
   {:else if typeof searchIcon === 'string'}
-    {searchIcon}
+    <span class="ads-input-search-icon-text">{searchIcon}</span>
   {:else}
     {@render searchIcon()}
   {/if}
@@ -107,11 +109,11 @@
 {/snippet}
 
 {#snippet affix()}
-  {#if typeof suffix === 'string'}{suffix}{:else if suffix}{@render suffix()}{/if}
+  {#if typeof suffix === 'string'}<span class="ads-input-search-suffix">{suffix}</span>{:else if suffix}{@render suffix()}{/if}
   <!-- Without `enterButton` the icon inside the field is the button. -->
   <button
     type="button"
-    class="ads-input-search-icon"
+    class={classList('ads-input-search-icon', typeof searchIcon === 'string' && 'ads-input-search-icon-shrink')}
     aria-label="Search"
     aria-busy={loading || undefined}
     {disabled}
@@ -148,7 +150,7 @@
     classNames={{
       prefix: classNames?.prefix,
       input: classNames?.input,
-      suffix: classNames?.suffix,
+      suffix: classList(classNames?.suffix, shrinks && 'ads-input-part-text'),
       clear: classNames?.clear,
       count: classNames?.count
     }}
@@ -175,9 +177,14 @@
       onclick: (event: MouseEvent) => search(event, 'input')
     }}
     {#if enterButton === true}
-      <Button {...common} aria-label="Search" icon={glyph} />
+      <Button
+        {...common}
+        style={styleText(typeof searchIcon === 'string' && 'min-width: 0', common.style)}
+        aria-label="Search"
+        icon={glyph}
+      />
     {:else}
-      <Button {...common}>
+      <Button {...common} style={styleText('min-width: 0', common.style)}>
         <span class="ads-input-search-label">
           <span class={classList('ads-input-search-content', loading && 'ads-input-search-content-busy')}
             >{#if typeof enterButton === 'string'}{enterButton}{:else}{@render (enterButton as Snippet)()}{/if}</span
@@ -210,6 +217,23 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    max-width: 100%;
+    vertical-align: top;
+  }
+
+  /* A long text of the button ends with an ellipsis, so that the field keeps room for its own. */
+  .ads-input-search > :global(.ads-btn > .ads-btn-content),
+  .ads-input-search > :global(.ads-btn > .ads-btn-icon) {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .ads-input-search-content,
+  .ads-input-search-suffix {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* The text stays (it names the button and sets its width) but is not seen while the spinner is over it. */
@@ -242,6 +266,23 @@
     line-height: 1;
     cursor: pointer;
     transition: color var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  .ads-input-search-icon-shrink {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-input-search-icon-text {
+    display: block;
+    max-width: 100%;
+    /* The line is as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ads-input-search-icon:not(:first-child) {

@@ -3,6 +3,7 @@
   import { readConfig } from '../internal/config/context.svelte.js';
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { pick } from '../internal/config/merge.js';
+  import { classList } from '../internal/semantic.js';
   import type { InputFocusOptions, InputPasswordProps } from './types.js';
   import Input from './Input.svelte';
   import InputIcon from './InputIcon.svelte';
@@ -32,6 +33,8 @@
 
   const toggleConfig = $derived(typeof visibilityToggle === 'object' ? visibilityToggle : undefined);
   const toggleShown = $derived(visibilityToggle !== false);
+  // The end of the field holds something that can be cut: a text as the suffix, or an own icon (specs/input.md, "Long texts").
+  const shrinks = $derived(typeof suffix === 'string' || Boolean(iconRender));
 
   function toggle(): void {
     const next = !visible;
@@ -51,12 +54,12 @@
 </script>
 
 {#snippet affix()}
-  {#if typeof suffix === 'string'}{suffix}{:else if suffix}{@render suffix()}{/if}
+  {#if typeof suffix === 'string'}<span class="ads-input-password-suffix">{suffix}</span>{:else if suffix}{@render suffix()}{/if}
   {#if toggleShown}
     <!-- A native button; a press does not take focus from the field. The name stays, `aria-pressed` follows the state. -->
     <button
       type="button"
-      class="ads-input-password-toggle"
+      class={classList('ads-input-password-toggle', iconRender && 'ads-input-password-toggle-shrink')}
       aria-label={toggleConfig?.label ?? lang?.showPassword ?? 'Show password'}
       aria-pressed={visible}
       tabindex={toggleConfig?.tabIndex}
@@ -65,7 +68,7 @@
       onclick={toggle}
     >
       {#if iconRender}
-        {@render iconRender(visible)}
+        <span class="ads-input-password-glyph">{@render iconRender(visible)}</span>
       {:else}
         <InputIcon name={visible ? 'eye' : 'eye-off'} />
       {/if}
@@ -79,7 +82,7 @@
   {...rest}
   class={joinClass(look?.class, rest.class)}
   style={joinStyle(look?.style, rest.style)}
-  classNames={joinClassNames(look?.classNames, rest.classNames)}
+  classNames={joinClassNames(joinClassNames(look?.classNames, rest.classNames), shrinks ? { suffix: 'ads-input-part-text' } : undefined)}
   styles={joinStyles(look?.styles, rest.styles)}
   {disabled}
   type={visible ? 'text' : 'password'}
@@ -103,6 +106,29 @@
     line-height: 1;
     cursor: pointer;
     transition: color var(--ads-motion-duration) var(--ads-motion-ease);
+  }
+
+  .ads-input-password-suffix {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ads-input-password-toggle-shrink {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  /* The line is as high as the letters without their tails: room for those, which takes no place. */
+  .ads-input-password-glyph {
+    display: inline-flex;
+    align-items: center;
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .ads-input-password-toggle:not(:first-child) {

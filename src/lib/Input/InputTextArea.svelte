@@ -449,6 +449,18 @@
     outline-offset: 0;
   }
 
+  /* A field with a status keeps the color of its border, so the focus gets the same outline, over the neighbors. */
+  .ads-input.ads-input-status-error:focus-within,
+  .ads-input.ads-input-status-warning:focus-within {
+    outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
+    outline-offset: 0;
+  }
+
+  .ads-input-status-error:focus-within,
+  .ads-input-status-warning:focus-within {
+    z-index: 1;
+  }
+
   /* Forced colors replace the border color and drop the shadow ring that mark the focus, so it gets an outline. */
   @media (forced-colors: active) {
     .ads-input:not(.ads-input-disabled):focus-within {
@@ -535,6 +547,7 @@
 
   .ads-input-disabled .ads-input-textarea {
     cursor: not-allowed;
+    resize: none;
     opacity: 1;
     -webkit-text-fill-color: currentColor;
   }
@@ -544,16 +557,23 @@
     inset-block-start: calc(max(var(--_pb), var(--_pb-min)) + (var(--_fs) * var(--_lh) - var(--ads-input-icon-size)) / 2);
     inset-inline-end: var(--_pi);
     display: flex;
+    max-width: 50%;
   }
 
   /* The count has its own row at the end of the box (it is not laid over the text). */
   .ads-input-count {
     align-self: flex-end;
+    box-sizing: border-box;
+    max-width: 100%;
     padding-block-end: 4px;
     padding-inline: var(--_pi);
+    overflow: hidden;
     color: var(--ads-input-count-color);
     font-size: var(--_fs);
     line-height: var(--_lh);
+    text-overflow: ellipsis;
+    /* The text sets its own direction, so "3 / 20" is not turned around in a right-to-left page. */
+    unicode-bidi: plaintext;
     white-space: nowrap;
   }
 

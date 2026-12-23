@@ -9,7 +9,7 @@
 <Input count={{ max: 10, show: true }} value="more than ten characters" aria-label="Soft limit" />
 <!-- strategy replaces the count; show can be a function that formats it. -->
 <Input
-  count={{ strategy: words, show: ({ count }) => `${count} words` }}
+  count={{ strategy: words, show: ({ count }) => `${count} ${count === 1 ? 'word' : 'words'}` }}
   value="count the words, not the letters"
   aria-label="Words"
 />

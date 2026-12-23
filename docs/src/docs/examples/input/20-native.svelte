@@ -4,6 +4,7 @@
   let email = $state('');
   let password = $state('');
   let about = $state('');
+  let age = $state('');
   let result = $state('');
 
   function submit(event: SubmitEvent) {
@@ -17,6 +18,7 @@
     email = '';
     password = '';
     about = '';
+    age = '';
     result = '';
   }
 </script>
@@ -39,7 +41,7 @@
     aria-label="New password"
   />
   <InputTextArea bind:value={about} name="about" aria-label="About you" placeholder="About you" />
-  <Input type="number" name="age" aria-label="Age" placeholder="Age" />
+  <Input bind:value={age} type="number" name="age" aria-label="Age" placeholder="Age" />
   <span>
     <Button htmlType="submit" type="primary">Save</Button>
     <Button htmlType="reset">Reset</Button>

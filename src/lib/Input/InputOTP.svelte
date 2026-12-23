@@ -73,8 +73,15 @@
   const shown = $derived([...(formatter ? formatter(chars.join('')) : chars.join(''))]);
 
   // A cell is as wide as the field is high, and has no inline padding (the character is centered). With less room the cells shrink together.
+  // Beside a text as the separator they give up their room first, down to a character (or their share of what the gaps
+  // leave), and only then the text is cut: a short one, as a dash, stays whole.
+  const cellShrink = $derived(
+    typeof separator === 'string' && separator !== ''
+      ? `flex: 0 1000000 auto; min-width: min(1em, (100% - ${2 * (count - 1)} * var(--ads-input-otp-gap)) * 0.6 / ${count});`
+      : 'flex: 0 1 auto; min-width: 0;'
+  );
   const cellStyle = $derived(
-    `flex: 0 1 auto; min-width: 0; width: var(${
+    `${cellShrink} width: var(${
       { large: '--ads-control-height-lg', medium: '--ads-control-height', small: '--ads-control-height-sm' }[normalizeSize(size)]
     }); --_pi: 0px;`
   );
@@ -119,7 +126,29 @@
       if (incoming.startsWith(previous)) incoming = incoming.slice(previous.length);
       else if (incoming.endsWith(previous)) incoming = incoming.slice(0, incoming.length - previous.length);
     }
+    // Several characters at once are a whole code from the browser (autofill), not a key: cleaned as a pasted one.
+    if ([...incoming].length > 1) {
+      incoming = cleanCode(incoming);
+      if (incoming === '') return;
+    }
     apply(index, incoming);
+  }
+
+  /** A code is often copied as "123 456" or "123-456": the spaces and the hyphens are not a part of it. */
+  const cleanCode = (text: string): string => text.replace(/[\s\-\u2010-\u2015\u2212]+/g, '');
+
+  /**
+   * The character the cell already shows, typed again: the text of the input did not change, so there is no `onchange`,
+   * but the key was pressed and the focus goes on. Under a mask the shown character says nothing about the typed one.
+   */
+  function handleSameCharacter(index: number, text: string): void {
+    if (composing || maskChar !== undefined || text === '' || text !== display(index)) return;
+    focusCell(index + 1);
+  }
+
+  function handleCompositionEnd(index: number, event: CompositionEvent): void {
+    composing = false;
+    handleSameCharacter(index, (event.currentTarget as HTMLInputElement).value);
   }
 
   function handleKeydown(index: number, event: KeyboardEvent): void {
@@ -141,8 +170,8 @@
 
   function handlePaste(index: number, event: ClipboardEvent): void {
     event.preventDefault();
-    // Nothing to paste (an empty clipboard, or no text in it) changes nothing: an empty text would remove a character.
-    const pasted = event.clipboardData?.getData('text') ?? '';
+    // Nothing to paste (an empty clipboard, no text in it, or only spaces) changes nothing: an empty text would remove a character.
+    const pasted = cleanCode(event.clipboardData?.getData('text') ?? '');
     if (pasted !== '') apply(index, pasted);
   }
 
@@ -192,18 +221,19 @@
       spellcheck={false}
       aria-label={cellLabel(index)}
       onchange={(next) => handleCellChange(index, next)}
+      oninput={(event) => handleSameCharacter(index, event.currentTarget.value)}
       onkeydown={(event) => handleKeydown(index, event)}
       onpaste={(event) => handlePaste(index, event)}
       onfocus={(event) => handleFocus(index, event)}
       onclick={(event) => event.currentTarget.select()}
       oncompositionstart={() => (composing = true)}
-      oncompositionend={() => (composing = false)}
+      oncompositionend={(event) => handleCompositionEnd(index, event)}
     />
     {#if separator && index < count - 1}
       <span
-        class={classList('ads-input-otp-separator', classNames?.separator)}
+        class={classList('ads-input-otp-separator', typeof separator === 'string' && 'ads-input-otp-separator-shrink', classNames?.separator)}
         style={styleText(styles?.separator)}
-        >{#if typeof separator === 'string'}{separator}{:else}{@render separator(index)}{/if}</span
+        >{#if typeof separator === 'string'}<span class="ads-input-otp-separator-text">{separator}</span>{:else}{@render separator(index)}{/if}</span
       >
     {/if}
   {/each}
@@ -212,6 +242,8 @@
 <style>
   .ads-input-otp {
     display: inline-flex;
+    /* In a flex row the cells shrink too, instead of going past its end. */
+    min-width: 0;
     max-width: 100%;
     align-items: center;
     gap: var(--ads-input-otp-gap);
@@ -223,5 +255,19 @@
     flex: none;
     align-items: center;
     color: var(--ads-color-text);
+  }
+
+  /* A long text between the cells is cut, so that the cells keep room for a character. */
+  .ads-input-otp-separator-shrink {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-input-otp-separator-text {
+    min-width: 0;
+    max-width: 3em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

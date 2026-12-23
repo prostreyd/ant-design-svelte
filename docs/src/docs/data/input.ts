@@ -11,9 +11,9 @@ export const demos: DemoMeta[] = [
       '<code>bind:value</code> синхронизирует переменную с полем; <code>onchange</code> получает новый текст и событие правки при каждом изменении: нативное <code>input</code> или <code>compositionend</code>, если браузер (например, Firefox) завершает IME-композицию раньше последнего события <code>input</code>. У поля нет собственной подписи: дайте ему имя (см. «Доступные имена»).',
       '<code>bind:value</code> 让变量与输入框保持同步；每次编辑时 <code>onchange</code> 会收到新文本和该次编辑的事件：原生 <code>input</code> 事件；若浏览器（例如 Firefox）在最后一个 <code>input</code> 事件之前结束输入法组合，则为 <code>compositionend</code> 事件。输入框自身没有标签，请为其命名（见“可访问名称”）。')),
   demo('sizes', l('Sizes', 'Размеры', '三种大小'),
-    l('<code>large</code> is 40px high, <code>medium</code> 32px, <code>small</code> 24px. <code>middle</code> and <code>default</code> are accepted as compatibility aliases of <code>medium</code>.',
-      '<code>large</code> — 40px, <code>medium</code> — 32px, <code>small</code> — 24px. <code>middle</code> и <code>default</code> принимаются как совместимые алиасы <code>medium</code>.',
-      '<code>large</code> 高 40px，<code>medium</code> 32px，<code>small</code> 24px。<code>middle</code> 与 <code>default</code> 作为 <code>medium</code> 的兼容别名被接受。')),
+    l('<code>large</code> is 40px high, <code>medium</code> 32px, <code>small</code> 24px. On a screen narrower than 400px they are 36px, 28px and 24px. <code>middle</code> and <code>default</code> are accepted as compatibility aliases of <code>medium</code>.',
+      '<code>large</code> — 40px, <code>medium</code> — 32px, <code>small</code> — 24px. На экране уже 400px — 36px, 28px и 24px. <code>middle</code> и <code>default</code> принимаются как совместимые алиасы <code>medium</code>.',
+      '<code>large</code> 高 40px，<code>medium</code> 32px，<code>small</code> 24px。屏幕窄于 400px 时分别为 36px、28px 和 24px。<code>middle</code> 与 <code>default</code> 作为 <code>medium</code> 的兼容别名被接受。')),
   demo('variants', l('Variants', 'Варианты', '形态变体'),
     l('Four looks: <code>outlined</code>, <code>filled</code>, <code>borderless</code> and <code>underlined</code>. The borderless field draws a focus outline, because it has no border to change.',
       'Четыре вида: <code>outlined</code>, <code>filled</code>, <code>borderless</code> и <code>underlined</code>. У поля без границы при фокусе рисуется контур, потому что менять нечего.',
@@ -31,9 +31,9 @@ export const demos: DemoMeta[] = [
       '<code>prefix</code> и <code>suffix</code> принимают текст или snippet и находятся внутри границы. Поле остаётся на месте, когда они появляются или исчезают.',
       '<code>prefix</code> 与 <code>suffix</code> 可传入文本或 snippet，位于边框内部。它们出现或消失时输入框保持原位。')),
   demo('addons', l('Addons', 'Дополнения снаружи', '前置/后置标签'),
-    l('<code>addonBefore</code> and <code>addonAfter</code> are cells outside the border, plain text or a snippet. React marks them deprecated in favor of <code>Space.Compact</code>, which this library does not have yet.',
-      '<code>addonBefore</code> и <code>addonAfter</code> — ячейки снаружи границы: текст или snippet. В React они помечены как устаревшие в пользу <code>Space.Compact</code>, которого в этой библиотеке пока нет.',
-      '<code>addonBefore</code> 与 <code>addonAfter</code> 是边框外的单元格，可为文本或 snippet。React 已将其标为弃用（推荐 <code>Space.Compact</code>），本库暂无该组件。')),
+    l('<code>addonBefore</code> and <code>addonAfter</code> are cells outside the border, plain text or a snippet. To join a field with a button or another field, use <code>SpaceCompact</code> of the Space component; React marks the addons deprecated in its favor.',
+      '<code>addonBefore</code> и <code>addonAfter</code> — ячейки снаружи границы: текст или snippet. Чтобы соединить поле с кнопкой или другим полем, используйте <code>SpaceCompact</code> из компонента Space; в React дополнения помечены как устаревшие в его пользу.',
+      '<code>addonBefore</code> 与 <code>addonAfter</code> 是边框外的单元格，可为文本或 snippet。若要将输入框与按钮或其他输入框相连，请使用 Space 组件的 <code>SpaceCompact</code>；React 已将前后置标签标为弃用并推荐它。')),
   demo('clear', l('Clear button', 'Кнопка очистки', '可清除'),
     l('<code>allowClear</code> shows a native button while there is text. A press does not take focus from the field, and focus stays in it afterwards. The object form sets the accessible name, the tab index and the icon.',
       '<code>allowClear</code> показывает нативную кнопку, пока есть текст. Нажатие не забирает фокус у поля, и после него фокус остаётся в поле. Объектная форма задаёт доступное имя, tabindex и иконку.',
@@ -108,7 +108,7 @@ const COUNT_TYPE = '{ max?: number; strategy?: (value: string) => number; show?:
 const nativeRow = (element: string, extra: L10n): ApiRow =>
   row('native attributes', extra, element, '—');
 
-const sizeRow = row('size', l('Size of the field: 40px, 32px or 24px high. <code>middle</code> and <code>default</code> are compatibility aliases of <code>medium</code>. In a <code>SpaceCompact</code> a control without a <code>size</code> takes the one of the block.', 'Размер поля: высота 40px, 32px или 24px. <code>middle</code> и <code>default</code> — совместимые алиасы <code>medium</code>. В <code>SpaceCompact</code> элемент без своего <code>size</code> берёт размер блока.', '输入框大小：高度 40px、32px 或 24px。<code>middle</code> 与 <code>default</code> 为 <code>medium</code> 的兼容别名。在 <code>SpaceCompact</code> 中，未指定 <code>size</code> 的控件采用区块尺寸。'), SIZE_TYPE, "'medium'");
+const sizeRow = row('size', l('Size of the field: 40px, 32px or 24px high (36px, 28px or 24px on a screen narrower than 400px). <code>middle</code> and <code>default</code> are compatibility aliases of <code>medium</code>. In a <code>SpaceCompact</code> a control without a <code>size</code> takes the one of the block.', 'Размер поля: высота 40px, 32px или 24px (на экране уже 400px — 36px, 28px или 24px). <code>middle</code> и <code>default</code> — совместимые алиасы <code>medium</code>. В <code>SpaceCompact</code> элемент без своего <code>size</code> берёт размер блока.', '输入框大小：高度 40px、32px 或 24px（屏幕窄于 400px 时为 36px、28px 或 24px）。<code>middle</code> 与 <code>default</code> 为 <code>medium</code> 的兼容别名。在 <code>SpaceCompact</code> 中，未指定 <code>size</code> 的控件采用区块尺寸。'), SIZE_TYPE, "'medium'");
 const variantRow = row('variant', l('Visual variant. The borderless field draws a focus outline.', 'Визуальный вариант. У поля без границы при фокусе рисуется контур.', '视觉形态。无边框形态聚焦时会绘制轮廓。'), VARIANT_TYPE, "'outlined'");
 const statusRow = row('status', l('Validation look. <code>error</code> also sets <code>aria-invalid="true"</code>; <code>warning</code> changes only the look.', 'Вид проверки. <code>error</code> ещё ставит <code>aria-invalid="true"</code>; <code>warning</code> меняет только вид.', '校验外观。<code>error</code> 还会设置 <code>aria-invalid="true"</code>；<code>warning</code> 仅改变外观。'), "'error' | 'warning'");
 

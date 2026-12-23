@@ -147,6 +147,33 @@ describe('InputOTP', () => {
     expect(focused()).toBe(2);
   });
 
+  it('typing: the character a cell already shows moves the focus on too, so a retyped code is right', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, initial: '1234', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('1956');
+    expect(parentValue()).toBe('1956');
+    expect(focused()).toBe(3);
+  });
+
+  it('typing: the shown character again in the last cell keeps the focus there', async () => {
+    const user = userEvent.setup();
+    render(InputOTP, { props: { ...named, length: 3, value: '123' } });
+    await user.click(cells()[2]);
+    await user.keyboard('3');
+    expect(focused()).toBe(2);
+    expect(values()).toEqual(['1', '2', '3']);
+  });
+
+  it('typing: the character of the mask over a masked cell does not move the focus (the cell cannot tell what was typed)', async () => {
+    render(FieldHarness, { props: { component: InputOTP, initial: 'abc', mask: '*', ...named, length: 3 } });
+    cells()[0].focus();
+    await fireEvent.input(cells()[0]);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(focused()).toBe(0);
+    expect(parentValue()).toBe('abc');
+  });
+
   it('typing: any character is accepted, not only digits', async () => {
     const user = userEvent.setup();
     render(InputOTP, { props: { ...named, length: 3 } });
@@ -323,6 +350,32 @@ describe('InputOTP', () => {
     await fireEvent.paste(cells()[1], { clipboardData: { getData: () => '' } });
     expect(parentValue()).toBe('123');
     expect(oninput).not.toHaveBeenCalled();
+  });
+
+  it.each(['123 456', '123-456', ' 12\u00a034\u201356\n', '1 2 3 4 5 6'])('paste: the spaces and hyphens of a copied code (%j) are dropped', async (text) => {
+    const onchange = vi.fn();
+    render(FieldHarness, { props: { component: InputOTP, ...named, length: 6, onchange } });
+    await fireEvent.paste(cells()[0], { clipboardData: { getData: () => text } });
+    expect(parentValue()).toBe('123456');
+    expect(onchange).toHaveBeenCalledExactlyOnceWith('123456');
+  });
+
+  it('paste: only spaces and hyphens change nothing', async () => {
+    const oninput = vi.fn();
+    render(FieldHarness, { props: { component: InputOTP, initial: '123', ...named, length: 4, oninput } });
+    await fireEvent.paste(cells()[1], { clipboardData: { getData: () => ' - ' } });
+    expect(parentValue()).toBe('123');
+    expect(oninput).not.toHaveBeenCalled();
+  });
+
+  it('typing: a whole code arriving in one cell (autofill) loses its spaces and hyphens too; only those change nothing', async () => {
+    render(FieldHarness, { props: { component: InputOTP, ...named, length: 6 } });
+    cells()[0].value = '123-456';
+    await fireEvent.input(cells()[0]);
+    expect(parentValue()).toBe('123456');
+    cells()[1].value = ' - ';
+    await fireEvent.input(cells()[1]);
+    expect(parentValue()).toBe('123456');
   });
 
   it('paste: the same text over the same characters is not a change', async () => {
@@ -558,6 +611,18 @@ describe('InputOTP', () => {
     expect(parentValue()).toBe('你');
     expect(oninput).toHaveBeenCalledTimes(1);
     expect(cells()[0].value).toBe('你');
+  });
+
+  it('IME: a composition that ends with the character the cell already shows moves the focus on', async () => {
+    render(InputOTP, { props: { ...named, length: 3, value: '你好' } });
+    const first = cells()[0];
+    first.focus();
+    await fireEvent.compositionStart(first);
+    await fireEvent.input(first);
+    expect(focused()).toBe(0);
+    await fireEvent.compositionEnd(first);
+    await vi.waitFor(() => expect(focused()).toBe(1));
+    expect(values()).toEqual(['你', '好', '']);
   });
 
   // --- Parts, attributes ---

@@ -186,10 +186,19 @@ after every cell but the last. The group is `role="group"`; the `aria-label` / `
 the group (they reach the `<div>`); each cell is named `Character i of n` (English; a locale mechanism is reserved for
 v1.1). `focus()` goes to the first empty cell (the last one when all are filled) and `blur()` to whichever cell has focus.
 
+**The same character again** (2026-12-23): typing the character a cell already shows moves the focus on like any other, so
+a code typed over an old one is right (1234, then 1956). It is not a change: `oninput` and `onchange` are not called. Under a
+`mask` the shown character says nothing about the typed one, so typing the mask character itself does nothing.
+
+**Copied codes** (2026-12-23, maintainer's decision): the spaces and hyphens of a pasted text are dropped, because codes are
+copied as "123 456" or "123-456"; the same for several characters that arrive in a cell at once (autofill). A text of only
+those changes nothing. A single space or hyphen typed by hand is still a character.
+
 **Less room** (2026-12-03): a cell is as wide as the field is high; where the group has less room than the cells and separators
 ask for, the cells shrink together and the group stays inside its container, as in React (black box: 22 px cells in 238 px;
 Vue has no OTP). The limit is the width of the container: inside a grid column whose width follows its content there is nothing
-to measure against, and the column has to be bounded (`grid-template-columns: minmax(0, 1fr)`).
+to measure against, and the column has to be bounded (`grid-template-columns: minmax(0, 1fr)`). In a flex row the group
+shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and ends with an ellipsis past that.
 
 ## Поведение / Behavior (shared)
 
@@ -225,7 +234,15 @@ to measure against, and the column has to be bounded (`grid-template-columns: mi
 - **Count.** The default count is the length of the string in Unicode code points (an emoji outside the Basic
   Multilingual Plane counts 1, a combined emoji sequence counts as several); `count.strategy` replaces it. Over a
   soft `count.max` the count part gets the error class.
+  The count sets its own direction: "3 / 20" is not turned around in a right-to-left page (2026-12-23).
   The count is linked to the input by `aria-describedby` and is not a live region (it would announce every key).
+- **Long texts beside the field** (2026-12-23, maintainer's decision). With too little room the native input gives up its
+  width first, down to 3em (at most half of the field); the field itself beside an addon or a search button goes down to 4em
+  (at most a third). Only then the texts beside it shrink and end with an ellipsis: `prefix`, `suffix`, `addonBefore`,
+  `addonAfter`, a count with a `formatter`, `clearIcon`, `searchIcon` and `enterButton`. A snippet as `prefix`, `suffix` or an
+  addon keeps its width, because it may hold controls whose focus ring must not be cut; its content is the consumer's to
+  bound. `iconRender` is cut without an ellipsis. In a text area the count is cut at the width of the area and a text as the
+  clear icon at half of it.
 - **Layout stability.** Toggling `status`, `loading`, `visible`, `disabled`, the clear icon and the count never
   changes the size of the control or the position of its neighbours; the `InputSearch` button and the password
   toggle have a fixed size (checked in the browser with text of different widths, in all sizes).
@@ -245,6 +262,9 @@ to measure against, and the column has to be bounded (`grid-template-columns: mi
 - Focus: `:focus-visible` on the input (and on the buttons) draws the outline from the design tokens, at least
   3:1 against the page. The focused look of a mouse click on the field (border color and ring) is the "active"
   state of the React page and is not a keyboard-only cue.
+- A field with a `status` keeps the color of its border when it is focused, so it draws the focus outline (2px,
+  `--ads-color-focus-outline`) on every variant, as `borderless` does (2026-12-23, maintainer's decision; before that only a
+  shadow of 6 to 20 % told the focus). In a text field the browser counts a mouse click as `:focus-visible` too.
 - Non-text contrast (WCAG 1.4.11) and text contrast: on `tokens-accessible.css` in the light theme and on the
   dark theme the border of the field against the page, the placeholder against the field (4.5:1), the clear icon
   and the focus ring reach their ratios in the rest, hover and focus states; the default light set is Ant Design's
