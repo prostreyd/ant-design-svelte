@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- `Modal` and `Drawer`: when Tab or Shift+Tab goes around the end, or comes in after a press on the mask, the element that takes focus
+  is scrolled into view. With content taller than the window focus went to an element off the screen.
 - `Modal`: in a narrow window with a scrollbar that takes room, the card no longer goes under the scrollbar and has equal margins on both sides.
 
 ## [0.34.1] - 2026-12-23

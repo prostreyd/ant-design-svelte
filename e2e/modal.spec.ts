@@ -640,3 +640,99 @@ test.describe('the static dialogs (R15)', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 });
+
+test.describe('Tab around a Modal taller than the window (R9; specs/overlay.md, O3)', () => {
+  const wrapper = (page: Page) => page.locator('.ads-modal-wrapper').first();
+  const close = (page: Page) => page.locator('.ads-modal-close').first();
+  const ok = (page: Page) => page.locator('[data-ads-modal-ok]').first();
+  const top = (page: Page) => wrapper(page).evaluate((element) => element.scrollTop);
+  const scrollTo = (page: Page, position: number) => wrapper(page).evaluate((element, y) => void (element.scrollTop = y), position);
+  const focusInPlace = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).focus({ preventScroll: true }));
+  const pageTop = (page: Page) => page.evaluate(() => window.scrollY);
+
+  /** The page is scrolled too and can still scroll (`scrollLock: false`): a jump of it would show. */
+  async function openLong(page: Page, patch: Record<string, unknown> = {}): Promise<void> {
+    await reduce(page);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await open(page, { lines: 60, scrollLock: false, ...patch });
+    expect(await wrapper(page).evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(500);
+  }
+
+  for (const viewport of [{ width: 1400, height: 900 }, { width: 390, height: 800 }]) {
+    test(`Tab on the last element shows the first one, ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openLong(page);
+      await scrollTo(page, 100_000);
+      await focusInPlace(ok(page));
+      await expect(close(page)).not.toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(close(page)).toBeFocused();
+      await expect(close(page)).toBeInViewport({ ratio: 1 });
+      expect(await pageTop(page)).toBe(300);
+    });
+
+    test(`Shift+Tab on the first element shows the last one, ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openLong(page);
+      await expect(close(page)).toBeFocused();
+      await expect(ok(page)).not.toBeInViewport();
+      await page.keyboard.press('Shift+Tab');
+      await expect(ok(page)).toBeFocused();
+      await expect(ok(page)).toBeInViewport({ ratio: 1 });
+      expect(await pageTop(page)).toBe(300);
+    });
+  }
+
+  test('after a press on the mask, Tab shows the first element and Shift+Tab the last', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openLong(page, { mask: { closable: false } });
+    const onBody = () => page.evaluate(() => document.activeElement === document.body);
+    await scrollTo(page, 100_000);
+    await page.mouse.click(60, 450);
+    await expect.poll(onBody).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(close(page)).toBeFocused();
+    await expect(close(page)).toBeInViewport({ ratio: 1 });
+    await scrollTo(page, 0);
+    await page.mouse.click(60, 450);
+    await expect.poll(onBody).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    await expect(ok(page)).toBeFocused();
+    await expect(ok(page)).toBeInViewport({ ratio: 1 });
+    expect(await pageTop(page)).toBe(300);
+  });
+
+  test('a scroll area inside the Modal scrolls too, to where an ordinary Tab puts the element', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openLong(page, { footer: null, styles: { body: 'height: 1500px; overflow: auto' } });
+    const field = page.getByTestId('field');
+    // The close button and the field are all there is: Tab between them is the browser's own, Shift+Tab goes around.
+    await expect(close(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    // Firefox stops on the scroll area itself first.
+    if (await page.locator('.ads-modal-body').first().evaluate((element) => element === document.activeElement)) await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ ratio: 0.8 });
+    const ordinary = (await rect(field)).y;
+    await page.locator('.ads-modal-body').first().evaluate((element) => void (element.scrollTop = 0));
+    await scrollTo(page, 0);
+    await focusInPlace(close(page));
+    await expect(field).not.toBeInViewport();
+    await page.keyboard.press('Shift+Tab');
+    await expect(field).toBeFocused();
+    await expect.poll(async () => Math.abs((await rect(field)).y - ordinary)).toBeLessThanOrEqual(1);
+    expect(await pageTop(page)).toBe(300);
+  });
+
+  test('nothing scrolls when the element is already in view', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openLong(page);
+    await scrollTo(page, 40);
+    await focusInPlace(ok(page));
+    await expect(close(page)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(close(page)).toBeFocused();
+    expect(await top(page)).toBe(40);
+    expect(await pageTop(page)).toBe(300);
+  });
+});

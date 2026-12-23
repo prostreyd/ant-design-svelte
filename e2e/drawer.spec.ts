@@ -834,3 +834,33 @@ test.describe('resizing (R16)', () => {
     expect(await log(page)).not.toContain('close');
   });
 });
+
+test.describe('Tab around a Drawer with a long body (R9; specs/overlay.md, O3)', () => {
+  const last = (page: Page) => page.getByTestId('nested-opener');
+
+  for (const viewport of [{ width: 1400, height: 900 }, { width: 390, height: 800 }]) {
+    test(`Shift+Tab on the first element shows the last one, and the page stays, ${viewport.width} px`, async ({ page }) => {
+      await reduce(page);
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => window.scrollTo(0, 300));
+      await open(page, { lines: 60 });
+      await page.getByRole('button', { name: 'Close' }).focus();
+      await expect(last(page)).not.toBeInViewport();
+      await page.keyboard.press('Shift+Tab');
+      await expect(last(page)).toBeFocused();
+      await expect(last(page)).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(300);
+    });
+  }
+
+  test('after a press on the mask, Shift+Tab shows the last element', async ({ page }) => {
+    await reduce(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(page, { lines: 60, mask: { closable: false } });
+    await page.mouse.click(60, 450);
+    await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    await expect(last(page)).toBeFocused();
+    await expect(last(page)).toBeInViewport({ ratio: 1 });
+  });
+});
