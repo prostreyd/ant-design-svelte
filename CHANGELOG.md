@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.35.3] - 2026-12-24
+
 ### Fixed
 
 - `Tooltip`, `Popover`, `Popconfirm` and `Dropdown`: `arrow={null}` no longer stops the page with an error.
