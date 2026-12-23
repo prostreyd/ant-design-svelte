@@ -39,6 +39,10 @@ registry.
    stays in its line.
 2. Add the route `src/routes/[[lang=lang]]/components/<component>/+page.svelte` and an entry in `componentPages` of
    `pages.ts`; in `componentGroups` set the component's `phase` to `'now'` and give it a `path`.
+   The catalogue loads the prerendered article inside the current shell. The shared layout discovers the route,
+   and the build generates a compressed `article.bin` for each language. Use matching `<prefix>.title` and
+   `<prefix>.lead` translation keys so that the first screen agrees with the full page. Keep the numbered examples
+   and their `?raw` imports in `src/docs/<component>-examples.ts`. Direct visits use the full HTML.
 3. Add the texts to `strings.ts` in all three languages.
    The card of the component on the overview page shows its name and a silhouette. A silhouette is drawn in
    `components/Wireframe.svelte` and the name is in `WIREFRAMES` in `src/docs/overview.ts`; a test fails until the list

@@ -1,15 +1,15 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation';
-  import { page } from '$app/state';
   import { Menu } from 'svelte-ant-design';
+  import { currentPath } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
   import { componentItems, docsItems, sectionItems } from '#docs/nav-menu';
-  import { logicalPath, sectionOf } from '#docs/pages';
+  import { sectionOf } from '#docs/pages';
   import Icon from './Icon.svelte';
 
   const t = useT();
   let open = $state(false);
-  const current = $derived(logicalPath(page.route.id));
+  const current = $derived(currentPath());
   const section = $derived(sectionOf(current));
 
   afterNavigate(() => (open = false));

@@ -91,6 +91,17 @@ describe('translations', () => {
 });
 
 describe('page registry', () => {
+  it('uses the same introduction while loading and on the full component page', () => {
+    for (const page of allPages) {
+      if (page.section !== 'components' || page.path === '/components/') continue;
+      const lead = page.title.replace(/\.title$/, '.lead');
+      expect(lead, page.path).toMatch(/\.lead$/);
+      expect(Object.hasOwn(strings, lead), page.path).toBe(true);
+      const route = read(join('docs/src/routes/[[lang=lang]]', page.path, '+page.svelte'));
+      expect(route, page.path).toContain(`<T k="${lead}"`);
+    }
+  });
+
   it('has one route file per registered page', () => {
     for (const page of allPages) {
       const file = join(root, 'docs/src/routes/[[lang=lang]]', page.path, '+page.svelte');

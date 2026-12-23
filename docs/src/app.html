@@ -14,6 +14,21 @@
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         } catch (e) {}
       })();
+      // The static example toolbar can be used while the application is downloading.
+      document.addEventListener('click', async (event) => {
+        const button = event.target.closest?.('button[data-copy-done]');
+        if (!button) return;
+        const demo = button.closest('.demo');
+        const source = demo.querySelector('code[data-source]');
+        if (!source) return;
+        const status = demo.querySelector('.demo-act [role="status"]');
+        try {
+          await navigator.clipboard.writeText(source.textContent);
+          if (button.dataset.copyDone) status.textContent = button.dataset.copyDone;
+        } catch {
+          if (button.dataset.copyFailed) status.textContent = button.dataset.copyFailed;
+        }
+      });
     </script>
     %sveltekit.head%
   </head>

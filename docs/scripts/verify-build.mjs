@@ -52,9 +52,14 @@ function fileFor(path) {
   return existsSync(direct) && statSync(direct).isFile() ? direct : null;
 }
 
+// An escaped Svelte example can itself contain href, src, id or name attributes.
+function withoutExamples(html) {
+  return html.replace(/<code data-source="[^"]*">[\s\S]*?<\/code>/g, '');
+}
+
 function idsOf(file) {
   const ids = new Set();
-  for (const m of read(file).matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)')/g)) ids.add(m[1] ?? m[2]);
+  for (const m of withoutExamples(read(file)).matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)')/g)) ids.add(m[1] ?? m[2]);
   return ids;
 }
 
@@ -73,7 +78,7 @@ for (const page of pages) {
   if (pageUrl === '/404.html') continue;
 
   // --- links and assets
-  for (const m of html.matchAll(attribute)) {
+  for (const m of withoutExamples(html).matchAll(attribute)) {
     const raw = (m[3] ?? m[4]).replace(/&amp;/g, '&');
     if (!raw || /^(mailto:|tel:|javascript:|data:)/.test(raw)) continue;
 

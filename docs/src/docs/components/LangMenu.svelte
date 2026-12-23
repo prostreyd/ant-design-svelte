@@ -2,13 +2,14 @@
   import { page } from '$app/state';
   import { href } from '#docs/href';
   import { LANG_INFO, LANGS } from '#docs/i18n';
+  import { currentPath } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
-  import { localize, logicalPath } from '#docs/pages';
+  import { localize } from '#docs/pages';
   import Icon from './Icon.svelte';
 
   const t = useT();
   let open = $state(false);
-  const path = $derived(logicalPath(page.route.id));
+  const path = $derived(currentPath());
 
   function onWindowClick(event: MouseEvent) {
     if (!(event.target as Element).closest('.langwrap')) open = false;

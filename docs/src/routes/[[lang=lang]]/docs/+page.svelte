@@ -13,7 +13,10 @@
 <Crumbs items={[{ label: t('nav.docs'), href: localHref('/docs/') }, { label: t('d.intro') }]} />
 <h1><T k="d.intro" /></h1>
 <p class="lede"><T k="intro.lead" /></p>
-<div class="callout"><T k="intro.callout" /></div>
+<div class="callout">
+  <T k="intro.callout" />
+  <a href="https://ant.design/docs/spec/introduce" style="text-decoration: underline">{t('ft.antd')} ↗</a>
+</div>
 
 <h2 id="features"><T k="intro.h.feat" /></h2>
 <ul>

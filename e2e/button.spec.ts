@@ -156,14 +156,38 @@ test.describe('Button visual states', () => {
   });
 
   test('focus ring appears for keyboard focus and not for mouse focus', async ({ page }) => {
-    const outlineColor = await resolveToken(page, 'outline-color', '--ads-color-focus-outline');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const hover = await resolveToken(page, 'color', '--ads-color-primary-text-hover');
 
     // Keyboard focus: the first Tab stop is the default button.
     const keyboardTarget = page.getByTestId('default');
+    const text = await computed(keyboardTarget, 'color');
+    const border = await computed(keyboardTarget, 'border-top-color');
     await page.keyboard.press('Tab');
     await expect(keyboardTarget).toBeFocused();
     expect(await computed(keyboardTarget, 'outline-style')).toBe('solid');
-    expect(await computed(keyboardTarget, 'outline-color')).toBe(outlineColor);
+    await expect(keyboardTarget).toHaveCSS('color', text);
+    await expect(keyboardTarget).toHaveCSS('border-top-color', border);
+    await expect(keyboardTarget).toHaveCSS('outline-width', '2px');
+    await expect(keyboardTarget).toHaveCSS('outline-offset', '1px');
+    const outline = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.outlineColor = 'color-mix(in srgb, var(--ads-color-focus-outline) 86%, transparent)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).outlineColor;
+      probe.remove();
+      return color;
+    });
+    await expect(keyboardTarget).toHaveCSS('outline-color', outline);
+    const ring = await computed(keyboardTarget, 'outline');
+
+    await keyboardTarget.hover();
+    await expect(keyboardTarget).toHaveCSS('color', hover);
+    await expect(keyboardTarget).toHaveCSS('border-top-color', hover);
+    await expect(keyboardTarget).toHaveCSS('outline', ring);
+    await page.mouse.move(0, 0);
+    await expect(keyboardTarget).toHaveCSS('border-top-color', border);
+    await expect(keyboardTarget).toHaveCSS('outline', ring);
 
     // Mouse focus: clicking a different button must not show the focus ring.
     const mouseTarget = page.getByTestId('primary');
@@ -262,6 +286,11 @@ type Rgba = { r: number; g: number; b: number; a: number };
 async function installContrastHelpers(page: Page): Promise<void> {
   await page.evaluate(() => {
     const parse = (value: string): Rgba => {
+      // Browsers serialize color-mix results as color(srgb ...) with channels in [0, 1].
+      if (value.startsWith('color(srgb ')) {
+        const [r, g, b, a = 1] = value.slice(11, -1).split(/[ /]+/).map(Number);
+        return { r: r * 255, g: g * 255, b: b * 255, a };
+      }
       const m = value.match(/rgba?\(([^)]+)\)/);
       if (!m) throw new Error(`Unsupported colour: ${value}`);
       const [r, g, b, a = '1'] = m[1].split(/[ ,/]+/).filter(Boolean);
@@ -374,7 +403,7 @@ for (const theme of ['light', 'dark'] as const) {
       for (const { id, focusVisible, ratio, ring } of results) {
         if (!focusVisible) failures.push(`${id} not focus-visible`);
         if (ratio < 4.5) failures.push(`${id} text ${ratio.toFixed(2)}`);
-        if (ring < 3) failures.push(`${id} ring ${ring.toFixed(2)}`);
+        if (!(ring >= 3)) failures.push(`${id} ring ${ring.toFixed(2)}`);
       }
       expect(failures).toEqual([]);
     });
@@ -401,7 +430,7 @@ test.describe('Button state colours', () => {
 
   test('primary: keyboard focus keeps the inverse text on the solid fill', async ({ page }) => {
     const inverse = await resolveToken(page, 'color', '--ads-color-text-inverse');
-    const fill = await resolveToken(page, 'background-color', '--ads-color-primary-solid-hover');
+    const fill = await resolveToken(page, 'background-color', '--ads-color-primary-solid');
     const button = page.getByTestId('m-primary-plain-solid');
 
     await page.keyboard.press('Tab');

@@ -51,5 +51,5 @@ export const tokenRows: TokenRow[] = [
   { name: "--ads-button-text-hover-bg", description: { en: "Background of the text type on hover.", ru: "Фон текстовой кнопки при наведении.", zh: "text 类型悬停时的背景。" }, value: "rgba(0, 0, 0, 0.04)" },
   { name: "--ads-button-loading-opacity", description: { en: "Opacity of a loading button. The dark theme and <code>tokens-accessible.css</code> set it to 1.", ru: "Прозрачность кнопки в загрузке. Тёмная тема и <code>tokens-accessible.css</code> задают 1.", zh: "加载中按钮的不透明度。深色主题与 <code>tokens-accessible.css</code> 将其设为 1。" }, value: "0.65" },
   { name: "--ads-color-danger-solid", description: { en: "Fill of a danger button. <code>tokens-accessible.css</code> darkens it to #d9363e.", ru: "Заливка danger-кнопки. <code>tokens-accessible.css</code> затемняет её до #d9363e.", zh: "危险按钮的填充色。<code>tokens-accessible.css</code> 会将其加深为 #d9363e。" }, value: "#ff4d4f" },
-  { name: "--ads-color-focus-outline", description: { en: "Colour of the focus ring.", ru: "Цвет кольца фокуса.", zh: "焦点环颜色。" }, value: "#1677ff" },
+  { name: "--ads-color-focus-outline", description: { en: "Base colour of the keyboard focus ring.", ru: "Базовый цвет обводки при фокусе с клавиатуры.", zh: "键盘焦点环的基础颜色。" }, value: "#1677ff" },
 ];

@@ -52,6 +52,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   `variant`, a key of its own, a section of the language packages, the direction and theme of what it moves to the end of
   the page, and its rows in the shared tests; what it does not take is written in its specification.
 
+## [0.33.1] - 2026-12-22
+
+### Fixed
+
+- Button keeps its resting colors when focused by keyboard. The focus ring sits closer to the button
+  and stays visible when the pointer hovers over it.
+
+### Documentation
+
+- A popup example responds to the first hover even when the pointer reaches it before the scroll observer runs.
+- Long translated component headings wrap on narrow screens. Examples that need JavaScript to link
+  labels to custom controls now initialize without waiting for a scroll.
+- Opening any component from the catalogue updates the URL and introduction immediately, keeps the
+  header and menu in place, and loads the prerendered article separately. Examples become interactive near the
+  viewport. The copy, playground and source icons stay in place and work while the application loads.
+- Component pages highlight source code on first reveal and render nearby examples first during navigation.
+  New pages open at their destination without scrolling up from the previous page.
+  Slower transitions show a progress bar and a spinner below the component introduction.
+- Example code panels now expand and collapse smoothly and respect reduced motion.
+  Tab reaches Hide code and Edit code before the code block, which only takes focus when lines overflow horizontally.
+- On the home page, Get Started opens the component catalogue and Installation opens the setup guide.
+  The introduction now links to the Ant Design design language.
+
 ## [0.33.0] - 2026-12-18
 
 ### Added

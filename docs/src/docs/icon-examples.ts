@@ -16,6 +16,8 @@ export interface IconExample {
 
 /** The parts a source file imports, by their `./name.part.svelte` path. */
 function partsOf(source: string): string[] {
+  // The prerendered source already includes the imported parts.
+  if (source.includes('.part.svelte -->')) return [];
   return [...source.matchAll(/from '\.\/([\w-]+\.part\.svelte)'/g)].map((match) => match[1]);
 }
 

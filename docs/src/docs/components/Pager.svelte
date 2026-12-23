@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { page } from '$app/state';
   import { localHref } from '#docs/href';
+  import { currentPath } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
-  import { componentPages, docsPages, logicalPath } from '#docs/pages';
+  import { componentPages, docsPages } from '#docs/pages';
 
   let { section }: { section: 'docs' | 'components' } = $props();
   const t = useT();
   const pages = $derived(section === 'docs' ? docsPages : componentPages);
-  const index = $derived(pages.findIndex((p) => p.path === logicalPath(page.route.id)));
+  const current = $derived(currentPath());
+  const index = $derived(pages.findIndex((p) => p.path === current));
   const previous = $derived(index > 0 ? pages[index - 1] : undefined);
   const next = $derived(index >= 0 && index < pages.length - 1 ? pages[index + 1] : undefined);
 </script>
