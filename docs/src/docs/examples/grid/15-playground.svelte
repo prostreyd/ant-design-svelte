@@ -69,7 +69,9 @@
   }
 
   .box {
+    overflow: hidden;
     padding: 8px 4px;
+    text-overflow: ellipsis;
     text-align: center;
     font-size: 13px;
     color: var(--ads-color-text);
