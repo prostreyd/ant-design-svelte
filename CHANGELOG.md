@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
-## [0.34.0] - 2026-12-19
+## [0.34.0] - 2026-12-23
 
 ### Added
 
