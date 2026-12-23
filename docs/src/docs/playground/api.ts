@@ -41,6 +41,8 @@ export const COMPONENT_API: Record<string, Source[]> = {
   ],
   TreeNode: [{ page: 'tree', table: 'nodeRows' }],
   Empty: [{ page: 'empty', table: 'apiRows' }],
+  Alert: [{ page: 'alert', table: 'apiRows' }],
+  AlertErrorBoundary: [{ page: 'alert', table: 'boundaryRows' }],
   Badge: [{ page: 'badge', table: 'apiRows' }],
   BadgeRibbon: [{ page: 'badge', table: 'ribbonRows' }],
   Skeleton: [{ page: 'skeleton', table: 'apiRows' }],

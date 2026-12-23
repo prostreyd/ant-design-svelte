@@ -57,6 +57,7 @@ const CASES: Record<string, Case> = {
   TreeNode: { child: 'style' },
   DirectoryTree: { props: { treeData: [{ key: 'a', title: 'A' }] } },
   Empty: {},
+  Alert: { props: { title: 'Saved' } },
   Divider: { props: { children } },
   Tag: { props: { children } },
   CheckableTag: { props: { children } },
@@ -110,6 +111,7 @@ const CASES: Record<string, Case> = {
 
 /** The components that have none of these props. */
 const OTHERWISE: Record<string, string> = {
+  AlertErrorBoundary: 'draws its content, or an Alert whose look comes from the alert key of ConfigProvider',
   ModalHost: 'draws the windows of modal.info() and the rest, which take the props of Modal',
   MessageHost: 'draws the messages; their parts are held by tests/Message.test.ts',
   NotificationHost: 'draws the notifications; their parts are held by tests/Notification.test.ts',

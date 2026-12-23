@@ -131,6 +131,7 @@ new feature, is reserved (last column). Checked against the React API tables on 
 
 | Key | Component | Defaults | Reserved (React has, we do not) |
 |---|---|---|---|
+| `alert` | Alert | `variant`, `closable`, `closeIcon`, `successIcon`, `infoIcon`, `warningIcon`, `errorIcon` (the icons exist only in the key) | |
 | `badge` | Badge | — | |
 | `ribbon` | BadgeRibbon | — | |
 | `button` | Button (no `classNames` / `styles` yet) | `shape` | `color`, `variant`, `loadingIcon`, `autoInsertSpace` (not taken) |

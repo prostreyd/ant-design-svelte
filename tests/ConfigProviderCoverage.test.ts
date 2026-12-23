@@ -62,6 +62,7 @@ const NOT_DISABLED: Record<string, string> = {
 };
 const NOT_VARIANT: Record<string, string> = {
   Card: 'its variant is the look of a card, not of a field: the key card.variant',
+  Alert: 'its variant is the look of an alert: the key alert.variant',
   Divider: 'its variant is the style of the line: the key divider.variant',
   Tag: 'its variant is the look of a tag: the key tag.variant',
   Form: 'it is itself a source of variant (C8b)',
@@ -93,6 +94,7 @@ describe('ConfigProvider: every component takes the settings, or says why not', 
 
   /** The exported components that have no key, and why (Q10). */
   const NO_KEY: Record<string, string> = {
+    AlertErrorBoundary: 'it draws an Alert with the alert key',
     ConfigProvider: 'the provider itself',
     ModalHost: 'it draws the dialogs of the modal key',
     MessageHost: 'it takes the message key as a whole',
