@@ -543,3 +543,7 @@ absence checked). Words only. "(inferred)" marks what the reader concluded witho
   left; a layer that leaves with the last row; a store that calls `onclose` on every reason; a mounted host that takes the static
   calls; a pile with `inert` for buried rows and focus as well as hover. Theirs: class-driven or position-driven motion in every
   direction; one or two pause reasons; containers that live for good; independent holders.
+
+## Implementation notes (2026-12-24): the three views check
+
+- A word longer than the card breaks in `actions` (`e2e/labels.spec.ts`).

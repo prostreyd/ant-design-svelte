@@ -352,6 +352,7 @@
     justify-content: flex-end;
     gap: 8px;
     margin-block-start: var(--ads-notification-actions-gap);
+    overflow-wrap: anywhere;
   }
 
   /* The type, for a screen reader only. */
