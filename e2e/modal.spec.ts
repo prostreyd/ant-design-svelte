@@ -736,3 +736,39 @@ test.describe('Tab around a Modal taller than the window (R9; specs/overlay.md, 
     expect(await pageTop(page)).toBe(300);
   });
 });
+
+test.describe('Modal with texts longer than their room', () => {
+  for (const width of [320, 1100]) {
+    for (const name of ['dialog', 'static', 'text']) {
+      test(`${name} at ${width} px: every part stays in the card, nothing runs under the close button`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Another hash alone does not load the page again.
+        await page.goto('/#modal-tight');
+        await page.reload();
+        await page.getByRole('button', { name, exact: true }).click();
+        const card = page.locator('.ads-modal-content:visible');
+        await expect(card).toHaveCount(1);
+        await page.waitForTimeout(500);
+        const faults = await card.evaluate((element) => {
+          const out: string[] = [];
+          const edge = element.getBoundingClientRect();
+          const close = element.querySelector('.ads-modal-close')!.getBoundingClientRect();
+          for (const button of element.querySelectorAll('.ads-modal-footer .ads-btn')) {
+            const r = button.getBoundingClientRect();
+            if (r.left < edge.left || r.right > edge.right) out.push('a button is out of the card');
+          }
+          for (const text of element.querySelectorAll('.ads-modal-title, .ads-modal-confirm-description-alone')) {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            if (text.getBoundingClientRect().width < 100) out.push('no room for the text');
+            for (const line of range.getClientRects()) {
+              if (line.right > close.left && line.top < close.bottom && line.bottom > close.top) out.push('a line is under the close button');
+            }
+          }
+          return out;
+        });
+        expect(faults).toEqual([]);
+      });
+    }
+  }
+});

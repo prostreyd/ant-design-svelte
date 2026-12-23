@@ -3,6 +3,7 @@
   import Icon from '../internal/icons/Icon.svelte';
   import { classList, styleText } from '../internal/semantic.js';
   import Modal from './Modal.svelte';
+  import { resolveWidth } from './width.js';
   import { closeEntry, finalize, type ModalRecord } from './store.js';
   import type { ModalFooterContext, ModalText } from './types.js';
 
@@ -104,7 +105,7 @@
 
 {#snippet body()}
   <div
-    class={classList('ads-modal-confirm-body', !showIcon && 'ads-modal-confirm-body-plain', options.classNames?.confirmBody)}
+    class={classList('ads-modal-confirm-body', !showIcon && 'ads-modal-confirm-body-plain', options.closable && 'ads-modal-confirm-closable', options.classNames?.confirmBody)}
     style={styleText(options.styles?.confirmBody)}
   >
     {#if showIcon}
@@ -118,7 +119,7 @@
         {#if customIcon === undefined}
           <Icon name={iconName} />
         {:else if typeof customIcon === 'string'}
-          {customIcon}
+          <span class="ads-modal-confirm-icon-text">{customIcon}</span>
         {:else}
           {@render customIcon()}
         {/if}
@@ -159,7 +160,7 @@
   {mask}
   keyboard={options.keyboard}
   centered={options.centered}
-  width={options.width ?? 'var(--ads-modal-confirm-width)'}
+  width={resolveWidth(options.width, 'var(--ads-modal-confirm-width)')}
   zIndex={options.zIndex}
   container={options.container}
   {focusable}
@@ -181,7 +182,7 @@
   /* The row of a dialog: the icon at the start, the title and the text in one column beside it (the text under the title, in line with it). */
   .ads-modal-confirm-body {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: fit-content(30%) minmax(0, 1fr);
     column-gap: var(--ads-modal-confirm-icon-gap);
     align-items: start;
   }
@@ -194,9 +195,26 @@
     grid-column: 1;
     grid-row: 1;
     display: flex;
+    min-width: 0;
     margin-block-start: 1px;
     font-size: var(--ads-modal-confirm-icon-size);
     line-height: 1;
+  }
+
+  /* A text in the place of the icon: a long one is cut. */
+  .ads-modal-confirm-icon-text {
+    margin: -0.25em -2px;
+    padding: 0.25em 2px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The first line ends before the close button. */
+  .ads-modal-confirm-closable > .ads-modal-confirm-title,
+  .ads-modal-confirm-closable > .ads-modal-confirm-description-alone {
+    padding-inline-end: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 16px);
   }
 
   .ads-modal-confirm-icon-info {

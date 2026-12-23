@@ -9,6 +9,7 @@
   import { waitForLeave } from '../internal/anim/leave.js';
   import { setCompact } from '../internal/compact/context.js';
   import { isProduction } from '../internal/env.js';
+  import { resolveWidth } from './width.js';
   import Icon from '../internal/icons/Icon.svelte';
   import { tabbables } from '../internal/overlay/focus.js';
   import { claimMask, maskCovered } from '../internal/overlay/masks.svelte.js';
@@ -116,7 +117,7 @@
   });
   const maskClosable = $derived(typeof mask === 'object' && mask !== null ? mask.closable !== false : true);
   // No width: the token (520 px). A number is px.
-  const widthCss = $derived(width === undefined ? 'var(--ads-modal-width)' : typeof width === 'number' ? `${width}px` : width);
+  const widthCss = $derived(resolveWidth(width, 'var(--ads-modal-width)'));
   const dataState = $derived(open ? 'open' : 'closed');
   const okLoading = $derived(Boolean(confirmLoading || okPending || okButtonProps?.loading));
 
@@ -480,11 +481,18 @@
     overflow-wrap: break-word;
   }
 
+  /* A long title goes to the next line before the close button. */
+  .ads-modal-close ~ .ads-modal-header {
+    padding-inline-end: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 16px);
+  }
+
   .ads-modal-footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--ads-modal-footer-gap);
     margin-block-start: var(--ads-modal-footer-margin-top);
+    overflow-wrap: anywhere;
   }
 
   .ads-modal-close {

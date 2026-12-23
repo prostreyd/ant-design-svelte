@@ -372,6 +372,15 @@ describe('R5: the footer', () => {
 });
 
 describe('R7 and R8: the size and the layer', () => {
+  it('a width of 0, a negative one and NaN throw in development and mean the token in production', () => {
+    for (const width of [0, -5, NaN]) expect(() => mount({ title: 'T', width })).toThrow('Modal width must be a number above 0 or a CSS length.');
+    document.body.innerHTML = '';
+    vi.stubEnv('NODE_ENV', 'production');
+    mount({ title: 'T', width: 0 });
+    expect(dialog().style.width).toBe('var(--ads-modal-width)');
+    vi.unstubAllEnvs();
+  });
+
   it('the width is the token (520 px) by default, a number is px, a string is as written', () => {
     mount({ title: 'T' });
     expect(dialog().style.width).toBe('var(--ads-modal-width)');

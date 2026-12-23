@@ -448,3 +448,9 @@ The decisions D1 to D7 and the proposals P1 to P20 above are the maintainer's an
 - **Not confirmed.** Nothing in them avoids the flight; the hypothesis above was right.
 - **What it means for us.** The default of P22 (around the center) is a deliberate difference, and `zoomFromClick` keeps their behavior on request. The timer of 100 ms forgets the click after the current task, so a slow open that happens in the task of the click still has it; our rule "the same task, or 300 ms" (P21's neighbor, the fix of `pointer.ts` in 0.12.0) does the same thing without a timer for the opening itself. The `mousePosition` prop (an app that gives its own point) is **not taken** now; it would be additive later (`zoomFromClick` could become a point). Our decision did not change after reading.
 - **How ours differs.** Ours: a boolean option, off by default, a press kept for the task of the click and 300 ms, an origin recomputed from layout offsets after the scroll lock. Theirs: always on, a position object, a 100 ms timer, an origin from the offset on the page.
+
+## Implementation notes (2026-12-24): the three views check
+
+- The footer wraps; the title, and the first text of a static dialog, end 8 px before the close button.
+- A text as the `icon` of a static dialog has at most 30 % of the line.
+- `width`: 0, a negative number and `NaN` throw a `RangeError` outside production and mean the default in production (`src/lib/Modal/width.ts`).
