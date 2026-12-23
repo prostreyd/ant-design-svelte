@@ -73,6 +73,8 @@ const ENHANCEMENTS = [
   [/^overscroll-behavior:/, 'the list of a panel does not hold the scroll of the page at its end: Safari before 16'],
   [/^scrollbar-width:/, 'the thin scrollbar of the time columns of a picker, and the scrollbar of a Table hidden under its sticky one: an engine without it (Chrome before 121, WebKit 15.4) shows its ordinary one (the Table hides it there with ::-webkit-scrollbar)'],
   [/^overflow-anchor:/, 'the virtual list keeps the place itself: an engine without the property (WebKit 15.4) has no anchoring of its own to turn off'],
+  [/^overflow(-x)?: clip$/, 'a text or a tag with no room is cut without cutting what stands above it (Button, Tree, a panel of a picker, the tags of a field): an engine without it (Chrome before 90, Firefox before 81, Safari before 16) shows the text whole, past its place'],
+  [/^overflow-clip-margin:/, 'the tails of the letters of a tag at the end of the cut above: Chrome before 90, Firefox and Safari cut at the edge'],
   [/:has\(/, 'the body of a Card with cells has no padding in the server markup too (specs/card.md, Q5): Chrome before 105 and Firefox before 121 show it until the script runs']
 ];
 
