@@ -269,3 +269,4 @@ No component. Primitive: `internal/compact`. In a `SpaceCompact` the component i
 
 - `max-width: 100%`, and the text is cut with an ellipsis. Only the width is cut (`overflow-x: clip`), with 2 px of room at both ends: a hidden overflow took a pixel off the
   last letter and would cut a Badge over the text. A browser without `clip` shows the text whole, as before.
+- A round button hides its icon while it loads: the circle has room for one drawing (`e2e/labels.spec.ts`).

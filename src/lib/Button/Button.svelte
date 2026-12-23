@@ -409,6 +409,11 @@
     border-radius: 50%;
   }
 
+  /* A circle has room for one drawing: the spinner stands in place of the icon. */
+  .ads-btn-circle.ads-btn-loading .ads-btn-icon {
+    display: none;
+  }
+
   .ads-btn-circle.ads-btn-large {
     min-width: var(--ads-control-height-lg);
   }
