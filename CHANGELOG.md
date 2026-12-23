@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-23
+
 ### Added
 
 - `Alert`: a box in the page that reports success, information, a warning or an error. `title` and `description`,
@@ -20,8 +22,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   close button and the icons of the types. Unlike Ant Design the icon, the buttons and the cross stand at the first line
   of a long title.
 - `AlertErrorBoundary`: shows an error alert in place of content that fails while it is drawn; the rest of the page keeps
-  working. `title`, `description` and `onerror`. The stack of the error is shown only outside
-  production, one line per call in a box that scrolls.
+  working. `title`, `description` and `onerror`. The stack of the error is shown only outside production, one line per
+  call in a box that scrolls.
 
 ## [0.34.1] - 2026-12-23
 
