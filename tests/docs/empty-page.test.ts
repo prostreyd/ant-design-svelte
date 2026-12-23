@@ -199,7 +199,7 @@ describe('Empty page: examples', () => {
     const file = files.find((x) => x.includes('actions'))!;
     render(examples[file].default);
     await userEvent.click(screen.getByRole('button', { name: 'Create a project' }));
-    expect(screen.getByRole('status').textContent).toBe('Create was pressed 1 times');
+    expect(screen.getByRole('status').textContent).toBe('Create was pressed 1 time');
   });
 
   it('the examples keep their state apart: nothing is bound', () => {

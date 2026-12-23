@@ -6231,7 +6231,7 @@ test.describe('Empty page', () => {
     await open(page, 'components/empty/');
     const demo = demoOf(page, 'Text and actions');
     await demo.getByRole('button', { name: 'Create a project' }).click();
-    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('Create was pressed 1 times');
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('Create was pressed 1 time');
   });
 
   test('list demo: an emptied list shows the Empty and the page says so; the action brings an item back', async ({ page }) => {

@@ -60,6 +60,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   label stands on the line of its field.
 - `Form`: an empty `message` gives the generated text, an empty `help` takes no line, an empty `tooltip` draws no icon.
 - `Form`, `FormItem`: an unknown `validateStatus` or `labelAlign` throws while developing; in production it means none and `end`.
+- `Button`: a text longer than the room is cut with an ellipsis inside the button instead of widening the page.
+- `Menu`: a long text in `extra`, `icon`, `expandIcon`, `overflowedIndicator` or a group title is cut and the label keeps its room; a
+  popup is never wider than the screen, and one with more rows than fit scrolls inside it.
+- `Menu`: the indent of a deep level leaves room for the label; a negative `inlineIndent` or `NaN` throws while developing and means
+  24 in production.
+- `Menu`: the arrow keys do not open a disabled submenu that got the focus from the mouse; a `title` of spaces shows no empty tip.
+- `Modal`: long buttons wrap instead of leaving the dialog, a long title ends before the close button, and a long text as the `icon` of
+  a static dialog is cut.
+- `Modal`: a `width` of 0, a negative one or `NaN` throws while developing and means the default in production.
+- `Popover`, `Tooltip`: `color="transparent"` and `color="currentColor"` leave the default colors; the text could not be read.
+- `Tree`: a long text as an `icon` is cut and leaves room for the title.
+- `DirectoryTree`: the focused node has an outline in forced colors.
+- `Table`: a `scroll` size of 0, a negative one or `NaN` is ignored, with a warning while developing; it hid the rows or columns.
+- `Table`: `NaN` in `pagination` (`current`, `pageSize`, their defaults, `total`) means the default instead of an empty table.
+- `Table`: a long word in `title` or `footer` wraps, and long texts of the buttons of a filter stay in its panel.
 
 ### Added
 

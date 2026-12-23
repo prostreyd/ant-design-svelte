@@ -323,6 +323,11 @@ describe('three views: stamp and check', () => {
 describe('three views: the properties and the methods', () => {
   const row = (name: string, type = 'string') => ({ name, type, default: '—', description: {} });
 
+  it('a `|` in a name would end the cell of the record, so it is written as a dot', () => {
+    const { methods } = pageApi({ methodRows: [{ name: 'message.info | error(options)', type: '() => void' }] });
+    expect(methods.map((item) => item.name)).toEqual(['message.info · error(options)']);
+  });
+
   it('a table of properties is an array of rows with a name and a type, named after its export', () => {
     const { properties, methods } = pageApi({
       demos: [{ slug: 'basic' }],

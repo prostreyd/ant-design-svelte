@@ -17,7 +17,7 @@
       class="status"
       role="status"
     >
-      {pressed === 0 ? '' : `Create was pressed ${pressed} times`}
+      {pressed === 0 ? '' : `Create was pressed ${pressed} ${pressed === 1 ? 'time' : 'times'}`}
     </span>
   </div>
 </div>

@@ -105,9 +105,8 @@ const NOT_VISUAL = 'not visual';
 
 /** Pages made before the record was required (2026-12-14). They need one before 1.0; a page that has one is checked. */
 export const LEGACY = [
-  'button', 'checkbox', 'drawer', 'dropdown', 'empty', 'grid', 'icon', 'menu',
-  'message', 'modal', 'notification', 'pagination', 'popconfirm', 'popover', 'radio', 'space', 'spin',
-  'switch', 'table', 'tag', 'time-picker', 'tooltip', 'tree', 'typography'
+  'button', 'checkbox', 'drawer', 'dropdown', 'grid', 'icon', 'message', 'notification', 'pagination',
+  'popconfirm', 'radio', 'space', 'spin', 'switch', 'tag', 'time-picker', 'tooltip', 'typography'
 ];
 
 const MIN_REASON = 15;
@@ -212,8 +211,10 @@ export function pageApi(data) {
   const label = (name) => name.replace(/(Api)?(Rows|Tables)$/, '') || name;
   const add = (table, rows, into) => {
     for (const row of rows) {
-      if (row && typeof row.name === 'string' && !into.some((item) => item.table === table && item.name === row.name)) {
-        into.push({ table, name: row.name, ...(typeof row.type === 'string' ? { type: row.type } : {}) });
+      // A `|` would end the cell of the table of the record.
+      const name = typeof row?.name === 'string' ? row.name.replaceAll('|', '·') : null;
+      if (name !== null && !into.some((item) => item.table === table && item.name === name)) {
+        into.push({ table, name, ...(typeof row.type === 'string' ? { type: row.type } : {}) });
       }
     }
   };
