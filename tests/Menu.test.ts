@@ -48,6 +48,27 @@ describe('Menu: the list', () => {
     expect(sub.style.getPropertyValue('--ads-menu-pad-start')).toBe('20px');
   });
 
+  it('the indent of a deep level has a limit, that of a shallow one is as given', () => {
+    render(Menu, { props: { items, mode: 'inline', inlineIndent: 60, openKeys: ['sub'] } });
+    const indents = [...document.querySelectorAll('ul.ads-menu')].map((list) => (list as HTMLElement).style.getPropertyValue('--ads-menu-pad-start'));
+    expect(indents.slice(0, 2)).toEqual(['60px', 'min(120px, 60%)']);
+  });
+
+  it('inlineIndent: a negative number and NaN throw in development and mean 24 in production', () => {
+    for (const inlineIndent of [-1, NaN, Infinity]) {
+      expect(() => render(Menu, { props: { items, mode: 'inline', inlineIndent } })).toThrow('Menu inlineIndent must be a number of 0 or more.');
+    }
+    vi.stubEnv('NODE_ENV', 'production');
+    const { container } = render(Menu, { props: { items, mode: 'inline', inlineIndent: -1 } });
+    expect((container.querySelector('.ads-menu-root') as HTMLElement).style.getPropertyValue('--ads-menu-pad-start')).toBe('24px');
+    vi.unstubAllEnvs();
+  });
+
+  it('overflowLabel: an empty text leaves the default name of the "…" button', () => {
+    const { container } = render(Menu, { props: { items, mode: 'horizontal', overflowLabel: '  ' } });
+    expect(container.querySelector('.ads-menu-more-title')!.getAttribute('aria-label')).toBe('More');
+  });
+
   it('inlineIndent is 24 by default', () => {
     render(Menu, { props: { items, mode: 'inline' } });
     expect(rootList().style.getPropertyValue('--ads-menu-pad-start')).toBe('24px');

@@ -85,6 +85,11 @@
   const config = readConfig();
   // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
   const lang = $derived(localeSection(config.current.locale, 'menu'));
+  const indent = $derived.by(() => {
+    if (Number.isFinite(inlineIndent) && inlineIndent >= 0) return inlineIndent;
+    if (!isProduction()) throw new RangeError('Menu inlineIndent must be a number of 0 or more.');
+    return 24;
+  });
   const overflowLabel = $derived(pick(overflowLabelOwn, lang?.more, 'More'));
   // The look of the `menu` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
   const preset = $derived(config.current.components.menu as PresetLook | undefined);
@@ -482,7 +487,8 @@
     const entries = navigableItems(list);
     const at = entries.indexOf(target);
     const inBar = resolvedMode === 'horizontal' && listKey === null;
-    const holdsPopup = kind !== 'item';
+    // A disabled title takes the focus from a press of the mouse: the arrows open nothing from it.
+    const holdsPopup = kind !== 'item' && target.getAttribute('aria-disabled') !== 'true';
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
     const focusAt = (position: number) => entries[(position + entries.length) % entries.length].focus();
@@ -703,7 +709,7 @@
       return popupMode;
     },
     get indent() {
-      return inlineIndent;
+      return indent;
     },
     get selectable() {
       return isSelectable;
@@ -745,7 +751,8 @@
       return overflowedIndicator;
     },
     get overflowLabel() {
-      return overflowLabel;
+      // A text of spaces would leave the button without a name.
+      return overflowLabel.trim() ? overflowLabel : (lang?.more ?? 'More');
     },
     get tooltip() {
       return tooltip;

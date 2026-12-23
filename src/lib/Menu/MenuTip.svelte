@@ -32,7 +32,7 @@
       trigger: ['hover', 'focus'],
       open: () => open,
       setOpen: (next) => {
-        if (next) text = title ?? (element.querySelector('.ads-menu-item-content') as HTMLElement).textContent!.trim();
+        if (next) text = (title ?? (element.querySelector('.ads-menu-item-content') as HTMLElement).textContent!).trim();
         open = next && text !== '';
       },
       mouseEnterDelay: config?.mouseEnterDelay,
@@ -56,6 +56,7 @@
   arrow={config?.arrow ?? true}
   autoAdjustOverflow={config?.autoAdjustOverflow ?? true}
   zIndex={config?.zIndex}
+  keepInNarrowWidth
   layer="tooltip"
   aria-hidden="true"
   style="--ads-popup-arrow-bg: var(--ads-tooltip-bg)"

@@ -120,6 +120,18 @@ describe('Menu keyboard: vertical', () => {
     expect(selected()).toBe('z');
   });
 
+  it('the arrow does not open a disabled submenu (a press of the mouse can leave the focus on it)', async () => {
+    const disabled: MenuItems = [{ key: 'off', label: 'Off', disabled: true, children: [{ key: 'in', label: 'In' }] }, { key: 'z', label: 'Z' }];
+    const onopenkeyschange = vi.fn();
+    for (const mode of ['vertical', 'inline', 'horizontal']) {
+      const view = await mount({ items: disabled, mode, openKeys: [], onopenkeyschange });
+      focusOn('off');
+      await press(mode === 'horizontal' ? 'ArrowDown' : 'ArrowRight');
+      expect(byKey('off').getAttribute('aria-expanded'), mode).toBe('false');
+      view.unmount();
+    }
+  });
+
   it('ArrowRight on a submenu opens the popup and moves focus to its first item; ArrowLeft closes it and returns to the title', async () => {
     await mount();
     focusOn('sub');

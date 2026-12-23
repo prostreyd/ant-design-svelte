@@ -688,3 +688,84 @@ test.describe('forced colors (Windows High Contrast)', () => {
     expect(line).not.toBe(canvas);
   });
 });
+
+test.describe('Menu with little room', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    // Another hash alone does not load the page again.
+    await page.goto('/#menu-tight');
+    await page.reload();
+    await expect(page.getByTestId('menus')).toBeVisible();
+  });
+
+  /** The parts of the shown rows that leave their row or menu, and the labels with no room. */
+  const faults = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((menus) => {
+      const out: string[] = [];
+      for (const menu of menus) {
+        const name = menu.getAttribute('aria-label') ?? 'popup';
+        const edge = menu.getBoundingClientRect();
+        if (edge.left < -0.5 || edge.right > innerWidth + 0.5) out.push(`${name}: past the screen`);
+        if (menu.scrollWidth > menu.clientWidth + 1) out.push(`${name}: rows of ${menu.scrollWidth}px in ${menu.clientWidth}px`);
+        for (const row of menu.querySelectorAll('.ads-menu-item, .ads-menu-group-title')) {
+          if (getComputedStyle(row).visibility === 'hidden') continue;
+          const r = row.getBoundingClientRect();
+          const what = `${name} / ${row.getAttribute('data-ads-key') ?? 'group'}`;
+          if (r.right > edge.right + 0.5) out.push(`${what}: past the menu`);
+          for (const part of row.children) {
+            const p = part.getBoundingClientRect();
+            if (p.right > r.right + 0.5 || p.left < r.left - 0.5) out.push(`${what}: ${part.className} is outside`);
+          }
+          const label = row.querySelector('.ads-menu-item-content');
+          if (label && label.getBoundingClientRect().width < 24) out.push(`${what}: no room for the label`);
+        }
+      }
+      return out;
+    });
+
+  test('a long text in any part of a row is cut and the label keeps room', async ({ page }) => {
+    expect(await faults(page, '[data-testid="menus"] .ads-menu-root')).toEqual([]);
+  });
+
+  test('a long entry or indicator of a bar is cut inside the bar', async ({ page }) => {
+    expect(await faults(page, '[data-testid="bars"] .ads-menu-root')).toEqual([]);
+  });
+
+  test('a popup with long rows stays on the screen and does not widen the page', async ({ page }) => {
+    await page.getByTestId('popup').getByRole('menuitem', { name: 'Open' }).click();
+    await expect(popups(page)).toHaveCount(1);
+    await page.waitForTimeout(300);
+    expect(await faults(page, '.ads-popup:visible ul.ads-menu-popup-list')).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('a huge inlineIndent leaves the labels in the menu', async ({ page }) => {
+    expect(await faults(page, '[data-testid="indents"] .ads-menu-root')).toEqual([]);
+  });
+
+  test('a popup with more rows than the screen holds scrolls inside it, beside its title and under "…"', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 500 });
+    for (const [group, name] of [['tall', 'Many'], ['tall-bar', 'More']] as const) {
+      await page.getByTestId(group).getByRole('menuitem', { name }).click();
+      await expect(popups(page)).toHaveCount(1);
+      await page.waitForTimeout(300);
+      const place = await popups(page).evaluate((list) => {
+        const r = list.getBoundingClientRect();
+        return { above: r.top >= 0, under: r.bottom <= innerHeight, scrolls: list.scrollHeight > list.clientHeight };
+      });
+      expect(place, group).toEqual({ above: true, under: true, scrolls: true });
+      await page.keyboard.press('Escape');
+      await expect(popups(page)).toHaveCount(0);
+    }
+  });
+
+  test('a long tip of a collapsed menu stays on the screen of a phone', async ({ page }) => {
+    await page.getByTestId('tips').locator('[data-ads-key="tip"]').hover();
+    const tip = page.locator('.ads-menu-tip:visible');
+    await expect(tip).toHaveCount(1);
+    await page.waitForTimeout(300);
+    const place = await rect(tip);
+    expect(place.x).toBeGreaterThanOrEqual(0);
+    expect(place.x + place.width).toBeLessThanOrEqual(320);
+  });
+});

@@ -758,3 +758,13 @@ Taken on 2026-11-17, after the merge with `main` 0.9.0: the `overflow` primitive
 Taken while implementing (2026-11-17), each recorded in "Implementation notes": the "…" popup is right-aligned; the inline
 root has `width: 100%`; `onselect` only on a change; the popup offset is 8px with no padding on the list (measured); a bar
 popup is as wide as its title; the forced-colors technique; `color` is not part of `MenuTooltipProps`.
+
+## Implementation notes (2026-12-24): the three views check
+
+- The parts beside the label have a share of the row (the icon 30 %, `extra` 40 %, the arrow 30 %); a text in them ends with an ellipsis. In a bar an entry is at most as
+  wide as the bar and "…" half of it.
+- The indent of a level above 96 px is `min(<indent>, 60%)`. A shallower one stays a plain length: a percentage in the padding counts as 0 while the browser finds the width of a
+  popup, and every popup menu became 12 px narrower when it was used everywhere (held by `e2e/dropdown.spec.ts`, "near the right edge").
+- The popups use `fit` and `adjustAlign` of the popup primitive: the list scrolls in the room on its side, and a submenu near the end of the screen moves up.
+- `inlineIndent` below 0 and `NaN` throw a `RangeError` outside production. The arrow keys leave a disabled title closed. A `title` and an `overflowLabel` of spaces count as none.
+- Left as it is: from 400 px a popup wider than the room beside its title goes off the screen (specs/narrow-screens.md, N1).

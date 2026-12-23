@@ -61,7 +61,12 @@
   $effect(() => rt.registerList(parentKey, element as HTMLElement));
 
   const role = $derived(nodes.length === 0 ? undefined : bar ? 'menubar' : 'menu');
-  const padStart = $derived(listMode === 'inline' ? `${level * rt.indent}px` : undefined);
+  /** The indent of the level. A deep one has a limit, so the label keeps room; not a shallow one, as a percentage counts as 0 where a menu is as wide as its rows. */
+  const padStart = $derived.by(() => {
+    if (listMode !== 'inline') return undefined;
+    const indent = level * rt.indent;
+    return indent > 96 ? `min(${indent}px, 60%)` : `${indent}px`;
+  });
 
   /** The id of the list: of a submenu, the one its title controls; of the root, the consumer's, else the hosted menu's. */
   const listId = $derived(parentKey === null ? (rest.id ?? rt.rootId) : rt.idOf(parentKey, 'list'));
@@ -127,7 +132,7 @@
 {#snippet icon(value: string | Snippet | undefined, letter: string | undefined)}
   {#if value}
     <span class={classList('ads-menu-item-icon', partClass('itemIcon'))} style={partStyle('itemIcon')} aria-hidden="true">
-      {#if typeof value === 'function'}{@render value()}{:else}{value}{/if}
+      {#if typeof value === 'function'}{@render value()}{:else}<span class="ads-menu-text">{value}</span>{/if}
     </span>
   {:else if letter}
     <span class={classList('ads-menu-item-icon ads-menu-item-letter', partClass('itemIcon'))} style={partStyle('itemIcon')} aria-hidden="true">{letter}</span>
@@ -285,6 +290,8 @@
           placement={bar ? 'bottomLeft' : 'rightTop'}
           offset={8}
           keepInNarrowWidth
+          fit
+          adjustAlign
           matchWidth={bar}
           shift={data.popupOffset}
           layer="dropdown"
@@ -358,7 +365,7 @@
         {#if typeof rt.overflowedIndicator === 'function'}
           {@render rt.overflowedIndicator()}
         {:else if rt.overflowedIndicator}
-          {rt.overflowedIndicator}
+          <span class="ads-menu-text">{rt.overflowedIndicator}</span>
         {:else}
           <MenuIcon name="ellipsis" />
         {/if}
@@ -373,6 +380,8 @@
           placement="bottomRight"
           offset={8}
           keepInNarrowWidth
+          fit
+          adjustAlign
           layer="dropdown"
           class={classList('ads-menu-popup', `ads-menu-popup-${theme}`, rt.classNames?.popup)}
           style={styleText(rt.styles?.popup)}
@@ -494,10 +503,13 @@
   }
 
   .ads-menu-popup-list {
+    box-sizing: border-box;
     min-width: var(--ads-menu-popup-min-width);
+    max-width: calc(100vw - 16px);
     border-radius: var(--ads-menu-item-radius);
     box-shadow: var(--ads-menu-popup-shadow);
-    max-height: calc(100vh - 16px);
+    /* The room under or above the title; beside it, the whole screen. A small room still shows a few rows. */
+    max-height: max(120px, calc(var(--ads-popup-available-height, 100vh) - 16px));
     overflow-y: auto;
   }
 
@@ -515,6 +527,21 @@
 
   .ads-menu-horizontal.ads-menu-root > .ads-menu-entry {
     flex: none;
+    max-width: 100%;
+  }
+
+  .ads-menu-horizontal.ads-menu-root > .ads-menu-more {
+    max-width: 50%;
+  }
+
+  /* A text in the place of an icon: a long one is cut. */
+  .ads-menu-text {
+    /* Room for the edge of the last letter, which takes no place. */
+    margin-inline: -2px;
+    padding-inline: 2px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ads-menu-overflowed,
@@ -660,6 +687,7 @@
     flex: none;
     align-items: center;
     min-width: var(--ads-menu-icon-size);
+    max-width: 30%;
     margin-inline-end: var(--ads-menu-icon-gap);
     font-size: var(--ads-menu-icon-size);
     transition:
@@ -675,15 +703,22 @@
     transition: opacity var(--ads-motion-duration-slow);
   }
 
+  /* The parts beside the label have a limit, so the label always keeps room. */
   .ads-menu-item-extra {
     flex: none;
-    margin-inline-start: 8px;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-inline: 8px -2px;
+    padding-inline-end: 2px;
     color: var(--_group-color);
   }
 
   .ads-menu-expand {
     display: inline-flex;
     flex: none;
+    max-width: 30%;
+    overflow: hidden;
     margin-inline-start: 8px;
     font-size: 12px;
     transition: transform var(--ads-motion-duration-slow) var(--ads-motion-ease);
@@ -756,6 +791,7 @@
     color: var(--_group-color);
     font-size: var(--ads-menu-group-title-font-size);
     line-height: var(--ads-menu-group-title-line-height);
+    overflow-wrap: anywhere;
     transition: none;
   }
 
@@ -824,6 +860,7 @@
   }
 
   .ads-menu-inline-collapsed .ads-menu-item > .ads-menu-item-icon {
+    max-width: 100%;
     margin-inline-end: 0;
     font-size: var(--ads-menu-collapsed-icon-size);
   }
@@ -846,6 +883,19 @@
   .ads-menu-horizontal.ads-menu-root > .ads-menu-group,
   .ads-menu-horizontal.ads-menu-root > .ads-menu-group > .ads-menu-group-list {
     display: flex;
+  }
+
+  .ads-menu-horizontal.ads-menu-root > .ads-menu-group > .ads-menu-group-list,
+  .ads-menu-horizontal.ads-menu-root > .ads-menu-group .ads-menu-entry {
+    min-width: 0;
+  }
+
+  .ads-menu-horizontal.ads-menu-root > .ads-menu-group > .ads-menu-group-title {
+    flex: none;
+    box-sizing: border-box;
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   @media (prefers-reduced-motion: reduce) {

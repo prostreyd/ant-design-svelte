@@ -159,6 +159,13 @@ describe('Menu: the tip of a collapsed item', () => {
     expect(tips()[0]?.closest('.ads-popup')).toHaveAttribute('hidden');
   });
 
+  it('a title of spaces draws no empty tip', async () => {
+    await collapsed({ items: [{ key: 'a', label: 'Alpha', icon: '★', title: '   ' }] });
+    hoverIn(byKey('a'));
+    await advance(200);
+    expect(tips()).toHaveLength(0);
+  });
+
   it('title replaces the label as the text of the tip', async () => {
     await collapsed({ items: [{ key: 'a', label: 'Alpha', icon: '★', title: 'Short' }] });
     hoverIn(byKey('a'));
