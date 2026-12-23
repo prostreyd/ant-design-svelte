@@ -54,7 +54,9 @@ describe('resize.ts: the arithmetic', () => {
   it('a limit that is not a finite number falls back to the default', () => {
     expect(limitsFor(1000, Number.NaN, Number.NaN)).toEqual({ min: 100, max: 1000 });
     expect(limitsFor(1000, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY)).toEqual({ min: 100, max: 1000 });
-    expect(limitsFor(1000, -20, -5)).toEqual({ min: 0, max: 0 });
+    // A largest size of nothing would let the panel be dragged away.
+    expect(limitsFor(1000, -20, -5)).toEqual({ min: 0, max: 1000 });
+    expect(limitsFor(1000, undefined, 0)).toEqual({ min: 100, max: 1000 });
   });
 
   it('clamping keeps the size between the limits', () => {

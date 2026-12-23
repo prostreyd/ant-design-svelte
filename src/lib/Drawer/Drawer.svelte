@@ -124,6 +124,12 @@
   let resizedSize = $state<number | null>(null);
   // A derived value, so that the effect runs again only when the size or the side really changes, not each time a parent sets the same props again.
   const sizeIdentity = $derived(`${placement}:${size}`);
+  /** A panel of no size could be neither read nor closed: a mistake of the application, the default in production. */
+  const checkedSize = $derived.by(() => {
+    if (typeof size !== 'number' || size > 0) return size;
+    if (!isProduction()) throw new RangeError('Drawer size must be a number above 0, a CSS length, `default` or `large`.');
+    return 'default';
+  });
   $effect(() => {
     void sizeIdentity;
     untrack(() => (resizedSize = null));
@@ -131,13 +137,13 @@
   const sizeCss = $derived(
     resizedSize !== null
       ? `${resizedSize}px`
-      : size === 'default'
+      : checkedSize === 'default'
         ? 'var(--ads-drawer-size)'
-        : size === 'large'
+        : checkedSize === 'large'
           ? 'var(--ads-drawer-size-lg)'
-          : typeof size === 'number'
-            ? `${size}px`
-            : size
+          : typeof checkedSize === 'number'
+            ? `${checkedSize}px`
+            : checkedSize
   );
 
   // ---- push (nested Drawers) ----
@@ -180,11 +186,21 @@
     }
   });
 
+  /** A text that is no selector is a mistake of the application: told while developing, the body in production. */
+  function find(selector: string): HTMLElement | null {
+    try {
+      return document.querySelector<HTMLElement>(selector);
+    } catch (error) {
+      if (!isProduction()) throw error;
+      return null;
+    }
+  }
+
   function resolveContainer(): HTMLElement | null {
     // The own container, else the one of the providers above (ConfigProvider `container`), else the body.
     const chosen = container ?? (config.current.container as typeof container);
     if (chosen === false) return null;
-    if (typeof chosen === 'string') return document.querySelector<HTMLElement>(chosen) ?? document.body;
+    if (typeof chosen === 'string') return find(chosen) ?? document.body;
     return ((typeof chosen === 'function' ? chosen() : (chosen as PortalContainer)) as HTMLElement | null | undefined) ?? document.body;
   }
 
@@ -628,7 +644,7 @@
     flex: 1 1 auto;
     align-items: center;
     gap: var(--ads-drawer-close-gap);
-    min-width: 0;
+    min-width: min(5em, 30%);
   }
 
   .ads-drawer-title {
@@ -641,8 +657,10 @@
     overflow-wrap: anywhere;
   }
 
+  /* As wide as its buttons; a long text wraps beside the title. */
   .ads-drawer-extra {
-    flex: none;
+    flex: 0 1 auto;
+    overflow-wrap: anywhere;
   }
 
   .ads-drawer-close {
@@ -700,6 +718,7 @@
     flex: none;
     box-sizing: border-box;
     padding: var(--ads-drawer-footer-padding);
+    overflow-wrap: break-word;
     border-block-start: 1px solid var(--ads-drawer-footer-border);
   }
 

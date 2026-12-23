@@ -27,9 +27,9 @@ export const isHorizontal = (placement: DrawerPlacement): boolean => placement =
 export const containerSize = (placement: DrawerPlacement, box: Box): number =>
   isHorizontal(placement) ? box.right - box.left : box.bottom - box.top;
 
-/** The smallest and the largest size: `maxSize` (the container by default) never exceeds the container, `minSize` never exceeds the largest. */
+/** The smallest and the largest size: `maxSize` (the container by default, and for anything that is not a number above 0) never exceeds the container, `minSize` never exceeds the largest. */
 export function limitsFor(container: number, minSize: number = DEFAULT_MIN_SIZE, maxSize?: number): Limits {
-  const max = Math.max(0, maxSize === undefined || !Number.isFinite(maxSize) ? container : Math.min(maxSize, container));
+  const max = maxSize !== undefined && Number.isFinite(maxSize) && maxSize > 0 ? Math.min(maxSize, container) : container;
   const min = Math.max(0, Math.min(Number.isFinite(minSize) ? minSize : DEFAULT_MIN_SIZE, max));
   return { min, max };
 }

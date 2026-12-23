@@ -6,7 +6,7 @@
     { label: 'large (736 px)', size: 'large' },
     { label: '500', size: 500 },
     { label: "'50%'", size: '50%' },
-    { label: "'20vw'", size: '20vw' }
+    { label: "'60vw'", size: '60vw' }
   ];
   let open = $state(false);
   let chosen = $state<DrawerSize>('default');

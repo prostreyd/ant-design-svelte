@@ -134,6 +134,15 @@ describe('R1, R8: the container', () => {
     expect(root()?.parentElement).toBe(document.body);
   });
 
+  it('a text that is no selector falls back to the body in production and is an error while developing', () => {
+    expect(() => mount({ open: true, container: '  ' })).toThrow();
+    cleanup();
+    vi.stubEnv('NODE_ENV', 'production');
+    mount({ open: true, container: '  ' });
+    expect(root()?.parentElement).toBe(document.body);
+    vi.unstubAllEnvs();
+  });
+
   it('a function that returns nothing falls back to the body', () => {
     mount({ open: true, container: (() => undefined) as never });
     expect(root()?.parentElement).toBe(document.body);
@@ -442,6 +451,18 @@ describe('R6: placement and size', () => {
       cleanup();
       mount({ title: 'T', size });
       expect(wrapper().style.width).toBe(expected);
+    }
+  });
+
+  it('a number that is not above 0 is a mistake: told while developing, the default size in production', () => {
+    for (const size of [0, -5, NaN]) {
+      vi.stubEnv('NODE_ENV', 'production');
+      mount({ title: 'T', size });
+      expect(wrapper().style.width).toBe('var(--ads-drawer-size)');
+      cleanup();
+      vi.unstubAllEnvs();
+      expect(() => mount({ title: 'T', size })).toThrow('Drawer size must be a number above 0');
+      cleanup();
     }
   });
 
