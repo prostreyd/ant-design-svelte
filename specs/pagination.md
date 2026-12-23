@@ -391,3 +391,7 @@ changes of `total` from outside), with targeted cases in `ant-design-vue` 4.2.6 
 The two fields therefore differ on the last page: `999` reports in the quick jumper and not in the simple form. That is how React and Vue behave.
 
 **Seen, the same as React and Vue, not changed:** with `showLessItems` the "next" button moves while going from page 1 to page 4 (the list grows from 5 to 7 places).
+
+## Implementation notes (2026-12-24): the three views check
+
+- A long total gives up its room to the pages and wraps by words, at any width; the row of pages still does not wrap (D2 B).

@@ -285,6 +285,7 @@
 
   .ads-spin-standalone {
     display: inline-flex;
+    max-width: 100%;
     vertical-align: middle;
   }
 
@@ -347,6 +348,8 @@
   }
 
   .ads-spin-description {
+    max-width: 100%;
+    overflow-wrap: break-word;
     color: var(--ads-spin-description-color);
     font-size: var(--ads-font-size);
     line-height: 1;

@@ -437,3 +437,7 @@ component's source, pasted by the reporter outside a code fence (so the strippin
 seen, **not used**, and are not reflected here: every decision above comes from the documentation, the changelogs, the issue titles
 and symptoms, and the black-box measurements. The `aria-live` and `aria-busy` of finding 7 are also in the public `semantic.md` of
 the React page (the "Abstract DOM structure"), which is where they are taken from.
+
+## Implementation notes (2026-12-24): the three views check
+
+- `description` is never wider than its place, and a word longer than it breaks (`e2e/labels.spec.ts`).

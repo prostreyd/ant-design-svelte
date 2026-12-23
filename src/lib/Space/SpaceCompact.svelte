@@ -81,6 +81,7 @@
   /* No wider than the container: where there is less room, the controls shrink (C16). */
   .ads-space-compact {
     display: inline-flex;
+    box-sizing: border-box;
     max-width: 100%;
     margin-inline-end: var(--ads-compact-mi, 0px);
     margin-block-end: var(--ads-compact-mb, 0px);

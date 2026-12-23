@@ -739,3 +739,7 @@ overview page.
 None so far. The source code of Ant Design was not read for this component. Q2 records the offer of a reader subagent for the cut of long
 text; the maintainer has not answered it. If one is started, the date, the question, the mechanism read by name and what it confirmed
 are added here, in words, without quotes, and `TYP-27` to `TYP-30` are updated if the decision changes.
+
+## Implementation notes (2026-12-24): the three views check
+
+- The actions are never wider than the text, and a long `symbol` wraps (`e2e/labels.spec.ts`).

@@ -777,6 +777,7 @@
     flex: none;
     align-items: baseline;
     gap: var(--ads-typography-actions-gap);
+    max-width: calc(100% - var(--ads-typography-actions-gap));
     margin-inline-start: var(--ads-typography-actions-gap);
     white-space: nowrap;
   }
@@ -790,9 +791,12 @@
     display: none;
   }
 
+  /* A long `symbol` wraps like the text it stands after. */
   .ads-typography-action {
     display: inline-block;
     box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     border: 0;
@@ -800,7 +804,10 @@
     color: var(--ads-typography-action-color);
     font: inherit;
     line-height: inherit;
+    text-align: start;
     text-decoration: none;
+    white-space: normal;
+    overflow-wrap: break-word;
     cursor: pointer;
     outline: none;
     transition: color var(--ads-typography-transition);

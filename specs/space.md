@@ -228,3 +228,8 @@ Rule 5.5: no component is imported.
 | Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit): `e2e/space.spec.ts` |
 | Browser floor | test | `npm run test:floor`: the Space page of `scripts/floor/smoke.cjs` |
 | Screen reader | test | `screen-reader/space.spec.ts` (Orca with Firefox); NVDA, JAWS, VoiceOver and a phone are not checked |
+
+## Implementation notes (2026-12-24): the three views check
+
+- A vertical or wrapping Space has `max-width: 100%`, so a long button in it is cut. A horizontal one that does not wrap keeps the widths of its children.
+- SpaceCompact counts a padding of its own in its width.

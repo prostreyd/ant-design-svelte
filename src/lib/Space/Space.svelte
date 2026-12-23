@@ -98,11 +98,13 @@
 
   /* An element of a column keeps its own width; a SpaceItem stretches itself. */
   .ads-space-vertical {
+    max-width: 100%;
     flex-direction: column;
     align-items: flex-start;
   }
 
   .ads-space-wrap {
+    max-width: 100%;
     flex-wrap: wrap;
   }
 

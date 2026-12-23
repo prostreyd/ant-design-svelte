@@ -562,9 +562,14 @@
     margin: 0;
   }
 
-  .ads-pagination-total,
   .ads-pagination-simple-pager {
     white-space: nowrap;
+  }
+
+  /* A long total gives up its room to the pages and wraps by words. */
+  .ads-pagination-list > .ads-pagination-total {
+    flex: 0 1 auto;
+    min-width: min-content;
   }
 
   /* The list is flex; the total is a plain line of the height of the items. */
@@ -878,6 +883,7 @@
 
     .ads-pagination-with-total .ads-pagination-list > .ads-pagination-total {
       flex: 0 0 100%;
+      min-width: 0;
     }
   }
 </style>
