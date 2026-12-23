@@ -173,6 +173,7 @@
     display: inline-flex;
     flex-wrap: wrap;
     box-sizing: border-box;
+    max-width: 100%;
     color: var(--ads-color-text);
     font-family: var(--ads-font-family);
     font-size: var(--ads-radio-font-size);

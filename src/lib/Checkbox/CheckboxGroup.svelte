@@ -111,6 +111,7 @@
     flex-wrap: wrap;
     column-gap: var(--ads-checkbox-group-gap);
     box-sizing: border-box;
+    max-width: 100%;
     color: var(--ads-color-text);
     font-family: var(--ads-font-family);
     font-size: var(--ads-checkbox-font-size);

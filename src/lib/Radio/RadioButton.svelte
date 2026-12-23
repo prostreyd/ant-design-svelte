@@ -161,6 +161,7 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
+    max-width: 100%;
     min-height: var(--_height);
     margin: 0;
     padding-block: 0;
@@ -178,6 +179,12 @@
       color var(--ads-motion-duration) ease,
       background-color var(--ads-motion-duration) ease,
       border-color var(--ads-motion-duration) ease;
+  }
+
+  /* A word longer than the place breaks instead of widening the page. */
+  .ads-radio-button-label {
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .ads-radio-button-large {
@@ -265,6 +272,8 @@
   }
 
   .ads-radio-button-grouped:not(:first-child) {
+    /* The pixel that it lies over its neighbor is not lost for its text. */
+    max-width: calc(100% + var(--ads-border-width));
     margin-inline-start: calc(-1 * var(--ads-border-width));
   }
 
@@ -326,7 +335,9 @@
       color: ButtonText;
     }
 
+    /* Without the backplate the system draws behind a text, which would cover the selection color. */
     .ads-radio-button-checked {
+      forced-color-adjust: none;
       border-color: Highlight;
       background-color: Highlight;
       color: HighlightText;

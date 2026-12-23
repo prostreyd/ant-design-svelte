@@ -21,7 +21,7 @@
   .grid {
     display: grid;
     /* Three columns, two where a third would not hold its label. */
-    grid-template-columns: repeat(auto-fill, minmax(max(94px, 28%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(112px, 28%), 1fr));
     gap: 8px 16px;
   }
 </style>

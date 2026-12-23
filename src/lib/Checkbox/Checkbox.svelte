@@ -165,6 +165,7 @@
     display: inline-flex;
     align-items: flex-start;
     box-sizing: border-box;
+    max-width: 100%;
     margin: 0;
     color: var(--ads-color-text);
     font-family: var(--ads-font-family);
@@ -206,7 +207,10 @@
     --_checkbox-hover-bg: var(--ads-checkbox-checked-bg-hover);
   }
 
+  /* A word longer than the place breaks instead of widening the page. */
   .ads-checkbox-label {
+    min-width: 0;
+    overflow-wrap: break-word;
     padding-inline: var(--ads-checkbox-label-padding);
   }
 

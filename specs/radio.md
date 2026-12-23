@@ -606,3 +606,8 @@ Browser (Playwright, `e2e/radio.spec.ts`, three engines):
 - `block`, `orientation` and `classNames` / `styles` are cheap and React-only; Vue and Angular lose nothing by their presence.
 - Design tokens follow the React documentation and the measurements; the accessible set and the dark theme are ours.
 - All code is independently authored for Svelte. Ant Design implementation source was not read.
+
+## Implementation notes (2026-12-24): the three views check
+
+- The radio, the button and the group are never wider than their place, and a word longer than it breaks (`e2e/labels.spec.ts`).
+- The chosen button opts out of the color adjustment in forced colors: the system drew a plate behind the text over the selection color.
