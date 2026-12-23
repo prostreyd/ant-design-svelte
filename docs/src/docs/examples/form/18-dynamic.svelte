@@ -1,11 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { Button, Form, FormItem, Input, createForm } from 'svelte-ant-design';
 
   const form = createForm();
-  // Field registration happens in the browser. Show the initial store in the static example.
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
   let count = $state(2);
 
   function add() {
@@ -48,7 +44,7 @@
   <div class="results">
     <div class="field">
       <span class="caption">getFieldsValue()</span>
-      <pre>{JSON.stringify(mounted ? form.getFieldsValue() : form.getFieldsValue(true), null, 2)}</pre>
+      <pre>{JSON.stringify(form.getFieldsValue(), null, 2)}</pre>
     </div>
   </div>
 </div>

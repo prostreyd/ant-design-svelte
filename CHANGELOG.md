@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - Button: the focus ring has the color and the gap of the shared focus tokens again, like the other components.
 
+### Documentation
+
+- Two examples of the Form page show only the code an application needs.
+- Hide code gives the focus back to the Show code button at once, not when the panel has closed.
+
 ## [0.34.0] - 2026-12-23
 
 ### Added

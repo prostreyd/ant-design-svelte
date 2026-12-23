@@ -24,7 +24,8 @@
     example: Example,
     surface = false,
     column = false,
-    wide = false
+    wide = false,
+    eager = false
   }: {
     id: string;
     title: string;
@@ -35,6 +36,8 @@
     column?: boolean;
     /** The demo takes both columns of the page. */
     wide?: boolean;
+    /** The example starts with the page, not near the viewport: its height changes when it does. */
+    eager?: boolean;
   } = $props();
 
   const t = useT();
@@ -111,6 +114,8 @@
 
   /** Closing from the panel: the focus goes back to the toggle, and the example comes back into view if it left it. */
   async function hide() {
+    // Before the panel turns inert: otherwise nothing has the focus until the animation ends.
+    toggle?.focus({ preventScroll: true });
     await setOpen(false);
     if (open) return;
     await tick();
@@ -119,7 +124,6 @@
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       section.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'instant' });
     }
-    toggle?.focus({ preventScroll: true });
   }
 
   // Escape belongs to the example while the focus is in it (a list, a dialog): it closes the code only from the buttons of this
@@ -139,7 +143,7 @@
 
 <!-- The id of the block is what the table of contents links to: the whole example comes into view, not only its title. -->
 <section bind:this={section} class="demo" style:z-index={layer || null} id="example-{id}" class:open={layer > 0} class:wide aria-labelledby="demo-{id}">
-  {@render preview(Example, id, column, surface)}
+  {@render preview(Example, id, column, surface, eager)}
   <div class="demo-meta">
     <h3 class="demo-title" id="demo-{id}">{title}</h3>
     <p class="demo-desc"><Html html={description} /></p>

@@ -5,7 +5,7 @@ import { queuePreview } from './demo-columns';
 const server = import.meta.env.SSR ? await import('svelte/server') : undefined;
 
 /** Each example has its own hydration boundary so the rest of the document can stay interactive. */
-export const preview = createRawSnippet<[Component, string, boolean, boolean]>((example, id, column, surface) => ({
+export const preview = createRawSnippet<[Component, string, boolean, boolean, boolean]>((example, id, column, surface, eager) => ({
   render() {
     const classes = 'demo-pre' + (column() ? ' col' : '') + (surface() ? ' surface' : '');
     const body = server ? server.render(example(), { idPrefix: id() }).body : '';
@@ -21,7 +21,7 @@ export const preview = createRawSnippet<[Component, string, boolean, boolean]>((
       instance = attach(component, { target });
       target.setAttribute('data-interactive', '');
     }
-    const stop = schedule(target, activate);
+    const stop = schedule(target, activate, eager());
     return () => {
       stop();
       if (instance) void unmount(instance);
@@ -29,7 +29,7 @@ export const preview = createRawSnippet<[Component, string, boolean, boolean]>((
   }
 }));
 
-function schedule(target: Element, activate: () => void) {
+function schedule(target: Element, activate: () => void, eager: boolean) {
   // Sidebar links need fresh markup. A fragment jump needs every preview immediately.
   if (!target.hasChildNodes()) {
     if ((navigating.type === 'link' || navigating.type === 'goto') && !navigating.to?.url.hash) {
@@ -55,6 +55,7 @@ function schedule(target: Element, activate: () => void) {
   // an accessible name before the reader scrolls to the example.
   const needsLabel = Array.from(target.querySelectorAll<HTMLLabelElement>('label[for]'))
     .some((label) => !label.control);
-  if (needsLabel) queueMicrotask(activate);
+  // An eager example draws more in the browser than on the server: it grows now, not under a reader who scrolls.
+  if (eager || needsLabel) queueMicrotask(activate);
   return stop;
 }

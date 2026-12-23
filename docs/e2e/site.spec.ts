@@ -3825,6 +3825,28 @@ test.describe('demos of a component page: reading order', () => {
     await expect(toggle).toBeFocused();
   });
 
+  test('Hide code gives the focus to the toggle at once, not after the closing animation', async ({ page }) => {
+    await open(page, 'components/button/');
+    const demo = page.locator('#example-types');
+    const toggle = demo.locator('.demo-act button[aria-expanded]');
+    for (const close of ['button', 'Escape'] as const) {
+      await toggle.press('Enter');
+      await demo.locator('.demo-hide button').focus();
+      await expect.poll(() => demo.locator('.demo-code').evaluate((panel) => panel.getAnimations().length)).toBe(0);
+      const seen = await demo.evaluate(async (section, how) => {
+        const focused = document.activeElement as HTMLElement;
+        if (how === 'button') focused.click();
+        else focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const button = section.querySelector('.demo-act button[aria-expanded]');
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return { focused: document.activeElement === button, closing: !section.querySelector<HTMLElement>('.demo-code')!.hidden };
+      }, close);
+      expect(seen, close).toEqual({ focused: true, closing: true });
+      await expect(demo.locator('.demo-code')).toBeHidden();
+      await expect(toggle).toBeFocused();
+    }
+  });
+
   test('Tab visits code only when lines overflow and can leave the panel in either direction', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
