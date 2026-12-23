@@ -542,6 +542,9 @@ test.describe('motion', () => {
    * What the component hands to the engine when `action` runs: the target, the keyframes and the duration of every animation it
    * starts. The frames that an engine draws depend on how busy the machine is, so a motion is read where it is defined, and where it
    * ends up is read once it has finished.
+   *
+   * The clock of the page stands still meanwhile: a row that is drawn 150 ms or more after its call has no motion (it was there
+   * before its layer), and a busy machine needs longer than that now and then.
    */
   async function animationsOf(page: Page, action: string): Promise<Asked[]> {
     return page.evaluate(
@@ -549,6 +552,9 @@ test.describe('motion', () => {
         new Promise<Asked[]>((resolve) => {
           const seen: Asked[] = [];
           const original = Element.prototype.animate;
+          const clock = Date.now;
+          const now = clock();
+          Date.now = () => now;
           Element.prototype.animate = function (this: Element, keyframes, options) {
             const animation = original.call(this, keyframes, options);
             const effect = animation.effect as KeyframeEffect;
@@ -559,6 +565,7 @@ test.describe('motion', () => {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
               Element.prototype.animate = original;
+              Date.now = clock;
               resolve(seen);
             })
           );
