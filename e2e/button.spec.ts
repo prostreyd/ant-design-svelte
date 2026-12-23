@@ -718,3 +718,38 @@ test.describe('Button margin', () => {
     await expect(button).toHaveCSS('margin-top', '7px');
   });
 });
+
+test('a text longer than the room is cut inside the button', async ({ page }) => {
+  await page.goto('/#menu-tight');
+  await page.reload();
+  const buttons = page.getByTestId('buttons').locator('.ads-btn');
+  await expect(buttons).toHaveCount(2);
+  const widths = await buttons.evaluateAll((all) =>
+    all.map((button) => {
+      const text = button.querySelector('.ads-btn-content')!;
+      return {
+        button: button.getBoundingClientRect().width,
+        inside: text.getBoundingClientRect().right <= button.getBoundingClientRect().right,
+        dots: getComputedStyle(text).textOverflow
+      };
+    })
+  );
+  for (const one of widths) {
+    expect(one.button).toBeLessThanOrEqual(260);
+    expect(one.inside).toBe(true);
+    expect(one.dots).toBe('ellipsis');
+  }
+});
+
+test('a text that fits is not touched by the cut: its last letter has room and what hangs over it is seen', async ({ page }) => {
+  await page.goto('/');
+  const room = await page.getByTestId('default').locator('.ads-btn-content').evaluate((content) => {
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    const [text, edge] = [range.getBoundingClientRect(), content.getBoundingClientRect()];
+    return { start: text.left - edge.left, end: edge.right - text.right, vertical: getComputedStyle(content).overflowY };
+  });
+  expect(room.start).toBeGreaterThanOrEqual(1);
+  expect(room.end).toBeGreaterThanOrEqual(1);
+  expect(room.vertical).toBe('visible');
+});

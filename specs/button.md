@@ -264,3 +264,8 @@ Rule 5.5 of the rules for AI assistants: what this component uses besides its ow
 
 No component. Primitive: `internal/compact`. In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
 - **`internal/config`** (2026-12-18, with ConfigProvider): `size` and `disabled` default to the `componentSize` and `componentDisabled` of the providers above (a ConfigProvider, a Form) (`specs/config-provider.md`, C1, C7, C8).
+
+## Implementation notes (2026-12-24): the three views check
+
+- `max-width: 100%`, and the text is cut with an ellipsis. Only the width is cut (`overflow-x: clip`), with 2 px of room at both ends: a hidden overflow took a pixel off the
+  last letter and would cut a Badge over the text. A browser without `clip` shows the text whole, as before.

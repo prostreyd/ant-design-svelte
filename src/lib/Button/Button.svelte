@@ -225,6 +225,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--ads-control-gap);
+    box-sizing: border-box;
+    max-width: 100%;
     height: var(--ads-control-height);
     padding: 0 var(--ads-control-padding-inline);
     font-family: var(--ads-font-family);
@@ -249,6 +251,17 @@
   .ads-btn:focus-visible {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
     outline-offset: var(--ads-focus-outline-offset);
+  }
+
+  /* A text with no room is cut inside the button. */
+  .ads-btn-content {
+    /* Room for the edge of the last letter, which takes no place. */
+    margin-inline: -2px;
+    padding-inline: 2px;
+    min-width: 0;
+    /* Only the width: a Badge over the text is not cut. A browser without `clip` shows the text whole. */
+    overflow-x: clip;
+    text-overflow: ellipsis;
   }
 
   .ads-btn-large {
