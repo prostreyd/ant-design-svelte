@@ -306,3 +306,20 @@ test('the dark theme: the selected and the hovered title', async ({ page }) => {
   await apple.click();
   await expect(apple).toHaveCSS('background-color', 'rgb(21, 50, 91)');
 });
+
+test('a long text in the place of an icon is cut and the title keeps room', async ({ page }) => {
+  const places = await page.getByTestId('long-icon').evaluate((box) =>
+    [...box.querySelectorAll('.ads-tree-node')].map((row) => ({
+      inside: row.querySelector('.ads-tree-content')!.getBoundingClientRect().right <= box.getBoundingClientRect().right + 0.5,
+      title: row.querySelector('.ads-tree-title')!.getBoundingClientRect().height < 40,
+      start: (() => {
+        const icon = row.querySelector('.ads-tree-icon')!;
+        const range = document.createRange();
+        range.selectNodeContents(icon);
+        return range.getBoundingClientRect().left >= icon.getBoundingClientRect().left - 1;
+      })()
+    }))
+  );
+  const whole = { inside: true, title: true, start: true };
+  expect(places).toEqual([whole, whole]);
+});

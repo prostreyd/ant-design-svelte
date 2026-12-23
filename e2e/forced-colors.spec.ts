@@ -657,6 +657,19 @@ test.describe('Forced colors: the Tree', () => {
     const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await computed(half, 'background-color', '::after')).not.toBe(canvas);
   });
+
+  test('the node with focus has an outline, in a directory too', async ({ page }) => {
+    for (const id of ['main', 'files']) {
+      await item(page, id, 'herb').focus();
+      await page.keyboard.press('ArrowUp');
+      const outline = await page.evaluate(() => {
+        const content = document.activeElement!.querySelector('.ads-tree-content')!;
+        const style = getComputedStyle(content);
+        return { style: style.outlineStyle, inTree: document.activeElement!.getAttribute('role') };
+      });
+      expect(outline, id).toEqual({ style: 'solid', inTree: 'treeitem' });
+    }
+  });
 });
 
 test.describe('Forced colors: the Table', () => {

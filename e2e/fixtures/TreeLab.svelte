@@ -124,6 +124,11 @@
 <button data-testid="after">after</button>
 <div style="height: 900px"></div>
 
+{#snippet longIcon()}A very long text in the place of an icon, longer than the tree{/snippet}
+<div style="width: 240px" data-testid="long-icon">
+  <Tree aria-label="long icon" treeData={[{ key: 'a', title: 'Alpha' }, { key: 'b', title: 'Beta' }]} showIcon icon={longIcon} />
+</div>
+
 <style>
   .box {
     width: 280px;

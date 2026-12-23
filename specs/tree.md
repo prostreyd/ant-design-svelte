@@ -443,3 +443,10 @@ mutation testing was not run. The browser floor runs on GitHub (job `floor`), no
 ## Исходник, консультации
 
 Not read.
+
+## Implementation notes (2026-12-24): the three views check
+
+- **A long text as an `icon`** takes at most 40 % of the row, the title keeps room.
+- **`DirectoryTree` in forced colors**: the node with the focus has an outline; its color alone said it before, and forced colors take
+  it away.
+- **Left as it is:** a tree deeper than about 12 levels is wider than a phone; an app that has one gives it a scrolling box.

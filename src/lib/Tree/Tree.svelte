@@ -1162,9 +1162,14 @@
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: center;
+    /* What is wider than the place starts at its start. */
+    justify-content: safe center;
     min-width: var(--ads-tree-title-height);
+    /* A long text in the place of an icon is cut, so the title keeps room. */
+    max-width: 40%;
+    overflow-x: clip;
     height: var(--ads-tree-title-height);
+    white-space: nowrap;
   }
 
   .ads-tree-title {
@@ -1304,6 +1309,11 @@
 
     .ads-tree-directory .ads-tree-node::before {
       display: none;
+    }
+
+    /* The filled row that has the outline of a directory is gone: the title has it, as in a tree. */
+    .ads-tree-directory .ads-tree-node:focus-visible .ads-tree-content {
+      outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
     }
 
     .ads-tree-node-filtered .ads-tree-title {
