@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.35.2] - 2026-12-24
+
 ### Fixed
 
 - `InputOTP`: a code typed over an old one is right when a digit is the same in the same place; the focus stayed in that
