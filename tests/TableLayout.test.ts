@@ -701,3 +701,42 @@ describe('found by the check on phones and tablets (2026-12-09)', () => {
     await fireEvent.focusOut(screen.getByRole('button', { name: 'Name' }));
   });
 });
+
+describe('sizes that are none', () => {
+  const records = Array.from({ length: 12 }, (_, index) => ({ key: index, name: `Name ${index}` }));
+  const nameColumn = [{ title: 'Name', dataIndex: 'name' }];
+  const content = (container: HTMLElement) => container.querySelector<HTMLElement>('.ads-table-content')!;
+
+  it.each([0, -5, NaN])('scroll of %s is as none given, and says so once', (size) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(Table, { columns: nameColumn, dataSource: records, scroll: { x: size, y: size } } as never);
+    expect(content(container).style.maxHeight).toBe('');
+    expect(container.querySelector('table')!.style.width).toBe('');
+    expect(container.querySelector('.ads-table-fixed-header')).toBeNull();
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('scroll'))).toHaveLength(2);
+    warn.mockRestore();
+  });
+
+  it('scroll keeps a size above 0, a CSS length and `true`', () => {
+    const { container, unmount } = render(Table, { columns: nameColumn, dataSource: records, scroll: { x: true, y: '50vh' } } as never);
+    expect(content(container).style.maxHeight).toBe('50vh');
+    unmount();
+    const other = render(Table, { columns: nameColumn, dataSource: records, scroll: { y: 100 } } as never);
+    expect(content(other.container).style.maxHeight).toBe('100px');
+  });
+
+  it.each([
+    [{ current: NaN }, 10],
+    [{ defaultCurrent: NaN }, 10],
+    [{ pageSize: NaN }, 10],
+    [{ defaultPageSize: NaN }, 10],
+    [{ pageSize: 0 }, 1],
+    [{ total: NaN }, 10],
+    [{ current: 1.5, pageSize: 5 }, 5]
+  ])('pagination %o still shows a page of records', (pagination, count) => {
+    const { container } = render(Table, { columns: nameColumn, dataSource: records, pagination } as never);
+    expect(container.querySelectorAll('tbody .ads-table-row')).toHaveLength(count);
+    expect(container.querySelector('tbody')!.textContent).toContain('Name 0');
+    expect(container.textContent).not.toContain('NaN');
+  });
+});

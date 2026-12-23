@@ -14,8 +14,10 @@ import FormTightLab from './FormTightLab.svelte';
 import GridLab from './GridLab.svelte';
 import IconLab from './IconLab.svelte';
 import MenuLab from './MenuLab.svelte';
+import MenuTightLab from './MenuTightLab.svelte';
 import MessageLab from './MessageLab.svelte';
 import ModalLab from './ModalLab.svelte';
+import ModalTightLab from './ModalTightLab.svelte';
 import DrawerLab from './DrawerLab.svelte';
 import NotificationLab from './NotificationLab.svelte';
 import OverlayLab from './OverlayLab.svelte';
@@ -30,6 +32,7 @@ import EmptyLab from './EmptyLab.svelte';
 import InputLab from './InputLab.svelte';
 import DatePickerTightLab from './DatePickerTightLab.svelte';
 import SelectTightLab from './SelectTightLab.svelte';
+import TableTightLab from './TableTightLab.svelte';
 import TagLab from './TagLab.svelte';
 import AlertLab from './AlertLab.svelte';
 import DividerLab from './DividerLab.svelte';
@@ -61,6 +64,9 @@ const pages: Record<string, typeof App> = {
   '#input': InputLab,
   '#date-picker-tight': DatePickerTightLab,
   '#select-tight': SelectTightLab,
+  '#menu-tight': MenuTightLab,
+  '#modal-tight': ModalTightLab,
+  '#table-tight': TableTightLab,
   '#tree': TreeLab,
   '#table': TableLab,
   '#table-speech': TableSpeechLab,

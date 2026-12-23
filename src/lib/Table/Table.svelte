@@ -359,11 +359,16 @@
     () => paging?.pageSize,
     () => paging?.defaultPageSize ?? 10
   );
-  const pageSize = $derived(Math.max(1, sizeValue.current));
-  const total = $derived(paging?.total ?? processed.length);
+  /** A whole number from 1; the default for what is no number. */
+  const countFrom1 = (value: number, fallback: number): number =>
+    Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : fallback;
+  const pageSize = $derived(countFrom1(sizeValue.current, 10));
+  /** The total a server gave, when it is a number. */
+  const givenTotal = $derived(Number.isFinite(paging?.total) ? paging!.total : undefined);
+  const total = $derived(givenTotal ?? processed.length);
   /** The data is the page itself when a server says there are more records than it gave (T11). */
-  const serverPage = $derived(paging?.total !== undefined && processed.length <= pageSize);
-  const current = $derived(paging ? Math.min(Math.max(1, pageValue.current), pageCount(total, pageSize)) : 1);
+  const serverPage = $derived(givenTotal !== undefined && processed.length <= pageSize);
+  const current = $derived(paging ? Math.min(countFrom1(pageValue.current, 1), pageCount(total, pageSize)) : 1);
   /** A failure the app reports: it takes the place of the records and of the pages (T36). An empty string is none. */
   const failed = $derived(error !== undefined && error !== '');
   const pageData = $derived(failed ? [] : !paging || serverPage ? processed : pageOf(processed, current, pageSize));
@@ -729,8 +734,14 @@
   const lastStart = $derived(leaves.reduce((last, leaf, index) => (leaf.fixed === 'start' ? index : last), -1));
   const firstEnd = $derived(leaves.findIndex((leaf) => leaf.fixed === 'end'));
 
-  const scrollX = $derived(scroll?.x);
-  const scrollY = $derived(scroll?.y);
+  /** A size of the scroll. A number that is not above 0 would hide the rows, so it is as none given. */
+  function scrollSize<V>(side: 'x' | 'y', value: V): V | undefined {
+    if (typeof value !== 'number' || value > 0) return value;
+    warnOnce(`\`scroll.${side}\` must be above 0; ${value} is ignored.`);
+    return undefined;
+  }
+  const scrollX = $derived(scrollSize('x', scroll?.x));
+  const scrollY = $derived(scrollSize('y', scroll?.y));
   const stickyOptions = $derived(typeof sticky === 'object' ? sticky : sticky ? {} : undefined);
   /** The header sticks to the page with CSS when nothing between the table and the page scrolls. */
   const pageSticky = $derived(stickyOptions !== undefined && scrollY === undefined);
@@ -1850,6 +1861,7 @@
 
   .ads-table-title {
     padding: var(--_cell-padding-block) var(--_cell-padding-inline);
+    overflow-wrap: anywhere;
     border-radius: var(--ads-table-radius) var(--ads-table-radius) 0 0;
   }
 
@@ -1861,6 +1873,7 @@
   .ads-table-footer {
     padding: var(--_cell-padding-block) var(--_cell-padding-inline);
     color: var(--ads-color-text);
+    overflow-wrap: anywhere;
     background: var(--ads-table-footer-bg);
     border-radius: 0 0 var(--ads-table-radius) var(--ads-table-radius);
   }

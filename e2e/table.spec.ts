@@ -246,3 +246,43 @@ test('loading keeps the size of the table (T29)', async ({ page }) => {
   await expect(tables.nth(1).getByRole('table')).toHaveAttribute('aria-busy', 'true');
   await expect(section(page, 'empty').locator('.ads-table-placeholder')).toContainText('No data');
 });
+
+test.describe('little room', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    // Another hash alone does not load the page again.
+    await page.goto('/#table-tight');
+    await page.reload();
+    await expect(page.getByTestId('word').getByRole('table')).toBeVisible();
+  });
+
+  const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+
+  test('a long word of the title and of the footer wraps', async ({ page }) => {
+    for (const part of ['.ads-table-title', '.ads-table-footer']) {
+      const { room, text } = await page.locator(part).evaluate((element) => ({ room: element.clientWidth, text: element.scrollWidth }));
+      expect(text, part).toBeLessThanOrEqual(room);
+    }
+    expect(await pageWidth(page)).toBeLessThanOrEqual(320);
+  });
+
+  test('long buttons of a filter stay in its panel', async ({ page }) => {
+    await page.getByTestId('word').getByRole('button', { name: /filter/i }).first().click();
+    const panel = page.locator('.ads-table-filter-buttons');
+    await expect(panel).toBeVisible();
+    const faults = await panel.evaluate((element) => {
+      const edge = element.getBoundingClientRect();
+      return [...element.querySelectorAll('button')].filter((button) => {
+        const box = button.getBoundingClientRect();
+        return box.left < edge.left || box.right > edge.right || box.width < 60;
+      }).length;
+    });
+    expect(faults).toBe(0);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(320);
+  });
+
+  test('a size of 0 for the scroll hides no row', async ({ page }) => {
+    const area = page.getByTestId('none').locator('.ads-table-content');
+    expect((await area.boundingBox())!.height).toBeGreaterThan(100);
+  });
+});

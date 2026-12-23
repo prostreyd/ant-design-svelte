@@ -521,3 +521,13 @@ checked**.
   editor saved, the focus went back to the cell, and the rest of the Enter opened it again; the examples stop that Enter
   (`docs/e2e/site.spec.ts`, Table page).
 - Not done: dragging rows or columns to reorder (React shows it in demos with a third-party library, it is no prop).
+
+## Implementation notes (2026-12-24): the three views check
+
+- **`scroll` of 0, a negative number or NaN** is as none given, with a warning while developing: an area 0 px high hid every row.
+  A warning and not an error: an app that measures its page may give 0 for the first moment.
+- **`pagination`**: a `current`, `defaultCurrent`, `pageSize`, `defaultPageSize` or `total` that is no number is as none given, a
+  fraction loses its part after the point: the table was empty, or a page began in the middle of another.
+- **The title and the footer** wrap a word longer than the table. **The buttons of a filter** go to a second line when their texts
+  are long.
+- **Left as it is:** a word longer than its column makes a table without a fixed layout wider, in a cell and in an expanded row.
