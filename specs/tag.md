@@ -252,3 +252,8 @@ All accepted as recommended (2026-12-11, "Принять").
   T4, T6 (size, hover, focus ring, press area), T7 (the row closes up), T8, T9 (two Tab stops), Q8, C1 (size kept while
   toggling, colors, keys), G1 (order), touch; `e2e/tag.chromium.spec.ts`: no hover look after a tap on a phone.
 - `e2e/forced-colors.spec.ts`: forced colors.
+
+## Implementation notes (2026-12-24): the three views check
+
+- `transparent` and `currentColor` are no color for a tag (`customFill` in `src/lib/internal/presetColors.ts`, shared with Badge, Tooltip and Popover): no text could
+  be read on it, so the default colors stay.

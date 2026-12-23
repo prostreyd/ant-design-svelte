@@ -138,6 +138,10 @@ describe('Tag: T2 color', () => {
     expect(resolveTagColor('#108ee9')).toEqual({ kind: 'custom', value: '#108ee9' });
   });
 
+  it.each(['transparent', ' Transparent ', 'currentColor'])('T2: %s leaves the default colors, as no text could be read on it', (color) => {
+    expect(resolveTagColor(color)).toEqual({ kind: 'none' });
+  });
+
   it('T2: a change of color is followed', async () => {
     const view = render(Tag, { props: { color: 'red', children: text('x') } });
     await view.rerender({ color: 'blue', children: text('x') });

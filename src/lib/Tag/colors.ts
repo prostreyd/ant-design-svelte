@@ -3,7 +3,7 @@
  * read their five colors from tokens (`--ads-tag-<name>-bg`, `-border`, `-color`, `-solid-bg`, `-solid-color`); a CSS
  * color is drawn by the component itself.
  */
-import { PRESET_COLORS, customColor } from '../internal/presetColors.js';
+import { PRESET_COLORS, customFill } from '../internal/presetColors.js';
 import type { TagStatus, TagVariant } from './types.js';
 
 export const TAG_STATUSES = ['success', 'processing', 'warning', 'error', 'default'] as const satisfies readonly TagStatus[];
@@ -19,7 +19,7 @@ export type TagColor = { kind: 'named'; name: string } | { kind: 'custom'; value
 export function resolveTagColor(color: string | undefined): TagColor {
   if (color === undefined || color === '') return { kind: 'none' };
   if (TAG_COLOR_NAMES.includes(color)) return { kind: 'named', name: color };
-  const custom = customColor(color);
+  const custom = customFill(color);
   return custom === null ? { kind: 'none' } : { kind: 'custom', value: custom };
 }
 
