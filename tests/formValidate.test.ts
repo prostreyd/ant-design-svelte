@@ -29,6 +29,11 @@ describe('VAL-6: message templates', () => {
     expect(mergeMessages({ string: { min: undefined } }).string?.min).toBe(defaultValidateMessages.string.min);
   });
 
+  it('mergeMessages ignores an empty text, so the layer under it is used', () => {
+    expect(mergeMessages({ required: 'Fill it' }, { required: '' }).required).toBe('Fill it');
+    expect(mergeMessages({ string: { min: '' } }).string?.min).toBe(defaultValidateMessages.string.min);
+  });
+
   it('mergeMessages lays the given messages over the defaults key by key and changes neither', () => {
     const own = { required: 'Need ${name}', string: { min: 'Too short' } };
     const merged = mergeMessages(own);

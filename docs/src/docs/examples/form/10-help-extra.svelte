@@ -45,7 +45,7 @@
         name="five"
         label="Label click off"
         htmlFor={null}
-        extra="htmlFor={null}: a click on the label does not toggle the switch."
+        extra={'htmlFor={null}: a click on the label does not toggle the switch.'}
       >
         {#snippet children(field)}
           <Switch bind:checked={field.value} {...field.attrs} />

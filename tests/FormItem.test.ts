@@ -20,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<b>${value}</b>` }));
@@ -94,7 +95,7 @@ describe('ITEM-1: the structure', () => {
   it('inline layout: each column is as wide as its content', () => {
     render(FormPlainHarness, { props: { formProps: { layout: 'inline' } } });
     expect(item()).toHaveClass('ads-form-item-inline');
-    expect(colFor(labelOf()).getAttribute('style')).toContain('--ads-col-flex-xs: none');
+    expect(colFor(labelOf()).getAttribute('style')).toContain('--ads-col-flex-xs: 0 1 auto');
   });
 
   it('a layout on one item: a vertical item in a horizontal form', () => {
@@ -798,5 +799,47 @@ describe('a11y', () => {
     await screen.findByText('m');
     const result = await axe.run(document.body, OPTIONS);
     expect(result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+});
+
+describe('empty texts and wrong values', () => {
+  it('ITEM-8: an empty `help` is none: no empty line, and the messages of the rules are shown', async () => {
+    render(FormPlainHarness, { props: { itemProps: { help: '' } } });
+    expect(isEmpty(helpOf())).toBe(true);
+    expect(item()).not.toHaveClass('ads-form-item-with-help');
+  });
+
+  it('ITEM-5: an empty `tooltip` draws no icon, as text and as `title`', () => {
+    render(FormPlainHarness, { props: { itemProps: { tooltip: '' }, second: { tooltip: { title: '' } } } });
+    expect(document.querySelector('.ads-form-item-tooltip')).toBeNull();
+    expect(labelOf()).toHaveTextContent('One:');
+  });
+
+  it('VAL-4: an empty `message` gives the generated one', async () => {
+    const user = userEvent.setup();
+    render(FormHarness, { props: { itemProps: { rules: [{ required: true, message: '' }] } } });
+    await user.click(submit());
+    await waitFor(() => expect(helpOf()).toHaveTextContent("'Username' is required"));
+  });
+
+  it('ITEM-7: an unknown `validateStatus` throws while developing; in production it is none', () => {
+    const itemProps = { validateStatus: 'nope' as never };
+    expect(() => render(FormPlainHarness, { props: { itemProps } })).toThrow(/FormItem validateStatus must be one of/);
+    document.body.innerHTML = '';
+    vi.stubEnv('NODE_ENV', 'production');
+    render(FormPlainHarness, { props: { itemProps } });
+    expect(appClasses(item())).toEqual(['ads-form-item', 'ads-form-item-horizontal']);
+  });
+
+  it('FORM-5: an unknown `labelAlign` throws while developing; in production it is `end`', () => {
+    const labelAlign = 'middle' as never;
+    expect(() => render(FormPlainHarness, { props: { itemProps: { labelAlign } } })).toThrow(/FormItem labelAlign must be one of/);
+    expect(() => render(FormPlainHarness, { props: { formProps: { labelAlign } } })).toThrow(/Form labelAlign must be one of/);
+    document.body.innerHTML = '';
+    vi.stubEnv('NODE_ENV', 'production');
+    render(FormPlainHarness, { props: { itemProps: { labelAlign }, second: {}, formProps: { labelAlign } } });
+    const boxes = document.querySelectorAll('.ads-form-item-label-box');
+    expect(boxes).toHaveLength(2);
+    for (const box of boxes) expect(box).toHaveClass('ads-form-item-label-end');
   });
 });

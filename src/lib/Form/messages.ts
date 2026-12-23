@@ -7,12 +7,15 @@ export const defaultValidateMessages = englishValidateMessages satisfies FormVal
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The default messages with the given ones laid over them, key by key. Neither argument is changed. */
+/**
+ * The default messages with the given ones laid over them, key by key. Neither argument is changed. An empty text is no
+ * message: a field in error always says what is wrong.
+ */
 export function mergeMessages(...layers: ReadonlyArray<FormValidateMessages | undefined>): FormValidateMessages {
   const result: Record<string, unknown> = {};
   const lay = (target: Record<string, unknown>, source: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(source)) {
-      if (value === undefined) continue;
+      if (value === undefined || value === '') continue;
       if (isRecord(value)) {
         const inner = isRecord(target[key]) ? (target[key] as Record<string, unknown>) : {};
         target[key] = inner;

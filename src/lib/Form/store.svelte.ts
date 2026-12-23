@@ -48,6 +48,8 @@ export interface FieldEntry {
   controlId(): string;
   /** The box that holds the control. */
   container(): HTMLElement | null;
+  /** The item has `hidden`. Not given: it is shown. */
+  hidden?(): boolean;
 }
 
 /** What the `Form` that owns the store gives it. */
@@ -375,17 +377,34 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     this.#hooks.submit?.();
   }
 
-  /** Scrolls the control of a field into view, and focuses it with `{ focus: true }`. */
-  scrollToField(name: FormNamePath, options: FormScrollOptions = {}): void {
+  /** The name of the first of these fields that can be seen; the first of all when none can. */
+  firstShown(fields: readonly FormFieldError[]): FormNamePathPart[] {
+    const shown = fields.find((field) => {
+      const entry = this.#entryOf(field.name);
+      // `checkVisibility` also knows an item inside something hidden (a closed tab); older browsers lack it.
+      return entry !== undefined && !entry.hidden?.() && entry.container()?.checkVisibility?.() !== false;
+    });
+    return (shown ?? fields[0]).name;
+  }
+
+  #entryOf(name: FormNamePath): FieldEntry | undefined {
     const key = pathKey(toPath(name));
-    const entry = [...this.#entries.values()].find((candidate) => pathKey(candidate.path()) === key);
+    return [...this.#entries.values()].find((candidate) => pathKey(candidate.path()) === key);
+  }
+
+  /** Scrolls a field into view, its label and message included, and focuses its control with `{ focus: true }`. */
+  scrollToField(name: FormNamePath, options: FormScrollOptions = {}): void {
+    const entry = this.#entryOf(name);
     if (!entry || typeof document === 'undefined') return;
     const { focus, ...scroll } = options;
     const element = document.getElementById(entry.controlId()) ?? entry.container();
     if (!element) return;
     const target = focusTarget(element) ?? element;
+    // An item higher than the screen cannot be shown whole: its control is what has to be seen.
+    const item = target.closest<HTMLElement>('.ads-form-item');
+    const shown = item && item.offsetHeight <= window.innerHeight ? item : target;
     // `scrollIntoView` is missing in some test environments; focusing still works there.
-    if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', ...scroll });
+    if (typeof shown.scrollIntoView === 'function') shown.scrollIntoView({ block: 'nearest', ...scroll });
     if (focus) target.focus({ preventScroll: true });
   }
 

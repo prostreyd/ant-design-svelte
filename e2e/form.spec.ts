@@ -242,3 +242,165 @@ test.describe('the tooltip of a label', () => {
     await expect(page.getByTestId('input-user')).toBeFocused();
   });
 });
+
+// Forms with more text than room (`/#form-tight`).
+test.describe('long texts and narrow screens', () => {
+  const open = async (page: Page, width: number, height = 800) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#form-tight');
+    // The hash alone does not load the lab again.
+    await page.reload();
+    await expect(page.getByTestId('far')).toBeVisible();
+  };
+  const section = (page: Page, name: string) => page.getByTestId(name);
+
+  for (const width of [320, 390, 768, 1440]) {
+    test(`FORM-5, VAL-9: words without spaces stay inside the form at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      for (const layout of ['horizontal', 'vertical', 'inline']) {
+        const frame = await box(section(page, `words-${layout}`));
+        for (const part of ['.ads-form-item-label', '.ads-form-item-help-item', '.ads-form-item-extra']) {
+          const inner = await box(section(page, `words-${layout}`).locator(part));
+          expect(inner.x + inner.width, `${layout} ${part}`).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+        }
+      }
+    });
+
+    test(`FORM-5: a long label is cut and its marks and its field stay at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      for (const layout of ['horizontal', 'inline']) {
+        const root = section(page, `long-${layout}`);
+        const text = root.locator('.ads-form-item-label-text');
+        const label = await box(root.locator('.ads-form-item-label-box'));
+        if (layout === 'horizontal' || width >= 400) await expect(text).toHaveCSS('text-overflow', 'ellipsis');
+        for (const part of ['.ads-form-item-optional', '.ads-form-item-tooltip', '.ads-form-item-colon']) {
+          const mark = await box(root.locator(part));
+          expect(mark.width, `${layout} ${part}`).toBeGreaterThan(0);
+          expect(mark.x + mark.width, `${layout} ${part}`).toBeLessThanOrEqual(label.x + label.width + 0.5);
+        }
+        expect((await box(root.locator('.ads-input').first())).width, layout).toBeGreaterThanOrEqual(80);
+      }
+      const star = section(page, 'star');
+      expect((await box(star.locator('.ads-form-item-mark'))).width).toBeGreaterThan(0);
+      const colon = await box(star.locator('.ads-form-item-colon'));
+      const label = await box(star.locator('.ads-form-item-label-box'));
+      expect(colon.x + colon.width).toBeLessThanOrEqual(label.x + label.width + 0.5);
+    });
+
+    test(`FORM-5: with labelWrap "(optional)" stays one word at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      const lines = await section(page, 'wrap').locator('.ads-form-item-optional').evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      });
+      expect(lines).toBe(1);
+      const text = await box(section(page, 'wrap').locator('.ads-form-item-label'));
+      expect(text.width).toBeGreaterThan(60);
+      if (width >= 576) {
+        const right = await section(page, 'wrap').locator('.ads-form-item-label-text').evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.max(...[...range.getClientRects()].map((rect) => rect.right));
+        });
+        expect((await box(section(page, 'wrap').locator('.ads-input').first())).x - right).toBeGreaterThanOrEqual(7);
+      }
+    });
+
+    test(`FORM-5: the star stays on the line of a long word that wraps at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      for (const label of await section(page, 'wrap-word').locator('label.ads-form-item-label').all()) {
+        const [star, word] = await label.evaluate((element) => {
+          const top = (selector: string) => {
+            const range = document.createRange();
+            range.selectNodeContents(element.querySelector(selector)!);
+            return range.getClientRects()[0];
+          };
+          return [top('.ads-form-item-mark'), top('.ads-form-item-label-text')].map((rect) => rect.top + rect.height / 2);
+        });
+        expect(Math.abs(star - word)).toBeLessThanOrEqual(8);
+      }
+    });
+
+    test(`ITEM-5: a long text as the icon of a tooltip is cut beside the label at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      const root = section(page, 'icon');
+      const column = await box(root.locator('.ads-form-item-label-box'));
+      const icon = await box(root.locator('.ads-form-item-tooltip'));
+      expect(icon.x + icon.width).toBeLessThanOrEqual(column.x + column.width + 0.5);
+      const whole = await root.locator('.ads-form-item-label').evaluate((element) => {
+        const text = element.querySelector('.ads-form-item-label-text') ?? element;
+        return text.scrollWidth <= text.clientWidth + 1;
+      });
+      expect(whole).toBe(true);
+    });
+  }
+
+  test('FORM-3: the lines of an inline form have room between them', async ({ page }) => {
+    await open(page, 700);
+    const boxes = await section(page, 'lines').locator('.ads-form-item').evaluateAll((items) =>
+      items.map((element) => ({ top: element.getBoundingClientRect().top, bottom: element.getBoundingClientRect().bottom }))
+    );
+    const next = boxes.find((one) => one.top > boxes[0].top + 1);
+    expect(next).toBeDefined();
+    expect(next!.top - boxes[0].bottom).toBe(16);
+  });
+
+  test('FORM-3: the label of a vertical item in an inline form does not touch its control', async ({ page }) => {
+    await open(page, 700);
+    const root = section(page, 'mixed');
+    const end = await root.locator('.ads-form-item-label').evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (walker.nextNode()) if (walker.currentNode.textContent!.includes('Vertical')) range.selectNodeContents(walker.currentNode);
+      return range.getBoundingClientRect().right;
+    });
+    expect((await box(root.locator('.ads-input').first())).x - end).toBeGreaterThanOrEqual(8);
+  });
+
+  test('FORM-11: the label stands on the line of its control in every size', async ({ page }) => {
+    await open(page, 1000);
+    for (const size of ['small', 'medium', 'large']) {
+      for (const row of await section(page, `size-${size}`).locator('.ads-form-item').all()) {
+        const label = await box(row.locator('label.ads-form-item-label'));
+        const control = await box(row.locator('.ads-form-item-content > *').first());
+        expect(Math.abs(label.y + label.height / 2 - control.y - control.height / 2), size).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  for (const width of [320, 390, 1000]) {
+    test(`VAL-9: a message of one line moves nothing at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      const offset = async () => (await box(page.getByTestId('shift-b'))).y - (await box(page.getByTestId('shift-a'))).y;
+      const before = await offset();
+      await page.getByTestId('shift-check').click();
+      await expect(page.getByTestId('shift-a').locator('.ads-form-item-help-item')).toBeVisible();
+      expect(await offset()).toBe(before);
+      const message = await box(page.getByTestId('shift-a').locator('.ads-form-item-help'));
+      const next = await box(page.getByTestId('shift-b'));
+      expect(message.y + message.height).toBeLessThanOrEqual(next.y + 0.5);
+    });
+  }
+
+  test('FORM-2: a failed submit goes to the first field that can be seen', async ({ page }) => {
+    await open(page, 1000);
+    await page.getByTestId('hidden-submit').click();
+    await expect(page.getByTestId('hidden-seen')).toBeFocused();
+  });
+
+  for (const width of [390, 1000]) {
+    test(`FORM-2: the field a failed submit goes to is shown with its label at ${width} px`, async ({ page }) => {
+      await open(page, width, 700);
+      await page.getByTestId('far-submit').click();
+      const row = page.getByTestId('far-4');
+      await expect(row.locator('input')).toBeFocused();
+      const label = await box(row.locator('label'));
+      // A scroll ends on a whole pixel, the label may start between two.
+      expect(label.y).toBeGreaterThanOrEqual(-1);
+      const message = await box(row.locator('.ads-form-item-help'));
+      expect(message.y + message.height).toBeLessThanOrEqual(700);
+    });
+  }
+});

@@ -123,7 +123,7 @@ describe('Form page: instance methods', () => {
   it('documents every public method of the store and nothing else', () => {
     const published = [...storeSource.slice(storeSource.indexOf('export class FormStore')).matchAll(/^ {2}(?:async )?(\w+)\(/gm)]
       .map((match) => match[1])
-      .filter((name) => !['constructor', 'init', 'bind', 'setItemInitial', 'register', 'fieldMeta', 'valueAt', 'userChange', 'blur', 'compositionEnd', 'attachModel', 'observe'].includes(name));
+      .filter((name) => !['constructor', 'init', 'bind', 'setItemInitial', 'register', 'fieldMeta', 'valueAt', 'userChange', 'blur', 'compositionEnd', 'attachModel', 'observe', 'firstShown'].includes(name));
     const documented = methodRows.flatMap((row) => row.name.split(' / ')).map((name) => /^(\w+)/.exec(name)![1]);
     expect([...new Set(documented)].sort()).toEqual([...new Set(published)].sort());
   });

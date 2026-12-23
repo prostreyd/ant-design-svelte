@@ -46,7 +46,7 @@
         <FormItem
           name="field{row}"
           label="Field {row}"
-          rules={row === 3 || row === 5 ? [{ required: true, message: 'Field {row} is required' }] : []}
+          rules={row === 3 || row === 5 ? [{ required: true, message: `Field ${row} is required` }] : []}
         >
           {#snippet children(field)}
             <Input bind:value={field.value} status={field.status} {...field.attrs} />

@@ -32,7 +32,7 @@ different from Ant Design on purpose.
   | `--ads-select-tag-height`, `-lg`, `--ads-select-option-height` | 24, 32, 32 px | 20, 28, 30 px |
   | `--ads-select-option-font-size`, `-padding-inline` | 14, 12 px | 13, 10 px |
   | `--ads-dropdown-item-height`, `-padding-inline` | 32, 12 px | 30, 10 px |
-  | `--ads-form-item-margin-bottom` | 24 px | 16 px |
+  | `--ads-form-item-margin-bottom` (a line of message fits it) | 24 px | 20 px |
   | `--ads-space-gap-sm`, `-md` | 8, 16 px | 6, 10 px |
   | `--ads-pagination-gap`, `-lg` | 8, 12 px | 4, 2 px |
   | `--ads-pagination-item-size-lg` | 40 px | 32 px |

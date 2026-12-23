@@ -710,6 +710,25 @@ describe('STORE-9: scrollToField', () => {
     return box;
   };
 
+  it('scrolls the whole item, its label included; the control alone when the item is higher than the screen', () => {
+    const box = place();
+    const item = document.createElement('div');
+    item.className = 'ads-form-item';
+    document.body.append(item);
+    item.append(box);
+    const input = box.querySelector('#control') as HTMLInputElement;
+    input.scrollIntoView = vi.fn();
+    item.scrollIntoView = vi.fn();
+    const { form } = mounted({ a: { controlId: 'control', container: box } });
+    form.scrollToField('a');
+    expect(item.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(input.scrollIntoView).not.toHaveBeenCalled();
+    Object.defineProperty(item, 'offsetHeight', { value: window.innerHeight + 1 });
+    form.scrollToField('a');
+    expect(input.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    item.remove();
+  });
+
   it('scrolls the control into view and focuses it with focus: true', () => {
     const box = place();
     const input = box.querySelector('#control') as HTMLInputElement;

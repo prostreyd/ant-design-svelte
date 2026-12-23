@@ -10,6 +10,7 @@ import SpaceLab from './SpaceLab.svelte';
 import DatePickerLab from './DatePickerLab.svelte';
 import TimePickerLab from './TimePickerLab.svelte';
 import FormLab from './FormLab.svelte';
+import FormTightLab from './FormTightLab.svelte';
 import GridLab from './GridLab.svelte';
 import IconLab from './IconLab.svelte';
 import MenuLab from './MenuLab.svelte';
@@ -26,6 +27,9 @@ import RadioLab from './RadioLab.svelte';
 import SelectLab from './SelectLab.svelte';
 import SpinLab from './SpinLab.svelte';
 import EmptyLab from './EmptyLab.svelte';
+import InputLab from './InputLab.svelte';
+import DatePickerTightLab from './DatePickerTightLab.svelte';
+import SelectTightLab from './SelectTightLab.svelte';
 import TagLab from './TagLab.svelte';
 import DividerLab from './DividerLab.svelte';
 import ConfigProviderLab from './ConfigProviderLab.svelte';
@@ -50,9 +54,12 @@ if (!target) {
 
 // `/#popup` opens the lab of the popup primitive, `/#select` the one of the Select, `/#tooltip` the one of the
 // Tooltip, `/#popover` the one of the Popover, `/#popconfirm` the one of the Popconfirm, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
-// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty, `/#vlist` the one of the virtual list, `/#tree` the one of the Tree, `/#table` the one of the Table (`/#table-speech` its small one for the screen reader), `/#narrow` the one of controls with less room than they ask for, `/#field-click` the one of a click on the box of a field, `/#tag` the one of the Tag, `/#divider` the one of the Divider; every other URL is the component page.
+// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#form-tight` the one of forms with long texts and little room, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty, `/#vlist` the one of the virtual list, `/#tree` the one of the Tree, `/#table` the one of the Table (`/#table-speech` its small one for the screen reader), `/#narrow` the one of controls with less room than they ask for, `/#field-click` the one of a click on the box of a field, `/#tag` the one of the Tag, `/#divider` the one of the Divider, `/#input` the one of input fields with little room; every other URL is the component page.
 const pages: Record<string, typeof App> = {
   '#vlist': VirtualListLab,
+  '#input': InputLab,
+  '#date-picker-tight': DatePickerTightLab,
+  '#select-tight': SelectTightLab,
   '#tree': TreeLab,
   '#table': TableLab,
   '#table-speech': TableSpeechLab,
@@ -84,6 +91,7 @@ const pages: Record<string, typeof App> = {
   '#narrow': NarrowLab,
   '#phone': PhoneLab,
   '#form': FormLab,
+  '#form-tight': FormTightLab,
   '#notification': NotificationLab,
   '#icon': IconLab,
   '#typography': TypographyLab,

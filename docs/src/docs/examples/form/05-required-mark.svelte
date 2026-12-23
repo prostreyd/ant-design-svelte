@@ -48,7 +48,7 @@
       </FormItem>
       <FormItem
         name="email"
-        label="Email (required={false})"
+        label={'Email (required={false})'}
         required={false}
         rules={[{ required: true }]}
       >

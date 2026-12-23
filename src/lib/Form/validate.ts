@@ -90,7 +90,7 @@ async function callValidator(
 /** The rule as the library reads it. */
 function libraryRule(rule: FormRuleConfig, kind: Unit['kind'], messages: FormValidateMessages): Record<string, unknown> {
   if (kind === 'validator') {
-    const fallback = rule.message ?? messages.default ?? 'Validation failed';
+    const fallback = rule.message || (messages.default ?? 'Validation failed');
     return {
       asyncValidator: (seen: { field: string }, value: unknown) => callValidator(rule, seen.field, value, fallback)
     };
@@ -99,7 +99,8 @@ function libraryRule(rule: FormRuleConfig, kind: Unit['kind'], messages: FormVal
   for (const key of ['required', 'type', 'len', 'min', 'max', 'pattern', 'enum', 'whitespace', 'transform'] as const) {
     if (rule[key] !== undefined) out[key] = rule[key];
   }
-  if (rule.message !== undefined) out.message = rule.message;
+  // An empty text is no message: the generated one is shown.
+  if (rule.message) out.message = rule.message;
   // Rules below a field cannot be split into units, so a validator there stands in for the other checks of its rule.
   const nested = (inner: FormRuleConfig) =>
     inner.validator ? libraryRule(inner, 'validator', messages) : libraryRule(inner, 'checks', messages);

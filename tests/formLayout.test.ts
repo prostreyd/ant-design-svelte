@@ -63,7 +63,7 @@ describe('ITEM-1: the columns of an item', () => {
     });
   });
 
-  it('inline: the label is as wide as its content; the control may become narrower than it', () => {
-    expect(itemColumns('inline', { span: 4 }, { span: 8 })).toEqual({ label: { flex: 'none' }, control: { flex: '0 1 auto' } });
+  it('inline: the label and the control are as wide as their content and may become narrower', () => {
+    expect(itemColumns('inline', { span: 4 }, { span: 8 })).toEqual({ label: { flex: '0 1 auto' }, control: { flex: '0 1 auto' } });
   });
 });

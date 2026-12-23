@@ -6,11 +6,14 @@
   import { setFormContext } from './context.js';
   import { readConfig, setConfig } from '../internal/config/context.svelte.js';
   import { localeSection } from '../internal/config/locale.js';
-  import { mergeConfig, mergeRecords, pick } from '../internal/config/merge.js';
+  import { mergeConfig, pick } from '../internal/config/merge.js';
+  import { mergeMessages } from './messages.js';
   import { createForm, type FormHooks, type FormStore } from './store.svelte.js';
-  import type { FormFinishFailedInfo, FormLayout, FormProps, FormValidateTrigger } from './types.js';
+  import type { FormFinishFailedInfo, FormLabelAlign, FormLayout, FormProps, FormValidateMessages, FormValidateTrigger } from './types.js';
 
   const LAYOUTS = ['horizontal', 'vertical', 'inline'] as const satisfies readonly FormLayout[];
+
+  const LABEL_ALIGNS = ['start', 'end'] as const satisfies readonly FormLabelAlign[];
 
   const uid = $props.id();
 
@@ -56,6 +59,7 @@
   // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
   const colon = $derived(pick(colonOwn, preset?.colon as typeof colonOwn, true));
   const labelAlign = $derived(pick(labelAlignOwn, preset?.labelAlign as typeof labelAlignOwn, 'end'));
+  const effectiveAlign = $derived(resolveOption('Form', 'labelAlign', labelAlign, LABEL_ALIGNS, 'end'));
   const requiredMark = $derived(pick(requiredMarkOwn, preset?.requiredMark as typeof requiredMarkOwn, true));
   const scrollToFirstError = $derived(pick(scrollToFirstErrorOwn, preset?.scrollToFirstError as typeof scrollToFirstErrorOwn, { focus: true }));
   const tooltip = $derived(pick(tooltipOwn, preset?.tooltip as typeof tooltipOwn, undefined));
@@ -90,12 +94,12 @@
     return typeof value === 'object' && value !== null && Array.isArray((value as FormFinishFailedInfo<Values>).errorFields);
   }
 
-  /** A failed submit: scroll to the first invalid control and, by default, focus it. */
+  /** A failed submit: scroll to the first invalid control that can be seen and, by default, focus it. */
   function showFirstError(info: FormFinishFailedInfo<Values>): void {
     const option = scrollToFirstError;
     if (option === false || info.outOfDate) return;
     // A failure always has a failing field, so there is a first one.
-    store.scrollToField(info.errorFields[0].name, option === true ? {} : option);
+    store.scrollToField(store.firstShown(info.errorFields), option === true ? {} : option);
   }
 
   async function submit(): Promise<void> {
@@ -124,13 +128,11 @@
     // The form's messages over those of the `form` key, over those of the language of the providers above, key by key
     // (ConfigProvider C6, C13); what none gives stays English.
     messages: () =>
-      mergeRecords(
-        mergeRecords(
-          localeSection(config.current.locale, 'form')?.validateMessages,
-          preset?.validateMessages as Record<string, unknown> | undefined
-        ),
-        validateMessages as Record<string, unknown> | undefined
-      ) as typeof validateMessages
+      mergeMessages(
+        localeSection(config.current.locale, 'form')?.validateMessages as FormValidateMessages | undefined,
+        preset?.validateMessages as FormValidateMessages | undefined,
+        validateMessages
+      )
   };
 
   let prepared: FormStore<Values> | undefined;
@@ -176,7 +178,7 @@
       return wrapperCol;
     },
     get labelAlign() {
-      return labelAlign;
+      return effectiveAlign;
     },
     get labelWrap() {
       return labelWrap;
@@ -248,5 +250,13 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
+    row-gap: 16px;
+  }
+
+  /* There every item takes a line of its own and has the margin of a vertical one (FormItem.svelte). */
+  @media (max-width: 399.98px) {
+    .ads-form-inline {
+      row-gap: 0;
+    }
   }
 </style>

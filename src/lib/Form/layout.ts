@@ -62,15 +62,15 @@ function plain(col: FormColProps | undefined, role: 'label' | 'control'): FormCo
 /**
  * The props of the label column and the control column of an item. Horizontal: `labelCol` and `wrapperCol`, stacked on a
  * narrow screen. Vertical: the columns do not share a line, so only the `offset` of each is kept. Inline: each column
- * is as wide as its content.
+ * is as wide as its content, and both may shrink (FormItem.svelte keeps room for the control beside a long label).
  */
 export function itemColumns(
   layout: FormLayout,
   labelCol: FormColProps | undefined,
   wrapperCol: FormColProps | undefined
 ): ItemColumns {
-  // The control may shrink: an item wider than the form keeps its label beside a narrower control.
-  if (layout === 'inline') return { label: { flex: 'none' }, control: { flex: '0 1 auto' } };
+  // Both may shrink: an item wider than the form keeps its label beside a narrower control.
+  if (layout === 'inline') return { label: { flex: '0 1 auto' }, control: { flex: '0 1 auto' } };
   if (layout === 'vertical') {
     return {
       label: { flex: '0 0 auto', offset: baseOf(labelCol).offset ?? 0 },

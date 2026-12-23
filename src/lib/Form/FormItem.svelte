@@ -18,6 +18,7 @@
     FormField,
     FormItemLayout,
     FormItemProps,
+    FormLabelAlign,
     FormNamePathPart,
     FormRule,
     FormRuleConfig,
@@ -27,6 +28,14 @@
   } from './types.js';
 
   const ITEM_LAYOUTS = ['horizontal', 'vertical'] as const satisfies readonly FormItemLayout[];
+
+  const LABEL_ALIGNS = ['start', 'end'] as const satisfies readonly FormLabelAlign[];
+  const STATUSES = ['success', 'warning', 'error', 'validating'] as const satisfies readonly FormValidateStatus[];
+
+  // Between the text of a label and its `(optional)`: the compiler drops a space at the start of a block.
+  const SPACE = ' ';
+
+  const isGiven = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
 
   const uid = $props.id();
 
@@ -123,8 +132,11 @@
 
   const meta = $derived(path ? ctx.form.fieldMeta(path) : { touched: false, validating: false, validated: false, errors: [] as string[], warnings: [] as string[] });
 
+  const givenStatus = $derived(
+    validateStatus ? resolveOption<FormValidateStatus | ''>('FormItem', 'validateStatus', validateStatus, STATUSES, '') : ''
+  );
   const status = $derived.by((): FormValidateStatus | undefined => {
-    if (validateStatus) return validateStatus;
+    if (givenStatus) return givenStatus;
     if (meta.validating) return 'validating';
     if (meta.errors.length > 0) return 'error';
     if (meta.warnings.length > 0) return 'warning';
@@ -138,7 +150,7 @@
 
   const messages = $derived.by((): Message[] => {
     if (help === false) return [];
-    if (help !== undefined) {
+    if (help !== undefined && isGiven(help)) {
       const kind = status === 'error' ? 'error' : status === 'warning' ? 'warning' : 'help';
       return [{ key: 'help', kind, content: help }];
     }
@@ -155,7 +167,7 @@
     return list;
   });
   const hasMessages = $derived(messages.length > 0);
-  const hasExtra = $derived(extra !== undefined && extra !== null && (extra as unknown) !== '');
+  const hasExtra = $derived(isGiven(extra));
   const describedBy = $derived([hasMessages ? helpId : '', hasExtra ? extraId : ''].filter(Boolean).join(' '));
 
   // ---- what the control gets ------------------------------------------------------------------------------------
@@ -181,7 +193,8 @@
       preserve: () => preserve ?? ctx.preserve,
       composing: () => composing,
       controlId: () => controlId,
-      container: () => content
+      container: () => content,
+      hidden: () => hidden
     };
   }
 
@@ -277,7 +290,13 @@
   // ---- the label and its tooltip --------------------------------------------------------------------------------
   const hasLabelColumn = $derived(label !== undefined);
   const effectiveColon = $derived((colon ?? ctx.colon) && itemLayout === 'horizontal' && ctx.layout !== 'inline');
-  const effectiveAlign = $derived(itemLayout === 'vertical' ? 'start' : (labelAlign ?? ctx.labelAlign));
+  const effectiveAlign = $derived(
+    itemLayout === 'vertical'
+      ? 'start'
+      : labelAlign === undefined
+        ? ctx.labelAlign
+        : resolveOption('FormItem', 'labelAlign', labelAlign, LABEL_ALIGNS, 'end')
+  );
   const effectiveWrap = $derived(labelWrap ?? ctx.labelWrap);
   const requiredMark = $derived(ctx.requiredMark);
   const markSnippet = $derived(typeof requiredMark === 'function' ? requiredMark : undefined);
@@ -287,7 +306,9 @@
   const tooltipConfig = $derived.by((): FormTooltipConfig | undefined => {
     if (tooltip === undefined) return undefined;
     const own = typeof tooltip === 'string' || typeof tooltip === 'function' ? { title: tooltip } : tooltip;
-    return { ...(ctx.tooltip ?? {}), ...own };
+    const merged = { ...(ctx.tooltip ?? {}), ...own };
+    // Without a text the icon would open nothing.
+    return isGiven(merged.title) ? merged : undefined;
   });
 
   const columns = $derived(itemColumns(ctx.layout === 'inline' ? 'inline' : itemLayout, labelCol ?? ctx.labelCol, wrapperCol ?? ctx.wrapperCol));
@@ -297,6 +318,7 @@
     classList(
       'ads-form-item',
       `ads-form-item-${rowLayout}`,
+      config.current.componentSize === 'large' && 'ads-form-item-large',
       hidden && 'ads-form-item-hidden',
       status && `ads-form-item-has-${status}`,
       hasMessages && 'ads-form-item-with-help',
@@ -332,7 +354,7 @@
 {/snippet}
 
 {#snippet colonMark()}
-  {#if itemLayout !== 'vertical'}
+  {#if rowLayout === 'inline' || itemLayout !== 'vertical'}
     <span class="ads-form-item-colon" aria-hidden="true">{effectiveColon ? ':' : '\u00a0'}</span>
   {/if}
 {/snippet}
@@ -353,7 +375,7 @@
     style={rowLayout === 'vertical' ? 'flex-direction: column' : undefined}
   >
     {#if hasLabelColumn}
-      <Col {...columns.label}>
+      <Col {...columns.label} class="ads-form-item-label-col">
         <div
           class={classList(
             'ads-form-item-label-box',
@@ -369,28 +391,25 @@
               showStar && 'ads-form-item-label-required',
               itemLayout !== 'vertical' && 'ads-form-item-label-after',
               effectiveColon && 'ads-form-item-label-colon',
+              effectiveWrap && !tooltipConfig && rowLayout !== 'vertical' && 'ads-form-item-label-lines',
               ctx.classNames.label
             )}
             style={styleText(ctx.styles.label)}
           >
             {#if markSnippet}
-              {@render markSnippet({ label: label as string | Snippet | null, required: isRequired })}
+              <span class="ads-form-item-label-text">{@render markSnippet({ label: label as string | Snippet | null, required: isRequired })}</span>
             {:else}
-              {#if showStar}<span class="ads-form-item-mark" aria-hidden="true">*</span>{/if}
-              {@render labelContent()}
-              {#if showOptional}<span class="ads-form-item-optional">{lang?.optional ?? '(optional)'}</span>{/if}
-            {/if}
-            <!-- With a tooltip the colon stands after its icon, outside the label. -->
-            {#if !tooltipConfig}{@render colonMark()}{/if}
+              {#if showStar}<span class="ads-form-item-mark" aria-hidden="true">*</span>{/if}<span class="ads-form-item-label-text">{@render labelContent()}</span>{#if showOptional}{SPACE}<span class="ads-form-item-optional">{lang?.optional ?? '(optional)'}</span>{/if}
+            {/if}<!-- With a tooltip the colon stands after its icon, outside the label. -->{#if !tooltipConfig}{@render colonMark()}{/if}
           </label>
           {#if tooltipConfig}
             {@const { icon, iconLabel, ...tooltipProps } = tooltipConfig}
             <Tooltip {...tooltipProps}>
-              <button type="button" class="ads-form-item-tooltip" aria-label={iconLabel ?? lang?.tooltip ?? 'More information'}>
+              <button type="button" class={classList('ads-form-item-tooltip', typeof icon === 'string' && 'ads-form-item-tooltip-own')} aria-label={iconLabel ?? lang?.tooltip ?? 'More information'}>
                 {#if typeof icon === 'function'}
                   {@render icon()}
                 {:else if typeof icon === 'string'}
-                  {icon}
+                  <span class="ads-form-item-tooltip-text">{icon}</span>
                 {:else}
                   <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" focusable="false">
                     <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3" />
@@ -453,6 +472,9 @@
 <style>
   .ads-form-item {
     --_mb: var(--ads-form-item-margin-bottom);
+    /* The label stands on the line of its control, so both boxes are as high as a control of the form. */
+    --_height: var(--ads-control-height);
+    --_message-height: 24px;
     box-sizing: border-box;
     margin: 0 0 var(--_mb);
     padding: 0;
@@ -460,6 +482,12 @@
     font-size: var(--ads-font-size);
     line-height: var(--ads-control-line-height);
     vertical-align: top;
+    /* A message stands in the margin: scrolling to the item (`scrollToField`) shows it too. */
+    scroll-margin-block-end: var(--_mb);
+  }
+
+  .ads-form-item-large {
+    --_height: var(--ads-control-height-lg);
   }
 
   .ads-form-item-hidden {
@@ -474,11 +502,24 @@
     margin-inline-end: 16px;
   }
 
+  .ads-form-item-inline > :global(.ads-form-item-row) {
+    min-width: 0;
+  }
+
+  /*
+   * A label longer than the form would take the room of the control down to nothing: both shrink in proportion to their
+   * widths. Bounded by the item, it takes at most about two thirds of a phone beside a field.
+   */
+  .ads-form-item-inline > :global(.ads-form-item-row > .ads-form-item-label-col) {
+    min-width: 0;
+    max-width: calc(100% - 16px);
+  }
+
   /* The label column. */
   .ads-form-item-label-box {
     display: flex;
     align-items: center;
-    min-height: var(--ads-control-height);
+    min-height: var(--_height);
     box-sizing: border-box;
   }
 
@@ -498,17 +539,52 @@
     align-items: center;
     min-width: 0;
     max-width: 100%;
-    min-height: var(--ads-control-height);
+    min-height: var(--_height);
     color: var(--ads-form-label-color);
     font-size: var(--ads-form-label-font-size);
     white-space: nowrap;
     overflow: hidden;
   }
 
+  /* The text alone gives way: the star, `(optional)`, the icon and the colon stay whole beside its ellipsis. */
+  .ads-form-item-label-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A label that wraps is a line of text, its marks go with the words (also below: vertical, inline on a phone). */
   .ads-form-item-label-wrap .ads-form-item-label {
+    display: block;
+    min-height: 0;
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
+  }
+
+  /* Every line keeps the room before the control, not only the last one with its colon. */
+  .ads-form-item-label-lines {
+    padding-inline-end: 8px;
+  }
+
+  .ads-form-item-label-lines > .ads-form-item-colon {
+    margin-inline-end: 0;
+  }
+
+  .ads-form-item-label-wrap .ads-form-item-label-text {
+    overflow: visible;
+  }
+
+  /* In a line of text the space before it is the room. */
+  .ads-form-item-label-wrap .ads-form-item-optional,
+  .ads-form-item-vertical .ads-form-item-optional {
+    margin-inline-start: 0;
+  }
+
+  /* An inline star has no line break after it: it never stands alone above a long word. */
+  .ads-form-item-label-wrap .ads-form-item-mark,
+  .ads-form-item-vertical .ads-form-item-mark {
+    display: inline;
   }
 
   /*
@@ -539,6 +615,8 @@
   }
 
   .ads-form-item-optional {
+    flex: none;
+    white-space: nowrap;
     margin-inline-start: 4px;
     color: var(--ads-form-extra-color);
   }
@@ -558,6 +636,20 @@
     cursor: help;
   }
 
+  /* A text in place of the icon. */
+  .ads-form-item-tooltip-own {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 50%;
+  }
+
+  .ads-form-item-tooltip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .ads-form-item-tooltip:focus-visible {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
     outline-offset: var(--ads-focus-outline-offset);
@@ -570,8 +662,14 @@
   }
 
   .ads-form-item-vertical .ads-form-item-label {
+    display: block;
     min-height: 0;
     white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .ads-form-item-vertical .ads-form-item-label-text {
     overflow: visible;
   }
 
@@ -594,6 +692,16 @@
    * its control (specs/form.md, FORM-3). The columns are those of the row, so the row turns into a column.
    */
   @media (max-width: 399.98px) {
+    /* The margin is 20 px there, and a line of the smaller text fits it. */
+    .ads-form-item {
+      --_message-height: 20px;
+    }
+
+    .ads-form-item-help,
+    .ads-form-item-extra {
+      line-height: 20px;
+    }
+
     .ads-form-item-inline {
       --_mb: var(--ads-form-item-margin-bottom);
       display: block;
@@ -606,6 +714,10 @@
       align-items: stretch;
     }
 
+    .ads-form-item-inline > :global(.ads-form-item-row > .ads-form-item-label-col) {
+      max-width: none;
+    }
+
     .ads-form-item-inline .ads-form-item-label-box {
       justify-content: flex-start;
       min-height: 0;
@@ -614,9 +726,23 @@
     }
 
     .ads-form-item-inline .ads-form-item-label {
+      display: block;
       min-height: 0;
       white-space: normal;
       overflow: visible;
+      overflow-wrap: anywhere;
+    }
+
+    .ads-form-item-inline .ads-form-item-label-text {
+      overflow: visible;
+    }
+
+    .ads-form-item-inline .ads-form-item-optional {
+      margin-inline-start: 0;
+    }
+
+    .ads-form-item-inline .ads-form-item-mark {
+      display: inline;
     }
   }
 
@@ -625,7 +751,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-height: var(--ads-control-height);
+    min-height: var(--_height);
     min-width: 0;
   }
 
@@ -640,10 +766,11 @@
 
   .ads-form-item-help {
     font-size: var(--ads-font-size);
+    overflow-wrap: anywhere;
   }
 
   .ads-form-item-additional-on > .ads-form-item-help:not(:empty) {
-    min-height: 24px;
+    min-height: var(--_message-height);
   }
 
   .ads-form-item-help-item {
@@ -660,7 +787,8 @@
   }
 
   .ads-form-item-extra {
-    min-height: 24px;
+    min-height: var(--_message-height);
+    overflow-wrap: anywhere;
     color: var(--ads-form-extra-color);
   }
 

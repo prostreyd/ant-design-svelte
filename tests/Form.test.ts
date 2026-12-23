@@ -240,7 +240,7 @@ describe('FORM-6: ids', () => {
 describe('FORM-5: defaults for the items', () => {
   it('colon={false} on the form removes the colon of every label, and an item can put it back', () => {
     render(FormPlainHarness, { props: { formProps: { colon: false }, itemProps: { colon: true }, second: {} } });
-    const labels = screen.getAllByText(/^(One|Two)$/);
+    const labels = screen.getAllByText(/^(One|Two)$/).map((text) => text.closest('label'));
     expect(labels[0]).toHaveClass('ads-form-item-label-colon');
     expect(labels[1]).not.toHaveClass('ads-form-item-label-colon');
   });

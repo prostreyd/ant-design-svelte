@@ -407,7 +407,9 @@ Each numbered point gets at least one test (rule 9.1).
   `{ focus: true }`, Q4 B): the **first invalid control in document order** is scrolled into view and focused (the control
   with the `id` of `field.attrs`; if it is not focusable, its first focusable descendant). `{ focus: false }` or `true`
   scrolls only; `false` does nothing. Focus is **not** moved by a validation that is not a submit (typing, blur,
-  `validateFields()` called by the consumer).
+  `validateFields()` called by the consumer). Since 2026-12-24 a field that cannot be seen (`hidden`, or inside something hidden) is
+  passed over while another wrong one can be, and the **whole item** is scrolled into view, with its label and message; an
+  item higher than the window scrolls to its control. `scrollToField` scrolls in the same way.
 - **FORM-3** `layout`: `horizontal` (label and control in one row, label `Col` and control `Col`), `vertical` (label above the
   control), `inline` (items in a flex row with wrapping). Horizontal stacks label above control at ≤ 575 px unless the
   `xs` values of `labelCol` / `wrapperCol` say otherwise (React 6.x, to be measured: O2).
@@ -416,10 +418,15 @@ Each numbered point gets at least one test (rule 9.1).
   On a screen narrower than 400 px ([narrow-screens.md](narrow-screens.md), 2026-12-04) an `inline` form reads as a vertical
   one: each item on a line of its own, the label above the control, the control as wide as the form, the usual room under an
   item. CSS only: the markup and the speech are those of the inline layout. Test: `e2e/phone.spec.ts`, "an inline form".
+  Since 2026-12-24 a long label of an `inline` item is cut before its field is squeezed to nothing (both shrink), the lines of an
+  `inline` form are 16 px apart, and a `vertical` item in it keeps the room after its label.
 - **FORM-4** `labelCol` and `wrapperCol` are `Col` props; the form's value is the default, the item's wins. In vertical
   layout `labelCol.offset` still applies (public bug fixed in React 6.x).
 - **FORM-5** `labelAlign` (`start`, `end`), `labelWrap` (the label wraps instead of being cut with an ellipsis), `colon`,
   `tooltip`, `preserve`, `validateTrigger` are defaults that an item overrides (`requiredMark` is form-only).
+  The ellipsis is on the text: the star, `(optional)`, the help icon and the colon stay whole. A label that wraps breaks a word
+  that is longer than its column, never `(optional)`. An unknown `labelAlign` throws while developing and is `end` in
+  production (2026-12-24).
 - **FORM-6** `name` prefixes the field ids; unnamed forms use a unique id (ITEM-2).
 - **FORM-7** `classNames` / `styles` reach the parts of every item (ITEM-10).
 - **FORM-8** `onvalueschange(changed, all)` after a user change only; `onfieldschange(changedFields, allFields)` after every
@@ -428,7 +435,8 @@ Each numbered point gets at least one test (rule 9.1).
 - **FORM-10** `form` can be replaced while mounted: the items re-register with the new store.
 - **FORM-11** `disabled`, `size`, `variant` of the `Form` reach the controls only through `field.disabled`, `field.size`,
   `field.variant` (Q3 B): a control that the consumer does not give them keeps its own state, and `Form` never changes a
-  control by itself. A change of the form's prop updates `field` (reactive).
+  control by itself. A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
+  large control (2026-12-24).
 
 ### FormItem
 
@@ -447,12 +455,15 @@ Each numbered point gets at least one test (rule 9.1).
   keyboard-reachable (open point O1: its accessible name). The icon stands **before the colon**, as in React and Vue
   (2026-12-03; before, it stood after the colon and touched the control). The icon is a button, so it is not inside the
   `<label>`: the colon of such an item is its sibling, with the color and text size of the label; `classNames.label` and
-  `styles.label` do not reach that colon.
+  `styles.label` do not reach that colon. An empty `title` draws no icon; a text as `icon` takes at most half of the label's
+  column and ends with an ellipsis (2026-12-24).
 - **ITEM-6** `hidden`: `display: none` for the whole item; the field is still collected and validated.
 - **ITEM-7** Status: `validateStatus` if given; otherwise `validating` while a rule runs, `error` if any non-warning message,
   `warning` if only warning messages, `success` only when `hasFeedback` is set and the field was validated without messages.
+  An unknown `validateStatus` throws while developing and is none in production (2026-12-24).
 - **ITEM-8** Messages: the generated ones, one line per message, under the control; `help` replaces them; `help={false}`
-  shows none (a public bug fixed in React 6.x); `extra` is always shown below them.
+  shows none (a public bug fixed in React 6.x); `extra` is always shown below them. An empty `help` is none, and an empty `message`
+  of a rule or text of `validateMessages` gives the generated message: a red field always says why (2026-12-24).
 - **ITEM-9** `hasFeedback`: the status icon (`success`, `warning`, `error`, `validating`), overridable per status
   (`feedbackIcons`); how it reaches the control is Q3.
 - **ITEM-10** Semantic parts: `root` (the row), `label`, `content` (the control box), `help` (the messages area), `helpItem`
@@ -490,7 +501,8 @@ Each numbered point gets at least one test (rule 9.1).
 - **VAL-9** **Layout stability** (public React bug: the form height fluctuated during rapid status changes): showing or
   hiding a message, an icon or a status does not change the item's own height beyond the space of the messages, and does not
   move the items above it. Tested in a browser with one-line and two-line messages, and **frame by frame** through the
-  appearance animation (rule 9.1, layout on state change).
+  appearance animation (rule 9.1, layout on state change). On a screen narrower than 400 px the margin and the line of a message are
+  20 px (the margin was 16 px, so a message moved the form by 8 px; 2026-12-24).
 
 ## A11y
 
@@ -827,6 +839,12 @@ What implementation found out, and how the open points of stage 2 ended.
   Ours is additive; compare with its demo as a black box when convenient.
 - **Mutation run:** `Form.svelte` and `FormItem.svelte` again after these changes (the store is a `.svelte.ts` file, which the runner does
   not mutate; the watcher was checked by hand: with `observe` switched off seven tests fail).
+
+## Implementation notes (2026-12-24): the three views check
+
+The faults it found are in `specs/three-views/form/blocks.md`; what they changed is in FORM-2, 3, 5, 11, ITEM-5, 7, 8 and VAL-9.
+The tests of long texts are in `e2e/form.spec.ts` over the lab `/#form-tight`. Not changed: a long **text** as a status icon
+(`feedbackIcons`, `hasFeedback.icons`) goes past the field, as an icon is meant there.
 
 ## Список тестов
 
