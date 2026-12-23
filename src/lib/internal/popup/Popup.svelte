@@ -134,7 +134,7 @@
   const resolvedLayer = $derived(resolveOption('Popup', 'layer', layer, POPUP_LAYERS, 'dropdown'));
   const anchorElement = $derived(isPopupElement(anchor) ? anchor : null);
   const arrowOn = $derived(arrow !== false);
-  const pointAtCenter = $derived(typeof arrow === 'object' && arrow.pointAtCenter);
+  const pointAtCenter = $derived(typeof arrow === 'object' && arrow?.pointAtCenter);
   const frameId = $derived(id ?? `ads-popup-${uid}`);
   const panelClass = $derived(classList('ads-popup', `ads-popup-${resolvedLayer}`, rootClass));
 

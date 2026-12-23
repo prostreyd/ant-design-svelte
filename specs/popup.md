@@ -751,3 +751,7 @@ in Playwright (`e2e/popup.spec.ts`).
   requirements and the primitive's design; it was read once afterwards for one question (see "Source consulted"
   under decision 13). No code and no documentation text is copied: the requirements above are paraphrased from the public API tables and
   notes. API inspired by Ant Design (MIT); the implementation is original for Svelte.
+
+## Implementation notes (2026-12-24): the three views check
+
+- `arrow={null}` means the default arrow; it threw before (found with Tooltip, Popconfirm and Dropdown).

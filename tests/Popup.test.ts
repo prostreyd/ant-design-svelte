@@ -245,6 +245,11 @@ describe('Popup: placement (R1, R2, R4, R5, R6, R15)', () => {
     expect(panelOf()!.style.getPropertyValue('--ads-popup-arrow-offset')).toBe('100px');
   });
 
+  it('`null` as the arrow is drawn like the default one', async () => {
+    await mountOpen({ arrow: null as never, placement: 'bottom' });
+    expect(frameOf()!.querySelector('.ads-popup-arrow')).toBeInTheDocument();
+  });
+
   it('pointAtCenter points an aligned arrow at the middle of the anchor', async () => {
     await mountOpen({ arrow: { pointAtCenter: true }, placement: 'bottomLeft' });
     expect(panelOf()!.style.getPropertyValue('--ads-popup-arrow-offset')).toBe('50px');
