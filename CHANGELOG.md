@@ -9,6 +9,72 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `InputOTP`: a code typed over an old one is right when a digit is the same in the same place; the focus stayed in that
+  cell before, and 1956 over 1234 gave 9564.
+- `InputOTP`: the spaces and hyphens of a pasted or autofilled code ("123 456", "123-456") are dropped instead of taking
+  cells.
+- `InputOTP`: beside a label in a flex row the cells shrink instead of going past its end; a long `separator` text is cut.
+- `Input`, `InputTextArea`, `InputPassword`, `InputSearch`, `InputOTP`: a focused field with a `status` draws the focus
+  outline; its border keeps the color of the status, so the focus was hardly seen.
+- `Input` and the fields built on it: a long text in `prefix`, `suffix`, an addon, the count, the clear or search icon or the
+  search button ends with an ellipsis and leaves room for the text of the field, instead of going past the field.
+- `InputPassword`, `InputSearch`: there is a gap between a text `suffix` and the button after it, as after a snippet.
+- `Input`, `InputTextArea`: the count keeps its order ("3 / 20") in a right-to-left page.
+- `InputTextArea`: a disabled area has no resize handle.
+- `Select`: a focused field with a `status` draws the focus outline on every variant.
+- `Select`: a long text in `prefix`, `suffix`, `loadingIcon`, `allowClear.clearIcon`, `removeIcon` or `menuItemSelectedIcon` ends
+  with an ellipsis and leaves room for the value.
+- `Select`: a long search text in `multiple` and `tags` stays in the field instead of widening the page.
+- `Select`: no empty row under the tags when they fill the last one and nothing is typed.
+- `Select`, `DatePicker`: the tags of a small field do not cut the tails of the letters.
+- `Select`: the ellipsis of a long placeholder has the color of the placeholder.
+- `Select`: a `listHeight` that is not above 0 (the list could not be seen) and a negative `maxTagTextLength` (it cut the last
+  letter) throw while developing; in production they mean 256 and "not cut".
+- `DatePicker`, `DateRangePicker`: an invalid `Date` in `pickerValue`, `showTime.defaultOpenValue` or `presets` is ignored; it raised an
+  error or became the value. A quick choice with such a date is disabled (`TimeRangePicker` too).
+- `DateRangePicker`, `TimeRangePicker`: one disabled end is gray.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: a focused field with a `status` draws the focus outline.
+- The same four: a long text in `prefix`, `suffix`, `separator` or `allowClear.clearIcon` ends with an ellipsis and leaves room for
+  the date, instead of going past the field.
+- `DatePicker`: no empty row under the tags of `multiple` when they fill the last one and nothing is typed.
+- `DatePicker`, `Select`: a tag of `tagRender` wider than the field is cut at its end.
+- `DatePicker`, `DateRangePicker`: many `presets` scroll beside the calendar instead of making the panel higher than the screen.
+- `DatePicker`, `DateRangePicker`: long texts keep to the panel: `cellRender` to its cell, `extraFooter`, the names of a locale, the
+  buttons "Now" and OK and a text in place of an arrow.
+- `DatePicker`, `DateRangePicker`: another `picker` shows its panel at once, also while the panel is open.
+- `DatePicker`, `DateRangePicker`: an empty `format` means the default; the field showed `2026-06-03T00:00:00+06:00`.
+- `TimePicker`, `TimeRangePicker`: an empty `format` means the default, and an invalid `Date` in `defaultOpenValue` is ignored.
+- `DateRangePicker`, `TimeRangePicker`: in a right-to-left page a text as `separator` is no longer mirrored; the arrow still is. An
+  arrow of your own, a snippet, has to point the right way itself.
+- The steps of a time are whole numbers: `minuteStep: 1.5` offered the minute "1.5".
+- `DatePicker` and the others beside an `Input` in a `SpaceCompact`: the date is not cut.
+- `Form`: a long label ends with an ellipsis and keeps its star, `(optional)`, help icon and colon; in an inline form it leaves room for
+  the field.
+- `Form`: a word longer than its column breaks in a message, `help`, `extra` and a label above its field, instead of widening the page.
+- `Form`: with `labelWrap` the mark `(optional)` is not broken into letters, and a long text as `tooltip.icon` is cut.
+- `Form`: a failed submit goes to the first wrong field that can be seen, not to a hidden one, and shows it with its label and message.
+- `Form`: on a screen narrower than 400px a message of one line no longer moves the form (`--ads-form-item-margin-bottom` is 20px there).
+- `Form`: there is room between the lines of an inline form and after the label of a vertical item in it; with `size="large"` the
+  label stands on the line of its field.
+- `Form`: an empty `message` gives the generated text, an empty `help` takes no line, an empty `tooltip` draws no icon.
+- `Form`, `FormItem`: an unknown `validateStatus` or `labelAlign` throws while developing; in production it means none and `end`.
+
+### Added
+
+- `locale` of `ConfigProvider`: `select.remove` and `select.resultsText`, the name of the remove button of a tag and the number of
+  matches that a screen reader says. They were always English.
+
+### Documentation
+
+- Input page: long output wraps in the examples, Reset also empties the age, "1 word" is singular, the heights on a screen
+  narrower than 400px are given, and the text on addons names `SpaceCompact`.
+- Select page: the built-in texts are translated by `locale`, the heights on a screen narrower than 400px are given, and the empty
+  fields of the examples have a placeholder.
+- DatePicker and TimePicker pages: the heights on a screen narrower than 400px are given, and the long date of an example can be read.
+- Form page: the messages of an example give the number of the field, and `{null}` and `{false}` are shown where they were lost.
+
 ## [0.34.1] - 2026-12-23
 
 ### Fixed

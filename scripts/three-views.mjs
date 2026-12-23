@@ -105,8 +105,8 @@ const NOT_VISUAL = 'not visual';
 
 /** Pages made before the record was required (2026-12-14). They need one before 1.0; a page that has one is checked. */
 export const LEGACY = [
-  'button', 'checkbox', 'date-picker', 'drawer', 'dropdown', 'empty', 'form', 'grid', 'icon', 'input', 'menu',
-  'message', 'modal', 'notification', 'pagination', 'popconfirm', 'popover', 'radio', 'select', 'space', 'spin',
+  'button', 'checkbox', 'drawer', 'dropdown', 'empty', 'grid', 'icon', 'menu',
+  'message', 'modal', 'notification', 'pagination', 'popconfirm', 'popover', 'radio', 'space', 'spin',
   'switch', 'table', 'tag', 'time-picker', 'tooltip', 'tree', 'typography'
 ];
 

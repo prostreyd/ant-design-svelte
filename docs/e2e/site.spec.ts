@@ -1350,6 +1350,39 @@ test.describe('Switch page', () => {
 });
 
 test.describe('Input page', () => {
+  test('a long value without spaces wraps in the output of the examples and does not widen the page', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/input/');
+    const long = 'x'.repeat(200);
+    for (const slug of ['basic', 'controlled', 'search', 'native']) {
+      const demo = page.locator(`#example-${slug} .demo-pre`);
+      await demo.scrollIntoViewIfNeeded();
+      const field = demo.locator('input').nth(slug === 'controlled' ? 1 : 0);
+      if (slug === 'native') {
+        await field.fill(`${'x'.repeat(60)}@example.com`);
+        await demo.locator('input').nth(1).fill(long);
+        await demo.getByRole('button', { name: 'Save' }).click();
+      } else {
+        await field.fill(long);
+        await field.press('Enter');
+      }
+      await expect(demo.getByRole('status')).toContainText('x'.repeat(60));
+      expect(await demo.evaluate((element) => element.scrollWidth - element.clientWidth), slug).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('forms demo: Reset empties every field, the age too', async ({ page }) => {
+    await open(page, 'components/input/');
+    const demo = page.locator('#example-native .demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByLabel('Age').fill('42');
+    await demo.getByLabel('Email').fill('a@b.co');
+    await demo.getByRole('button', { name: 'Reset' }).click();
+    await expect(demo.getByLabel('Email')).toHaveValue('');
+    await expect(demo.getByLabel('Age')).toHaveValue('');
+  });
+
   test('the InputOTP table does not scroll sideways because of the default of autocomplete', async ({ page }) => {
     for (const width of [768, 1100]) {
       await page.setViewportSize({ width, height: 900 });

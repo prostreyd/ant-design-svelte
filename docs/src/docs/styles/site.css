@@ -160,6 +160,8 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .demo:hover { box-shadow: var(--s-shadow); }
 .demo-pre { padding: 36px 20px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .demo-pre.col { flex-direction: column; align-items: stretch; }
+/* A line of output in an example: a value typed without spaces wraps instead of widening the page. The class of a component is not touched. */
+.demo-pre > :is(span, p):not([class]) { min-width: 0; overflow-wrap: anywhere; }
 .demo-pre.surface { background: var(--s-primary-soft); border-radius: 8px 8px 0 0; }
 .demo-meta { position: relative; border-top: 1px solid var(--s-border); padding: 22px 24px 14px; }
 .demo-title { position: absolute; top: -12px; left: 16px; padding: 0 8px; background: var(--ads-color-bg-container); font-weight: 500; }
