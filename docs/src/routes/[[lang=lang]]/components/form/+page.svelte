@@ -115,6 +115,7 @@
         example={example.component}
         wide={demo.wide}
         column={demo.column}
+        eager={demo.eager}
       />
     {/if}
   {/each}

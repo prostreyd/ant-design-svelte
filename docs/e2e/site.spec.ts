@@ -3827,6 +3827,35 @@ test.describe('demos of a component page: reading order', () => {
     await expect(toggle).toBeFocused();
   });
 
+  test('Hide code gives the focus to the toggle at once, not after the closing animation', async ({ page }) => {
+    await open(page, 'components/button/');
+    const demo = page.locator('#example-types');
+    const toggle = demo.locator('.demo-act button[aria-expanded]');
+    for (const close of ['button', 'Escape'] as const) {
+      await toggle.press('Enter');
+      await demo.locator('.demo-hide button').focus();
+      await expect.poll(() => demo.locator('.demo-code').evaluate((panel) => panel.getAnimations().length)).toBe(0);
+      const seen = await demo.evaluate(async (section, how) => {
+        const focused = document.activeElement as HTMLElement;
+        if (how === 'button') focused.click();
+        else focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const button = section.querySelector('.demo-act button[aria-expanded]');
+        const panel = section.querySelector<HTMLElement>('.demo-code')!;
+        // Hold the animation before the first frame: on a slow machine it could end before the focus is read.
+        for (let turn = 0; turn < 100 && !panel.getAnimations().length; turn++) await Promise.resolve();
+        const animation = panel.getAnimations()[0];
+        animation?.pause();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const state = { focused: document.activeElement === button, closing: !!animation && !panel.hidden };
+        animation?.play();
+        return state;
+      }, close);
+      expect(seen, close).toEqual({ focused: true, closing: true });
+      await expect(demo.locator('.demo-code')).toBeHidden();
+      await expect(toggle).toBeFocused();
+    }
+  });
+
   test('Tab visits code only when lines overflow and can leave the panel in either direction', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });

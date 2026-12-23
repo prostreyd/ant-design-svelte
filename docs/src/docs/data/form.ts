@@ -133,7 +133,8 @@ export const demos: DemoMeta[] = [
       '<code>createForm()</code> возвращает экземпляр. Им задают значения, сбрасывают, проверяют и читают значения и сообщения. Значения, заданные из кода, очищают сообщения и не вызывают колбэков изменения.',
       '<code>createForm()</code> 返回表单实例，可用它设置值、重置、校验，以及读取值和消息。由代码设置的值会清除消息，且不会触发变更回调。'
     ),
-    wide: true
+    wide: true,
+    eager: true
   },
   {
     slug: 'submit',
@@ -183,7 +184,8 @@ export const demos: DemoMeta[] = [
       'Имя может быть путём: <code>[\'users\', index, \'name\']</code>. С <code>{#each}</code> и <code>setFieldValue</code> список полей растёт и сокращается. Поле проверяется, только пока оно на странице.',
       '字段名可以是路径：<code>[\'users\', index, \'name\']</code>。借助 <code>{#each}</code> 与 <code>setFieldValue</code>，字段列表可以增减。字段只有在页面上时才会被校验。'
     ),
-    wide: true
+    wide: true,
+    eager: true
   },
   {
     slug: 'typed',

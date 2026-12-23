@@ -1,11 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { Button, Form, FormItem, Input, createForm } from 'svelte-ant-design';
 
   const form = createForm();
-  // Field registration happens in the browser. Show the initial store in the static example.
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
   let outcome = $state('Nothing validated yet.');
   let change = $state('none yet');
   let events = $state(0);
@@ -61,7 +57,7 @@
     </div>
     <div class="field">
       <span class="caption">getFieldsValue(), getFieldsError(), isFieldsTouched()</span>
-      <pre>{JSON.stringify({ values: mounted ? form.getFieldsValue() : form.getFieldsValue(true), errors: mounted ? form.getFieldsError().map((field) => field.errors) : [[], []], touched: form.isFieldsTouched() }, null, 2)}</pre>
+      <pre>{JSON.stringify({ values: form.getFieldsValue(), errors: form.getFieldsError().map((field) => field.errors), touched: form.isFieldsTouched() }, null, 2)}</pre>
     </div>
   </div>
 </div>

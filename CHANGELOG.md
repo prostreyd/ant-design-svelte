@@ -23,6 +23,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   working. `title`, `description` and `onerror`. The stack of the error is shown only outside
   production, one line per call in a box that scrolls.
 
+## [0.34.1] - 2026-12-23
+
+### Fixed
+
+- Button: the focus ring has the color and the gap of the shared focus tokens again, like the other components.
+
+### Documentation
+
+- Two examples of the Form page show only the code an application needs.
+- Hide code gives the focus back to the Show code button at once, not when the panel has closed.
+
 ## [0.34.0] - 2026-12-23
 
 ### Added

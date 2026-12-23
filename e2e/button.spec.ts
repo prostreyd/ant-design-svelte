@@ -158,6 +158,7 @@ test.describe('Button visual states', () => {
   test('focus ring appears for keyboard focus and not for mouse focus', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const hover = await resolveToken(page, 'color', '--ads-color-primary-text-hover');
+    const outline = await resolveToken(page, 'outline-color', '--ads-color-focus-outline');
 
     // Keyboard focus: the first Tab stop is the default button.
     const keyboardTarget = page.getByTestId('default');
@@ -169,15 +170,7 @@ test.describe('Button visual states', () => {
     await expect(keyboardTarget).toHaveCSS('color', text);
     await expect(keyboardTarget).toHaveCSS('border-top-color', border);
     await expect(keyboardTarget).toHaveCSS('outline-width', '2px');
-    await expect(keyboardTarget).toHaveCSS('outline-offset', '1px');
-    const outline = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.outlineColor = 'color-mix(in srgb, var(--ads-color-focus-outline) 86%, transparent)';
-      document.body.append(probe);
-      const color = getComputedStyle(probe).outlineColor;
-      probe.remove();
-      return color;
-    });
+    await expect(keyboardTarget).toHaveCSS('outline-offset', '2px');
     await expect(keyboardTarget).toHaveCSS('outline-color', outline);
     const ring = await computed(keyboardTarget, 'outline');
 
@@ -286,11 +279,6 @@ type Rgba = { r: number; g: number; b: number; a: number };
 async function installContrastHelpers(page: Page): Promise<void> {
   await page.evaluate(() => {
     const parse = (value: string): Rgba => {
-      // Browsers serialize color-mix results as color(srgb ...) with channels in [0, 1].
-      if (value.startsWith('color(srgb ')) {
-        const [r, g, b, a = 1] = value.slice(11, -1).split(/[ /]+/).map(Number);
-        return { r: r * 255, g: g * 255, b: b * 255, a };
-      }
       const m = value.match(/rgba?\(([^)]+)\)/);
       if (!m) throw new Error(`Unsupported colour: ${value}`);
       const [r, g, b, a = '1'] = m[1].split(/[ ,/]+/).filter(Boolean);
