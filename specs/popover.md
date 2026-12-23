@@ -356,3 +356,7 @@ P8 Screen reader row `manual pending`.
 
 - API inspired by Ant Design (MIT); the implementation is original for Svelte. The text above is paraphrased from the
   public documentation and changelogs; no code and no documentation text is copied.
+
+## Implementation notes (2026-12-24): the three views check
+
+- `transparent` and `currentColor` are no fill for a text (`customFill` in `src/lib/internal/presetColors.ts`, shared with Tooltip and Badge): the default card stays.

@@ -636,6 +636,12 @@ describe('Tooltip: color (decision 3, 3b, P7)', () => {
     expect(frameOf()!.getAttribute('style')).not.toMatch(/--ads-tooltip-bg:/);
   });
 
+  it.each(['transparent', 'currentColor'])('color: %s leaves the default box, as no text could be read on it', async (color) => {
+    stubColors('rgba(0, 0, 0, 0)');
+    await mountOpen({ color });
+    expect(frameOf()!.getAttribute('style')).not.toMatch(/--ads-tooltip-bg:/);
+  });
+
   it('color: where there is no CSS global (an old engine) a custom color is left out', async () => {
     vi.stubGlobal('CSS', undefined);
     await mountOpen({ color: '#87d068' });

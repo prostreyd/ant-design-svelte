@@ -789,6 +789,14 @@ describe('Popover: color (Q4)', () => {
   });
 });
 
+describe('Popover: a color with no fill', () => {
+  it.each(['transparent', ' Transparent ', 'currentColor'])('%s leaves the default card, as no text could be read on it', async (color) => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    await mountOpen({ color });
+    expect(frameOf()!.getAttribute('style')).not.toContain('--ads-popover-bg:');
+  });
+});
+
 describe('Popover: the trigger', () => {
   it('a text-only child warns in development', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

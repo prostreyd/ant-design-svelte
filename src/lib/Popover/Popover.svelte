@@ -14,7 +14,7 @@
   import { linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS } from '../internal/popup/types.js';
-  import { customColor, presetColor } from '../internal/presetColors.js';
+  import { customFill, presetColor } from '../internal/presetColors.js';
   import { classList, styleText } from '../internal/semantic.js';
   import type { PopoverPlacement, PopoverText, PopoverProps } from './types.js';
 
@@ -218,7 +218,7 @@
   // ---- Color -----------------------------------------------------------------------------------------------
 
   const preset = $derived(presetColor(color));
-  const custom = $derived(customColor(color));
+  const custom = $derived(customFill(color));
 
   // The text of a custom color: black or white, whichever contrasts more, read from the color the browser resolved on the
   // card. A preset has its text in a token (the Tooltip rule, specs/tooltip.md, 3b).

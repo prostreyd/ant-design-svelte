@@ -7,7 +7,7 @@
   import { focusTargetOrSelf, linkAttributes, trackTrigger } from '../internal/popup/trigger.js';
   import { popupTriggers } from '../internal/popup/triggers.js';
   import { POPUP_PLACEMENTS } from '../internal/popup/types.js';
-  import { customColor, presetColor } from '../internal/presetColors.js';
+  import { customFill, presetColor } from '../internal/presetColors.js';
   import { classList, styleText } from '../internal/semantic.js';
   import type { TooltipPlacement, TooltipProps } from './types.js';
 
@@ -86,7 +86,7 @@
 
   const preset = $derived(presetColor(color));
   /** A color that is not a preset, and that the browser understands. Anything else leaves the default box. */
-  const custom = $derived(customColor(color));
+  const custom = $derived(customFill(color));
 
   // The text of a custom color: black or white, whichever contrasts more, read from the color the browser resolved
   // on the visible box (so `rgb()`, `hsl()` and `var(--x)` all work). A preset has its text in a token.

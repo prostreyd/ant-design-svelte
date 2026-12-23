@@ -30,3 +30,11 @@ export function presetColor(color: string | undefined): PresetColor | null {
 export function customColor(color: string | undefined): string | null {
   return color && presetColor(color) === null && typeof CSS !== 'undefined' && CSS.supports('color', color) ? color : null;
 }
+
+/**
+ * The same for a color that fills a box with text on it. `currentColor` would be the color of that text, and on `transparent`
+ * there is nothing to choose a text for: it could not be read.
+ */
+export function customFill(color: string | undefined): string | null {
+  return /currentcolor|^\s*transparent\s*$/i.test(color ?? '') ? null : customColor(color);
+}

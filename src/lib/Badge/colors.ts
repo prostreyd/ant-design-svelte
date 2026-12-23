@@ -3,7 +3,7 @@
  * color is the fill, and its text is chosen here, by the same rule as the tokens: white, unless white is hard to read.
  */
 import { TEXT_ON_DARK, TEXT_ON_LIGHT, luminance, parseComputedColor } from '../internal/contrast.js';
-import { customColor, presetColor } from '../internal/presetColors.js';
+import { customFill, presetColor } from '../internal/presetColors.js';
 
 /** Below this contrast white is hard to read, and the text is black. */
 const READABLE = 3;
@@ -28,9 +28,7 @@ export type BadgeColor = { kind: 'preset' | 'custom'; value: string } | null;
 export function resolveBadgeColor(color: string | undefined): BadgeColor {
   const preset = presetColor(color);
   if (preset !== null) return { kind: 'preset', value: preset };
-  // `currentColor` would be the color of the text on the fill, and on `transparent` there is no fill to choose a text for:
-  // the text would not be seen.
-  const custom = /currentcolor|^\s*transparent\s*$/i.test(color ?? '') ? null : customColor(color);
+  const custom = customFill(color);
   return custom === null ? null : { kind: 'custom', value: custom };
 }
 
