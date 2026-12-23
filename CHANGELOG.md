@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-23
+
 ### Fixed
 
 - `Modal` and `Drawer`: when Tab or Shift+Tab goes around the end, or comes in after a press on the mask, the element that takes focus
