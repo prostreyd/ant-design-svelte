@@ -74,7 +74,7 @@ Not taken: `addon` (`extraFooter`), `popupClassName` (`classNames.popup`), `popu
 | `needConfirm` | `boolean` | `true` | The value changes on OK only. |
 | `showNow` | `boolean` | `true` | The "Now" button. |
 | `changeOnScroll` | `boolean` | `false` | Scrolling a column chooses (T10). |
-| `cellRender` | `Snippet<[cell: TimeCell]>` | — | The content of a number: `{ column, value, text, selected, disabled }`. |
+| `cellRender` | `Snippet<[cell: TimeCell]>` | — | The content of a number: `{ column, value, text, selected, disabled }`. It stays in one line and is cut at the edge of its row. |
 | `extraFooter` | `string \| Snippet` | — | Under the columns. |
 | `placeholder` | `string` | by `locale` | |
 | `disabled`, `inputReadOnly` | `boolean` | `false` | |

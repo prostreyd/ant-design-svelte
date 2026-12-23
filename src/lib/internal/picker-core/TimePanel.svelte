@@ -397,6 +397,10 @@
     border-radius: var(--ads-radius-sm);
     line-height: var(--ads-picker-time-item-height);
     text-align: center;
+    /* A long content of `cellRender` would lie on the rows under it. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
     outline: 0;
   }

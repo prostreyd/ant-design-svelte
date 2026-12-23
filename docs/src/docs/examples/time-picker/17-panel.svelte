@@ -11,7 +11,7 @@
     <span class="caption">open held by the page</span>
     <TimePicker aria-label="Controlled panel" bind:open onopenchange={(next) => next && opened++} />
     <Button onclick={() => (open = true)}>Open the panel</Button>
-    <span role="status">Opened by the field {opened} times</span>
+    <span role="status">Opened by the field {opened} {opened === 1 ? 'time' : 'times'}</span>
   </div>
   <div class="field">
     <span class="caption">placement="topRight"</span>
