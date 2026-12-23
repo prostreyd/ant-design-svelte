@@ -9,6 +9,7 @@
 import type { DatePickerLocale } from '../picker-core/locale.js';
 
 export interface LocaleSections {
+  alert?: { info?: string; success?: string; warning?: string; error?: string; close?: string };
   empty?: { description?: string };
   modal?: { okText?: string; cancelText?: string; close?: string };
   popconfirm?: { okText?: string; cancelText?: string };

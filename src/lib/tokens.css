@@ -821,6 +821,37 @@
   --ads-divider-text-padding-inline: 1em;
   --ads-divider-vertical-margin-inline: 8px;
 
+  /*
+   * Alert (specs/alert.md): the values of the Ant Design demo. The success, warning and error icons are 2.2:1, 1.8:1 and
+   * 2.99:1 on their background (3:1 is needed for an icon) and the cross is below 4.5:1: `tokens-accessible.css` darkens them.
+   */
+  --ads-alert-padding: 8px 12px;
+  --ads-alert-with-description-padding: 20px 24px;
+  --ads-alert-radius: 8px;
+  --ads-alert-text-color: var(--ads-color-text);
+  --ads-alert-icon-size: 14px;
+  --ads-alert-icon-gap: 8px;
+  --ads-alert-with-description-icon-size: 24px;
+  --ads-alert-with-description-icon-gap: 12px;
+  --ads-alert-title-size: 16px;
+  --ads-alert-title-gap: 8px;
+  --ads-alert-actions-gap: 8px;
+  --ads-alert-close-size: 12px;
+  --ads-alert-close-color: rgba(0, 0, 0, 0.45);
+  --ads-alert-close-color-hover: rgba(0, 0, 0, 0.88);
+  --ads-alert-success-bg: #f6ffed;
+  --ads-alert-success-border: #b7eb8f;
+  --ads-alert-success-icon: #52c41a;
+  --ads-alert-info-bg: #e6f4ff;
+  --ads-alert-info-border: #91caff;
+  --ads-alert-info-icon: #1677ff;
+  --ads-alert-warning-bg: #fffbe6;
+  --ads-alert-warning-border: #ffe58f;
+  --ads-alert-warning-icon: #faad14;
+  --ads-alert-error-bg: #fff2f0;
+  --ads-alert-error-border: #ffccc7;
+  --ads-alert-error-icon: #ff4d4f;
+
   /* Tree: a list of nodes with children (specs/tree.md). The narrow screen below has a smaller indent. */
   --ads-tree-title-height: 24px;
   --ads-tree-indent: 24px;
@@ -1452,6 +1483,22 @@
   --ads-empty-image-bg: #141414;
   /* Divider in the dark theme: `colorSplit` of the dark theme of Ant Design. */
   --ads-divider-color: rgba(253, 253, 253, 0.12);
+
+  /* Alert in the dark theme: the dark status palette; the icons reach 3:1 and the cross 4.5:1. */
+  --ads-alert-close-color: rgba(255, 255, 255, 0.65);
+  --ads-alert-close-color-hover: rgba(255, 255, 255, 0.88);
+  --ads-alert-success-bg: #162312;
+  --ads-alert-success-border: #274916;
+  --ads-alert-success-icon: #49aa19;
+  --ads-alert-info-bg: #111a2c;
+  --ads-alert-info-border: #15325b;
+  --ads-alert-info-icon: #3c89e8;
+  --ads-alert-warning-bg: #2b2111;
+  --ads-alert-warning-border: #594214;
+  --ads-alert-warning-icon: #d89614;
+  --ads-alert-error-bg: #2c1618;
+  --ads-alert-error-border: #58181c;
+  --ads-alert-error-icon: #dc4446;
   /*
    * Tree in the dark theme; its other colors follow the shared ones. The selected node is brighter than the #111a2c of
    * Ant Design, which showed less than a hovered node.

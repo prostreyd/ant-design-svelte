@@ -893,3 +893,30 @@ test.describe('Forced colors: Divider (specs/divider.md)', () => {
     expect(await computed(divider, 'border-left-color')).toBe(text);
   });
 });
+
+test.describe('Forced colors: Alert (specs/alert.md)', () => {
+  test('every form keeps a border, and the icon and the cross are drawn in system colors', async ({ page }) => {
+    await page.goto('/#alert');
+    await page.waitForFunction(() => Boolean((window as unknown as { __alertLab?: unknown }).__alertLab));
+    await page.emulateMedia({ forcedColors: 'active' });
+    const system = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.color = 'CanvasText';
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    const alert = page.getByTestId('alert');
+    for (const props of [{}, { variant: 'filled' }, { banner: true }]) {
+      await page.evaluate(
+        (next) => (window as unknown as { __alertLab: { set(value: unknown): void } }).__alertLab.set(next),
+        { props: { title: 'Saved', showIcon: true, closable: true, ...props } }
+      );
+      expect(await computed(alert, 'border-top-width')).toBe('1px');
+      expect(await computed(alert, 'border-top-color')).toBe(system);
+      expect(await computed(alert.locator('.ads-alert-icon'), 'color')).toBe(system);
+    }
+  });
+});

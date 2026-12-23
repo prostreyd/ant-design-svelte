@@ -151,6 +151,7 @@ const zhCn: Locale = {
       pattern: { mismatch: '${name} 与模式 ${pattern} 不匹配' }
     }
   },
+  alert: { info: '信息', success: '成功', warning: '警告', error: '错误', close: '关闭' },
   tag: { close: '关闭' },
   drawer: { close: '关闭', resize: '调整大小' },
   menu: { more: '更多' },

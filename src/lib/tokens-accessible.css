@@ -185,6 +185,11 @@
   --ads-badge-status-success: #389e0d;
   --ads-badge-status-default: #737373;
   --ads-badge-status-warning: #ad6800;
+  /* Alert: the icons are held to 3:1 on their light background, the cross to 4.5:1. */
+  --ads-alert-success-icon: #389e0d;
+  --ads-alert-warning-icon: #ad6800;
+  --ads-alert-error-icon: #f5222d;
+  --ads-alert-close-color: rgba(0, 0, 0, 0.65);
   /* Card: the actions and the description are text (5.3:1 against a white page). */
   --ads-card-actions-color: #6b6b6b;
   --ads-card-meta-description-color: #6b6b6b;

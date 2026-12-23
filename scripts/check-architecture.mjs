@@ -34,6 +34,7 @@ export const INTERNAL = 'internal';
  * @type {{ from: string, to: string, why: string }[]}
  */
 export const DEPENDENCIES = [
+  { from: 'Alert', to: 'Icon', why: 'the marks of the four types and the cross are the ready icons of the Icon family, the same drawings the user sees elsewhere' },
   { from: 'Card', to: 'Skeleton', why: '`loading` shows the Skeleton the user sees elsewhere in place of the content' },
   { from: 'Card', to: 'Tabs', why: 'the tabs of the header (`tabList`) are the Tabs the user sees elsewhere, set with the same props (`tabProps`)' },
   { from: 'DatePicker', to: 'Button', why: 'the Today and OK buttons of the panel are the same element the user sees elsewhere' },

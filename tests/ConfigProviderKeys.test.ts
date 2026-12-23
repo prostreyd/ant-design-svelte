@@ -19,6 +19,7 @@ const options = [
 
 /** A component, its key, the props it needs to be drawn, whether it has `class` and `style` of its own, and samples of defaults. */
 const CASES: Array<{ name: string; key: string; props?: Props; look?: boolean; parts?: boolean; defaults?: Props[] }> = [
+  { name: 'Alert', key: 'alert', props: { title: 'Saved' }, defaults: [{ variant: 'filled' }, { closable: true }] },
   { name: 'Badge', key: 'badge', props: { count: 5 } },
   { name: 'BadgeRibbon', key: 'ribbon', props: { text: 'New' } },
   { name: 'Button', key: 'button', parts: false, defaults: [{ shape: 'round' }] },

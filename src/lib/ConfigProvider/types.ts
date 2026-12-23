@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { DatePickerLocale } from '../internal/picker-core/locale.js';
 import type { LocaleSections } from '../internal/config/locale.js';
+import type { AlertGlobalConfig, AlertProps } from '../Alert/types.js';
 import type { BadgeProps, BadgeRibbonProps } from '../Badge/types.js';
 import type { ButtonProps } from '../Button/types.js';
 import type { CardMetaProps, CardProps } from '../Card/types.js';
@@ -81,6 +82,7 @@ type Key<P, K extends keyof P = never> = Look<P> & Pick<P, K>;
  * provider what the same props given to the instance give; the instance's own props win, its own class comes after.
  */
 export interface ConfigProviderComponents {
+  alert?: Key<AlertProps, 'closable' | 'variant'> & AlertGlobalConfig;
   badge?: Key<BadgeProps>;
   ribbon?: Key<BadgeRibbonProps>;
   button?: Key<ButtonProps, 'shape'>;
@@ -123,6 +125,7 @@ export interface ConfigProviderComponents {
 
 /** The names of the keys, one per component of the library (Q10). */
 export const CONFIG_COMPONENT_KEYS = [
+  'alert',
   'badge',
   'button',
   'card',

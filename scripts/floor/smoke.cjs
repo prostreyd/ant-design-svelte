@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the Divider lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the Divider lab, the Alert lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -893,6 +893,32 @@ async function dividerPage(context) {
     const row = await rect(idOf('toolbar'));
     const off = line.y + line.height / 2 - (row.y + row.height / 2);
     return [Math.abs(off) <= 1.5, `off the middle by ${off}`];
+  });
+
+  await page.close();
+}
+
+async function alertPage(context) {
+  const page = await newPage(context, base + '/#alert');
+  await page.waitForFunction(() => Boolean(window.__alertLab));
+  await settle(page);
+  const show = (scene) => page.evaluate((next) => window.__alertLab.set(Object.assign({ props: {} }, next)), scene);
+  const rect = (selector) => rectOf(page, selector);
+
+  await check('alert: one line is 40px high, the icon 14px, the cross 12px at the end', async () => {
+    await show({ props: { title: 'Saved', showIcon: true, closable: true } });
+    const root = await rect(idOf('alert'));
+    const icon = await rect(idOf('alert') + ' .ads-alert-icon svg');
+    const cross = await rect(idOf('alert') + ' .ads-alert-close svg');
+    return [Math.abs(root.height - 40) <= 0.5 && icon.width === 14 && cross.width === 12 && Math.abs(root.right - cross.right - 13) <= 0.5, `${root.height}, icon ${icon.width}, cross ${cross.width}, end ${root.right - cross.right}`];
+  });
+
+  await check('alert: a press on the cross folds it away, then onafterclose is called', async () => {
+    await show({ props: { title: 'Saved', closable: true } });
+    await page.click(idOf('alert') + ' .ads-alert-close');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="alert"]'));
+    const log = await page.evaluate(() => document.querySelector('[data-testid="log"]').textContent);
+    return [log === 'close after', log];
   });
 
   await page.close();
@@ -2498,6 +2524,7 @@ async function timePickerPage(context) {
     await spinPage(context);
     await emptyPage(context);
     await dividerPage(context);
+    await alertPage(context);
     await virtualListPage(context);
     await treePage(context);
     await tablePage(context);

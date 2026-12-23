@@ -81,6 +81,12 @@ describe('ConfigProvider: C6 the texts of each component come from locale', () =
     expect(named('button', 'Показать пароль')).toBeInTheDocument();
   });
 
+  it('C6: Alert: the type word and the close button', () => {
+    show('Alert', { type: 'error', title: 'X', closable: true }, { locale: ru });
+    expect(screen.getByRole('alert')).toHaveTextContent('Ошибка: X');
+    expect(named('button', 'Закрыть')).toBeInTheDocument();
+  });
+
   it('C6: Tag and Drawer: the close button', async () => {
     show('Tag', { closable: true }, { locale: ru });
     expect(named('button', 'Закрыть')).toBeInTheDocument();
@@ -186,6 +192,7 @@ describe('ConfigProvider: the English package', () => {
     ['Tabs', { type: 'editable-card', items: [{ key: 'a', label: 'A' }] }],
     ['Input', { allowClear: true, value: 'x' }],
     ['InputPassword', {}],
+    ['Alert', { title: 'X', closable: true }],
     ['Tag', { closable: true }],
     ['Drawer', { open: true, title: 'Panel', resizable: true }],
     ['TypographyText', { copyable: { text: 'a' }, editable: true }],

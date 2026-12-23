@@ -9,6 +9,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Alert`: a box in the page that reports success, information, a warning or an error. `title` and `description`,
+  `showIcon` with an `icon` of your own, `action` for buttons, `banner` for a strip at the top of a page,
+  `variant="filled"` without a border. `closable` shows a close button (`closeIcon`, `disabled`, `aria-label`);
+  `onclose` can keep the alert with `event.preventDefault()`, `onafterclose` runs once it is gone. An error and a warning
+  are announced at once (`role="alert"`), success and information politely (`role="status"`), each with a hidden type
+  word that `labels` or the language of ConfigProvider translates. The key `alert` of ConfigProvider sets the look, the
+  close button and the icons of the types. Unlike Ant Design the icon, the buttons and the cross stand at the first line
+  of a long title.
+- `AlertErrorBoundary`: shows an error alert in place of content that fails while it is drawn; the rest of the page keeps
+  working. `title`, `description` and `onerror`. The stack of the error is shown only outside
+  production, one line per call in a box that scrolls.
+
 ## [0.34.0] - 2026-12-23
 
 ### Added

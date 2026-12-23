@@ -20,8 +20,8 @@ function token(element: Element, name: string): string {
 }
 
 /** The motion token as milliseconds (`0.2s` and `200ms` both work). */
-function durationOf(element: Element): number {
-  const raw = token(element, '--ads-motion-duration');
+function durationOf(element: Element, name: string = '--ads-motion-duration'): number {
+  const raw = token(element, name);
   const value = parseFloat(raw);
   if (!Number.isFinite(value)) return FALLBACK_DURATION;
   return raw.endsWith('ms') ? value : value * 1000;
@@ -76,6 +76,11 @@ const gapProperty = (gap: 'start' | 'end' | undefined): 'paddingBlockStart' | 'p
 
 function timing(element: Element, extra: KeyframeAnimationOptions = {}): KeyframeAnimationOptions {
   return { duration: durationOf(element), easing: token(element, '--ads-motion-ease') || 'ease', ...extra };
+}
+
+/** The timing of a motion of another shape: the duration is the token `durationToken`, the easing the one of the library. */
+export function motionTiming(element: Element, durationToken: string, extra: KeyframeAnimationOptions = {}): KeyframeAnimationOptions {
+  return timing(element, { duration: durationOf(element, durationToken), ...extra });
 }
 
 /**
