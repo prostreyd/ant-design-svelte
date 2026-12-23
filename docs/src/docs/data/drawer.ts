@@ -149,6 +149,15 @@ export const demos: DemoMeta[] = [
       ru: '<code>resizable</code> рисует полосу на внутреннем краю: тяните её или поставьте на неё фокус и нажимайте стрелки (10 px, с Shift 50 px), Home и End. <code>minSize</code> и <code>maxSize</code> задают границы, а колбэки сообщают размер. После закрытия размер сохраняется.',
       zh: '<code>resizable</code> 在内侧边缘绘制一个拖动条：可以拖动，也可以聚焦后按方向键（10 px，Shift 为 50 px）、Home 和 End。<code>minSize</code> 与 <code>maxSize</code> 设置边界，回调会报告尺寸。关闭后尺寸保持不变。'
     }
+  },
+  {
+    slug: 'long-field',
+    title: { en: 'A field below a long list', ru: 'Поле под длинным списком', zh: '长列表下方的输入框' },
+    description: {
+      en: 'Tab goes around inside the Drawer, and the element it goes to is always scrolled into view. Open the list and press Tab, then Shift+Tab: focus goes from the close button to the field at the very bottom, and the page behind stays in place.',
+      ru: 'Tab ходит по кругу внутри Drawer, и элемент, на который он перешёл, всегда прокручивается в видимую область. Откройте список, нажмите Tab, затем Shift+Tab: фокус перейдёт с крестика на поле в самом низу, а страница позади останется на месте.',
+      zh: 'Tab 在抽屉内循环，获得焦点的元素总会滚动到可见区域。打开清单，按 Tab，再按 Shift+Tab：焦点会从关闭按钮移到最底部的输入框，背后的页面保持不动。'
+    }
   }
 ];
 

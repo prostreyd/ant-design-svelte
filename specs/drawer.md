@@ -338,8 +338,8 @@ Each item is at least one test. Unit in jsdom (`tests/Drawer.test.ts`, `DrawerBe
 
 ## Страница на сайте (done, stage 6)
 
-Sixteen examples in the two-column order (`docs/src/docs/examples/drawer/`): basic; placement; size; header; footer; a form in a Drawer; mask and keys (with a control of the page that works beside a mask-less Drawer); nested Drawers and `push`; render in place (`container={false}`,
-with a control outside the region, because the mask of a local Drawer covers its region); keep or remove the content (`destroyOnHidden`, `forceRender`); custom semantic styling (`class`, `style`, `rootClassName`, `rootStyle`, `classNames`, `styles`, `zIndex`); `drawerRender`; focus (`focusable`); a Select inside; a long body; resizable. The table of props (29) and of tokens (29) in
+Seventeen examples in the two-column order (`docs/src/docs/examples/drawer/`): basic; placement; size; header; footer; a form in a Drawer; mask and keys (with a control of the page that works beside a mask-less Drawer); nested Drawers and `push`; render in place (`container={false}`,
+with a control outside the region, because the mask of a local Drawer covers its region); keep or remove the content (`destroyOnHidden`, `forceRender`); custom semantic styling (`class`, `style`, `rootClassName`, `rootStyle`, `classNames`, `styles`, `zIndex`); `drawerRender`; focus (`focusable`); a Select inside; a long body; resizable; a field below a long list (Tab around the end scrolls to it). The table of props (29) and of tokens (29) in
 English, Russian and Chinese; there is no methods table (the Drawer has no method). The page names the limits: iOS before 16, a Drawer opened from a popup, the English default texts of the close button and the strip, NVDA, JAWS, VoiceOver and a phone not checked. Tests: `tests/docs/drawer-page.test.ts` (tables against the sources, every prop used in an example, three languages) and
 `Drawer page` in `docs/e2e/site.spec.ts` (every example shows its own source; each example opens a panel that does what it says; the groups of the destroy example do not touch each other).
 

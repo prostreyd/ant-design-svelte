@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- The Drawer page has an example with a field below a long list: Shift+Tab from the close button goes to the field and shows it.
+
 ## [0.35.1] - 2026-12-23
 
 ### Fixed

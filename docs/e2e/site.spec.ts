@@ -5958,6 +5958,33 @@ test.describe('Drawer page', () => {
     await focus.getByRole('button', { name: 'trap: false' }).click();
     await expect(panels(page)).toHaveCount(1);
   });
+
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 320, height: 640 }]) {
+    test(`a field below a long list: Shift+Tab from the close button shows the field, and what is typed is kept, ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, 'components/drawer/');
+      const demo = demoOf(page, 'A field below a long list').locator('.demo-pre');
+      await demo.scrollIntoViewIfNeeded();
+      await demo.getByRole('button', { name: 'Packing list' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Packing list for the mountains' });
+      await expect(dialog).toBeFocused();
+      const place = await page.evaluate(() => window.scrollY);
+
+      const field = dialog.getByRole('textbox', { name: 'What else to take' });
+      await expect(field).not.toBeInViewport();
+      await dialog.getByRole('button', { name: 'Close' }).focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(field).toBeFocused();
+      // WebKit stops a few pixels short of the lower edge, also with its own Tab (specs/overlay.md, O3: as an ordinary Tab does).
+      await expect(field).toBeInViewport({ ratio: 0.8 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(place);
+
+      await page.keyboard.type('Binoculars');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(demo.locator('output')).toHaveText('Also take: Binoculars');
+    });
+  }
 });
 
 test.describe('Pagination page', () => {
