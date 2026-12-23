@@ -19,13 +19,17 @@ function globalProps(): string[] {
   return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]!);
 }
 
+/** The fields of the settings that exist only in the `alert` key. */
+const alertOnly = [...(/export interface AlertGlobalConfig \{([\s\S]*?)\n\}/.exec(read('src/lib/Alert/types.ts'))?.[1] ?? '').matchAll(/^ {2}(\w+)\?:/gm)].map((m) => m[1]!);
+
 /** The keys and what each takes besides the look: `Key<Props, 'a' | 'b'>`, or the config type of a host. */
 function keys(): Map<string, string> {
   const body = /export interface ConfigProviderComponents \{([\s\S]*?)\n\}/.exec(typesSource)?.[1];
   expect(body, 'ConfigProviderComponents not found').toBeDefined();
   return new Map(
     [...body!.matchAll(/^ {2}(\w+)\?: (.+);$/gm)].map((m) => {
-      const props = [...(/, ((?:'\w+'(?: \| )?)+)>$/.exec(m[2]!)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((p) => p[1]).join(', ');
+      const own = [...(/, ((?:'\w+'(?: \| )?)+)>(?: & AlertGlobalConfig)?$/.exec(m[2]!)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((p) => p[1]);
+      const props = [...own, ...(m[2]!.endsWith('& AlertGlobalConfig') ? alertOnly : [])].join(', ');
       return [m[1]!, m[2]!.includes('Config') && !m[2]!.startsWith('Key') ? 'host' : props || 'look only'];
     })
   );

@@ -158,6 +158,7 @@ const ru: Locale = {
       pattern: { mismatch: "'${name}' не соответствует шаблону ${pattern}" }
     }
   },
+  alert: { info: 'Сведения', success: 'Готово', warning: 'Предупреждение', error: 'Ошибка', close: 'Закрыть' },
   tag: { close: 'Закрыть' },
   drawer: { close: 'Закрыть', resize: 'Изменить размер' },
   menu: { more: 'Ещё' },

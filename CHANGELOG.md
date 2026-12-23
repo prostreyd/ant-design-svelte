@@ -66,6 +66,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `locale` of `ConfigProvider`: `select.remove` and `select.resultsText`, the name of the remove button of a tag and the number of
   matches that a screen reader says. They were always English.
 
+### Changed
+
+- Releases: the publish workflow no longer repeats the lint, type and unit checks that CI has passed for the same commit, and starts
+  the screen reader tests next to CI when the commit has no run of them. Every check is still required before a version goes to npm.
+
 ### Documentation
 
 - Input page: long output wraps in the examples, Reset also empties the age, "1 word" is singular, the heights on a screen
@@ -74,6 +79,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   fields of the examples have a placeholder.
 - DatePicker and TimePicker pages: the heights on a screen narrower than 400px are given, and the long date of an example can be read.
 - Form page: the messages of an example give the number of the field, and `{null}` and `{false}` are shown where they were lost.
+- The Drawer page has an example with a field below a long list: Shift+Tab from the close button goes to the field and shows it.
+
+## [0.35.1] - 2026-12-23
+
+### Fixed
+
+- `Modal` and `Drawer`: when Tab or Shift+Tab goes around the end, or comes in after a press on the mask, the element that takes focus
+  is scrolled into view. With content taller than the window focus went to an element off the screen.
+- `Modal`: in a narrow window with a scrollbar that takes room, the card no longer goes under the scrollbar and has equal margins on both sides.
+
+## [0.35.0] - 2026-12-23
+
+### Added
+
+- `Alert`: a box in the page that reports success, information, a warning or an error. `title` and `description`,
+  `showIcon` with an `icon` of your own, `action` for buttons, `banner` for a strip at the top of a page,
+  `variant="filled"` without a border. `closable` shows a close button (`closeIcon`, `disabled`, `aria-label`);
+  `onclose` can keep the alert with `event.preventDefault()`, `onafterclose` runs once it is gone. An error and a warning
+  are announced at once (`role="alert"`), success and information politely (`role="status"`), each with a hidden type
+  word that `labels` or the language of ConfigProvider translates. The key `alert` of ConfigProvider sets the look, the
+  close button and the icons of the types. Unlike Ant Design the icon, the buttons and the cross stand at the first line
+  of a long title.
+- `AlertErrorBoundary`: shows an error alert in place of content that fails while it is drawn; the rest of the page keeps
+  working. `title`, `description` and `onerror`. The stack of the error is shown only outside production, one line per
+  call in a box that scrolls.
 
 ## [0.34.1] - 2026-12-23
 

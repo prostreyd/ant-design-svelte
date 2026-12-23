@@ -198,8 +198,10 @@ layer without a mask (a Drawer with no mask) takes only what it needs.
 - **O3** (`focus.ts`). On open, focus goes to `initialFocus` (an element or a function; the layer itself by default, which
   has `tabindex="-1"`), without scrolling the page. **Tab** on the last focusable element goes to the first and **Shift+Tab**
   on the first goes to the last; a Tab while focus is outside the layer (the body, after a press on the mask) goes in; a layer
-  with nothing to focus keeps focus on itself. On close focus goes back to the element that had it before the layer
-  opened, if it is still in the page and focus is not already somewhere deliberate (inside the layer or on the body);
+  with nothing to focus keeps focus on itself. The element that focus goes to around the end, or from the body, is scrolled into
+  view, as with an ordinary Tab: the layer scrolls and the page behind it stays; an element already in view scrolls nothing.
+  On close focus goes back to the element that had it before the layer opened, if it is still in the page and focus is not
+  already somewhere deliberate (inside the layer or on the body);
   `restoreFocus: false` turns it off. A focusable element is one that is visible, enabled, not `inert` and not in a
   `hidden` or `inert` ancestor, with a non-negative `tabindex`.
 - **O4** (`stack.ts`). The open layers are a stack, one `keydown` listener for all of them. **Escape** goes to the
@@ -311,7 +313,8 @@ and must pass unchanged, which is how "no change of behavior" is shown.
   `tests/Popup.test.ts`), and in a browser a Select used in a Modal or a Drawer works after it is closed and opened again, and a nested Drawer and
   a Modal opened from a Drawer work the second time (`e2e/drawer.spec.ts`, `e2e/modal.spec.ts`).
 - O3: initial focus (default, element, function); Tab and Shift+Tab wrap; Tab from outside goes in; nothing to focus; hidden,
-  disabled, `tabindex="-1"` and inert elements are skipped; restore, the guards of restore, `restoreFocus: false`.
+  disabled, `tabindex="-1"` and inert elements are skipped; what Tab wraps to is in view, the page stays, nothing scrolls without
+  need (`e2e/modal.spec.ts`, `e2e/drawer.spec.ts`); restore, the guards of restore, `restoreFocus: false`.
 - O4: Escape reaches only the topmost; `escape()` false lets it pass; a handled key and a composition are ignored; a popup that
   used Escape stops the layer; the listener is removed with the last layer.
 - O5: the order of the steps (focus before the page is hidden, F1) and their undoing, also when a step throws; open, close and open quickly (F2).

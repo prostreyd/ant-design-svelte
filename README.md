@@ -20,7 +20,7 @@ Ant Design.
 
 ## Status
 
-Version `0.34.1`. Available components: `Badge` (with `BadgeRibbon`), `Button`, `Card` (with `CardMeta` and `CardGrid`), `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Divider`, `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`), `ConfigProvider` (the language, direction, size, theme and defaults of the components inside, and `getConfig`). More components are planned.
+Version `0.35.1`. Available components: `Alert` (with `AlertErrorBoundary`), `Badge` (with `BadgeRibbon`), `Button`, `Card` (with `CardMeta` and `CardGrid`), `Checkbox` (with `CheckboxGroup`), `DatePicker` (with `DateRangePicker`, languages from `svelte-ant-design/locales`), `Divider`, `Dropdown`, `Empty`, `Form` (with `FormItem`), `Grid` (`Row`, `Col` and `Breakpoints`), `Icon` (848 icons of the Ant Design set, from `svelte-ant-design/icons`), `Input` (with `InputTextArea`, `InputPassword`, `InputSearch` and `InputOTP`), `Menu` (with `MenuItem`, `MenuSubMenu`, `MenuItemGroup` and `MenuDivider`), `Pagination`, `Popconfirm`, `Popover`, `Radio` (with `RadioButton` and `RadioGroup`), `Select` (with `SelectOption` and `SelectOptGroup`), `Skeleton` (with `SkeletonAvatar`, `SkeletonButton`, `SkeletonImage`, `SkeletonInput` and `SkeletonNode`), `Space` (with `SpaceItem`, `SpaceCompact` and `SpaceAddon`), `Spin`, `Switch`, `Tabs` (with `TabPane`), `Table` (with `TableColumn`, `TableColumnGroup` and the `TableSummary` parts), `Tag` (with `CheckableTag` and `CheckableTagGroup`), `TimePicker` (with `TimeRangePicker`), `Tooltip`, `Tree` (with `DirectoryTree` and `TreeNode`), `Typography` (with `TypographyTitle`, `TypographyParagraph`, `TypographyText` and `TypographyLink`), `Message` (the `message` calls and `MessageHost`), `Modal` (the `Modal` component, the `modal` calls and `ModalHost`), `Drawer`, `Notification` (the `notification` calls and `NotificationHost`), `ConfigProvider` (the language, direction, size, theme and defaults of the components inside, and `getConfig`). More components are planned.
 
 ## Browser support
 
@@ -34,7 +34,7 @@ Firefox 89 and in Safari), `color-scheme` (before Firefox 96) and `overscroll-be
 ## Screen readers
 
 Most components have automated tests with a real screen reader, Orca with Firefox on Linux (`screen-reader/`), and a
-release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Badge`, the tabs of `Card`,
+release waits for them. They cover the main cases, not every state. Not checked with any screen reader: `Alert`, `Badge`, the tabs of `Card`,
 `Popconfirm`, `Popover`, `Tabs`, `Tag` and `Tree`. `Grid`, `Skeleton`, `Divider` and `ConfigProvider` add nothing to be read (a titled `Divider` is read as its title). Not checked at all: NVDA, JAWS, VoiceOver and the screen
 readers of phones.
 
@@ -87,6 +87,7 @@ See the [Button](https://prostreyd.github.io/ant-design-svelte/components/button
 [Radio](https://prostreyd.github.io/ant-design-svelte/components/radio/),
 [Select](https://prostreyd.github.io/ant-design-svelte/components/select/),
 [Space](https://prostreyd.github.io/ant-design-svelte/components/space/),
+[Alert](https://prostreyd.github.io/ant-design-svelte/components/alert/),
 [Divider](https://prostreyd.github.io/ant-design-svelte/components/divider/),
 [Spin](https://prostreyd.github.io/ant-design-svelte/components/spin/),
 [Switch](https://prostreyd.github.io/ant-design-svelte/components/switch/),
@@ -118,6 +119,7 @@ examples and the API tables, or [`src/lib/Button/README.md`](./src/lib/Button/RE
 [`src/lib/Radio/README.md`](./src/lib/Radio/README.md),
 [`src/lib/Select/README.md`](./src/lib/Select/README.md),
 [`src/lib/Space/README.md`](./src/lib/Space/README.md),
+[`src/lib/Alert/README.md`](./src/lib/Alert/README.md),
 [`src/lib/Divider/README.md`](./src/lib/Divider/README.md),
 [`src/lib/ConfigProvider/README.md`](./src/lib/ConfigProvider/README.md),
 [`src/lib/Spin/README.md`](./src/lib/Spin/README.md),

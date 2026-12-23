@@ -30,6 +30,7 @@ import { demos as tooltipDemos } from '../src/docs/data/tooltip.ts';
 import { demos as popoverDemos } from '../src/docs/data/popover.ts';
 import { demos as typographyDemos } from '../src/docs/data/typography.ts';
 import { demos as tagDemos } from '../src/docs/data/tag.ts';
+import { demos as alertDemos } from '../src/docs/data/alert.ts';
 import { demos as dividerDemos } from '../src/docs/data/divider.ts';
 import { demos as configProviderDemos } from '../src/docs/data/config-provider.ts';
 import { demos as badgeDemos } from '../src/docs/data/badge.ts';
@@ -84,7 +85,7 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
         run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
-    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape', '.ads-card'];
+    const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape', '.ads-card', '.ads-alert'];
     const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
@@ -315,6 +316,7 @@ const EXAMPLES = [
   ['popover', popoverDemos],
   ['tree', treeDemos],
   ['tag', tagDemos],
+  ['alert', alertDemos],
   ['divider', dividerDemos],
   ['config-provider', configProviderDemos],
   ['badge', badgeDemos],
@@ -539,7 +541,7 @@ for (const [label, viewport] of [['a phone', { width: 390, height: 844 }], ['a d
   test.describe(`components overview on ${label}`, () => {
     test.use({ viewport });
 
-    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification', 'ConfigProvider'];
+    const READY = ['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Alert', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification', 'ConfigProvider'];
     // From the list of the site; it may be empty, when every component is ready.
     const PLANNED = [...componentsIn('next'), ...componentsIn('later')];
 
@@ -5989,6 +5991,33 @@ test.describe('Drawer page', () => {
     await focus.getByRole('button', { name: 'trap: false' }).click();
     await expect(panels(page)).toHaveCount(1);
   });
+
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 320, height: 640 }]) {
+    test(`a field below a long list: Shift+Tab from the close button shows the field, and what is typed is kept, ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, 'components/drawer/');
+      const demo = demoOf(page, 'A field below a long list').locator('.demo-pre');
+      await demo.scrollIntoViewIfNeeded();
+      await demo.getByRole('button', { name: 'Packing list' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Packing list for the mountains' });
+      await expect(dialog).toBeFocused();
+      const place = await page.evaluate(() => window.scrollY);
+
+      const field = dialog.getByRole('textbox', { name: 'What else to take' });
+      await expect(field).not.toBeInViewport();
+      await dialog.getByRole('button', { name: 'Close' }).focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(field).toBeFocused();
+      // WebKit stops a few pixels short of the lower edge, also with its own Tab (specs/overlay.md, O3: as an ordinary Tab does).
+      await expect(field).toBeInViewport({ ratio: 0.8 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(place);
+
+      await page.keyboard.type('Binoculars');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(demo.locator('output')).toHaveText('Also take: Binoculars');
+    });
+  }
 });
 
 test.describe('Pagination page', () => {

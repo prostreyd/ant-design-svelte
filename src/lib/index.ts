@@ -1,6 +1,6 @@
 // Public API of the library. Components are re-exported from here.
 
-export const VERSION = '0.34.1';
+export const VERSION = '0.35.1';
 
 export { default as Button } from './Button/Button.svelte';
 export { default as Switch } from './Switch/Switch.svelte';
@@ -61,6 +61,21 @@ export type {
   EmptySemanticName,
   EmptyStyles
 } from './Empty/types.js';
+export { default as Alert } from './Alert/Alert.svelte';
+export { default as AlertErrorBoundary } from './Alert/AlertErrorBoundary.svelte';
+export type {
+  AlertClassNames,
+  AlertClosable,
+  AlertContent,
+  AlertErrorBoundaryProps,
+  AlertGlobalConfig,
+  AlertLabels,
+  AlertProps,
+  AlertSemanticName,
+  AlertStyles,
+  AlertType,
+  AlertVariant
+} from './Alert/types.js';
 export { default as Divider } from './Divider/Divider.svelte';
 export type {
   DividerClassNames,

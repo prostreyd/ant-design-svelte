@@ -37,5 +37,6 @@ export const WIREFRAMES = [
   'Tabs',
   'Card',
   'Divider',
+  'Alert',
   'ConfigProvider'
 ] as const;

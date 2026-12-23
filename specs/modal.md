@@ -236,12 +236,12 @@ in both modes. `confirmLoading` puts the OK button into its loading state: the f
 **R5. Footer.** `undefined`: Cancel then OK, at the end, 8 px apart. `null`: no footer and no gap. A string or number: that text. A snippet gets `{ origin, ok, cancel }`.
 **R6. Title and close.** The header exists only with a title; the title is what the dialog is named by. The close button is 32 px, in the corner of the
 end side, with an accessible name (default `Close`) and a cross that is hidden from assistive technology. `closable={false}` removes it.
-**R7. Layout.** Width 520, at most `100vw - 32px`; the top is 100 px, or the dialog is centered; a long body scrolls the wrapper, not the page; on a narrow screen the
+**R7. Layout.** Width 520, at most the width of the scroll area less 32 px (`100%`, not `100vw`, which counts the scrollbars too and put the card under them); the top is 100 px, or the dialog is centered; a long body scrolls the wrapper, not the page; on a narrow screen the
 margin is 8 px. Right-to-left mirrors the close button and the footer. `.ads-modal-body` is `display: flow-root`, so the margins of the content (a first paragraph) do not collapse through the card. Opening or closing does not move anything behind the layer.
 **R8. Layers.** `z-index` 1000 (`--ads-modal-z-index`), below the popover, dropdown and tooltip layers of `Popup` (1030, 1050, 1070), so a Select in a Modal opens above it. A
 second Modal opened later is above the first; `container` puts the layer elsewhere (`false`: where the Modal is written). The layer is always `position: fixed`: inside a container with a `transform`, a `filter` or `contain: layout` it is fixed to that container (as the layer of the Message).
 **R9. Focus and keyboard** (all of it comes from `openOverlay`). On open focus goes to the first element that Tab reaches (the close button), or to the dialog if there is none; Tab and
-Shift+Tab stay inside (`focusable.trap`); on close focus goes back to what had it (`focusable.focusTriggerAfterClose`), without scrolling. Escape closes the topmost layer; an
+Shift+Tab stay inside (`focusable.trap`), and what they wrap to is scrolled into view (O3 of `specs/overlay.md`); on close focus goes back to what had it (`focusable.focusTriggerAfterClose`), without scrolling. Escape closes the topmost layer; an
 open Select inside closes its list first. No `tabindex="0"` sentinel elements. A Select inside a scrolling Modal keeps its list under the field.
 **R10. Scroll and the page behind.** `scrollLock`: the page does not scroll and does not jump sideways, from the opening to the end of the leave animation (P23); the page behind is `inert` (and `aria-hidden` where the engine
 does not know `inert`); `aria-modal="true"`. A mask-less Modal (`mask: false` or `{ enabled: false }`) only draws no mask: it is modal in every other way, as React's is (P6).

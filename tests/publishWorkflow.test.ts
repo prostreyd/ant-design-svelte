@@ -38,47 +38,69 @@ describe('the publish workflow keeps what npm Trusted Publishing trusts', () => 
     for (const [name, job] of Object.entries(publish)) if (name !== 'publish') expect(job, name).not.toMatch(/npm publish/);
   });
 
-  it('the stages are the guard, the gate, the two workflows that may be run here, and the publication, in this order', () => {
-    expect(Object.keys(publish)).toEqual(['guard', 'gate', 'ci', 'screen-reader', 'publish']);
+  it('the stages are the guard, the two gates, the two workflows that may be run here, and the publication, in this order', () => {
+    expect(Object.keys(publish)).toEqual(['guard', 'gate-ci', 'gate-orca', 'ci', 'screen-reader', 'publish']);
   });
 });
 
 describe('nothing is published before the tests passed for the commit of the tag', () => {
-  it('the guard comes first and the gate waits for it', () => {
-    expect(needsOf(publish.gate)).toEqual(['guard']);
+  it('the guard comes first and each gate waits for it and not for the other gate', () => {
+    expect(needsOf(publish['gate-ci'])).toEqual(['guard']);
+    expect(needsOf(publish['gate-orca'])).toEqual(['guard']);
   });
 
-  it('the gate reads the runs of the commit with the script that is tested, and may read the runs of the workflows (actions: read)', () => {
-    expect(publish.gate).toMatch(/run: node scripts\/release-gate\.mjs/);
-    expect(publish.gate).toMatch(/actions: read/);
-    expect(publish.gate).toMatch(/ci: \$\{\{ steps\.gate\.outputs\.ci \}\}/);
-    expect(publish.gate).toMatch(/orca: \$\{\{ steps\.gate\.outputs\.orca \}\}/);
+  it('each gate reads the runs of the commit with the script that is tested, and may read the runs of the workflows (actions: read)', () => {
+    for (const key of ['ci', 'orca']) {
+      const gate = publish[`gate-${key}`];
+      expect(gate).toMatch(new RegExp(`run: node scripts/release-gate\\.mjs ${key}$`, 'm'));
+      expect(gate).toMatch(/actions: read/);
+      expect(gate).toContain(`${key}: \${{ steps.gate.outputs.${key} }}`);
+    }
   });
 
   it('a workflow with no run for the commit is run here, as a reusable workflow, and only then', () => {
-    expect(needsOf(publish.ci)).toEqual(['gate']);
-    expect(publish.ci).toMatch(/if: needs\.gate\.outputs\.ci == 'missing'/);
+    expect(needsOf(publish.ci)).toEqual(['gate-ci']);
+    expect(publish.ci).toMatch(/if: needs\.gate-ci\.outputs\.ci == 'missing'/);
     expect(publish.ci).toMatch(/uses: \.\/\.github\/workflows\/ci\.yml/);
-    expect(needsOf(publish['screen-reader'])).toEqual(['gate']);
-    expect(publish['screen-reader']).toMatch(/if: needs\.gate\.outputs\.orca == 'missing'/);
+    expect(needsOf(publish['screen-reader'])).toEqual(['gate-orca']);
+    expect(publish['screen-reader']).toMatch(/if: needs\.gate-orca\.outputs\.orca == 'missing'/);
     expect(publish['screen-reader']).toMatch(/uses: \.\/\.github\/workflows\/screen-reader\.yml/);
     expect(read('.github/workflows/ci.yml')).toMatch(/^ {2}workflow_call:/m);
     expect(read('.github/workflows/screen-reader.yml')).toMatch(/^ {2}workflow_call:/m);
   });
 
-  it('the publication needs all four stages and runs only when the guard and the gate passed and the workflows run here passed or were not needed', () => {
-    expect(needsOf(publish.publish).sort()).toEqual(['ci', 'gate', 'guard', 'screen-reader']);
+  it('the publication needs all the stages and runs only when the guard and both gates passed and the workflows run here passed or were not needed', () => {
+    expect(needsOf(publish.publish).sort()).toEqual(['ci', 'gate-ci', 'gate-orca', 'guard', 'screen-reader']);
     const condition = publish.publish.match(/^ {4}if: (.+)$/m)?.[1] ?? '';
     expect(condition).toContain('!cancelled()');
     expect(condition).toContain("needs.guard.result == 'success'");
-    expect(condition).toContain("needs.gate.result == 'success'");
+    expect(condition).toContain("needs.gate-ci.result == 'success'");
+    expect(condition).toContain("needs.gate-orca.result == 'success'");
     expect(condition).toContain(`contains(fromJSON('["success","skipped"]'), needs.ci.result)`);
     expect(condition).toContain(`contains(fromJSON('["success","skipped"]'), needs.screen-reader.result)`);
     // `always()` and `failure()` would let it run after a red stage.
     expect(condition).not.toMatch(/always\(\)|failure\(\)/);
   });
 
-  it('the gate and the fallbacks never run the publication, and the publication runs no e2e tests itself', () => {
+  it('the publication builds the package and leaves out only checks that the CI runs for the same commit', () => {
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    expect(publish.publish).toMatch(/run: npm run package$[\s\S]*npm publish/m);
+    const commands = publish.publish.match(/^ +npm publish.*$/gm) ?? [];
+    expect(commands).toHaveLength(2);
+    for (const command of commands) expect(command).toContain('--ignore-scripts');
+    // `--ignore-scripts` skips these: a new step in one of them has to be in the CI or in the publish job too.
+    expect(scripts.prepublishOnly).toBe('npm run lint && npm run check && npm run test && npm run package');
+    for (const hook of ['prepare', 'prepack', 'postpack', 'prepackage', 'postpackage', 'publish', 'postpublish']) expect(scripts[hook], hook).toBeUndefined();
+    const check = jobsOf(read('.github/workflows/ci.yml')).check;
+    expect(check).toMatch(/run: npm run lint$/m);
+    expect(check).toMatch(/^ +npm run check$/m);
+    expect(check).toMatch(/run: npm run test:coverage$/m);
+    expect(scripts['test:coverage']).toBe(`${scripts.test} --coverage`);
+    // A step that may fail would leave the CI green without the check.
+    expect(check).not.toMatch(/continue-on-error|^ +if:/m);
+  });
+
+  it('the gates and the fallbacks never run the publication, and the publication runs no e2e tests itself', () => {
     expect(publishText).not.toMatch(/test:e2e|playwright/);
   });
 });

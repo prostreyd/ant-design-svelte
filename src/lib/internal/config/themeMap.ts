@@ -114,6 +114,7 @@ export const SIZE_MAP: Readonly<Record<'borderRadius' | 'fontSize' | 'controlHei
     ['--ads-menu-submenu-item-radius', 0.6667],
     ['--ads-modal-radius', 1.3333],
     ['--ads-picker-popup-radius', 1.3333],
+    ['--ads-alert-radius', 1.3333],
     ['--ads-tag-radius', 0.6667],
     ['--ads-tag-close-radius', 0.3333],
     ['--ads-badge-ribbon-radius', 0.6667],

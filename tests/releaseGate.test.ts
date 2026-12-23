@@ -1,8 +1,8 @@
-// The gate of a release (scripts/release-gate.mjs, stage `gate` of .github/workflows/publish.yml): nothing is published unless the
+// The gate of a release (scripts/release-gate.mjs, jobs `gate-ci` and `gate-orca` of .github/workflows/publish.yml): nothing is published unless the
 // tests passed for the exact commit of the tag. These tests walk through what the gate decides from the runs GitHub has for a
 // commit, with no network and a clock of their own. A mistake here would let an untested commit out, so every outcome is written down.
 import { describe, expect, it } from 'vitest';
-import { outputLines, stateOf, waitFor, WORKFLOWS } from '../scripts/release-gate.mjs';
+import { outputLines, selectWorkflows, stateOf, waitFor, WORKFLOWS } from '../scripts/release-gate.mjs';
 
 type Run = { status: string; conclusion: string | null };
 const green: Run = { status: 'completed', conclusion: 'success' };
@@ -127,6 +127,25 @@ describe('the gate waits for the tests of the commit', () => {
     const github = fake({ 'ci.yml': [[]], 'screen-reader.yml': [[]] });
     expect(await waitFor({ ...github.options, appearSeconds: 10, intervalSeconds: 5 })).toEqual({ ci: 'missing', orca: 'missing' });
     expect(github.elapsed()).toBe(10);
+  });
+});
+
+describe('each workflow has a gate of its own', () => {
+  it('a name on the command line picks its workflow, and no name picks both', () => {
+    expect(selectWorkflows(['ci'])).toEqual([{ key: 'ci', file: 'ci.yml' }]);
+    expect(selectWorkflows(['orca'])).toEqual([{ key: 'orca', file: 'screen-reader.yml' }]);
+    expect(selectWorkflows([])).toEqual(WORKFLOWS);
+  });
+
+  it('an unknown name is an error: a gate that waits for nothing would let anything out', () => {
+    expect(() => selectWorkflows(['screen-reader'])).toThrow(/Unknown workflow "screen-reader"/);
+  });
+
+  it('a missing run of the screen reader is known after two minutes while the CI is still going', async () => {
+    const github = fake({ 'ci.yml': [[going]], 'screen-reader.yml': [[]] });
+    expect(await waitFor({ ...github.options, workflows: selectWorkflows(['orca']) })).toEqual({ orca: 'missing' });
+    expect(github.elapsed()).toBe(120);
+    expect(github.asked).not.toContain('ci.yml');
   });
 });
 

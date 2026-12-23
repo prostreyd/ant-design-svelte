@@ -65,6 +65,9 @@ export function focusQuietly(element: HTMLElement): void {
  * and a Tab while focus is on the body (after a press on the mask) goes in. A layer with nothing to focus keeps focus on
  * itself. Focus that is on something outside `root` but not on the body (a list a Select opened in `body`) is left alone:
  * it belongs to a popup that came from inside the layer.
+ *
+ * The element is focused with the scrolling of the browser, not quietly: this stands in for its Tab, which shows what it
+ * focuses. What scrolls is the layer (it is fixed, so the page behind it is not in the way), and only if the element is out of view.
  */
 export function wrapTab(root: HTMLElement, event: KeyboardEvent): void {
   const items = tabbables(root);
@@ -80,12 +83,12 @@ export function wrapTab(root: HTMLElement, event: KeyboardEvent): void {
   const last = items[items.length - 1];
   if (onBody) {
     event.preventDefault();
-    focusQuietly(event.shiftKey ? last : first);
+    (event.shiftKey ? last : first).focus();
   } else if (event.shiftKey && (active === first || active === root)) {
     event.preventDefault();
-    focusQuietly(last);
+    last.focus();
   } else if (!event.shiftKey && active === last) {
     event.preventDefault();
-    focusQuietly(first);
+    first.focus();
   }
 }
