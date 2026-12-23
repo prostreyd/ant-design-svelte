@@ -1351,6 +1351,75 @@ test.describe('Switch page', () => {
   });
 });
 
+test.describe('Drawer page, the sizes', () => {
+  test('every panel of the size example can be read on a phone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'components/drawer/');
+    const buttons = page.locator('#example-size .demo-pre .row button');
+    await expect(buttons).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await buttons.nth(i).click();
+      const title = page.locator('.ads-drawer-title:visible');
+      expect((await title.boundingBox())!.width).toBeGreaterThan(60);
+      await page.keyboard.press('Escape');
+      await expect(title).toHaveCount(0);
+    }
+  });
+});
+
+test.describe('Examples in narrow columns', () => {
+  /** How far the text of each element goes past the element, and how many lines it takes. */
+  const fit = (texts: Locator) =>
+    texts.evaluateAll((all) =>
+      all.map((one) => {
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        const text = range.getBoundingClientRect();
+        const box = one.getBoundingClientRect();
+        return { past: Math.max(0, Math.round(text.right - box.right), Math.round(box.left - text.left)), lines: Math.round(text.height / 22) };
+      })
+    );
+
+  for (const width of [320, 768, 1100]) {
+    test(`the days of the Checkbox layout are not broken at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'components/checkbox/');
+      const label = page.locator('#example-layout .demo-pre label', { hasText: 'Wednesday' }).locator('.ads-checkbox-label');
+      expect(await fit(label)).toEqual([{ past: 0, lines: 1 }]);
+    });
+  }
+
+  test('the columns of the responsive Grid hold their text on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await open(page, 'components/grid/');
+    const boxes = await fit(page.locator('#example-responsive .demo-pre .box'));
+    expect(boxes.map((box) => box.past)).toEqual([0, 0, 0]);
+  });
+});
+
+test.describe('TimePicker page', () => {
+  test('the TimePicker panel example counts in words that fit the number', async ({ page }) => {
+    await open(page, 'components/time-picker/');
+    const demo = page.locator('#example-panel .demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByLabel('Controlled panel').click();
+    await expect(demo.getByRole('status')).toHaveText('Opened by the field 1 time');
+  });
+});
+
+test.describe('Grid page', () => {
+  test('the playground of Grid keeps twelve columns on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'components/grid/');
+    const demo = page.locator('#example-playground .demo-pre');
+    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole('radiogroup', { name: 'Columns in a row' }).getByRole('radio', { name: '12' }).check();
+    await expect(demo.getByText('Column', { exact: true })).toHaveCount(24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
 test.describe('Input page', () => {
   test('a long value without spaces wraps in the output of the examples and does not widen the page', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });

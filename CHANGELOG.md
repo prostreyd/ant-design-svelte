@@ -9,6 +9,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Tooltip`, `Popover`, `Popconfirm` and `Dropdown`: `arrow={null}` no longer stops the page with an error.
+- `Checkbox`, `Radio`, `RadioButton` and their groups: a word longer than the place breaks instead of widening the page.
+- `RadioButton`: the text of the chosen button can be read in forced colors (Windows High Contrast).
+- `Button`: a round button that loads shows the spinner in place of its icon, not beside it.
+- `Drawer`: a long `extra` leaves room for the title and a long word in `footer` breaks; a `maxSize` of 0 or less is
+  ignored, so the panel cannot be dragged away; a `size` number that is not above 0 throws while developing and means the
+  default in production; a `container` text that is no selector means the body in production.
+- `Notification`: a long word in `actions` breaks inside the card.
+- `Pagination`: a long `showTotal` wraps instead of widening the page.
+- `Space`: a vertical or wrapping block is never wider than its place; `SpaceCompact` counts its own padding in its width.
+- `Spin`: a word longer than the place breaks in `description`.
+- `Tag`: with `color="transparent"` or `currentColor` the text can be read; the default colors stay.
+- `TimePicker` and the time columns of `DatePicker`: a long content of `cellRender` stays in its row; it lay over the others.
+- `Typography`: a long `symbol` of a cut text wraps.
+
+### Documentation
+
+- Every component of the library now has a record of its check in three views (`specs/three-views/`).
+- Examples: the Grid playground keeps twelve columns on a phone, the TimePicker panel example counts "1 time", and every panel
+  of the Drawer size example can be read on a phone; the day names of the Checkbox layout and the columns of the responsive
+  Grid hold their text.
+
 ## [0.35.2] - 2026-12-24
 
 ### Fixed

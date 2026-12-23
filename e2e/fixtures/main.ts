@@ -32,6 +32,7 @@ import EmptyLab from './EmptyLab.svelte';
 import InputLab from './InputLab.svelte';
 import DatePickerTightLab from './DatePickerTightLab.svelte';
 import SelectTightLab from './SelectTightLab.svelte';
+import LabelsTightLab from './LabelsTightLab.svelte';
 import TableTightLab from './TableTightLab.svelte';
 import TagLab from './TagLab.svelte';
 import AlertLab from './AlertLab.svelte';
@@ -67,6 +68,7 @@ const pages: Record<string, typeof App> = {
   '#menu-tight': MenuTightLab,
   '#modal-tight': ModalTightLab,
   '#table-tight': TableTightLab,
+  '#labels-tight': LabelsTightLab,
   '#tree': TreeLab,
   '#table': TableLab,
   '#table-speech': TableSpeechLab,
