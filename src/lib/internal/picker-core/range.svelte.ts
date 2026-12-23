@@ -4,6 +4,7 @@
  * the field. `DateRangePicker` and `TimeRangePicker` use it; each says what an end may be and draws its own panel.
  */
 import { untrack } from 'svelte';
+import { isValidDate } from './adapter.js';
 import type { DateRange } from './types.js';
 
 /** The start (0) or the end (1) of a range. */
@@ -231,8 +232,9 @@ export function createRangePicker(options: RangePickerOptions) {
     advance(range, end, true);
   }
 
-  /** A quick choice is off when its two dates cannot be chosen together; a disabled end keeps its value. */
+  /** A quick choice is off when one of its dates is invalid or the two cannot be chosen together; a disabled end keeps its value. */
   function presetOff(dates: [Date, Date]): boolean {
+    if (!dates.every(isValidDate)) return true;
     const off = options.off();
     const values = options.values();
     const given: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];

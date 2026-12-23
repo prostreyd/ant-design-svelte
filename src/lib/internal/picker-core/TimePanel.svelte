@@ -354,6 +354,11 @@
     line-height: var(--ads-picker-header-height);
     text-align: center;
     white-space: nowrap;
+    /* As wide as the columns: a long pattern does not widen them. */
+    width: 0;
+    min-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ads-picker-time-columns {

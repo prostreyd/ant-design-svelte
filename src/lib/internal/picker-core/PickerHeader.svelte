@@ -96,7 +96,7 @@
   {/if}
   <div class="ads-picker-title">
     {#each titles as title (title.mode)}
-      <button type="button" class="ads-picker-title-button" aria-label={title.label} onclick={() => onmode(title.mode)}
+      <button type="button" class={classList('ads-picker-title-button', `ads-picker-title-${title.mode}`)} aria-label={title.label} onclick={() => onmode(title.mode)}
         >{title.text}</button
       >
     {:else}
@@ -153,8 +153,14 @@
 
   .ads-picker-header-button {
     flex: none;
+    /* A text in place of an arrow is cut, so that the title keeps its room. */
     min-width: 24px;
+    max-width: 3.5em;
+    /* From its first letter; the line before is for browsers without "safe". */
+    justify-content: safe center;
     height: 24px;
+    overflow-x: clip;
+    white-space: nowrap;
     padding: 0;
     color: var(--ads-picker-icon-color);
   }
@@ -190,11 +196,23 @@
     font-weight: 600;
   }
 
+  /* The name of a month gives up its room, the year last. */
   .ads-picker-title-button {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     min-height: 24px;
     padding: 0 4px;
     color: var(--ads-color-text);
     font-weight: 600;
+  }
+
+  .ads-picker-title-month {
+    flex-shrink: 1000000;
+    min-width: 2em;
   }
 
   .ads-picker-title-button:hover {

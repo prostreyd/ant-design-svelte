@@ -494,3 +494,17 @@ describe('TimeRangePicker: choosing', () => {
     await waitFor(() => expect(start()).toHaveValue('06:00:00'));
   });
 });
+
+describe('TimeRangePicker: wrong values', () => {
+  it('format: an empty pattern means the default', () => {
+    render(TimeRangePicker, { props: { value: two, format: '' } });
+    expect(texts()).toEqual(['09:00:00', '17:00:00']);
+  });
+
+  it('defaultOpenValue: an invalid date is none', async () => {
+    render(TimeRangePicker, { props: { defaultOpenValue: new Date(NaN) } });
+    const user = await openAt();
+    await hour(user, '07', false);
+    expect(start()).toHaveValue('07:00:00');
+  });
+});

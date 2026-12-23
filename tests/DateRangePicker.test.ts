@@ -1146,3 +1146,28 @@ describe('DateRangePicker: OK takes a typed time (F2, R3)', () => {
     expect(button('OK')).toBeDisabled();
   });
 });
+
+describe('wrong values', () => {
+  const wrong = new Date(NaN);
+
+  it('pickerValue, defaultOpenValue: an invalid date is none', async () => {
+    render(DateRangePicker, { props: { pickerValue: wrong, showTime: { defaultOpenValue: wrong } } });
+    await openAt();
+    expect(gridNames()[0]).toBe('December 2026');
+    await fireEvent.click(cell('December 24, 2026'));
+    expect(start().value).toBe('2026-12-24 00:00:00');
+  });
+
+  it('presets: a choice with an invalid end is off', async () => {
+    render(DateRangePicker, {
+      props: { presets: [{ label: 'Both', value: [wrong, wrong] }, { label: 'End', value: [two[0], wrong] }, { label: 'Good', value: two }] }
+    });
+    await openAt();
+    expect(['Both', 'End', 'Good'].map((name) => button(name).disabled)).toEqual([true, true, false]);
+  });
+
+  it('format: an empty pattern means the default', () => {
+    render(DateRangePicker, { props: { value: two, format: '' } });
+    expect([start().value, end().value]).toEqual(['2026-12-10', '2026-12-20']);
+  });
+});

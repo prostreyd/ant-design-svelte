@@ -31,8 +31,8 @@
 {/snippet}
 
 {@render endInput(0)}
-<span class="ads-picker-separator" aria-hidden="true"
-  >{#if separator === undefined}<Icon name="to" />{:else if typeof separator === 'string'}{separator}{:else}{@render separator()}{/if}</span
+<span class={classList('ads-picker-separator', separator === undefined && 'ads-picker-separator-arrow', typeof separator === 'string' && 'ads-picker-separator-text')} aria-hidden="true"
+  >{#if separator === undefined}<Icon name="to" />{:else if typeof separator === 'string'}<span class="ads-picker-separator-content">{separator}</span>{:else}{@render separator()}{/if}</span
 >
 {@render endInput(1)}
 
@@ -42,7 +42,8 @@
     position: relative;
     display: flex;
     flex: 1 1 0;
-    min-width: 0;
+    /* A long text beside the ends leaves them room. */
+    min-width: max(0px, min(5.5em, 50% - 40px));
   }
 
   .ads-picker-end-active::after {
@@ -66,7 +67,24 @@
     line-height: 1;
   }
 
-  :global([dir='rtl']) .ads-picker-separator {
+  /* A long text ends with an ellipsis. */
+  .ads-picker-separator-text {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-picker-separator-content {
+    /* The line is as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Only the own arrow points the other way: a text would be mirrored letter by letter. */
+  :global([dir='rtl']) .ads-picker-separator-arrow {
     transform: scaleX(-1);
   }
 

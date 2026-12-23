@@ -21,6 +21,7 @@
     parse,
     partsOf,
     startOf,
+    validDate,
     withTime,
     type DateUnit
   } from '../internal/picker-core/adapter.js';
@@ -32,7 +33,7 @@
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { givenFormats, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -148,12 +149,13 @@
 
   const timed = $derived(showTime !== false && resolved.picker === 'date');
   const timeOptions = $derived<TimeOptions>(typeof showTime === 'object' ? showTime : {});
+  const given = $derived(givenFormats(format));
   const timePattern = $derived(
-    timeOptions.format ?? (typeof format === 'string' ? format : Array.isArray(format) ? format[0] : undefined) ?? timeFormat(timeOptions)
+    ownTimeFormat(timeOptions) ?? (typeof given[0] === 'string' ? given[0] : undefined) ?? timeFormat(timeOptions)
   );
   const waits = $derived(needConfirm ?? timed);
-  const defaultFormat = $derived(timed ? `YYYY-MM-DD ${timeOptions.format ?? timeFormat(timeOptions)}` : FORMATS[resolved.picker]);
-  const formats = $derived(format === undefined ? [defaultFormat] : [format].flat());
+  const defaultFormat = $derived(timed ? `YYYY-MM-DD ${timeFormat(timeOptions)}` : FORMATS[resolved.picker]);
+  const formats = $derived(given.length > 0 ? given : [defaultFormat]);
   const patterns = $derived(formats.filter((entry) => typeof entry === 'string'));
 
   function write(date: Date | null): string {
@@ -304,7 +306,7 @@
     open: () => popupOpen,
     base: () => base,
     mode: () => resolved.mode,
-    pickerValue: () => pickerValue,
+    pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
     start: () => viewFor(range.active),
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
@@ -353,7 +355,7 @@
     range.take(withTime(date, { hour, minute, second }));
   }
 
-  const timeBase = $derived(range.shown[range.active] ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
+  const timeBase = $derived(range.shown[range.active] ?? validDate(timeOptions.defaultOpenValue) ?? startOf(panelView.today, 'date'));
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;

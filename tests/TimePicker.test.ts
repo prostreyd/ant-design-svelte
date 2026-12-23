@@ -1043,3 +1043,26 @@ describe('reading a time (the adapter)', () => {
     expect(timeOfDay(new Date(2000, 5, 5, 0, 0, 0))).toBe(0);
   });
 });
+
+describe('wrong values', () => {
+  it('format: an empty pattern or list means the default, without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const view = render(TimePicker, { props: { ...named, value: at('09:05'), format: '' } });
+    expect(field()).toHaveValue('09:05:00');
+    await open();
+    expect(columnNames()).toEqual(['Hour', 'Minute', 'Second']);
+    await view.rerender({ format: [] });
+    expect(field()).toHaveValue('09:05:00');
+    await view.rerender({ format: ['', 'H.mm'] });
+    expect(field()).toHaveValue('9.05');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('defaultOpenValue: an invalid date is none', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { ...named, defaultOpenValue: new Date(NaN), needConfirm: false, onchange } });
+    await open();
+    await fireEvent.click(option('Hour', '07'));
+    expect(time(onchange.mock.lastCall?.[0])).toBe('07:00:00');
+  });
+});

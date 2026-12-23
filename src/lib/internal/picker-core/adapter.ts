@@ -45,6 +45,9 @@ const wrap = (date: Date, data?: CalendarData): Dayjs => dayjs(date).locale(name
 
 export const isValidDate = (date: unknown): date is Date => date instanceof Date && !Number.isNaN(date.getTime());
 
+/** The date when it is a valid one. */
+export const validDate = (date: unknown): Date | undefined => (isValidDate(date) ? date : undefined);
+
 /** A date of a local calendar day; a day past the end of the month goes on into the next one. */
 export function createDate(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): Date {
   const date = new Date(2000, 0, 1, hour, minute, second, 0);

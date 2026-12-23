@@ -29,13 +29,14 @@
     display: grid;
     justify-items: start;
     gap: 16px;
+    width: 100%;
   }
 
   .field {
     display: grid;
     justify-items: start;
     gap: 6px;
-    width: min(280px, 100%);
+    width: min(300px, 100%);
   }
 
   .caption {

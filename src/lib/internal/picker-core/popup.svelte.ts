@@ -24,6 +24,8 @@ export interface PanelViewOptions {
 /** The period, the panel and the cursor of a picker panel; every opening starts them again. */
 export function createPanelView(options: PanelViewOptions) {
   let internalView = $state(new Date());
+  // A $derived that can be written needs Svelte 5.25, and the package works with every 5.x.
+  // eslint-disable-next-line svelte/prefer-writable-derived
   let internalMode = $state<PanelMode>('date');
   let cursor = $state(new Date());
   let today = $state(new Date());
@@ -39,6 +41,11 @@ export function createPanelView(options: PanelViewOptions) {
       internalView = from;
       internalMode = options.base();
     });
+  });
+
+  // Another kind of picker while the panel is open: its own panel is shown at once.
+  $effect.pre(() => {
+    internalMode = options.base();
   });
 
   return {

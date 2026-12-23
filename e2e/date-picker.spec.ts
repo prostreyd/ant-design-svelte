@@ -746,3 +746,160 @@ test.describe('touch', () => {
     await expect(dialog(page)).toBeHidden();
   });
 });
+
+test.describe('little room and long texts', () => {
+  test.beforeEach(async ({ page }) => {
+    // Another hash alone does not load the page again.
+    await page.goto('/#date-picker-tight');
+    await page.reload();
+    await expect(page.getByTestId('presets')).toBeVisible();
+  });
+
+  /** What goes out of the panel that is open, or out of the window at its side. */
+  const outside = (page: Page) =>
+    dialog(page).locator('.ads-picker-popup').evaluate((popup) => {
+      const edge = popup.getBoundingClientRect();
+      const out = [...popup.querySelectorAll('*')]
+        // A column of a time and the list of quick choices scroll; the text of a button or a cell is cut by its box.
+        .filter((one) => !one.closest('.ads-picker-time-column, .ads-picker-sr, .ads-picker-presets > *, .ads-picker-header-button > *, .ads-picker-cell-inner > *'))
+        .filter((one) => {
+          const r = one.getBoundingClientRect();
+          return r.width > 0 && (r.right > edge.right + 1 || r.left < edge.left - 1 || r.bottom > edge.bottom + 1);
+        })
+        .map((one) => one.className);
+      if (edge.right > innerWidth + 1 || edge.left < -1) out.push('the panel');
+      if (document.documentElement.scrollWidth > innerWidth) out.push('the page');
+      return out;
+    });
+
+  test('F8: a long text beside the date is cut: every part stays inside and the date keeps room', async ({ page }) => {
+    const faults = await page.getByTestId('long').evaluate((list) => {
+      const out: string[] = [];
+      for (const root of list.children) {
+        const name = root.getAttribute('aria-label') ?? root.querySelector('input')!.getAttribute('aria-label');
+        const edge = root.getBoundingClientRect();
+        if (edge.width > 260.5) out.push(`${name}: ${edge.width}px wide`);
+        for (const room of root.querySelectorAll('.ads-picker-values, .ads-picker > .ads-picker-input, .ads-picker-end')) {
+          const { width } = room.getBoundingClientRect();
+          if (width < 67) out.push(`${name}: ${width}px for the date`);
+        }
+        for (const part of root.querySelectorAll('.ads-picker-prefix, .ads-picker-suffix, .ads-picker-clear, .ads-picker-separator, .ads-picker-end, .ads-picker-values')) {
+          const r = part.getBoundingClientRect();
+          if (r.left < edge.left - 0.5 || r.right > edge.right + 0.5) out.push(`${name}: ${part.className} is outside`);
+        }
+      }
+      return out;
+    });
+    expect(faults).toEqual([]);
+  });
+
+  test('F8: a short text beside the date stays whole', async ({ page }) => {
+    const cut = await page.getByTestId('short').locator('.ads-picker-text').evaluateAll((all) => all.map((one) => [one.textContent, one.scrollWidth > one.clientWidth]));
+    expect(cut).toEqual([['from', false], ['UTC', false]]);
+  });
+
+  test('F8: a disabled end of a range is gray and the other is not', async ({ page }) => {
+    const colors = await page.getByTestId('ends').locator('input').evaluateAll((all) => all.map((one) => getComputedStyle(one).color));
+    expect(colors[0]).toBe(colors[3]);
+    expect(colors[1]).toBe(colors[2]);
+    expect(colors[0]).not.toBe(colors[1]);
+  });
+
+  test('F8: a focused field with a status draws the focus outline', async ({ page }) => {
+    const fields = page.getByTestId('status').locator('.ads-picker');
+    await expect(fields).toHaveCount(12);
+    for (const root of await fields.all()) {
+      await expect(root).toHaveCSS('outline-style', 'none');
+      await root.locator('input').first().focus();
+      await expect(root).toHaveCSS('outline-style', 'solid');
+      await expect(root).toHaveCSS('outline-width', '2px');
+    }
+  });
+
+  test('M1: a tag as wide as the field takes one row until something is typed', async ({ page }) => {
+    const field = page.getByTestId('one-tag');
+    const root = rootOf(field);
+    expect((await box(root)).height).toBe(32);
+    await field.focus();
+    expect((await box(root)).height).toBe(32);
+    expect((await box(field)).x).toBeLessThan((await box(root.locator('.ads-picker-suffix'))).x);
+    await field.pressSequentially('2026');
+    expect((await box(root)).height).toBeGreaterThan(32);
+    await field.fill('');
+    expect((await box(root)).height).toBe(32);
+  });
+
+  test('M2: a long own tag is cut at the end of the field', async ({ page }) => {
+    const root = rootOf(page.getByTestId('own-tag'));
+    const slot = root.locator('.ads-picker-tag-slot');
+    await expect(slot).toHaveCSS('overflow-x', 'clip');
+    expect((await box(slot)).right).toBeLessThanOrEqual((await box(root.locator('.ads-picker-suffix'))).x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1000);
+  });
+
+  test('P8: many quick choices scroll beside the panel, which stays as high as its calendar', async ({ page }) => {
+    for (const name of ['presets', 'range presets']) {
+      await page.getByRole('combobox', { name, exact: true }).click();
+      const list = dialog(page).locator('.ads-picker-presets');
+      expect((await box(dialog(page).locator('.ads-picker-popup'))).height).toBeLessThan(350);
+      expect(await list.evaluate((one) => one.scrollHeight > one.clientHeight * 2)).toBe(true);
+      await list.getByRole('button').last().focus();
+      expect((await box(list.getByRole('button').last())).bottom).toBeLessThanOrEqual((await box(list)).bottom);
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden();
+    }
+  });
+
+  test('P8: on a phone the quick choices scroll above the calendar and a long one is cut', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.getByTestId('presets').click();
+    const list = await box(dialog(page).locator('.ads-picker-presets'));
+    const first = await box(dialog(page).locator('.ads-picker-preset').first());
+    expect(list.height).toBeLessThanOrEqual(120);
+    expect(first.right).toBeLessThanOrEqual(list.right);
+    expect(await outside(page)).toEqual([]);
+  });
+
+  test('P9: an own content wider than a cell is cut in the cell', async ({ page }) => {
+    await page.getByTestId('cells').click();
+    const inner = dialog(page).locator('.ads-picker-cell-inner');
+    const widths = await inner.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width - one.parentElement!.getBoundingClientRect().width));
+    expect(Math.max(...widths)).toBeLessThanOrEqual(0.5);
+    await expect(dialog(page).locator('.ads-picker-cell').first()).toHaveCSS('overflow-x', 'clip');
+  });
+
+  for (const name of ['footer', 'buttons', 'names', 'arrows', 'time-title']) {
+    for (const width of [320, 1000]) {
+      test(`P9: long texts keep to the panel: ${name} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.getByTestId(name).click();
+        expect(await outside(page)).toEqual([]);
+        const title = dialog(page).locator('.ads-picker-title');
+        expect(await title.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+        const year = title.locator('.ads-picker-title-year');
+        expect(await year.evaluate((one) => one.scrollWidth - one.clientWidth), 'the year is whole').toBeLessThanOrEqual(0);
+        const overlaps = await dialog(page).locator('th').evaluateAll((all) => all.some((one) => getComputedStyle(one).overflowX === 'visible'));
+        expect(overlaps).toBe(false);
+      });
+    }
+  }
+
+  test('right to left: the arrow between the ends points back, a text between them is not mirrored', async ({ page }) => {
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    const separators = page.getByTestId('long').locator('.ads-picker-separator');
+    await expect(separators).toHaveCount(3);
+    const mirrored = await separators.evaluateAll((all) =>
+      all.map((one) => [one.querySelector('svg') ? 'arrow' : 'text', getComputedStyle(one).transform !== 'none'])
+    );
+    expect(mirrored).toEqual([['arrow', true], ['text', false], ['text', false]]);
+  });
+
+  test('Space C15: beside an Input the whole date can be read', async ({ page }) => {
+    const rows = page.getByTestId('compact');
+    const cut = await rows.locator('.ads-picker-input').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.scrollWidth - one.clientWidth]));
+    expect(cut).toHaveLength(5);
+    expect(cut.filter(([, by]) => Number(by) > 0)).toEqual([]);
+    const ends = await rows.locator('.ads-space-compact').evaluateAll((all) => all.map((one) => Math.round(one.lastElementChild!.getBoundingClientRect().right - one.getBoundingClientRect().right)));
+    expect(ends).toEqual([0, 0, 0, 0]);
+  });
+});

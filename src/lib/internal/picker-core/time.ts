@@ -50,9 +50,18 @@ export interface TimeItem {
   disabled: boolean;
 }
 
+/** The patterns of a `format` prop: an empty one is none. */
+export const givenFormats = <Format>(format: Format | Format[] | undefined): Format[] =>
+  (format === undefined ? [] : [format].flat() as Format[]).filter((entry) => entry !== '');
+
+/** The pattern of the time that is given; one that names no hour, minute or second (an empty one) counts as none. */
+export const ownTimeFormat = (options: TimeOptions): string | undefined =>
+  options.format !== undefined && columnsOf(options.format, options).some((column) => column !== 'period') ? options.format : undefined;
+
 /** The pattern of the time: the one given, else the default of the hours and the seconds asked for. */
 export function timeFormat(options: TimeOptions): string {
-  if (options.format !== undefined) return options.format;
+  const own = ownTimeFormat(options);
+  if (own !== undefined) return own;
   const clock = options.use12Hours ? 'hh:mm' : 'HH:mm';
   return `${clock}${options.showSecond === false ? '' : ':ss'}${options.use12Hours ? ' a' : ''}`;
 }
@@ -100,8 +109,11 @@ export const isTwelveHours = (columns: readonly TimeColumn[]): boolean => column
 
 const two = (value: number) => String(value).padStart(2, '0');
 
-const stepped = (limit: number, step: number) =>
-  Array.from({ length: Math.ceil(limit / Math.max(1, step)) }, (_, index) => index * Math.max(1, step));
+/** The numbers from 0 up to the limit, by whole steps: a part of a step is dropped, and one below 1 is 1. */
+function stepped(limit: number, step: number): number[] {
+  const whole = Math.min(limit, Math.max(1, Math.floor(step) || 1));
+  return Array.from({ length: Math.ceil(limit / whole) }, (_, index) => index * whole);
+}
 
 /** The numbers of a column for the time shown. `periodNames` writes the morning and the afternoon. */
 export function itemsOf(

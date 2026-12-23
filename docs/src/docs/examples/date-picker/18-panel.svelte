@@ -21,7 +21,7 @@
       onopenchange={(next) => next && opened++}
     />
     <Button onclick={() => (open = true)}>Open the panel</Button>
-    <span role="status">Opened {opened} times{moved ? `, moved to the ${moved}` : ''}</span>
+    <span role="status">Opened {opened} {opened === 1 ? 'time' : 'times'}{moved ? `, moved to the ${moved}` : ''}</span>
   </div>
   <div class="field">
     <span class="caption">showWeek and placement="bottomRight"</span>

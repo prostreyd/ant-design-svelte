@@ -37,12 +37,12 @@
 </script>
 
 {#snippet content(node: string | Snippet)}
-  {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
+  {#if typeof node === 'string'}<span class="ads-picker-text">{node}</span>{:else}{@render node()}{/if}
 {/snippet}
 
 <div {...rest} class={className} style={customStyle} bind:this={element}>
   {#if prefix !== undefined}
-    <span class={classList('ads-picker-prefix', parts?.prefix?.class)} style={styleText(parts?.prefix?.style)}
+    <span class={classList('ads-picker-prefix', typeof prefix === 'string' && 'ads-picker-part-text', parts?.prefix?.class)} style={styleText(parts?.prefix?.style)}
       >{@render content(prefix)}</span
     >
   {/if}
@@ -50,7 +50,7 @@
   {#if clear}
     <button
       type="button"
-      class={classList('ads-picker-clear', !clear.visible && 'ads-picker-clear-hidden')}
+      class={classList('ads-picker-clear', !clear.visible && 'ads-picker-clear-hidden', typeof clear.icon === 'string' && 'ads-picker-part-text')}
       aria-label={clear.label}
       tabindex={clear.tabIndex}
       onclick={clear.onclear}
@@ -59,7 +59,7 @@
     </button>
   {/if}
   {#if suffix !== null}
-    <span class={classList('ads-picker-suffix', parts?.suffix?.class)} style={styleText(parts?.suffix?.style)}
+    <span class={classList('ads-picker-suffix', typeof suffix === 'string' && 'ads-picker-part-text', parts?.suffix?.class)} style={styleText(parts?.suffix?.style)}
       >{#if suffix === undefined}<Icon name={suffixName} />{:else}{@render content(suffix)}{/if}</span
     >
   {/if}
@@ -87,7 +87,11 @@
     --_bg-hover: var(--ads-input-bg-hover);
     --_bg-active: var(--ads-input-bg-active);
     --_shadow: var(--ads-input-shadow-active);
-  
+    /* What stands around the inputs, and with it the width of a field that shows a date as "2026-12-24". */
+    --_around: calc(2 * (var(--_pi) + var(--ads-input-border-width) + var(--ads-input-gap) + var(--ads-input-icon-size)));
+    --_least: calc(5.5em + var(--_around));
+    --_others: 200px;
+
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -121,7 +125,8 @@
   .ads-picker-compact {
     flex: var(--ads-compact-grow, 0) 1 auto;
     width: auto;
-    min-width: auto;
+    /* As wide as a date, unless that leaves the others too little (200px, beside a range 150px): then they keep their room and it gives way. */
+    min-width: max(60px, min(var(--_least), 100% - var(--_others)));
     margin-inline-end: var(--ads-compact-mi, 0px);
     margin-block-end: var(--ads-compact-mb, 0px);
     border-start-start-radius: var(--ads-compact-ss, var(--_radius));
@@ -142,6 +147,12 @@
   .ads-picker-compact:focus-within,
   .ads-picker-compact.ads-picker-open {
     z-index: 3;
+  }
+
+  /* Two dates, the arrow and its margins. */
+  .ads-picker-range {
+    --_least: calc(11em + 32px + var(--_around));
+    --_others: 150px;
   }
 
   .ads-picker-large {
@@ -260,7 +271,12 @@
     box-shadow: var(--_shadow);
   }
 
-  /* The borderless field has no border to change, so keyboard focus gets the outline of the other controls. */
+  /*
+   * The borderless field has no border to change and a field with a status keeps the color of its border, so the focus gets
+   * the outline of the other controls.
+   */
+  .ads-picker.ads-picker-status-error:focus-within,
+  .ads-picker.ads-picker-status-warning:focus-within,
   .ads-picker.ads-picker-borderless:focus-within,
   .ads-picker.ads-picker-borderless.ads-picker-open {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
@@ -272,6 +288,30 @@
     display: flex;
     flex: none;
     align-items: center;
+  }
+
+  /*
+   * A part that is a text can shrink, and the text ends with an ellipsis; the date gives up its room first, down to its least
+   * width. A snippet keeps its width: it may hold controls.
+   */
+  .ads-picker .ads-picker-part-text {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-picker-text {
+    /* The line is as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ads-picker > :global(.ads-picker-input) {
+    flex: 1 1000000 auto;
+    min-width: min(5.5em, 50%);
   }
 
   .ads-picker-prefix {

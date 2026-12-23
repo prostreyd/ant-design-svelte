@@ -141,6 +141,8 @@ Enum props follow the Button rule: a value outside the contract throws in develo
   React and Vue (black box, the same widths at 238 px: 97, 66 and 76 px). A `DatePicker` or `TimePicker` does not claim the
   width of the block: it starts from its content, takes what the others leave and keeps its icon; the block says along which
   direction it may grow (`--ads-compact-grow`). Before, both could shrink to nothing and the value was cut at every width.
+  Since 2026-12-23 it is no narrower than a date, a range than two, while the others have 200px (150px) left: beside an Input the
+  date was cut by 5px.
   A value longer than the room can push the block past its container, as in React and Vue.
 - **C16.** A compact row that is not a `block` is no wider than its container: its controls shrink (2026-12-03). **A difference:**
   React and Vue let such a row stick out (black box, 289 px in 238 px).

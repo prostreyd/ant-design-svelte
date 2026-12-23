@@ -318,6 +318,34 @@ The first demo of each page.
   opening swap, and with a time not before the end is done. R1: with presets or a time one calendar is shown on wider windows
   than 600px, so that the panel fits. The package types: `DatePickerProps<true>` are the props of several dates.
 
+## Implementation notes (2026-12-23): the three views check
+
+The faults and their tests are in `specs/three-views/date-picker/blocks.md`; every change below is the maintainer's decision. What
+is in `internal/picker-core` holds for `TimePicker` and `TimeRangePicker` too.
+
+- **An invalid `Date`** in `pickerValue`, `showTime.defaultOpenValue` or a preset is none, as in `value`: the panel starts from
+  today, the time from the start of the day, and the quick choice is disabled (of a range, when either date is invalid).
+- **Empty patterns.** An empty `format` (also an empty list) means the default one. A `showTime.format` that names no hour, minute
+  or second gives the default columns.
+- **Steps of a time** are whole numbers: a part is dropped (1.5 is 1), and what is below 1 or not a number is 1.
+- **Another `picker` while the panel is open** shows its own panel at once.
+- **Focus of a field with a `status`.** Its border keeps the color of the status, so the focus draws the outline of the other
+  controls, as in Input and Select.
+- **A disabled end of a range** has the color of a disabled text; the other end keeps its own.
+- **Long texts in the field.** The date gives up its room first, down to 5.5em (at most half of the field; with tags
+  7.5em, a tag with a date); then a text in `prefix`, `suffix`, `separator` or `allowClear.clearIcon` ends with an ellipsis. A snippet keeps its
+  width: it may hold controls. A tag of `tagRender` wider than the row is cut at its end (`internal/tags`, so in Select too).
+- **The separator in a right-to-left page.** Only the arrow of the component is mirrored; a text or a snippet stands as it was given.
+- **Typed text in a field with tags.** With nothing typed the input takes no room, so a full row is not followed by an empty one.
+- **Long texts in the panel.** Beside the calendar the quick choices scroll at its height; on a phone they take 120px above it. The
+  name of the month gives way before the year, a text in place of an arrow is at most 3.5em, "Now" and OK share the width of a
+  calendar, a word in `extraFooter` breaks. A content of `cellRender` is cut at the sides of its cell; upwards and downwards it
+  may stand out (a mark of the application).
+- **In a compact block** the field is no narrower than a date (a range: two), unless that leaves the others less than 200px (150px):
+  a Select and a button keep their room as before (`specs/space.md`, C15).
+- **Not changed.** A panel with a time is 510 to 560px high on a phone; with less room above and under the field the page scrolls
+  to the rest of it. A range with seconds does not fit a field at 320 and 390px: a format without seconds does.
+
 ## Dependencies
 
 | What | How | State |

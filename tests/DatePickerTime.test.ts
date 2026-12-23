@@ -463,3 +463,30 @@ describe('OK takes a typed time (specs/date-picker.md, F2, F3)', () => {
     expect(at(onchange.mock.lastCall?.[0])).toBe('2026-12-15 14:25:36.000');
   });
 });
+
+describe('wrong values of showTime', () => {
+  it('a step with a fraction drops it, and one that is no number is 1', () => {
+    const numbers = (minuteStep: number) => itemsOf('minute', new Date(2026, 0, 1), ['minute'], { minuteStep }, {}, ['AM', 'PM']).map((item) => item.value);
+    expect(numbers(1.5)).toHaveLength(60);
+    expect(numbers(15.9)).toEqual([0, 15, 30, 45]);
+    expect(numbers(0.5)).toHaveLength(60);
+    expect(numbers(NaN)).toHaveLength(60);
+    expect(numbers(1000)).toEqual([0]);
+  });
+
+  it('format: a pattern that names no time gives the default columns and text', async () => {
+    const view = render(DatePicker, { props: { ...named, showTime: { format: '' }, value: new Date(2026, 11, 24, 9, 5) } });
+    expect(field().value).toBe('2026-12-24 09:05:00');
+    await open();
+    expect(columnNames()).toEqual(['Hour', 'Minute', 'Second']);
+    await view.rerender({ showTime: { format: '   ', use12Hours: true } });
+    expect(columnNames()).toEqual(['Hour', 'Minute', 'Second', 'AM or PM']);
+  });
+
+  it('defaultOpenValue: an invalid date is none', async () => {
+    render(DatePicker, { props: { ...named, needConfirm: false, showTime: { defaultOpenValue: new Date(NaN) } } });
+    await open();
+    await fireEvent.click(cell('December 24, 2026'));
+    expect(field().value).toBe('2026-12-24 00:00:00');
+  });
+});

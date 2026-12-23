@@ -669,3 +669,42 @@ describe('DatePicker: the panels', () => {
     expect(field()).toHaveValue('soon');
   });
 });
+
+describe('wrong and changing values', () => {
+  const wrong = new Date(NaN);
+
+  it('pickerValue: an invalid date is none: the panel shows the month of today and moves', async () => {
+    render(DatePicker, { props: { ...named, pickerValue: wrong } });
+    await userEvent.setup().click(field());
+    const before = grid().getAttribute('aria-label');
+    expect(before).toBe('December 2026');
+    await fireEvent.click(button('Next month'));
+    expect(grid().getAttribute('aria-label')).not.toBe(before);
+  });
+
+  it('presets: a choice with an invalid date is off', async () => {
+    render(DatePicker, { props: { ...named, presets: [{ label: 'Bad', value: wrong }, { label: 'Good', value: date('2026-12-24') }] } });
+    await userEvent.setup().click(field());
+    expect(button('Bad').disabled).toBe(true);
+    expect(button('Good').disabled).toBe(false);
+  });
+
+  it('picker: another kind shows its panel at once, also while the panel is open', async () => {
+    const view = render(DatePicker, { props: { ...named, picker: 'year', value: date('2026-12-24') } });
+    await userEvent.setup().click(field());
+    expect(dialog()!.querySelector('.ads-picker-panel-year')).not.toBeNull();
+    await view.rerender({ picker: 'date' });
+    expect(dialog()!.querySelector('.ads-picker-panel-date')).not.toBeNull();
+    await view.rerender({ picker: 'month' });
+    expect(dialog()!.querySelector('.ads-picker-panel-month')).not.toBeNull();
+  });
+
+  it('format: an empty pattern or list means the default', async () => {
+    const view = render(DatePicker, { props: { ...named, format: '', value: date('2026-12-24') } });
+    expect(field().value).toBe('2026-12-24');
+    await view.rerender({ format: [] });
+    expect(field().value).toBe('2026-12-24');
+    await view.rerender({ format: ['', 'DD.MM.YYYY'] });
+    expect(field().value).toBe('24.12.2026');
+  });
+});

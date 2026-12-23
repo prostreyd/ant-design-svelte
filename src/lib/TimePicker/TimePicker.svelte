@@ -12,14 +12,14 @@
   import Button from '../Button/Button.svelte';
   import { getCompact, setCompact } from '../internal/compact/context.js';
   import { resolveOption } from '../internal/options.js';
-  import { format as formatDate, isValidDate, parseTime, partsOf, startOf, withTime } from '../internal/picker-core/adapter.js';
+  import { format as formatDate, isValidDate, parseTime, partsOf, startOf, validDate, withTime } from '../internal/picker-core/adapter.js';
   import en, { timeTexts } from '../internal/picker-core/locales/en.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerInput from '../internal/picker-core/PickerInput.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { columnPattern, isTimeAllowed, timeFormatOfPicker, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -110,7 +110,8 @@
 
   // ---- The value and its text --------------------------------------------------------------------------------
 
-  const formats = $derived(format === undefined ? [timeFormatOfPicker(use12Hours)] : [format].flat());
+  const given = $derived(givenFormats(format));
+  const formats = $derived(given.length > 0 ? given : [timeFormatOfPicker(use12Hours)]);
   const patterns = $derived(formats.filter((entry) => typeof entry === 'string'));
   const options = $derived<TimeOptions>({ hourStep, minuteStep, secondStep, use12Hours, hideDisabledOptions });
   const pattern = $derived(columnPattern('TimePicker', formats, options));
@@ -179,7 +180,7 @@
   });
 
   /** What the columns start from: what is chosen, else the default time, else the start of today. */
-  const base = $derived(single.chosen ?? defaultOpenValue ?? startOf(opened, 'date'));
+  const base = $derived(single.chosen ?? validDate(defaultOpenValue) ?? startOf(opened, 'date'));
   /** A typed time marks its numbers before it is taken. */
   const typed = $derived(single.typed());
   const shown = $derived(typed ?? single.chosen);

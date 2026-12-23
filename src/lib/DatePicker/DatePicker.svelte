@@ -21,6 +21,7 @@
     parse,
     partsOf,
     startOf,
+    validDate,
     withTime,
     type DateUnit
   } from '../internal/picker-core/adapter.js';
@@ -32,7 +33,7 @@
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { isTimeAllowed, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { givenFormats, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -148,15 +149,16 @@
   /** A time is chosen next to the date of a date picker that holds one value. */
   const timed = $derived(!multiple && showTime !== false && resolved.picker === 'date');
   const timeOptions = $derived<TimeOptions>(typeof showTime === 'object' ? showTime : {});
+  const given = $derived(givenFormats(format));
   /** The pattern of the time panel: the one of `showTime`, else the one of the values, else the default. */
   const timePattern = $derived(
-    timeOptions.format ?? (typeof format === 'string' ? format : Array.isArray(format) ? format[0] : undefined) ?? timeFormat(timeOptions)
+    ownTimeFormat(timeOptions) ?? (typeof given[0] === 'string' ? given[0] : undefined) ?? timeFormat(timeOptions)
   );
   /** A time is confirmed with OK unless the owner says otherwise. */
   const waits = $derived(needConfirm ?? timed);
-  const defaultFormat = $derived(timed ? `YYYY-MM-DD ${timeOptions.format ?? timeFormat(timeOptions)}` : FORMATS[resolved.picker]);
+  const defaultFormat = $derived(timed ? `YYYY-MM-DD ${timeFormat(timeOptions)}` : FORMATS[resolved.picker]);
 
-  const formats = $derived(format === undefined ? [defaultFormat] : [format].flat());
+  const formats = $derived(given.length > 0 ? given : [defaultFormat]);
   const patterns = $derived(formats.filter((entry) => typeof entry === 'string'));
 
   function write(date: Date): string {
@@ -183,7 +185,8 @@
   }
 
   /** Whether the value can be taken: its date, and its time where one is chosen. */
-  const takes = (date: Date) => allowed(date, resolved.picker) && (!timed || isTimeAllowed(date, disabledTimes(date)));
+  const takes = (date: Date) =>
+    isValidDate(date) && allowed(date, resolved.picker) && (!timed || isTimeAllowed(date, disabledTimes(date)));
 
   const sameDate = (a: Date, b: Date) => isSame(a, b, unit, calendar);
 
@@ -268,14 +271,14 @@
     open: () => popupOpen,
     base: () => baseMode(resolved.picker),
     mode: () => resolved.mode,
-    pickerValue: () => pickerValue,
+    pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
     start: () => single.chosen,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
   /** What the panel starts from: what is chosen, else the default time, else today. */
-  const timeBase = $derived(single.chosen ?? timeOptions.defaultOpenValue ?? startOf(panelView.today, 'date'));
+  const timeBase = $derived(single.chosen ?? validDate(timeOptions.defaultOpenValue) ?? startOf(panelView.today, 'date'));
 
   /** A date chosen on the calendar keeps the time chosen so far. */
   function chooseDate(date: Date): void {
@@ -342,6 +345,9 @@
   export function blur(): void {
     input?.blur();
   }
+
+  // With dates and nothing typed the input takes no room, so it never makes an empty row under the tags.
+  const idleSearch = $derived(maxTagCount !== 'responsive' && single.chosenDates.length > 0 && !single.draft);
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
@@ -475,7 +481,7 @@
         {restText}
         {removeIcon}
       />
-      <span class={classList('ads-picker-search', single.chosenDates.length === 0 && 'ads-picker-search-empty')} data-value={single.draft ?? ''}>
+      <span class={classList('ads-picker-search', single.chosenDates.length === 0 && 'ads-picker-search-empty', idleSearch && 'ads-picker-search-idle')} data-value={single.draft ?? ''}>
         {@render field()}
       </span>
       <span hidden id="{uid}-values">{single.chosenDates.map(write).join(', ')}</span>
@@ -569,24 +575,34 @@
   .ads-picker-values {
     position: relative;
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1000000 auto;
     flex-wrap: wrap;
     align-content: center;
     align-items: center;
     gap: var(--ads-select-tag-gap);
     box-sizing: border-box;
-    min-width: 0;
+    /* Room for a tag with a date. */
+    min-width: min(7.5em, 50%);
     min-height: var(--_tag-h);
   }
 
   .ads-picker-search {
     position: relative;
     display: inline-grid;
+    /* A text longer than the field scrolls in the input. */
+    grid-template-columns: minmax(0, auto);
     flex: 0 1 auto;
-    max-width: 100%;
+    max-width: calc(100% - (var(--ads-input-padding-inline) - var(--ads-select-multiple-padding-inline)));
+    overflow: hidden;
     height: var(--_tag-h);
     align-items: center;
     margin-inline-start: calc(var(--ads-input-padding-inline) - var(--ads-select-multiple-padding-inline));
+  }
+
+  /* The caret stands right after the last tag; the margin gives back the width and the gap before it. */
+  .ads-picker-search-idle {
+    width: 4px;
+    margin-inline: 0 calc(-5px - var(--ads-select-tag-gap));
   }
 
   /* An invisible copy of the typed text gives the input its width. */
@@ -617,9 +633,7 @@
   }
 
   .ads-picker-values-responsive .ads-picker-search {
-    grid-template-columns: minmax(0, auto);
     flex: none;
-    overflow: hidden;
   }
 
   .ads-picker-values-responsive .ads-picker-search-empty {

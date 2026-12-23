@@ -31,7 +31,8 @@
 
 <div class={classList('ads-picker-popup', classNames?.popup)} style={styleText(styles?.popup)} {inert}>
   {#if presets.length > 0}
-    <ul class="ads-picker-presets">
+    <!-- Out of the Tab order: Firefox would stop on a list that scrolls, before its buttons. -->
+    <ul class="ads-picker-presets" tabindex="-1">
       {#each presets as preset, index (index)}
         <li>
           <button type="button" class="ads-picker-preset" disabled={preset.disabled} onclick={preset.onpick}
@@ -87,7 +88,11 @@
     padding: 8px;
     border-inline-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
     list-style: none;
+    /* As high as what stands beside it: a longer list scrolls. */
+    contain: size;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: 0;
   }
 
   .ads-picker-preset {
@@ -136,6 +141,7 @@
     width: 0;
     min-width: 100%;
     padding: 8px 12px;
+    overflow-wrap: anywhere;
   }
 
   .ads-picker-extra + .ads-picker-actions {
@@ -151,6 +157,18 @@
     padding-inline: 12px;
   }
 
+  /* Two buttons with long texts share the width of a calendar; each text ends with an ellipsis. */
+  .ads-picker-actions > :global(.ads-btn) {
+    max-width: calc((var(--ads-picker-panel-width) - 32px) / 2);
+  }
+
+  .ads-picker-actions > :global(.ads-btn > .ads-btn-content) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* The panel of a phone is no wider than the screen: the presets go above and the parts stand in a column. */
   @media (max-width: 480px) {
     .ads-picker-popup {
@@ -161,12 +179,21 @@
       display: flex;
       flex-wrap: wrap;
       width: var(--ads-picker-panel-width);
+      /* Three rows and a part of the fourth. */
+      max-height: 120px;
+      contain: none;
       border-inline-end: 0;
       border-block-end: var(--ads-border-width) solid var(--ads-color-border-secondary);
     }
 
+    .ads-picker-presets > li {
+      min-width: 0;
+      max-width: 100%;
+    }
+
     .ads-picker-preset {
       width: auto;
+      max-width: 100%;
     }
 
     .ads-picker-body-row {

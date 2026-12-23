@@ -266,7 +266,7 @@
                 onclick={() => pick(cell.date)}
                 onpointerenter={() => onhover?.(disabled ? null : cell.date)}
               >
-                <span class="ads-picker-cell-inner"
+                <span class={classList('ads-picker-cell-inner', !cellRender && 'ads-picker-cell-text')}
                   >{#if cellRender}{@render cellRender({
                       date: cell.date,
                       type: mode,
@@ -309,8 +309,11 @@
     height: 30px;
     padding: 0;
     color: var(--ads-color-text);
+    overflow: hidden;
     font-weight: 400;
     text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ads-picker-week {
@@ -322,6 +325,8 @@
     position: relative;
     height: var(--ads-picker-cell-height);
     padding: 0;
+    /* An own content wider than the cell is cut and does not lie on the next day. */
+    overflow-x: clip;
     color: var(--ads-picker-outside-color);
     text-align: center;
     cursor: pointer;
@@ -344,12 +349,19 @@
     display: inline-block;
     box-sizing: border-box;
     min-width: var(--ads-picker-cell-mark);
+    max-width: 100%;
     height: var(--ads-picker-cell-mark);
     border: var(--ads-border-width) solid transparent;
     border-radius: var(--ads-radius-sm);
     line-height: calc(var(--ads-picker-cell-mark) - 2 * var(--ads-border-width));
     white-space: nowrap;
     transition: background-color var(--ads-motion-duration-fast) var(--ads-motion-ease);
+  }
+
+  .ads-picker-cell-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: top;
   }
 
   .ads-picker-panel-month .ads-picker-cell-inner,

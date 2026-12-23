@@ -50,7 +50,15 @@
     color: var(--ads-color-text-disabled);
   }
 
+  /* Also one end of a range whose other end can be used. */
   .ads-picker-input:disabled {
+    color: var(--ads-color-text-disabled);
     -webkit-text-fill-color: currentColor;
+  }
+
+  @media (forced-colors: active) {
+    .ads-picker-input:disabled {
+      color: GrayText;
+    }
   }
 </style>

@@ -272,6 +272,13 @@ The first demo of each page unless said.
 - A typed AM or PM in another letter case than the pattern was thrown away (F2).
 - A time column opened again kept its Tab stop where the arrows had left it, not on the chosen number (T11).
 
+## Implementation notes (2026-12-23)
+
+With the three views check of DatePicker the shared part (`internal/picker-core`) changed for the time pickers too, see the notes of
+that date in `specs/date-picker.md`: the focus outline of a field with a `status`, a gray disabled end, long texts in the field, whole
+steps, the separator in a right-to-left page. An empty `format` (also an empty list) means the default one, without the warning of
+T1, and an invalid `Date` in `defaultOpenValue` is none. The three views check of TimePicker itself is still to be done.
+
 ## Dependencies
 
 | What | How | State |
