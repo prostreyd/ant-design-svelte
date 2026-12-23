@@ -54,7 +54,13 @@ export interface LocaleSections {
     loading?: string;
   };
   tabs?: { add?: string; remove?: string; more?: string };
-  select?: { clear?: string };
+  select?: {
+    clear?: string;
+    /** The name of the remove button of a tag, before its text. */
+    remove?: string;
+    /** What is said about the number of matches while searching. */
+    resultsText?: (count: number) => string;
+  };
   input?: { clear?: string; showPassword?: string };
   typography?: { copy?: string; copied?: string; edit?: string; expand?: string; collapse?: string };
   form?: { optional?: string; tooltip?: string; validateMessages?: Readonly<Record<string, unknown>> };

@@ -35,6 +35,20 @@ export function resolveStatus(status: unknown): SelectStatus | undefined {
   return undefined;
 }
 
+/** The height of the list: anything but a number above 0 throws while developing and means the default in production. */
+export function resolveListHeight(height: number): number {
+  if (height > 0) return height;
+  if (!isProduction()) throw new RangeError('Select listHeight must be a number above 0.');
+  return 256;
+}
+
+/** The length of the text of a tag: a negative one throws while developing and means "not cut" in production. */
+export function resolveTagTextLength(length: number | undefined): number | undefined {
+  if (length === undefined || length >= 0) return length;
+  if (!isProduction()) throw new RangeError('Select maxTagTextLength must be 0 or more.');
+  return undefined;
+}
+
 /** One option in its normal form: what the list, the field, the search and the callbacks read. */
 export interface SelectEntry {
   value: SelectValue;

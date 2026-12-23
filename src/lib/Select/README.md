@@ -82,8 +82,11 @@ by search.
   (server-side search).
 - Tab only closes the list and keeps the value.
 - A long list renders all its options in this version (there is no `virtual` yet); `listHeight` makes it scroll.
-- The built-in texts (`No data`, `Clear`, `Remove ...`, and the number of matches announced while searching) are English;
-  `notFoundContent`, `allowClear.label` and `resultsText` replace three of them.
+- The built-in texts (`No data`, `Clear`, `Remove ...`, and the number of matches announced while searching) are English until
+  the `locale` of a [`ConfigProvider`](../ConfigProvider/README.md) above translates them; `notFoundContent`,
+  `allowClear.label` and `resultsText` replace three of them in one field.
+- A long text in `prefix`, `suffix`, `loadingIcon`, `allowClear.clearIcon`, `removeIcon` or `menuItemSelectedIcon` ends with an
+  ellipsis; a snippet there keeps its width.
 - A list with no option shows an [`Empty`](../Empty/README.md) with the simple picture; `notFoundContent` replaces it.
 - The type of an option object is `SelectOptionItem`, because `SelectOption` is the component.
 - The field is not a native form control: it does not submit with a `<form>`. Read `value`.
@@ -99,7 +102,7 @@ been weak, so check a Select by hand there.
 Known limitation: Orca announces a change of `aria-selected` only after the Space key. In a field that searches (the default
 of `multiple` and `tags`) Space types a space and Enter toggles an option, so Orca says nothing when one is toggled; the
 field reads the selected values when it gets focus. The React, Vue and Angular demos of Ant Design are silent in the same
-case. An announcement of the toggled option (`selectionText`) is planned for v1.1 with the translation of the built-in texts,
+case. An announcement of the toggled option (`selectionText`) is planned for v1.1,
 after NVDA, JAWS and VoiceOver have been tried.
 
 Known limitation: Orca does not say the values of a field with several values that does not search (`mode="multiple"` with

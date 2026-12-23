@@ -54,7 +54,11 @@ const en: Locale = {
     loading: 'Loading'
   },
   tabs: { add: 'Add tab', remove: 'Close', more: 'More tabs' },
-  select: { clear: 'Clear' },
+  select: {
+    clear: 'Clear',
+    remove: 'Remove',
+    resultsText: (count: number) => (count === 1 ? '1 result' : `${count} results`)
+  },
   input: { clear: 'Clear', showPassword: 'Show password' },
   typography: { copy: 'Copy', copied: 'Copied', edit: 'Edit', expand: 'Expand', collapse: 'Collapse' },
   form: { optional: '(optional)', tooltip: 'More information', validateMessages: defaultValidateMessages },

@@ -97,7 +97,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `autoClearSearchValue` | `boolean` | `true` | `multiple`/`tags` only: clear the search text after a selection. |
 | `maxTagCount` | `number \| 'responsive'` | — | `multiple`/`tags`: show this many tags, the rest collapse into a `+ N ...` tag. `'responsive'`: as many as fit in one row ("Responsive tags" below; reserved by decision 2, taken 2026-12-01). |
 | `maxTagPlaceholder` | `string \| Snippet<[omitted: SelectOption[]]>` | `+ N ...` | Content of the collapsed tag. |
-| `maxTagTextLength` | `number` | — | Longer tag text is cut with an ellipsis. |
+| `maxTagTextLength` | `number` | — | Longer tag text is cut with an ellipsis. A negative number or `NaN` throws while developing and does not cut in production (2026-12-23). |
 | `maxCount` | `number` | — | `multiple`/`tags`: at most this many values; the rest of the options become disabled while it is reached (React 5.13.0, Angular `nzMaxMultipleCount`). |
 | `tokenSeparators` | `string[]` | `[]` | `multiple`/`tags`: typed or pasted text is split at these characters into values. Values beyond `maxCount` are dropped (Angular 19.2.2). The function form of React 6.5.0 is not taken (its meaning is not on the page). |
 | `tagRender` | `Snippet<[tag: { value: SelectValue; label: string \| Snippet; closable: boolean; onclose: () => void }]>` | — | Custom tag (React, Vue). Decision 6. |
@@ -109,7 +109,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `onopenchange` | `(open: boolean) => void` | — | Called once per change of the open state caused by the user, not for a change made by the parent. |
 | `placement` | `'bottomLeft' \| 'bottomRight' \| 'topLeft' \| 'topRight'` | `'bottomLeft'` | Preferred side of the panel; it flips at the edge (popup R2). |
 | `popupMatchSelectWidth` | `boolean \| number` | `true` | `true`: the panel is at least as wide as the field (popup R5, a minimum); a number: that width in px, but never narrower than the field; `false`: the width of its content. |
-| `listHeight` | `number` | `256` | Maximum height of the list in px; it scrolls beyond that. |
+| `listHeight` | `number` | `256` | Maximum height of the list in px; it scrolls beyond that. Anything but a number above 0 throws while developing and means 256 in production (2026-12-23). |
 | `container` | `HTMLElement \| ((anchor: HTMLElement \| null) => HTMLElement)` | `document.body` | Passed to the popup (popup R10). A Select inside another popup passes the parent of its field. React and Vue name it `getPopupContainer`. |
 | `popupRender` | `Snippet<[list: Snippet]>` | — | Wraps the list with custom content (React 5.25.0, Vue `dropdownRender`). Clicks in the added content must not blur the field (popup R12): the panel stops that by default. |
 | `defaultActiveFirstOption` | `boolean` | `true` | Highlight the first option when the list opens or the filter changes. |
@@ -497,6 +497,8 @@ others (4 and 6 to 10) were proposals, accepted with "давай" the same day, 
 10. **Built-in texts** (`No data`, `Clear`, `Remove <label>`) are English. `notFoundContent` and
     `allowClear.label` override two of them; the remove button's name has no override in v1.0. A locale
     mechanism for all of them is reserved for v1.1, as in Input (proposed). **TAKEN, as proposed.**
+    Since 2026-12-23 the `locale` of a ConfigProvider gives all of them: `empty.description`, `select.clear`, `select.remove`
+    (put before the label) and `select.resultsText`; a prop still wins.
 
 11. **Result count announcement: TAKEN, option (b), on 2026-11-12** (added the same day after the WAI-ARIA
     audit of the finished components and of this specification). When a searchable Select filters its list
@@ -734,6 +736,22 @@ the computed `overscroll-behavior-y`).
 - Tests: `e2e/select.spec.ts` ("Select on a touch screen", three engines), `e2e/popup-touch.chromium.spec.ts` (a real
   swipe, Chromium), `tests/SelectPopup.test.ts`, `tests/clickable.test.ts`. Not checked on a real iPhone or Android
   phone: only emulated touch in three engines.
+
+## Implementation notes (2026-12-23): the three views check
+
+The faults and their tests are in `specs/three-views/select/blocks.md`; every change below is the maintainer's decision.
+
+- **Focus of a field with a `status`.** Its border keeps the color of the status, so the focus draws the outline of the other
+  controls (2px, `--ads-color-focus-outline`) on every variant, as in Input.
+- **Long texts beside the value.** The value gives up its room first, down to 3em, with tags
+  6em (at most half of the field); then a text in
+  `prefix`, `suffix`, `loadingIcon` or `allowClear.clearIcon` ends with an ellipsis. A snippet keeps its width: it may hold
+  controls. A text as `removeIcon` or `menuItemSelectedIcon` is at most 6em wide. The options that are not selected keep the
+  place of a text mark with an invisible copy (`::before`), so a selection never changes the width of the list.
+- **Search text in a field with tags.** A text longer than the field scrolls in the input. With no text the search field takes no
+  room, so a row of tags that is full is not followed by an empty one; it gets its row when something is typed.
+- **Tags of a small field** draw the tails of the letters (g, p, y) past the line of the text, which is as high as the tag;
+  the height of the tag does not change (`internal/tags`, so in DatePicker too).
 
 ## Dependencies
 

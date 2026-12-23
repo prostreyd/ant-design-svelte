@@ -172,7 +172,7 @@ export type SelectProps = Omit<
   maxTagCount?: number | 'responsive';
   /** Content of the collapsed tag. */
   maxTagPlaceholder?: string | Snippet<[omitted: SelectOptionItem[]]>;
-  /** Tag text longer than this is cut with an ellipsis. */
+  /** Tag text longer than this (0 or more) is cut with an ellipsis. */
   maxTagTextLength?: number;
   /** `multiple` and `tags`: at most this many values. */
   maxCount?: number;
@@ -186,7 +186,7 @@ export type SelectProps = Omit<
   labelRender?: Snippet<[option: SelectOptionItem]>;
   /** Shown in the panel when no option matches. */
   notFoundContent?: string | Snippet;
-  /** The text of the line that announces the number of matches while searching. */
+  /** The text of the line that announces the number of matches while searching; it wins over the `locale` of a ConfigProvider. */
   resultsText?: (count: number) => string;
   /** The list is shown. Use `bind:open` for controlled use. */
   open?: boolean;
@@ -196,7 +196,7 @@ export type SelectProps = Omit<
   placement?: SelectPlacement;
   /** `true`: the list is at least as wide as the field. A number: that width in px, never narrower than the field. `false`: as wide as its content. */
   popupMatchSelectWidth?: boolean | number;
-  /** Maximum height of the list in px; it scrolls beyond that. */
+  /** Maximum height of the list in px, above 0; it scrolls beyond that. */
   listHeight?: number;
   /** Where the panel is put: an element, or a function that gets the field and returns one. Default `document.body`. */
   container?: PopupContainer;

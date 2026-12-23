@@ -728,3 +728,128 @@ test.describe('Select on a touch screen', () => {
     await expect.poll(open).toBe(0);
   });
 });
+
+test.describe('Select with little room', () => {
+  test.beforeEach(async ({ page }) => {
+    // Another hash alone does not load the page again.
+    await page.goto('/#select-tight');
+    await page.reload();
+    await expect(page.getByTestId('typed')).toBeVisible();
+  });
+
+  test('a long text beside the value is cut: every part stays inside and the value keeps room', async ({ page }) => {
+    const faults = await page.getByTestId('long').evaluate((list) => {
+      const out: string[] = [];
+      for (const root of list.children) {
+        const edge = root.getBoundingClientRect();
+        const name = root.querySelector('[role="combobox"]')!.getAttribute('aria-label');
+        if (edge.width > 260.5) out.push(`${name}: ${edge.width}px wide`);
+        const room = root.querySelector('.ads-select-content')!.getBoundingClientRect().width;
+        if (room < 30) out.push(`${name}: ${room}px for the value`);
+        for (const part of root.querySelectorAll('.ads-select-prefix, .ads-select-suffix, .ads-select-clear, .ads-select-content, .ads-select-tag, .ads-select-tag-text, .ads-select-tag-remove')) {
+          const r = part.getBoundingClientRect();
+          if (r.left < edge.left - 0.5 || r.right > edge.right + 0.5) out.push(`${name}: ${part.className} is outside`);
+        }
+      }
+      return out;
+    });
+    expect(faults).toEqual([]);
+  });
+
+  test('a short text beside the value stays whole: the value gives up its room first', async ({ page }) => {
+    const cut = await page.getByTestId('short').locator('.ads-select-text').evaluateAll((all) =>
+      all.map((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return { text: part.textContent, cut: range.getBoundingClientRect().width - part.getBoundingClientRect().width > 0.1 };
+      })
+    );
+    expect(cut).toEqual([{ text: 'kg', cut: false }, { text: 'USD', cut: false }]);
+  });
+
+  test('a long text typed in a field with tags stays in the field and does not widen the page', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const field = page.getByTestId('typed');
+    await field.fill('w'.repeat(80));
+    const edge = await box(rootOf(field));
+    const input = await box(field);
+    expect(edge.width).toBe(260);
+    expect(input.x + input.width).toBeLessThanOrEqual(edge.x + edge.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('a long text as the mark of the selected option has room and is cut; the options keep one width', async ({ page }) => {
+    await page.getByTestId('mark').click();
+    const rows = await optionsOf(page).evaluateAll((all) =>
+      all.map((row) => {
+        const mark = row.querySelector('.ads-select-option-state') as HTMLElement;
+        const text = mark.querySelector('.ads-select-text');
+        const lines = document.createRange();
+        if (text) lines.selectNodeContents(text);
+        return {
+          mark: Math.round(mark.getBoundingClientRect().width),
+          lines: text ? new Set([...lines.getClientRects()].map((rect) => Math.round(rect.top))).size : 0,
+          inside: mark.getBoundingClientRect().right <= row.getBoundingClientRect().right
+        };
+      })
+    );
+    expect(rows.map((row) => row.lines)).toEqual([0, 1, 0]);
+    for (const row of rows) {
+      expect(row.mark).toBeGreaterThan(40);
+      expect(row.mark).toBe(rows[0]!.mark);
+      expect(row.inside).toBe(true);
+    }
+  });
+
+  test('letters that go under the line are not cut in a tag of any size', async ({ page }) => {
+    const cut = await page.getByTestId('letters').locator('.ads-select-tag-text').evaluateAll((all) =>
+      all.map((text) => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const style = getComputedStyle(text);
+        const pen = document.createElement('canvas').getContext('2d')!;
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const measured = pen.measureText('gypq');
+        const baseline = range.getBoundingClientRect().top + measured.fontBoundingBoxAscent;
+        return baseline + measured.actualBoundingBoxDescent - text.getBoundingClientRect().bottom;
+      })
+    );
+    expect(cut).toHaveLength(3);
+    expect(Math.max(...cut)).toBeLessThanOrEqual(0.25);
+  });
+
+  test('a tag as wide as the field takes one row until something is typed; the caret stays in the field', async ({ page }) => {
+    const root = page.getByTestId('rows').locator('.ads-select');
+    const field = root.getByRole('combobox');
+    expect((await box(root)).height).toBe(32);
+    await field.focus();
+    expect((await box(root)).height).toBe(32);
+    const caret = await box(field);
+    const arrow = await box(root.locator('.ads-select-suffix'));
+    expect(caret.x).toBeLessThan(arrow.x);
+    await field.pressSequentially('abc');
+    expect((await box(root)).height).toBeGreaterThan(32);
+    await field.fill('');
+    expect((await box(root)).height).toBe(32);
+  });
+
+  test('status: a focused field draws the focus outline on every variant', async ({ page }) => {
+    const color = await resolveToken(page, 'outline-color', '--ads-color-focus-outline');
+    for (const status of ['error', 'warning']) {
+      for (const variant of ['outlined', 'filled', 'borderless', 'underlined']) {
+        const field = page.getByTestId(`${status}-${variant}`);
+        const root = rootOf(field);
+        expect(await computed(root, 'outline-style')).toBe('none');
+        await field.focus();
+        await expect(root, `${status} ${variant}`).toHaveCSS('outline-style', 'solid');
+        await expect(root).toHaveCSS('outline-width', '2px');
+        await expect(root).toHaveCSS('outline-color', color);
+      }
+    }
+  });
+
+  test('the ellipsis of a long placeholder has the color of the placeholder', async ({ page }) => {
+    // The ellipsis takes the color of the element that cuts the text.
+    expect(await computed(page.getByTestId('placeholder'), 'color')).toBe(await resolveToken(page, 'color', '--ads-input-placeholder'));
+  });
+});

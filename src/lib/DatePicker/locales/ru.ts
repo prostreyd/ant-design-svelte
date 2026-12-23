@@ -2,6 +2,13 @@
 import calendar from 'dayjs/locale/ru.js';
 import type { Locale } from '../../internal/config/locale.js';
 
+/** "Найден 1 вариант", "Найдено 2 варианта", "Найдено 5 вариантов". */
+function resultsText(count: number): string {
+  const form = new Intl.PluralRules('ru').select(count);
+  if (form === 'one') return `Найден ${count} вариант`;
+  return `Найдено ${count} ${form === 'few' ? 'варианта' : 'вариантов'}`;
+}
+
 const ru: Locale = {
   calendar,
   texts: {
@@ -98,7 +105,7 @@ const ru: Locale = {
     loading: 'Загрузка'
   },
   tabs: { add: 'Добавить вкладку', remove: 'Закрыть', more: 'Другие вкладки' },
-  select: { clear: 'Очистить' },
+  select: { clear: 'Очистить', remove: 'Удалить', resultsText },
   input: { clear: 'Очистить', showPassword: 'Показать пароль' },
   typography: { copy: 'Копировать', copied: 'Скопировано', edit: 'Изменить', expand: 'Развернуть', collapse: 'Свернуть' },
   form: {

@@ -141,6 +141,13 @@
     max-width: 100%;
   }
 
+  /* A tag of the owner wider than the row is cut at its end; the margin leaves room for a focus outline. */
+  .ads-selection-tag-slot {
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    text-overflow: ellipsis;
+  }
+
   .ads-selection-tag {
     display: inline-flex;
     align-items: center;
@@ -176,6 +183,9 @@
   }
 
   .ads-selection-tag-text {
+    /* The line of a small tag is as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

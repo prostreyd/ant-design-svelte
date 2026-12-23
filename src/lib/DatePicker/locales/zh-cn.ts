@@ -98,7 +98,7 @@ const zhCn: Locale = {
     loading: '加载中'
   },
   tabs: { add: '添加标签页', remove: '关闭', more: '更多标签页' },
-  select: { clear: '清除' },
+  select: { clear: '清除', remove: '删除', resultsText: (count: number) => `${count} 个结果` },
   input: { clear: '清除', showPassword: '显示密码' },
   typography: { copy: '复制', copied: '已复制', edit: '编辑', expand: '展开', collapse: '收起' },
   form: {

@@ -644,6 +644,32 @@ describe('Select: disabled, status, variant, size', () => {
     expect(root().className).not.toMatch(/status/);
   });
 
+  it('listHeight: 0, a negative number and NaN throw in development and mean 256 in production', async () => {
+    for (const listHeight of [0, -5, Number.NaN]) {
+      expect(() => render(Select, { props: { ...named, options: OPTIONS, open: true, listHeight } })).toThrow(RangeError);
+      vi.stubEnv('NODE_ENV', 'production');
+      const view = render(Select, { props: { ...named, options: OPTIONS, open: true, listHeight } });
+      await tick();
+      expect(document.querySelector('.ads-select-list')).toHaveStyle({ maxHeight: '256px' });
+      view.unmount();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('maxTagTextLength: a negative number and NaN throw in development and do not cut in production; 0 leaves the dots', () => {
+    const props = { ...named, options: OPTIONS, mode: 'multiple' as const, value: ['Banana'] };
+    for (const maxTagTextLength of [-1, Number.NaN]) {
+      expect(() => render(Select, { props: { ...props, maxTagTextLength } })).toThrow(RangeError);
+      vi.stubEnv('NODE_ENV', 'production');
+      const view = render(Select, { props: { ...props, maxTagTextLength } });
+      expect(document.querySelector('.ads-select-tag-text')).toHaveTextContent(/^Banana$/);
+      view.unmount();
+      vi.unstubAllEnvs();
+    }
+    render(Select, { props: { ...props, maxTagTextLength: 0 } });
+    expect(document.querySelector('.ads-select-tag-text')).toHaveTextContent(/^\.\.\.$/);
+  });
+
   it('variant: each of the four, and an invalid one throws (production: outlined)', () => {
     for (const variant of ['outlined', 'filled', 'borderless', 'underlined'] as const) {
       const { unmount } = render(Select, { props: { ...named, options: OPTIONS, variant } });

@@ -3,7 +3,7 @@
 // says what the components say with no provider.
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { createRawSnippet, tick, type Component } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../src/lib/DatePicker/locales/en';
 import ru from '../src/lib/DatePicker/locales/ru';
 import zhCn from '../src/lib/DatePicker/locales/zh-cn';
@@ -68,6 +68,34 @@ describe('ConfigProvider: C6 the texts of each component come from locale', () =
   it('C6: Tabs: the add button', () => {
     show('Tabs', { type: 'editable-card', items: [{ key: 'a', label: 'A' }] }, { locale: ru });
     expect(named('button', 'Добавить вкладку')).toBeInTheDocument();
+  });
+
+  it('C6: Select: the remove button of a tag', () => {
+    show('Select', { mode: 'multiple', value: ['one'], options: [{ label: 'One', value: 'one' }] }, { locale: ru });
+    expect(document.querySelector('.ads-select-tag-remove')).toHaveAttribute('aria-label', 'Удалить One');
+  });
+
+  it('C6: Select: the number of matches, with the forms of the language; resultsText wins', async () => {
+    const said = async (props: Props, config?: Props) => {
+      vi.useFakeTimers();
+      show('Select', { 'aria-label': 'Field', showSearch: true, open: true, options: ['a1', 'a2', 'b1'], ...props }, config);
+      await vi.advanceTimersByTimeAsync(400);
+      const text = document.querySelector('.ads-select-sr')!.textContent;
+      vi.useRealTimers();
+      cleanup();
+      document.body.innerHTML = '';
+      return text;
+    };
+    expect(await said({ searchValue: 'a' }, { locale: ru })).toBe('Найдено 2 варианта');
+    expect(await said({ searchValue: 'a' }, { locale: zhCn })).toBe('2 个结果');
+    expect(await said({ searchValue: 'a' })).toBe('2 results');
+    expect(await said({ searchValue: 'a', resultsText: (n: number) => `own ${n}` }, { locale: ru })).toBe('own 2');
+    const say = (n: number) => ru.select!.resultsText!(n);
+    expect([1, 2, 5, 11, 12, 21, 22, 111].map(say)).toEqual([
+      'Найден 1 вариант', 'Найдено 2 варианта', 'Найдено 5 вариантов', 'Найдено 11 вариантов', 'Найдено 12 вариантов',
+      'Найден 21 вариант', 'Найдено 22 варианта', 'Найдено 111 вариантов'
+    ]);
+    expect([1, 2].map((n) => en.select!.resultsText!(n))).toEqual(['1 result', '2 results']);
   });
 
   it('C6: Input and Select: the clear button; InputPassword: the eye', () => {

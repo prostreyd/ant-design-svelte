@@ -39,6 +39,7 @@
 <Select
   bind:value={ignored}
   aria-label="Options win"
+  placeholder="From the options prop"
   options={['from options']}
   style="width: 240px"
 >

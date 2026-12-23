@@ -31,7 +31,9 @@
     normalizeSize,
     orphanEntry,
     resolveFieldNames,
+    resolveListHeight,
     resolveStatus,
+    resolveTagTextLength,
     seekEnabled,
     splitTokens,
     typeAheadIndex,
@@ -145,7 +147,9 @@
     size: normalizeSize(resolveOption('Select', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SELECT_SIZES) ?? 'medium', SELECT_SIZES, 'medium')),
     variant: resolveOption('Select', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, SELECT_VARIANTS) ?? 'outlined', SELECT_VARIANTS, 'outlined'),
     status: resolveStatus(status),
-    placement: resolveOption('Select', 'placement', placement, SELECT_PLACEMENTS, 'bottomLeft')
+    placement: resolveOption('Select', 'placement', placement, SELECT_PLACEMENTS, 'bottomLeft'),
+    listHeight: resolveListHeight(listHeight),
+    maxTagTextLength: resolveTagTextLength(maxTagTextLength)
   });
   const multi = $derived(resolved.mode !== 'default');
   const tags = $derived(resolved.mode === 'tags');
@@ -307,7 +311,7 @@
   $effect(() => {
     void visibleNodes;
     void popupOpen;
-    void listHeight;
+    void resolved.listHeight;
     const list = listElement;
     if (!list) {
       listScrolls = false;
@@ -644,7 +648,7 @@
     const timer = setTimeout(
       () =>
         (announcement =
-          count === 0 ? emptyElement!.textContent!.trim() : (resultsText ?? defaultResultsText)(count)),
+          count === 0 ? emptyElement!.textContent!.trim() : (resultsText ?? lang?.resultsText ?? defaultResultsText)(count)),
       300
     );
     return () => clearTimeout(timer);
@@ -661,6 +665,9 @@
 
   // One row of tags that shows as many as fit (T1 to T9); the row itself is `internal/tags`.
   const responsive = $derived(multi && maxTagCount === 'responsive');
+
+  // With tags and no text the search field takes no room, so it never makes an empty row under them.
+  const idleSearch = $derived(multi && !responsive && selected.length > 0 && searchValue === '');
 
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(selected.length > 0 && !disabled);
@@ -722,8 +729,13 @@
   {#if typeof node === 'string'}{node}{:else}{@render node()}{/if}
 {/snippet}
 
+<!-- What stands beside the value: a text ends with an ellipsis when there is no room for it. -->
+{#snippet part(node: string | Snippet)}
+  {#if typeof node === 'string'}<span class="ads-select-text">{node}</span>{:else}{@render node()}{/if}
+{/snippet}
+
 {#snippet icon(custom: string | Snippet | undefined, name: 'arrow' | 'search' | 'clear' | 'check' | 'remove' | 'loading')}
-  {#if custom === undefined}<SelectIcon {name} />{:else}{@render content(custom)}{/if}
+  {#if custom === undefined}<SelectIcon {name} />{:else}{@render part(custom)}{/if}
 {/snippet}
 
 {#snippet itemContent(entry: SelectEntry)}
@@ -740,7 +752,7 @@
   {#if labelRender || typeof entry.label === 'function'}
     {@render itemContent(entry)}
   {:else}
-    {clipTagText(entry.text, maxTagTextLength)}
+    {clipTagText(entry.text, resolved.maxTagTextLength)}
   {/if}
 {/snippet}
 
@@ -772,7 +784,7 @@
       name="ads-select-tag"
       closable={(entry) => !disabled && !entry.disabled}
       title={(entry) => entry.title}
-      removeLabel={(entry) => `Remove ${entry.text}`}
+      removeLabel={(entry) => `${lang?.remove ?? 'Remove'} ${entry.text}`}
       onremove={(entry) => removeValue(entry.value)}
       text={tagText}
       custom={tagRender ? customTag : undefined}
@@ -839,7 +851,12 @@
       {/if}
     </span>
     {#if multi || menuItemSelectedIcon !== undefined}
-      <span class="ads-select-option-state" aria-hidden="true">
+      <!-- A text has its own width: the other options keep its place with an invisible copy (`data-mark`). -->
+      <span
+        class="ads-select-option-state"
+        data-mark={!isSelected && typeof menuItemSelectedIcon === 'string' ? menuItemSelectedIcon : undefined}
+        aria-hidden="true"
+      >
         {#if isSelected}{@render icon(menuItemSelectedIcon, 'check')}{/if}
       </span>
     {/if}
@@ -854,7 +871,7 @@
     aria-label={ariaLabel}
     aria-labelledby={listLabelledBy}
     class={classList('ads-select-list', classNames?.list)}
-    style={styleText(`max-height: ${listHeight}px`, styles?.list)}
+    style={styleText(`max-height: ${resolved.listHeight}px`, styles?.list)}
     data-scrollable={listScrolls ? '' : undefined}
     bind:this={listElement}
     onscroll={onpopupscroll}
@@ -923,14 +940,14 @@
   onfocusout={handleFocusOut}
 >
   {#if prefix}
-    <span class={classList('ads-select-prefix', classNames?.prefix)} style={styleText(styles?.prefix)}
-      >{@render content(prefix)}</span
+    <span class={classList('ads-select-prefix', typeof prefix === 'string' && 'ads-select-part-text', classNames?.prefix)} style={styleText(styles?.prefix)}
+      >{@render part(prefix)}</span
     >
   {/if}
   <div class={classList('ads-select-content', classNames?.content)} style={styleText(styles?.content)}>
     {#if searchable}
       {@render selection()}
-      <span class="ads-select-search" data-value={searchValue}>
+      <span class={classList('ads-select-search', idleSearch && 'ads-select-search-idle')} data-value={searchValue}>
         <input
           {...rest}
           {...comboboxAttrs}
@@ -953,7 +970,7 @@
       <div
         {...rest}
         {...comboboxAttrs}
-        class={classList('ads-select-selector', classNames?.input)}
+        class={classList('ads-select-selector', showPlaceholder && 'ads-select-selector-empty', classNames?.input)}
         bind:this={combobox}
         aria-disabled={disabled ? 'true' : undefined}
         tabindex={disabled ? undefined : (tabindex ?? 0)}
@@ -965,7 +982,7 @@
   {#if allowClear}
     <button
       type="button"
-      class={classList('ads-select-clear', !clearVisible && 'ads-select-clear-hidden', classNames?.clear)}
+      class={classList('ads-select-clear', !clearVisible && 'ads-select-clear-hidden', typeof clearConfig?.clearIcon === 'string' && 'ads-select-part-text', classNames?.clear)}
       style={styleText(styles?.clear)}
       aria-label={clearConfig?.label ?? lang?.clear ?? 'Clear'}
       tabindex={clearConfig?.tabIndex}
@@ -974,17 +991,17 @@
       {#if clearConfig?.clearIcon === undefined}
         <SelectIcon name="clear" />
       {:else}
-        {@render content(clearConfig.clearIcon)}
+        {@render part(clearConfig.clearIcon)}
       {/if}
     </button>
   {/if}
   {#if loading}
-    <span class={classList('ads-select-suffix', classNames?.suffix)} style={styleText(styles?.suffix)}
+    <span class={classList('ads-select-suffix', typeof loadingIcon === 'string' && 'ads-select-part-text', classNames?.suffix)} style={styleText(styles?.suffix)}
       >{@render icon(loadingIcon, 'loading')}</span
     >
   {:else if suffix !== null}
-    <span class={classList('ads-select-suffix', classNames?.suffix)} style={styleText(styles?.suffix)}
-      >{#if suffix === undefined}<SelectIcon name={arrowName} />{:else}{@render content(suffix)}{/if}</span
+    <span class={classList('ads-select-suffix', typeof suffix === 'string' && 'ads-select-part-text', classNames?.suffix)} style={styleText(styles?.suffix)}
+      >{#if suffix === undefined}<SelectIcon name={arrowName} />{:else}{@render part(suffix)}{/if}</span
     >
   {/if}
 </div>
@@ -1208,7 +1225,12 @@
     box-shadow: var(--_shadow);
   }
 
-  /* The borderless field has no border to change, so keyboard focus gets the outline of the other controls. */
+  /*
+   * The borderless field has no border to change and a field with a status keeps the color of its border, so the focus gets
+   * the outline of the other controls.
+   */
+  .ads-select.ads-select-status-error:focus-within,
+  .ads-select.ads-select-status-warning:focus-within,
   .ads-select.ads-select-borderless:focus-within,
   .ads-select.ads-select-borderless.ads-select-open {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
@@ -1224,6 +1246,30 @@
     align-items: center;
   }
 
+  /*
+   * A part that is a text can shrink, and the text ends with an ellipsis; the value gives up its room first, down to its least
+   * width (`.ads-select-content`). A snippet keeps its width: it may hold controls.
+   */
+  .ads-select .ads-select-part-text {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ads-select-text {
+    /* The line can be as high as the letters without their tails: room for those, which takes no place. */
+    margin-block: -0.25em;
+    padding-block: 0.25em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* In a tag the text of the tag needs the room more. */
+  .ads-select-multiple .ads-select-content .ads-select-text {
+    max-width: 6em;
+  }
+
   .ads-select-prefix {
     margin-inline-end: var(--ads-input-gap);
   }
@@ -1231,10 +1277,10 @@
   .ads-select-content {
     position: relative;
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1000000 auto;
     align-items: center;
     box-sizing: border-box;
-    min-width: 0;
+    min-width: min(3em, 50%);
     min-height: calc(var(--_fs) * var(--_lh));
   }
 
@@ -1247,6 +1293,8 @@
     flex-wrap: wrap;
     align-content: center;
     gap: var(--ads-select-tag-gap);
+    /* Room for the first letters of a tag beside its paddings and its remove button. */
+    min-width: min(6em, 50%);
     min-height: var(--_tag-h);
   }
 
@@ -1305,12 +1353,18 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  /* A placeholder is bright enough to read (the dark theme, tokens-accessible.css); a disabled field greys it like its
-     text, so that it does not look usable. */
-  .ads-select-disabled .ads-select-placeholder {
-    color: var(--ads-color-text-disabled);
+
+  /* The ellipsis has the color of the element that cuts the text. */
+  .ads-select-single .ads-select-selector-empty {
+    color: var(--ads-input-placeholder);
   }
 
+  /* A placeholder is bright enough to read (the dark theme, tokens-accessible.css); a disabled field greys it like its
+     text, so that it does not look usable. */
+  .ads-select-disabled .ads-select-placeholder,
+  .ads-select-single.ads-select-disabled .ads-select-selector-empty {
+    color: var(--ads-color-text-disabled);
+  }
 
   .ads-select-single .ads-select-search ~ .ads-select-placeholder {
     display: none;
@@ -1335,10 +1389,19 @@
     position: relative;
     inset: auto;
     display: inline-grid;
+    /* A text longer than the field scrolls in the input. */
+    grid-template-columns: minmax(0, auto);
     flex: 0 1 auto;
-    max-width: 100%;
+    max-width: calc(100% - (var(--ads-input-padding-inline) - var(--ads-select-multiple-padding-inline)));
     height: var(--_tag-h);
     margin-inline-start: calc(var(--ads-input-padding-inline) - var(--ads-select-multiple-padding-inline));
+    overflow: hidden;
+  }
+
+  /* The caret stands right after the last tag; the margin gives back the width and the gap before it. */
+  .ads-select-multiple .ads-select-search-idle {
+    width: 4px;
+    margin-inline: 0 calc(-5px - var(--ads-select-tag-gap));
   }
 
   /* An invisible copy of the text gives the field its width, so that it grows with what is typed. */
@@ -1517,10 +1580,18 @@
     display: flex;
     flex: none;
     align-items: center;
-    width: var(--ads-select-icon-size);
+    min-width: var(--ads-select-icon-size);
+    max-width: 6em;
     margin-inline-start: var(--ads-select-gap);
     font-size: var(--ads-select-icon-size);
     line-height: 1;
+  }
+
+  .ads-select-option-state[data-mark]::before {
+    content: attr(data-mark);
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
   }
 
   .ads-select-option-active {

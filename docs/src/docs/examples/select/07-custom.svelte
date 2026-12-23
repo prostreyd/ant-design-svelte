@@ -62,6 +62,7 @@
 <Select
   bind:value={wrapped}
   aria-label="With a footer"
+  placeholder="Pick a person"
   options={people}
   popupRender={panel}
   style="width: 240px; max-width: 100%"
