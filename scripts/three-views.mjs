@@ -103,11 +103,11 @@ export function parseLevel(cell) {
 export const LIST_HEADER = { api: ['Property', 'Table', 'Seen in', 'Note'], methods: ['Method', 'Table', 'Seen in', 'Note'] };
 const NOT_VISUAL = 'not visual';
 
-/** Pages made before the record was required (2026-12-14). They need one before 1.0; a page that has one is checked. */
-export const LEGACY = [
-  'button', 'checkbox', 'drawer', 'dropdown', 'grid', 'icon', 'message', 'notification', 'pagination',
-  'popconfirm', 'radio', 'space', 'spin', 'switch', 'tag', 'time-picker', 'tooltip', 'typography'
-];
+/**
+ * Pages made before the record was required (2026-12-14) that still have none. Every page has one since 2026-12-24.
+ * @type {string[]}
+ */
+export const LEGACY = [];
 
 const MIN_REASON = 15;
 const STAMP = /<!--\s*three-views stamp:([^>]*?)-->/;
@@ -846,14 +846,15 @@ export function parseStamp(markdown) {
     if (at < 1) continue;
     const [name, value] = [pair.slice(0, at), pair.slice(at + 1)];
     if (name === 'date' || name === 'component' || name === 'sections') stamp[name] = value;
-    else stamp.rows[name] = value;
+    else stamp.rows[name.replace(/^row:/, '')] = value;
   }
   return stamp;
 }
 
 /** @param {Stamp} stamp */
 export function formatStamp(stamp) {
-  const rows = Object.entries(stamp.rows).map(([key, value]) => `${key}=${value}`);
+  // An example may be called as a part of the stamp itself (`component` of Icon): `row:` keeps the two apart.
+  const rows = Object.entries(stamp.rows).map(([key, value]) => `${['date', 'component', 'sections'].includes(key) ? 'row:' : ''}${key}=${value}`);
   const head = [stamp.date && `date=${stamp.date}`, `component=${stamp.component}`, `sections=${stamp.sections}`];
   return `<!-- three-views stamp: ${[...head.filter(Boolean), ...rows].join(' ')} -->`;
 }

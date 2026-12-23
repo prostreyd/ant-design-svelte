@@ -20,6 +20,7 @@ import {
   KINDS,
   kindsOf,
   LEGACY,
+  formatStamp,
   loadPage,
   pageApi,
   pageSections,
@@ -227,6 +228,12 @@ describe('three views: stamp and check', () => {
       sections: 's1',
       rows: { basic: 'b1', disabled: 'd1', '#api': 's1' }
     });
+  });
+
+  it('an example called as a part of the stamp does not replace that part', () => {
+    const rows = { date: 'r1', component: 'r2', sections: 'r3', basic: 'r4' };
+    const line = formatStamp({ date: '2026-12-24', component: 'c1', sections: 's1', rows });
+    expect(parseStamp(line)).toEqual({ date: '2026-12-24', component: 'c1', sections: 's1', rows });
   });
 
   it('stamp refuses an empty cell and names it', () => {
