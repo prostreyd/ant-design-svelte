@@ -3838,8 +3838,15 @@ test.describe('demos of a component page: reading order', () => {
         if (how === 'button') focused.click();
         else focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         const button = section.querySelector('.demo-act button[aria-expanded]');
+        const panel = section.querySelector<HTMLElement>('.demo-code')!;
+        // Hold the animation before the first frame: on a slow machine it could end before the focus is read.
+        for (let turn = 0; turn < 100 && !panel.getAnimations().length; turn++) await Promise.resolve();
+        const animation = panel.getAnimations()[0];
+        animation?.pause();
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return { focused: document.activeElement === button, closing: !section.querySelector<HTMLElement>('.demo-code')!.hidden };
+        const state = { focused: document.activeElement === button, closing: !!animation && !panel.hidden };
+        animation?.play();
+        return state;
       }, close);
       expect(seen, close).toEqual({ focused: true, closing: true });
       await expect(demo.locator('.demo-code')).toBeHidden();
