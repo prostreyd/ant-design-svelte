@@ -13,13 +13,14 @@ name: Publish to npm
 #   git tag v<version> && git push origin v<version>
 # The tag starts these stages, and nothing is published unless every one of them is green:
 #   1. guard   the tag matches the version in package.json, the tagged commit is on main, the version is not in npm yet;
-#   2. gate    the tests passed for this exact commit: `CI` (lint, types, unit tests with coverage, the package, the e2e tests of the
+#   2. gate-ci, gate-orca   the tests passed for this exact commit: `CI` (lint, types, unit tests with coverage, the package, the e2e tests of the
 #              library and of the documentation site in three browsers) and `Screen reader` (Orca). The runs that GitHub already
 #              made for the commit when it was pushed to main are waited for and not made again (scripts/release-gate.mjs);
 #   2b. ci, screen-reader   a workflow that has no run for this commit (a run that a newer push cancelled, one that Orca was not
 #              started for because the push touched no file it depends on) is run here, as a reusable workflow, so a commit that
-#              was not tested is never published; a red run stops the release at the gate;
-#   3. publish `npm publish` (it runs lint, types, tests and the package build once more).
+#              was not tested is never published; a red run stops the release at its gate;
+#   3. publish the package is built and published. Lint, types and unit tests are not run again: the job `check` of the CI passed them
+#              for this commit, and the gate makes sure of it.
 # A red stage leaves npm untouched. A failed job of a flaky runner (for example the install of the browsers) is run again with
 # "Re-run failed jobs" (of the run that failed: the CI run of main or this one), then this job again. A tag with no version in npm
 # may be deleted and set again on the fixed commit (CLAUDE.md 11.3).
@@ -65,9 +66,11 @@ jobs:
             exit 1
           fi
 
-  # Stage 2. Waits for the tests of this commit and says, for each workflow, `success` (it was green), or `missing` (no run: it is made
-  # below). A red run fails this job. The wait is up to 45 minutes, a long one only while a run of main is still going.
-  gate:
+  # Stage 2. Two jobs, one for each workflow: each waits for the tests of this commit and says `success` (they were green) or `missing`
+  # (no run: it is made below). A red run fails the job. The wait is up to 45 minutes, a long one only while a run of main is still
+  # going. Two and not one, so that a missing run of the screen reader starts after two minutes, next to a CI that is still going:
+  # one gate for both started its 24 minutes only after the CI, and such a release took 46 to 49 minutes (0.33.0, 0.34.1).
+  gate-ci:
     needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -76,6 +79,26 @@ jobs:
       actions: read # to read the runs of the commit
     outputs:
       ci: ${{ steps.gate.outputs.ci }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - id: gate
+        run: node scripts/release-gate.mjs ci
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  gate-orca:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read # to read the runs of the commit
+    outputs:
       orca: ${{ steps.gate.outputs.orca }}
     steps:
       - uses: actions/checkout@v4
@@ -85,25 +108,25 @@ jobs:
           node-version: 22
 
       - id: gate
-        run: node scripts/release-gate.mjs
+        run: node scripts/release-gate.mjs orca
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
   # Stage 2b. Only for a workflow that has no run for this commit: the same jobs that run on every branch.
   ci:
-    needs: gate
-    if: needs.gate.outputs.ci == 'missing'
+    needs: gate-ci
+    if: needs.gate-ci.outputs.ci == 'missing'
     uses: ./.github/workflows/ci.yml
 
   screen-reader:
-    needs: gate
-    if: needs.gate.outputs.orca == 'missing'
+    needs: gate-orca
+    if: needs.gate-orca.outputs.orca == 'missing'
     uses: ./.github/workflows/screen-reader.yml
 
-  # Stage 3. Only after the guard, the gate and the workflows that were run here are green (a skipped one had a green run of its own).
+  # Stage 3. Only after the guard, the two gates and the workflows that were run here are green (a skipped one had a green run of its own).
   publish:
-    needs: [guard, gate, ci, screen-reader]
-    if: ${{ !cancelled() && needs.guard.result == 'success' && needs.gate.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.ci.result) && contains(fromJSON('["success","skipped"]'), needs.screen-reader.result) }}
+    needs: [guard, gate-ci, gate-orca, ci, screen-reader]
+    if: ${{ !cancelled() && needs.guard.result == 'success' && needs.gate-ci.result == 'success' && needs.gate-orca.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.ci.result) && contains(fromJSON('["success","skipped"]'), needs.screen-reader.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: npm
@@ -127,7 +150,11 @@ jobs:
 
       - run: npm ci
 
-      # `npm publish` runs prepublishOnly first: lint, type check, tests and the package build.
+      # What prepublishOnly does for a publication by hand is lint, types, unit tests and this build. The first three passed in the job
+      # `check` of the CI for this commit (the gate), so `npm publish` below skips that script (`--ignore-scripts`).
+      - name: Build the package
+        run: npm run package
+
       # A pre-release goes under the tag named in its version (0.1.0-alpha.2 -> alpha). While the latest tag
       # itself points to a pre-release, it follows the new one; once a stable version is latest, it stays.
       - name: Publish
@@ -137,10 +164,10 @@ jobs:
           if [[ "$VERSION" == *-* ]]; then
             TAG="${VERSION#*-}"
             TAG="${TAG%%.*}"
-            npm publish --tag "$TAG"
+            npm publish --ignore-scripts --tag "$TAG"
             if [[ "$(npm view "$NAME" dist-tags.latest)" == *-* ]]; then
               npm dist-tag add "$NAME@$VERSION" latest
             fi
           else
-            npm publish
+            npm publish --ignore-scripts
           fi
