@@ -99,10 +99,12 @@ jobs:
         # `shard` is `part/parts` for Playwright: every part of every engine has to be here, or tests are left out of the run
         # (tests/ciPlaywright.test.ts checks that the parts of each engine are complete).
         include:
-          - { engine: chromium, shard: 1/1 }
-          - { engine: firefox, shard: 1/3 }
-          - { engine: firefox, shard: 2/3 }
-          - { engine: firefox, shard: 3/3 }
+          - { engine: chromium, shard: 1/2 }
+          - { engine: chromium, shard: 2/2 }
+          - { engine: firefox, shard: 1/4 }
+          - { engine: firefox, shard: 2/4 }
+          - { engine: firefox, shard: 3/4 }
+          - { engine: firefox, shard: 4/4 }
           - { engine: webkit, shard: 1/2 }
           - { engine: webkit, shard: 2/2 }
     # The official image of Playwright: the three browsers and all their system packages are already in it, so a job downloads
@@ -111,8 +113,8 @@ jobs:
     # package-lock.json; tests/ciPlaywright.test.ts fails when they differ, so change both together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
-    # On 2026-12-12 the slowest parts took up to 18 minutes (Chromium, which has one), and runners vary. A part that the limit stops
-    # with no test red needs more parts, not only another run.
+    # Runners vary: on 2026-12-24 one of three parts of Firefox took over 25 minutes with every test green, and Chromium in one part
+    # had taken 23. So they have four and two. A part that the limit stops with no test red needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
