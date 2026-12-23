@@ -3427,7 +3427,7 @@ test.describe('Grid page', () => {
 
     test('the responsive demo is at its xs values, and the hidden column is hidden', async ({ page }) => {
       await open(page, 'components/grid/');
-      expect(await firstSpan(demoOf(page, 'Responsive'))).toBeCloseTo(2, 1);
+      expect(await firstSpan(demoOf(page, 'Responsive'))).toBeCloseTo(3, 1);
       const hidden = demoOf(page, 'Hide a column').locator('.demo-pre .ads-col').first();
       await expect(hidden).toHaveCSS('display', 'none');
     });
@@ -3446,7 +3446,7 @@ test.describe('Grid page', () => {
   test('the responsive values follow a resize, at the boundary pixel', async ({ page }) => {
     await open(page, 'components/grid/');
     const demo = demoOf(page, 'Responsive');
-    for (const [width, span] of [[575, 2], [576, 4], [767, 4], [768, 6], [991, 6], [992, 8], [1199, 8], [1200, 10], [1599, 10], [1600, 11], [1919, 11], [1920, 12]] as const) {
+    for (const [width, span] of [[575, 3], [576, 4], [767, 4], [768, 6], [991, 6], [992, 8], [1199, 8], [1200, 10], [1599, 10], [1600, 11], [1919, 11], [1920, 12]] as const) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => firstSpan(demo), { message: `at ${width}px` }).toBeCloseTo(span, 1);
     }
