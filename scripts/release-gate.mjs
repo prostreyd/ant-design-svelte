@@ -1,4 +1,4 @@
-// The gate of a release (.github/workflows/publish.yml, stage `gate`): before anything is published, the tests have to have passed
+// The gate of a release (.github/workflows/publish.yml, jobs `gate-ci` and `gate-orca`): before anything is published, the tests have to have passed
 // for the exact commit that the tag points to. Two workflows count: `CI` (lint, types, unit tests, the e2e tests of the library
 // and of the site in three engines) and `Screen reader` (Orca). For each of them the gate looks at the runs that GitHub has for
 // that commit (a push to main or to a branch, a pull request: the same commit is the same code) and answers one of:
@@ -10,6 +10,9 @@
 //
 // A run that is still going is waited for. A run that has not appeared yet is waited for a short time too: the tag is pushed
 // seconds after the push to main, and GitHub makes the runs a few seconds later.
+//
+// `node scripts/release-gate.mjs ci` (or `orca`) waits for that workflow only, so that each one has a job of its own in publish.yml and
+// a missing run is made at once, not after the other workflow. With no name it waits for all of them.
 //
 // The decision (`stateOf`, `waitFor`) takes no network and no clock of its own, so tests/releaseGate.test.ts can walk through it.
 import { appendFileSync } from 'node:fs';
@@ -70,6 +73,16 @@ export async function waitFor({
   }
 }
 
+/** The workflows that the command line names by their keys; all of them when it names none. An unknown name is an error, not an empty gate. */
+export function selectWorkflows(keys) {
+  if (keys.length === 0) return WORKFLOWS;
+  return keys.map((key) => {
+    const workflow = WORKFLOWS.find((entry) => entry.key === key);
+    if (!workflow) throw new Error(`Unknown workflow "${key}", known: ${WORKFLOWS.map((entry) => entry.key).join(', ')}`);
+    return workflow;
+  });
+}
+
 /** The lines for `$GITHUB_OUTPUT`: `ci=success`, `orca=missing`. */
 export const outputLines = (result) => Object.entries(result).map(([key, state]) => `${key}=${state}\n`).join('');
 
@@ -85,11 +98,12 @@ async function fetchRunsFromGitHub(file, { repository, sha, token }) {
 async function main() {
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repository, GITHUB_SHA: sha, GITHUB_OUTPUT: output } = process.env;
   if (!token || !repository || !sha) throw new Error('GITHUB_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA are needed');
-  console.log(`Waiting for the tests of ${sha}: ${WORKFLOWS.map((workflow) => workflow.file).join(', ')}`);
-  const result = await waitFor({ fetchRuns: (file) => fetchRunsFromGitHub(file, { repository, sha, token }) });
-  for (const { key, file } of WORKFLOWS) console.log(`${file}: ${result[key] ?? 'not decided (another workflow is red)'}`);
+  const workflows = selectWorkflows(process.argv.slice(2));
+  console.log(`Waiting for the tests of ${sha}: ${workflows.map((workflow) => workflow.file).join(', ')}`);
+  const result = await waitFor({ workflows, fetchRuns: (file) => fetchRunsFromGitHub(file, { repository, sha, token }) });
+  for (const { key, file } of workflows) console.log(`${file}: ${result[key] ?? 'not decided (another workflow is red)'}`);
   if (output) appendFileSync(output, outputLines(result));
-  const red = WORKFLOWS.filter((workflow) => result[workflow.key] === 'failed');
+  const red = workflows.filter((workflow) => result[workflow.key] === 'failed');
   if (red.length > 0) {
     console.error(`::error::The tests are red for ${sha}: ${red.map((workflow) => workflow.file).join(', ')}. Fix them or re-run the failed jobs of that run, then re-run this job.`);
     process.exit(1);

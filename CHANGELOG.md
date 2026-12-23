@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- Releases: the publish workflow no longer repeats the lint, type and unit checks that CI has passed for the same commit, and starts
+  the screen reader tests next to CI when the commit has no run of them. Every check is still required before a version goes to npm.
+
 ### Documentation
 
 - The Drawer page has an example with a field below a long list: Shift+Tab from the close button goes to the field and shows it.
