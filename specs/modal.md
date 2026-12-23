@@ -236,7 +236,7 @@ in both modes. `confirmLoading` puts the OK button into its loading state: the f
 **R5. Footer.** `undefined`: Cancel then OK, at the end, 8 px apart. `null`: no footer and no gap. A string or number: that text. A snippet gets `{ origin, ok, cancel }`.
 **R6. Title and close.** The header exists only with a title; the title is what the dialog is named by. The close button is 32 px, in the corner of the
 end side, with an accessible name (default `Close`) and a cross that is hidden from assistive technology. `closable={false}` removes it.
-**R7. Layout.** Width 520, at most `100vw - 32px`; the top is 100 px, or the dialog is centered; a long body scrolls the wrapper, not the page; on a narrow screen the
+**R7. Layout.** Width 520, at most the width of the scroll area less 32 px (`100%`, not `100vw`, which counts the scrollbars too and put the card under them); the top is 100 px, or the dialog is centered; a long body scrolls the wrapper, not the page; on a narrow screen the
 margin is 8 px. Right-to-left mirrors the close button and the footer. `.ads-modal-body` is `display: flow-root`, so the margins of the content (a first paragraph) do not collapse through the card. Opening or closing does not move anything behind the layer.
 **R8. Layers.** `z-index` 1000 (`--ads-modal-z-index`), below the popover, dropdown and tooltip layers of `Popup` (1030, 1050, 1070), so a Select in a Modal opens above it. A
 second Modal opened later is above the first; `container` puts the layer elsewhere (`false`: where the Modal is written). The layer is always `position: fixed`: inside a container with a `transform`, a `filter` or `contain: layout` it is fixed to that container (as the layer of the Message).

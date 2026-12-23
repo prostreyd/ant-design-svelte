@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Modal`: in a narrow window with a scrollbar that takes room, the card no longer goes under the scrollbar and has equal margins on both sides.
+
 ## [0.34.1] - 2026-12-23
 
 ### Fixed

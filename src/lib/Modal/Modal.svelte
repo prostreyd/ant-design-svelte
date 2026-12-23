@@ -434,7 +434,7 @@
   .ads-modal {
     position: relative;
     box-sizing: border-box;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100% - 32px);
     margin: var(--ads-modal-top) auto 24px;
     outline: none;
     color: var(--ads-modal-body-color);
@@ -584,7 +584,7 @@
   /* A narrow screen: 8 px at each side. */
   @media (max-width: 575.98px) {
     .ads-modal {
-      max-width: calc(100vw - 16px);
+      max-width: calc(100% - 16px);
       margin-inline: 8px;
     }
 

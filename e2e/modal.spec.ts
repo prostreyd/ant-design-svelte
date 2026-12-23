@@ -114,7 +114,28 @@ test.describe('geometry (R7): the values measured on the Ant Design demo', () =>
     near(box.y + box.height / 2, 400, 1.5);
   });
 
-  test('a width wider than the window is held at 100vw - 32px, and on a phone the margin is 8 px', async ({ page }) => {
+  for (const { name, width, margin, patch } of [
+    { name: 'a phone width', width: 390, margin: 8, patch: {} },
+    { name: 'a phone width, centered', width: 390, margin: 8, patch: { centered: true } },
+    { name: 'a phone width, right-to-left', width: 390, margin: 8, patch: { rtl: true } },
+    { name: 'a wide Modal in a wider window', width: 800, margin: 16, patch: { width: 2000 } }
+  ]) {
+    test(`a long Modal stands between the edge and the scrollbars, with equal margins: ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      // Two scrollbars side by side where the engine draws them: of the page, which is not locked, and of the layer.
+      await open(page, { lines: 60, scrollLock: false, ...patch });
+      const area = await page.locator('.ads-modal-wrapper').first().evaluate((element) => {
+        const start = element.getBoundingClientRect().left + element.clientLeft;
+        return { left: start, right: start + element.clientWidth, over: element.scrollWidth - element.clientWidth };
+      });
+      const box = await rect(dialog(page));
+      expect(area.over).toBe(0);
+      near(box.x - area.left, margin);
+      near(area.right - (box.x + box.width), margin);
+    });
+  }
+
+  test('a width wider than the window is held at the window less 32 px, and on a phone the margin is 8 px', async ({ page }) => {
     await page.setViewportSize({ width: 700, height: 800 });
     await open(page, { width: 900 });
     near((await rect(dialog(page))).width, 700 - 32 - (await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth)), 2);
