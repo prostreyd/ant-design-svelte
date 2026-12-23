@@ -31,6 +31,7 @@ export const docsPages: PageDef[] = [
 
 export const componentPages: PageDef[] = [
   { path: '/components/', section: 'components', title: 'c.overview', description: 'seo.components' },
+  { path: '/components/alert/', section: 'components', title: 'al.title', description: 'seo.alert' },
   { path: '/components/button/', section: 'components', title: 'b.title', description: 'seo.button' },
   { path: '/components/checkbox/', section: 'components', title: 'cb.title', description: 'seo.checkbox' },
   { path: '/components/config-provider/', section: 'components', title: 'cp.title', description: 'seo.configprovider' },
@@ -145,6 +146,7 @@ export const componentGroups: ComponentGroup[] = [
   {
     title: 'g.feedback',
     items: [
+      { name: 'Alert', note: 'n.alert', phase: 'now', path: '/components/alert/' },
       { name: 'Spin', note: 'n.spin', phase: 'now', path: '/components/spin/' },
       { name: 'Skeleton', note: 'n.skeleton', phase: 'now', path: '/components/skeleton/' },
       { name: 'Modal', note: 'n.modal', phase: 'now', path: '/components/modal/' },

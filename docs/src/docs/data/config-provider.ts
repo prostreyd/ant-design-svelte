@@ -41,6 +41,7 @@ const k = (name: string, component: string, defaults: string, en: string, ru: st
 
 /** The keys of the components: what each gives besides `class`, `style`, `classNames` and `styles`. */
 export const keyRows: ApiRow[] = [
+  k('alert', 'Alert', 'closable, variant, closeIcon, successIcon, infoIcon, warningIcon, errorIcon', 'Its look and these defaults. The icons show only where <code>closable</code> or <code>showIcon</code> asks for them.', 'Его вид и эти значения по умолчанию. Значки видны только там, где их просит <code>closable</code> или <code>showIcon</code>.', '其外观与这些默认值。只有设置了 <code>closable</code> 或 <code>showIcon</code> 时才会显示这些图标。'),
   k('badge', 'Badge', 'look only', 'Its look.', 'Его вид.', '其外观。'),
   k('ribbon', 'BadgeRibbon', 'look only', 'Its look.', 'Его вид.', '其外观。'),
   k('button', 'Button', 'shape', 'Its <code>class</code> and <code>style</code>, and <code>shape</code>.', 'Его <code>class</code> и <code>style</code>, а также <code>shape</code>.', '其 <code>class</code>、<code>style</code> 与 <code>shape</code>。'),

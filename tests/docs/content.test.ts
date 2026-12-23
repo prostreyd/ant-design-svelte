@@ -195,7 +195,7 @@ describe('page registry', () => {
     const names = componentGroups.flatMap((group) => group.items.map((item) => item.name));
     expect(new Set(names).size).toBe(names.length);
     expect([...componentsIn('now'), ...componentsIn('next'), ...componentsIn('later')].sort()).toEqual([...names].sort());
-    expect(componentsIn('now')).toEqual(['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification', 'ConfigProvider']);
+    expect(componentsIn('now')).toEqual(['Button', 'Typography', 'Icon', 'Grid', 'Space', 'Divider', 'Menu', 'Dropdown', 'Pagination', 'Tabs', 'Input', 'Checkbox', 'Radio', 'Switch', 'Select', 'DatePicker', 'TimePicker', 'Form', 'Table', 'Empty', 'Tooltip', 'Popover', 'Tree', 'Tag', 'Badge', 'Card', 'Alert', 'Spin', 'Skeleton', 'Modal', 'Popconfirm', 'Drawer', 'Message', 'Notification', 'ConfigProvider']);
   });
 
   it('has a localized note for every component', () => {
