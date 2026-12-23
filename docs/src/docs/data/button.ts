@@ -1,7 +1,7 @@
 // Data of the Button page. The API and token tables are checked against the source by tests/docs.
 export type L10n = Record<'en' | 'ru' | 'zh', string>;
 
-export interface DemoMeta { slug: string; title: L10n; description: L10n; surface?: boolean; column?: boolean; /** The demo takes both columns of the page (it needs room, or it is wider than a column can hold). */ wide?: boolean }
+export interface DemoMeta { slug: string; title: L10n; description: L10n; surface?: boolean; column?: boolean; /** The demo takes both columns of the page (it needs room, or it is wider than a column can hold). */ wide?: boolean; /** The example starts with the page: in the browser it is taller than the server drew it. */ eager?: boolean }
 export const demos: DemoMeta[] = [
   { slug: "types", title: { en: "Types", ru: "Типы", zh: "按钮类型" }, description: { en: "Five kinds: primary, default, dashed, text and link.", ru: "Пять видов: основная, обычная, пунктирная, текстовая и ссылка.", zh: "五种按钮：主按钮、默认按钮、虚线按钮、文本按钮和链接按钮。" } },
   { slug: "sizes", title: { en: "Sizes", ru: "Размеры", zh: "按钮尺寸" }, description: { en: "large, medium and small. The value middle is accepted as a compatibility alias of medium.", ru: "large, medium и small. Значение middle принимается как совместимый алиас medium.", zh: "large、medium 与 small 三种尺寸。middle 作为 medium 的兼容别名仍可使用。" } },
@@ -51,5 +51,5 @@ export const tokenRows: TokenRow[] = [
   { name: "--ads-button-text-hover-bg", description: { en: "Background of the text type on hover.", ru: "Фон текстовой кнопки при наведении.", zh: "text 类型悬停时的背景。" }, value: "rgba(0, 0, 0, 0.04)" },
   { name: "--ads-button-loading-opacity", description: { en: "Opacity of a loading button. The dark theme and <code>tokens-accessible.css</code> set it to 1.", ru: "Прозрачность кнопки в загрузке. Тёмная тема и <code>tokens-accessible.css</code> задают 1.", zh: "加载中按钮的不透明度。深色主题与 <code>tokens-accessible.css</code> 将其设为 1。" }, value: "0.65" },
   { name: "--ads-color-danger-solid", description: { en: "Fill of a danger button. <code>tokens-accessible.css</code> darkens it to #d9363e.", ru: "Заливка danger-кнопки. <code>tokens-accessible.css</code> затемняет её до #d9363e.", zh: "危险按钮的填充色。<code>tokens-accessible.css</code> 会将其加深为 #d9363e。" }, value: "#ff4d4f" },
-  { name: "--ads-color-focus-outline", description: { en: "Base colour of the keyboard focus ring.", ru: "Базовый цвет обводки при фокусе с клавиатуры.", zh: "键盘焦点环的基础颜色。" }, value: "#1677ff" },
+  { name: "--ads-color-focus-outline", description: { en: "Colour of the keyboard focus ring.", ru: "Цвет кольца фокуса с клавиатуры.", zh: "键盘焦点环的颜色。" }, value: "#1677ff" },
 ];

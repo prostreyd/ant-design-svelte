@@ -73,9 +73,9 @@ expires.
 - `aria-busy` is set on either element while loading is active.
 - `:focus-visible` has a visible outline using design tokens, at least 3:1 against the
   page background. Keyboard focus alone keeps the resting text, border and fill. Hover
-  changes them independently and leaves the ring visible. The default ring is 2px wide
-  with a 1px gap (half the shared offset). It uses 86% of the focus color mixed with
-  transparent where supported, otherwise the full color. Loading has its own color below.
+  changes them independently and leaves the ring visible. The ring takes its
+  width, gap and color from the shared focus tokens, as in the other components. Loading has
+  its own color below.
 - Text contrast is at least 4.5:1 for every type, `danger`, and `ghost` combination in
   the rest, hover, focus-visible, and pressed states in the dark theme, and in the light theme
   when `tokens-accessible.css` is imported. The default light tokens are Ant Design's own values
@@ -125,7 +125,7 @@ white text everywhere.
   not, so ours are darker there.
 - The checkbox, the radio and the switch follow with the same blue: `specs/checkbox.md`, `specs/radio.md`, `specs/switch.md`.
 - Not verifiable from the documentation, kept as before: the border color of a default or dashed
-  `danger` button, the ghost palette, the disabled colors.
+  `danger` button, the ghost palette, the focus ring color, the disabled colors.
 
 ## Loading look (decision of 2026-11-29)
 

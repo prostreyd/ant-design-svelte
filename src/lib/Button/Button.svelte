@@ -248,14 +248,7 @@
 
   .ads-btn:focus-visible {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: calc(var(--ads-focus-outline-offset) / 2);
-  }
-
-  /* Keep the full token color in browsers without color-mix. */
-  @supports (color: color-mix(in srgb, black, transparent)) {
-    .ads-btn:focus-visible {
-      outline-color: color-mix(in srgb, var(--ads-color-focus-outline) 86%, transparent);
-    }
+    outline-offset: var(--ads-focus-outline-offset);
   }
 
   .ads-btn-large {

@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- Button: the focus ring has the color and the gap of the shared focus tokens again, like the other components.
+
 ## [0.34.0] - 2026-12-23
 
 ### Added
