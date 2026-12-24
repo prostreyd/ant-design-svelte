@@ -31,6 +31,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - `Button` in forced colors (Windows High Contrast): the turning of the spinner can be seen, and a disabled link looks disabled.
 
+### Tests
+
+- A component is described once, in `tests/componentRegistry.ts`, for the tests of the common props and of `ConfigProvider`;
+  it used to have rows in up to four tables and in the lists of exceptions. The checks are the same.
+
 ## [0.35.4] - 2026-12-24
 
 ### Changed

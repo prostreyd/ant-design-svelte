@@ -2,68 +2,22 @@
 // what the same prop given to the instance gives. The comparison draws the component once with the key and once with
 // the prop and compares a signature of the page (classes of the library, styles, disabled and hidden states), so it does
 // not depend on the markup of each component. Classes given here start with `ads-` so that the signature keeps them.
+// The components and their keys are in componentRegistry.ts.
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { createRawSnippet, tick, type Component } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as library from '../src/lib/index';
+import { REGISTRY, type Props } from './componentRegistry';
 import ConfigWrap from './fixtures/ConfigWrap.svelte';
 
-type Props = Record<string, unknown>;
 const lib = library as unknown as Record<string, Component<Props>>;
-/** The element a popup opens from: without one a popup draws nothing. */
-const anchor = createRawSnippet(() => ({ render: () => '<button type="button">Open</button>' }));
-const options = [
-  { label: 'One', value: 'one' },
-  { label: 'Two', value: 'two' }
-];
 
-/** A component, its key, the props it needs to be drawn, whether it has `class` and `style` of its own, and samples of defaults. */
-const CASES: Array<{ name: string; key: string; props?: Props; look?: boolean; parts?: boolean; defaults?: Props[] }> = [
-  { name: 'Alert', key: 'alert', props: { title: 'Saved' }, defaults: [{ variant: 'filled' }, { closable: true }] },
-  { name: 'Badge', key: 'badge', props: { count: 5 } },
-  { name: 'BadgeRibbon', key: 'ribbon', props: { text: 'New' } },
-  { name: 'Button', key: 'button', defaults: [{ shape: 'round' }, { color: 'green' }, { variant: 'filled' }] },
-  { name: 'Card', key: 'card', props: { title: 'Title' }, defaults: [{ variant: 'borderless' }] },
-  { name: 'CardMeta', key: 'cardMeta', props: { title: 'Title' } },
-  { name: 'Checkbox', key: 'checkbox' },
-  { name: 'DatePicker', key: 'datePicker', defaults: [{ allowClear: false }, { variant: 'filled' }, { suffix: null }] },
-  { name: 'DateRangePicker', key: 'rangePicker', defaults: [{ allowClear: false }, { variant: 'borderless' }] },
-  { name: 'Divider', key: 'divider', defaults: [{ variant: 'dashed' }] },
-  { name: 'Drawer', key: 'drawer', props: { open: true, title: 'Panel' }, defaults: [{ closable: false }, { mask: false }] },
-  { name: 'Dropdown', key: 'dropdown', props: { open: true, menu: { items: [{ key: 'a', label: 'A' }] }, children: anchor }, look: false },
-  { name: 'Empty', key: 'empty', defaults: [{ image: 'simple' }] },
-  { name: 'Form', key: 'form' },
-  { name: 'Input', key: 'input', defaults: [{ variant: 'filled' }] },
-  { name: 'InputTextArea', key: 'textArea', defaults: [{ variant: 'underlined' }] },
-  { name: 'InputSearch', key: 'inputSearch' },
-  { name: 'InputPassword', key: 'inputPassword' },
-  { name: 'InputOTP', key: 'otp', defaults: [{ variant: 'filled' }] },
-  { name: 'Menu', key: 'menu', props: { items: [{ key: 'a', label: 'A' }] } },
-  { name: 'Modal', key: 'modal', props: { open: true, title: 'Dialog' }, defaults: [{ centered: true }, { closable: false }, { mask: false }] },
-  { name: 'Pagination', key: 'pagination', props: { total: 50 }, defaults: [{ showSizeChanger: true }] },
-  { name: 'Popconfirm', key: 'popconfirm', props: { open: true, title: 'Sure?', children: anchor }, look: false },
-  { name: 'Popover', key: 'popover', props: { open: true, title: 'Title', content: 'Text', children: anchor }, look: false },
-  { name: 'Radio', key: 'radio' },
-  { name: 'RadioButton', key: 'radio' },
-  { name: 'Select', key: 'select', props: { options }, defaults: [{ showSearch: true }, { variant: 'filled' }, { suffix: null }] },
-  { name: 'Skeleton', key: 'skeleton' },
-  { name: 'Space', key: 'space', defaults: [{ size: 'large' }] },
-  { name: 'Spin', key: 'spin' },
-  { name: 'Switch', key: 'switch' },
-  {
-    name: 'Table',
-    key: 'table',
-    props: { columns: [{ title: 'Name', dataIndex: 'name', key: 'name' }], dataSource: [{ key: '1', name: 'Ann' }] },
-    defaults: [{ scroll: { x: 800 } }]
-  },
-  { name: 'Tabs', key: 'tabs', props: { items: [{ key: 'a', label: 'A' }] } },
-  { name: 'Tag', key: 'tag', props: { closable: true }, defaults: [{ variant: 'outlined' }, { closeIcon: null }] },
-  { name: 'TimePicker', key: 'timePicker', defaults: [{ allowClear: false }, { variant: 'filled' }] },
-  { name: 'TimeRangePicker', key: 'timePicker', defaults: [{ variant: 'filled' }] },
-  { name: 'Tooltip', key: 'tooltip', props: { open: true, title: 'Tip', children: anchor }, look: false },
-  { name: 'Tree', key: 'tree', props: { treeData: [{ key: 'a', title: 'A' }] } },
-  { name: 'TypographyText', key: 'typography' }
-];
+/** Each component with a key of its own. A string in the registry says why it has none, `checkedBy` who stands for it. */
+const CASES = Object.entries(REGISTRY).flatMap(([name, { props = {}, inProvider = props, key }]) =>
+  typeof key === 'string' || 'checkedBy' in key
+    ? []
+    : [{ name, props: inProvider, key: key.name, look: key.look ?? true, parts: key.parts ?? true, defaults: key.defaults ?? [] }]
+);
 
 /** The page as drawn: every element's library classes, its style and its disabled and hidden states. */
 function signature(): string {
@@ -96,7 +50,7 @@ afterEach(() => {
 });
 
 describe('ConfigProvider: C13 the look of a key', () => {
-  for (const { name, key, props = {}, look = true, parts = true } of CASES) {
+  for (const { name, key, props, look, parts, defaults } of CASES) {
     if (look) {
       it(`C13: ${name}: ${key}.class and ${key}.style are drawn as its own class and style`, async () => {
         const given = { class: 'ads-test-key', style: 'margin-top: 3px' };
@@ -118,7 +72,7 @@ describe('ConfigProvider: C13 the look of a key', () => {
         );
       });
     }
-    for (const sample of CASES.find((one) => one.name === name)?.defaults ?? []) {
+    for (const sample of defaults) {
       const [prop, value] = Object.entries(sample)[0]!;
       it(`C13: ${name}: ${key}.${prop} = ${JSON.stringify(value)} is drawn as its own ${prop}, and its own value wins`, async () => {
         const own = await drawn(name, { ...props, ...sample });
@@ -178,7 +132,7 @@ describe('ConfigProvider: C13 the look of a key', () => {
 });
 
 describe('ConfigProvider: C3 a change of a key, and its removal, for every component', () => {
-  for (const { name, key, props = {}, look = true, parts = true, defaults = [] } of CASES) {
+  for (const { name, key, props, look, parts, defaults } of CASES) {
     // What the key gives first, what it gives after the change: a class, or the parts, or the first default.
     const first: Props = look ? { class: 'ads-test-first' } : parts ? { classNames: { root: 'ads-test-first' } } : defaults[0] ?? {};
     const second: Props = look ? { class: 'ads-test-second' } : parts ? { classNames: { root: 'ads-test-second' } } : {};

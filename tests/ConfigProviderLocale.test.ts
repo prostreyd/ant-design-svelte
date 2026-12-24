@@ -14,10 +14,10 @@ import { message } from '../src/lib/Message/message';
 import { removeLayer as removeNotificationLayer } from '../src/lib/Notification/layer';
 import { notification } from '../src/lib/Notification/notification';
 import { getSnapshot as notificationSnapshot, resetNotifications } from '../src/lib/Notification/store';
+import { REGISTRY, type Props } from './componentRegistry';
 import ConfigFormHarness from './fixtures/ConfigFormHarness.svelte';
 import ConfigWrap from './fixtures/ConfigWrap.svelte';
 
-type Props = Record<string, unknown>;
 const lib = library as unknown as Record<string, Component<Props>>;
 const show = (name: string, props: Props, config?: Props) => render(ConfigWrap, { props: { component: lib[name]!, props, config } });
 const named = (role: string, name: string) => screen.getByRole(role, { name });
@@ -212,23 +212,8 @@ describe('ConfigProvider: the English package', () => {
       .join('\n')
       .replace(/(id|for)="[^"]*"/g, '');
 
-  const SCENES: Array<[string, Props]> = [
-    ['Empty', {}],
-    ['Modal', { open: true, title: 'Dialog' }],
-    ['Pagination', { total: 50, showSizeChanger: true, showQuickJumper: true }],
-    ['Table', { columns: [{ title: 'Name', dataIndex: 'name', key: 'name', sorter: true }], dataSource: [] }],
-    ['Tabs', { type: 'editable-card', items: [{ key: 'a', label: 'A' }] }],
-    ['Input', { allowClear: true, value: 'x' }],
-    ['InputPassword', {}],
-    ['Alert', { title: 'X', closable: true }],
-    ['Tag', { closable: true }],
-    ['Drawer', { open: true, title: 'Panel', resizable: true }],
-    ['TypographyText', { copyable: { text: 'a' }, editable: true }],
-    ['DatePicker', {}],
-    ['TimePicker', {}]
-  ];
-
-  for (const [name, props] of SCENES) {
+  for (const [name, { english: props }] of Object.entries(REGISTRY)) {
+    if (!props) continue;
     it(`en: ${name} in a provider of the English package says what it says with no provider`, async () => {
       show(name, props);
       await tick();
