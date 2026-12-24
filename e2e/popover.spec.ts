@@ -269,3 +269,30 @@ test.describe('touch', () => {
     await expect(card(page)).toBeHidden();
   });
 });
+
+test.describe('autofocus in the card (Q5)', () => {
+  test('opened by hover it does not take the focus, neither from the page nor from a field the user is typing in', async ({ page }) => {
+    await page.getByTestId('typing').click();
+    await page.keyboard.type('abc');
+    await page.getByTestId('auto-hover').hover();
+    await expect(card(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.keyboard.type('def');
+    await expect(page.getByTestId('typing')).toHaveValue('abcdef');
+    await expect(page.getByTestId('auto').first()).toHaveValue('');
+  });
+
+  test('opened by hover with nothing focused the page keeps the focus, and the field can be clicked', async ({ page }) => {
+    await page.getByTestId('auto-hover').hover();
+    await expect(card(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await card(page).getByTestId('auto').click();
+    await expect(card(page).getByTestId('auto')).toBeFocused();
+  });
+
+  test('opened by a click the field with autofocus gets the focus, not the first element', async ({ page }) => {
+    await page.getByTestId('auto-click').click();
+    await expect(card(page).getByTestId('auto')).toBeFocused();
+  });
+});

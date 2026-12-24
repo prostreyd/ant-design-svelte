@@ -145,6 +145,26 @@
     });
   });
 
+  /**
+   * An element with `autofocus` asks for focus when it comes to the page (Svelte does, and so does the browser; WebKit even takes it
+   * from a field the user is typing in), but only a press moves focus into the card (Q5). In a new card that no press opened such an
+   * element is `inert`, which cannot take focus, until the card has been drawn. Without `inert` in the browser it still takes it.
+   */
+  function holdAutofocus(node: HTMLElement): (() => void) | undefined {
+    if (focusOnOpen) return undefined;
+    const held = [...node.querySelectorAll('[autofocus]:not([inert])')];
+    if (held.length === 0) return undefined;
+    const release = () => held.forEach((element) => element.removeAttribute('inert'));
+    for (const element of held) element.setAttribute('inert', '');
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(release);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      release();
+    };
+  }
+
   /** Focus is being given back to the trigger by the card. */
   let returning = false;
 
@@ -292,6 +312,7 @@
     aria-describedby={dialog?.describedby()}
     onkeydown={handleCardKeydown}
     bind:this={card}
+    {@attach holdAutofocus}
   >
     {#if hasTitle}
       <div class={classList('ads-popover-title', classNames?.title)} style={styleText(styles?.title)} id={titleId}>

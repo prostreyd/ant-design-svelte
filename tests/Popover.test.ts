@@ -400,6 +400,33 @@ describe('Popover: focus on opening (Q5)', () => {
     expect(document.activeElement).toBe(screen.getByTestId('toggle'));
   });
 
+  it('opened by the parent: an element with autofocus is inert until the card is drawn, then it can take focus', async () => {
+    const frames: FrameRequestCallback[] = [];
+    await mount({ body: 'autofocus' });
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    screen.getByTestId('toggle').focus();
+    await fireEvent.click(screen.getByTestId('toggle'));
+    await tick();
+    const field = screen.getByTestId('field');
+    expect(field).toHaveAttribute('inert');
+    expect(screen.getByTestId('first')).not.toHaveAttribute('inert');
+    // Two frames; what follows the place of the card asks for one again and again.
+    for (let frame = 0; frame < 2; frame++) for (const callback of frames.splice(0)) callback(0);
+    expect(field).not.toHaveAttribute('inert');
+    expect(document.activeElement).toBe(screen.getByTestId('toggle'));
+  });
+
+  it('gone before it is drawn: the element with autofocus is not left inert', async () => {
+    const view = await mount({ body: 'autofocus' });
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    await fireEvent.click(screen.getByTestId('toggle'));
+    await tick();
+    const field = screen.getByTestId('field');
+    expect(field).toHaveAttribute('inert');
+    view.unmount();
+    expect(field).not.toHaveAttribute('inert');
+  });
+
   it('a click that closes it does not move focus into the card', async () => {
     await clickOpen();
     trigger().focus();

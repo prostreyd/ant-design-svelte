@@ -35,6 +35,10 @@
   <div style="width: 600px">A very wide content block that is wider than a narrow phone can show at once.</div>
 {/snippet}
 
+{#snippet withAutofocus()}
+  <a href="#popover">Link</a> <input data-testid="auto" aria-label="Search" autofocus />
+{/snippet}
+
 {#snippet withSelect()}
   <Select options={['Apple', 'Pear']} aria-label="Fruit" data-testid="fruit" style="width: 160px" />
 {/snippet}
@@ -72,6 +76,14 @@
       <Button data-testid="stacked">Stacked</Button>
     </Popover>
   </Tooltip>
+
+  <input data-testid="typing" aria-label="Another field" />
+  <Popover title="Filter" content={withAutofocus} trigger={['hover', 'click']}>
+    <Button data-testid="auto-hover">Filter</Button>
+  </Popover>
+  <Popover title="Filter" content={withAutofocus} trigger="click">
+    <Button data-testid="auto-click">Filter by a click</Button>
+  </Popover>
 
   <span data-testid="closed">{closed}</span>
 </main>

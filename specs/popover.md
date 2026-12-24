@@ -292,9 +292,12 @@ branch `refactor/popup-trigger` (popup.md, "The trigger").
 - **Narrow screens:** the card is never wider than the screen minus 16 px and content wider than that scrolls inside it; the
   primitive keeps it inside a viewport below 400 px (`keepInNarrowWidth`). Ant Design has no maximum width; this is the 320 px
   rule of the project.
-- **Not handled / open:** `autofocus` inside the content is also honored by Svelte itself the first time the content mounts,
-  so a card opened by hover the first time can take focus to such a field (the content mounts at the first opening); a real
-  screen reader; a real touch device; a real Safari.
+- **`autofocus` in a card that no press opened** (2026-12-24). Svelte and the browser give focus to an element with `autofocus` when it comes to
+  the page, so the first opening by hover took the focus into the card; in WebKit even from a field the user was typing in. Such an
+  element is `inert` until the new card has been drawn (two frames), so focus does not move (Q5). Only that element: an application may put
+  the focus elsewhere in the card itself. A press works as before. A browser without `inert` (below Chrome 102, Firefox 112, Safari 15.5) still moves the focus.
+  Test: `e2e/popover.spec.ts` ("autofocus in the card (Q5)").
+- **Not handled / open:** a real screen reader; a real touch device; a real Safari.
 
 ## Список тестов
 
