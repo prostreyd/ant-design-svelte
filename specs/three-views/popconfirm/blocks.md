@@ -27,4 +27,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B1** (outside the examples, every width): `arrow={null}` stopped the page with an error. It is drawn like the default now. Test: `tests/Popup.test.ts`
   ("`null` as the arrow is drawn like the default one"); red before the fix. Also tried: every kind of text in the title, the description and both buttons, Escape while a promise is pending.
 
-<!-- three-views stamp: date=2026-12-23 component=f4a008066889 sections=df22b3785475 basic=b0413f77d5f2 buttons=bfc9e63d029c placement=882231d69af3 conditional=b8b17eeaac50 icon=a64bd81d54b8 promise=fd589d1037dd popover=86435dcd2b36 control=b76025ab978d behavior=3b95ef0ae14a semantic=151619091c38 #api=df22b3785475 #tokens=df22b3785475 -->
+<!-- three-views stamp: date=2026-12-24 component=f4a008066889 sections=df784a182f76 basic=b0413f77d5f2 buttons=bfc9e63d029c placement=882231d69af3 conditional=b8b17eeaac50 icon=a64bd81d54b8 promise=fd589d1037dd popover=86435dcd2b36 control=b76025ab978d behavior=3b95ef0ae14a semantic=151619091c38 #api=df784a182f76 #tokens=df784a182f76 -->

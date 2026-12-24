@@ -360,3 +360,8 @@ P8 Screen reader row `manual pending`.
 ## Implementation notes (2026-12-24): the three views check
 
 - `transparent` and `currentColor` are no fill for a text (`customFill` in `src/lib/internal/presetColors.ts`, shared with Tooltip and Badge): the default card stays.
+
+## Implementation notes (2026-12-24): no room beside the trigger
+
+A card at the left or the right with room on neither side goes above or below its trigger instead of leaving the window; an aligned one is moved along the edge (`turnSide`,
+[popup.md](popup.md)). Tests: `e2e/room.spec.ts`.

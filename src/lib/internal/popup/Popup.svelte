@@ -59,6 +59,10 @@
     adjustAlign?: boolean;
     /** On a viewport narrower than 400 px the panel is kept inside its width, over its anchor if need be. */
     keepInNarrowWidth?: boolean;
+    /** The same on a viewport of any width (the popups of a Menu). */
+    keepInWidth?: boolean;
+    /** With no room on either side of the anchor the panel goes above or below it, and is kept inside the width of the viewport. */
+    turnSide?: boolean;
     /**
      * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point or at another
      * element): a press on it is not outside. Without an anchor, a popup that holds it is the parent of this one.
@@ -113,6 +117,8 @@
     fit = false,
     adjustAlign = false,
     keepInNarrowWidth = false,
+    keepInWidth = false,
+    turnSide = false,
     owner = null,
     forceMount = false,
     preventBlur = false,
@@ -342,7 +348,8 @@
       offset: offset ?? (arrowOn ? arrowSize + 2 : 4),
       autoAdjustOverflow,
       adjustAlign,
-      keepInWidth: keepInNarrowWidth && view.clientWidth < NARROW_VIEWPORT,
+      turnSide,
+      keepInWidth: keepInWidth || (keepInNarrowWidth && view.clientWidth < NARROW_VIEWPORT),
       shiftX: towards,
       rtl,
       // The middle of the arrow of an aligned placement, from the aligned edge: the radius of the corner and 8 px above or below

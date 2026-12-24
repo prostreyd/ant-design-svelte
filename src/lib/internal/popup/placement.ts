@@ -90,9 +90,15 @@ export interface PlacementInput {
   adjustAlign?: boolean;
   /**
    * With `autoAdjustOverflow`: the panel is kept inside the width of the viewport, over its anchor if it fits on neither
-   * side of it (the popups of a Menu on a narrow screen).
+   * side of it (the popups of a Menu).
    */
   keepInWidth?: boolean;
+  /**
+   * With `autoAdjustOverflow`: a panel beside its anchor with room on neither side goes above or below it, where it does not
+   * cover the anchor; an aligned one moves along the edge too. Only when nothing has room is it kept inside the width of the
+   * viewport, over its anchor (a Tooltip and a Popover).
+   */
+  turnSide?: boolean;
   /** What the caller adds to `x` afterwards (`popupOffset`), so that `keepInWidth` counts with it. */
   shiftX?: number;
   /** Right-to-left layout: the placement is mirrored first. */
@@ -178,6 +184,16 @@ function beside(start: number, size: number, room: number, anchorStart: number, 
   return clamp(inside(start, size, room), anchorStart - size - EDGE_GAP, anchorStart + anchorSize + EDGE_GAP);
 }
 
+/**
+ * The start of a panel along the width of the viewport: as it is while the panel fits, or while its anchor is scrolled out
+ * (it leaves with it); moved inside when it sticks out.
+ */
+function keepIn(start: number, size: number, room: number, anchor: Box): number {
+  const fits = start >= 0 && start + size <= room;
+  const anchorGone = anchor.left + anchor.width <= 0 || anchor.left >= room;
+  return fits || anchorGone ? start : inside(start, size, room);
+}
+
 export function computePlacement(input: PlacementInput): PlacementResult {
   const requested = input.rtl ? mirrorPlacement(input.placement) : input.placement;
   const parsed = PARSED[requested];
@@ -193,6 +209,14 @@ export function computePlacement(input: PlacementInput): PlacementResult {
       side = opposite;
       at = flipped;
     }
+    if (input.turnSide && (side === 'left' || side === 'right') && mainOverflow(side, at, input) > 0) {
+      const free = (['top', 'bottom'] as const).find((other) => mainOverflow(other, position(other, 'center', input), input) === 0);
+      if (free) {
+        side = free;
+        align = 'center';
+        at = position(side, align, input);
+      }
+    }
     if (input.adjustAlign && align !== 'center') {
       const horizontal = side === 'top' || side === 'bottom';
       const other: Align = align === 'start' ? 'end' : 'start';
@@ -203,14 +227,15 @@ export function computePlacement(input: PlacementInput): PlacementResult {
       }
     }
     // A placement without alignment also shifts along the edge; an aligned one only flips, unless it may adjust.
-    if (align === 'center' || input.adjustAlign) {
+    if (align === 'center' || input.adjustAlign || input.turnSide) {
       const { anchor, panel, viewport } = input;
       if (side === 'top' || side === 'bottom') at = { x: beside(at.x, panel.width, viewport.width, anchor.left, anchor.width), y: at.y };
       else at = { x: at.x, y: beside(at.y, panel.height, viewport.height, anchor.top, anchor.height) };
     }
+    if (input.turnSide) at = { x: keepIn(at.x, input.panel.width, input.viewport.width, input.anchor), y: at.y };
     if (input.keepInWidth) {
       const shift = input.shiftX ?? 0;
-      at = { x: inside(at.x + shift, input.panel.width, input.viewport.width) - shift, y: at.y };
+      at = { x: keepIn(at.x + shift, input.panel.width, input.viewport.width, input.anchor) - shift, y: at.y };
     }
   }
 

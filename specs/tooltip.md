@@ -545,3 +545,8 @@ need a real browser in `e2e/tooltip.spec.ts` (three engines).
   missing id.
 - API inspired by Ant Design (MIT); the implementation is original for Svelte. The text above is paraphrased from the
   public documentation and changelogs; no code and no documentation text is copied.
+
+## Implementation notes (2026-12-24): no room beside the trigger
+
+A tip at the left or the right with room on neither side goes above or below its trigger instead of leaving the window; an aligned one is moved along the edge (`turnSide`,
+[popup.md](popup.md)). Tests: `e2e/room.spec.ts`.

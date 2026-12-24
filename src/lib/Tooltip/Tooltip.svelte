@@ -129,6 +129,7 @@
   anchor={hasTitle ? anchorElement : null}
   placement={resolvedPlacement}
   {autoAdjustOverflow}
+  turnSide
   {arrow}
   {container}
   {zIndex}

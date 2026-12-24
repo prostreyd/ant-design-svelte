@@ -275,7 +275,7 @@
   {destroyOnHidden}
   layer="popover"
   dismiss={{ outsidePress: triggers.length > 0 }}
-  keepInNarrowWidth
+  turnSide
   style={frameStyle}
   rootClass={classNames?.root}
   {rootStyle}

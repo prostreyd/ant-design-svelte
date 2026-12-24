@@ -324,3 +324,77 @@ describe('placement: kept inside the width of the viewport (`keepInWidth`)', () 
     expect(at({ ...phone, panel: { width: 400, height: 100 }, placement: 'rightTop', keepInWidth: true }).x).toBe(0);
   });
 });
+
+describe('placement: another side when neither has room (`turnSide`)', () => {
+  // A window of 500 px: 200 px on the left of the anchor and 200 px on its right, for a panel of 250 px.
+  const tight: Partial<PlacementInput> = {
+    viewport: { width: 500, height: 800 },
+    anchor: { left: 210, top: 300, width: 80, height: 40 },
+    panel: { width: 250, height: 100 },
+    turnSide: true
+  };
+
+  it.each(['left', 'leftTop', 'leftBottom', 'right', 'rightTop', 'rightBottom'] as const)('%s goes above its anchor, centered', (placement) => {
+    const result = at({ ...tight, placement });
+    expect([result.placement, result.side]).toEqual(['top', 'top']);
+    expect([result.x, result.y]).toEqual([125, 196]);
+  });
+
+  it('goes below when there is no room above', () => {
+    const result = at({ ...tight, anchor: { left: 210, top: 50, width: 80, height: 40 }, placement: 'right' });
+    expect(result.placement).toBe('bottom');
+    expect(result.y).toBe(94);
+  });
+
+  it('the opposite side comes first, when it has room', () => {
+    expect(at({ ...tight, anchor: { left: 300, top: 300, width: 80, height: 40 }, placement: 'right' }).placement).toBe('left');
+  });
+
+  it('a panel that fits stands exactly where it stands without the option', () => {
+    for (const placement of POPUP_PLACEMENTS) {
+      expect(at({ placement, offset: 10, turnSide: true })).toEqual(at({ placement, offset: 10 }));
+      expect(at({ placement, offset: 30, keepInWidth: true })).toEqual(at({ placement, offset: 30 }));
+    }
+  });
+
+  it('a side with room is kept', () => {
+    expect(at({ ...tight, viewport: { width: 1000, height: 800 }, placement: 'right' }).placement).toBe('right');
+  });
+
+  it('above, it is moved along the edge into the window, and the arrow still points at the anchor', () => {
+    const result = at({ ...tight, viewport: { width: 320, height: 800 }, anchor: { left: 230, top: 300, width: 60, height: 40 }, placement: 'right', arrow: { size: 8, pointAtCenter: false, edge: 14 } });
+    expect(result.placement).toBe('top');
+    expect(result.x).toBe(320 - 250 - EDGE_GAP);
+    expect(result.x + (result.arrow as number)).toBe(260);
+  });
+
+  it('no side has room: it stays inside the width of the window, over its anchor', () => {
+    const result = at({ ...tight, viewport: { width: 500, height: 150 }, anchor: { left: 210, top: 60, width: 80, height: 40 }, placement: 'right' });
+    expect(result.side).toBe('right');
+    expect(result.x).toBe(500 - 250 - EDGE_GAP);
+  });
+
+  it('an anchor scrolled out sideways takes the panel with it', () => {
+    const result = at({ ...tight, viewport: { width: 500, height: 150 }, anchor: { left: -300, top: 60, width: 80, height: 40 }, placement: 'right' });
+    expect(result.x).toBe(-216);
+  });
+
+  it.each([
+    ['bottomRight', { left: 20, top: 300, width: 60, height: 40 }, EDGE_GAP],
+    ['topLeft', { left: 420, top: 300, width: 60, height: 40 }, 500 - 250 - EDGE_GAP]
+  ] as const)('%s with no room along the edge is moved into the window on its own side', (placement, anchor, x) => {
+    const result = at({ ...tight, anchor, placement });
+    expect(result.placement).toBe(placement);
+    expect(result.x).toBe(x);
+  });
+
+  it('right-to-left turns the same way', () => {
+    expect(at({ ...tight, placement: 'right', rtl: true }).placement).toBe('top');
+  });
+
+  it('does nothing without the option, and nothing with `autoAdjustOverflow` off', () => {
+    expect(at({ ...tight, turnSide: false, placement: 'right' }).placement).toBe('right');
+    const off = at({ ...tight, autoAdjustOverflow: false, placement: 'right' });
+    expect([off.placement, off.x]).toEqual(['right', 294]);
+  });
+});

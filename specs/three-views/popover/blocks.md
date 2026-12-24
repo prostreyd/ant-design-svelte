@@ -29,7 +29,6 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   on the page. Both leave the default card now, as in Badge; Tooltip had the same fault and takes the same fix. Test: `tests/Popover.test.ts` ("leaves the
   default card, as no text could be read on it") and `tests/Tooltip.test.ts` ("leaves the default box, as no text could be read on it"); red before the fix.
   Also tried: a word that is no color, an empty text, a color changed while the card is open.
-- **Left as it is** (outside the examples, from 400 px): a card with a long text whose placement leaves it no room on either side goes off the screen (`left`, `right`,
-  `topLeft`). Below 400 px it is kept on the screen (rule N1 of specs/narrow-screens.md); a wider rule would move the cards of every popup and is a decision of its own.
+- **B-room** (outside the examples): a card with a long text and no room on either side went off the screen from 400 px, and covered its button below. It takes another side now. Test: `e2e/room.spec.ts`.
 
-<!-- three-views stamp: date=2026-12-23 component=7bf9328883fc sections=5d5d36931feb basic=e97bd8d57e2a trigger=cb506e5ea2e4 placement=aa0e0ec2736c arrow=fff942d65d2b control=599235054f3f hover-click=d9a00b05a0bc content=bbe8219e80e6 keyboard=267a4b977b68 color=5ff0fb32158a behavior=af4b466b4fc2 semantic=6fad9b3e15de #api=5d5d36931feb #tokens=5d5d36931feb -->
+<!-- three-views stamp: date=2026-12-24 component=51eaf6fb8a1d sections=80234209b7eb basic=e97bd8d57e2a trigger=cb506e5ea2e4 placement=aa0e0ec2736c arrow=fff942d65d2b control=599235054f3f hover-click=d9a00b05a0bc content=bbe8219e80e6 keyboard=267a4b977b68 color=5ff0fb32158a behavior=af4b466b4fc2 semantic=6fad9b3e15de #api=80234209b7eb #tokens=80234209b7eb -->

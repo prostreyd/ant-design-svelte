@@ -29,7 +29,6 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B1** (outside the examples, every width): `arrow={null}` stopped the page with an error. It is drawn like the default now. Test: `tests/Popup.test.ts`
   ("`null` as the arrow is drawn like the default one"); red before the fix. Also tried: every kind of text as `title`, eight colors, a button that grows while the tip is open.
 - **Left as it is** (`behavior`, 320 and 390 px): the tip with `autoAdjustOverflow` switched off runs off the screen, which is what the example shows.
-- **Left as it is** (outside the examples): a long tip beside a button with no room on either side (`left`, `right`), or aligned away from the room (`bottomRight` at the
-  left edge), goes off the screen. Keeping it there would lay it over its button, as Popover does below 400 px; for a tip on a touch screen that is a decision of its own.
+- **B-room** (outside the examples): a long tip beside a button with no room on either side, or aligned away from the room, went off the screen. It takes another side now. Test: `e2e/room.spec.ts`.
 
-<!-- three-views stamp: date=2026-12-23 component=c3cd00be8cba sections=32dc14b91722 basic=b016a173208d placement=c37ed450b365 arrow=ede6f955fb72 trigger=0cc25f89a4b0 delay=93fbc7a70519 control=2ed004dc63ad color=e48cf69762ac content=26b9b50718a2 disabled=3ac73bdf1762 behavior=9962ddf5cd26 semantic=f95d2d6b3a2b components=4d80417da451 #api=32dc14b91722 #tokens=32dc14b91722 -->
+<!-- three-views stamp: date=2026-12-24 component=3d4dc2457e49 sections=5fd1cebfd288 basic=b016a173208d placement=c37ed450b365 arrow=ede6f955fb72 trigger=0cc25f89a4b0 delay=93fbc7a70519 control=2ed004dc63ad color=e48cf69762ac content=26b9b50718a2 disabled=3ac73bdf1762 behavior=71973dcc0cd5 semantic=f95d2d6b3a2b components=4d80417da451 #api=5fd1cebfd288 #tokens=5fd1cebfd288 -->

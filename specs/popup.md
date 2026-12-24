@@ -755,3 +755,17 @@ in Playwright (`e2e/popup.spec.ts`).
 ## Implementation notes (2026-12-24): the three views check
 
 - `arrow={null}` means the default arrow; it threw before (found with Tooltip, Popconfirm and Dropdown).
+
+## Another side when neither has room (`turnSide`, 2026-12-24)
+
+Decided by the maintainer for `Tooltip`, `Popover` and `Popconfirm`. A panel asked for at the left or the right, with room on neither side, was past the edge of the window (74 px
+for a card at 500 px, 95 px for a tip at 390 px); below 400 px a card lay over its button. Measured as black boxes: React 6.7.4 and Vue 4.2.6 lay the panel over the button,
+MUI and Mantine leave it past the edge. Ours, with `autoAdjustOverflow`, in this order:
+
+1. the side asked for; 2. the opposite one; 3. above, else below, centered, if it fits there; 4. with room nowhere, the side of step 2, moved into the width of the window, over
+the anchor.
+
+A panel that fits is not moved. `keepInWidth` is step 4 alone, at any width: the popups and the tips of the Menu take it (`specs/menu.md`); `keepInNarrowWidth` stays for the Tabs.
+
+An aligned panel (`bottomRight`) is also moved along the edge into the window; before, it only flipped (R2). A panel leaves with an anchor that was scrolled out (R3). The Dropdown and the
+fields keep their own rules. `turnSide` replaces `keepInNarrowWidth` in the Popover. Tests: `tests/popupPlacement.test.ts`, `e2e/room.spec.ts`.
