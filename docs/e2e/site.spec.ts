@@ -125,26 +125,29 @@ async function expectSoundPage(page: Page, path: SitePath, lang: Lang, theme: 'l
 // The layout changes at several widths (wide, laptop, phone); each one is checked in both themes.
 const VIEWPORTS = { wide: { width: 1440, height: 900 }, laptop: { width: 1100, height: 800 }, phone: { width: 390, height: 844 } };
 
-for (const [size, viewport] of Object.entries(VIEWPORTS)) {
-  for (const theme of ['light', 'dark'] as const) {
-    test.describe(`every page, ${size} screen, ${theme} theme`, () => {
-      test.use({ colorScheme: theme, viewport });
+// The language is the outer loop for the parts of CI (`--shard` cuts the list in order): a wide screen takes longer than a phone,
+// and every language has all the screens, so the parts are even.
+for (const lang of LANGS) {
+  for (const [size, viewport] of Object.entries(VIEWPORTS)) {
+    for (const theme of ['light', 'dark'] as const) {
+      test.describe(`every page, ${size} screen, ${theme} theme`, () => {
+        test.use({ colorScheme: theme, viewport });
 
-      for (const lang of LANGS) {
         for (const def of allPages) {
           test(`${localize(def.path, lang)} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
             await expectSoundPage(page, def.path, lang, theme);
           });
         }
-      }
-    });
+      });
+    }
   }
 }
 
 // A tablet has the menu of a phone and more room than it. One engine, one language and one theme, so that CI stays within its time.
-test.describe('every page, tablet screen, light theme', () => {
+// `@chromium` leaves a test out of the other engines (docs/playwright.config.ts). Not `test.skip`: a skipped test still counts for
+// `--shard`, and one part of the CI got 178 of them while another had only slow ones.
+test.describe('every page, tablet screen, light theme', { tag: '@chromium' }, () => {
   test.use({ colorScheme: 'light', viewport: { width: 768, height: 1024 } });
-  test.skip(({ browserName }) => browserName !== 'chromium', 'the tablet screen runs in Chromium only');
 
   for (const def of allPages) {
     test(`${def.path} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
@@ -3057,8 +3060,8 @@ test.describe('Tabs page', () => {
   });
 
   for (const width of [320, 390, 768]) {
-    test.describe(`a finger at ${width} px`, () => {
-      test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can drive a real finger');
+    // Only Chromium can drive a real finger.
+    test.describe(`a finger at ${width} px`, { tag: '@chromium' }, () => {
       test.use({ hasTouch: true, viewport: { width, height: 800 } });
 
       test('own bar example: a drag scrolls the box and not the page, the bar stops at the top', async ({ page }) => {
@@ -3862,10 +3865,9 @@ test.describe('the footer on the narrowest phone', () => {
 // The six widths of the check by eye (phone 320 and 390, tablet 768 and 1024, desktop 1100 and 1440). The narrowest
 // phone runs in the three engines; the other widths run in Chromium only, so that CI stays within its time.
 for (const width of [320, 390, 768, 1024, 1100, 1440]) {
-  test.describe(width === 320 ? 'demos of a component page: on the narrowest phone' : `demos of a component page: at ${width} px`, () => {
+  test.describe(width === 320 ? 'demos of a component page: on the narrowest phone' : `demos of a component page: at ${width} px`, { tag: width === 320 ? [] : '@chromium' }, () => {
     const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
     test.use({ viewport: { width, height: 800 } });
-    test.skip(({ browserName }) => width !== 320 && browserName !== 'chromium', 'widths other than 320 px run in Chromium only');
     for (const path of componentPaths) {
       test(`${path}: nothing of an example goes out of its box at the sides`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });

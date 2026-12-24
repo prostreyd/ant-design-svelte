@@ -118,7 +118,7 @@ const RULES = [
   [/^src\/lib\//, 'library', 'library code'],
   [/^e2e\/(fixtures\/|main\.ts)/, 'lib-all', 'shared part of the browser tests of the library'],
   [/^e2e\/[^/]+\.spec\.ts$/, 'lib-spec', 'a browser test of the library'],
-  [/^(playwright|vite\.e2e)\.config\.ts$/, 'lib-all', 'configuration of the browser tests of the library'],
+  [/^(playwright|vite\.(e2e|stands))\.config\.ts$/, 'lib-all', 'configuration of the browser tests of the library'],
   [/^(package(-lock)?\.json|svelte\.config\.js|tsconfig[^/]*\.json|vitest\.config\.ts|eslint\.config\.[jt]s)$/, ALL, 'configuration or dependencies'],
   [/^docs\/e2e\//, 'docs-all', 'the browser tests of the site'],
   [/^docs\/(playwright\.config\.ts|vite\.config\.ts|svelte\.config\.js|package\.json|scripts\/)/, 'docs-all', 'configuration of the site'],

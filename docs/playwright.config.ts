@@ -16,11 +16,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: { baseURL: url, trace: 'retain-on-failure' },
-  // Every test runs in all three engines.
+  // Every test runs in all three engines, except the ones tagged `@chromium`.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } }
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grepInvert: /@chromium/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, grepInvert: /@chromium/ }
   ],
   webServer: {
     command: 'node scripts/serve-build.mjs',
