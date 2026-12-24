@@ -9,6 +9,7 @@
   import { portal, resolveContainer } from '../portal/portal.svelte.js';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
   import { registerLayer } from './layers.js';
+  import { visibleArea, type VisibleArea } from './area.js';
   import { computePlacement, type Box } from './placement.js';
   import {
     POPUP_LAYERS,
@@ -29,7 +30,7 @@
     open?: boolean;
     /** What the panel is placed next to: an element, a point in viewport coordinates, or `null` (renders nothing). */
     anchor?: PopupAnchor;
-    /** Preferred placement. Mirrored in right-to-left layouts, flipped at the edge of the screen. */
+    /** Preferred placement. Mirrored in right-to-left layouts, flipped at the edge of the screen or of a box that clips the panel. */
     placement?: PopupPlacement;
     /** Flip to the opposite side when there is no room, and shift along the edge for an unaligned placement. */
     autoAdjustOverflow?: boolean;
@@ -57,7 +58,7 @@
     fit?: boolean;
     /** With `autoAdjustOverflow`: an aligned panel that sticks out along the edge takes the other alignment, or moves in. */
     adjustAlign?: boolean;
-    /** On a viewport narrower than 400 px the panel is kept inside its width, over its anchor if need be. */
+    /** On a viewport, or in a box, narrower than 400 px the panel is kept inside its width, over its anchor if need be. */
     keepInNarrowWidth?: boolean;
     /**
      * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point or at another
@@ -155,6 +156,14 @@
   let exact: { x: number; y: number } | null = null;
   let appliedX = 0;
   let appliedY = 0;
+  // The width limit of a panel in a box that clips it: the width of the box, and what the content was found to need on top of it.
+  let limit = 0;
+  let extra = 0;
+  /** Follows the sizes that decide the place, while the panel is shown. */
+  let observer: ResizeObserver | null = null;
+  /** The boxes that clip the panel, and those of them the observer watches. */
+  let boxes: Element[] = [];
+  let watched: Element[] = [];
 
   function cancelLeave(): void {
     leaveCleanup?.();
@@ -174,6 +183,9 @@
     exact = null;
     appliedX = 0;
     appliedY = 0;
+    limit = 0;
+    extra = 0;
+    boxes = [];
   }
 
   /** Plays the leave animation and hides the panel when it ends; at once when there is no animation. */
@@ -287,7 +299,7 @@
 
   /** The height of the arrow in px, for the placement (the shape in the css is a little lower: its tip is rounded). */
   const ARROW_SIZE = 8;
-  /** The width below which a screen is a small phone (specs/narrow-screens.md); the same as in `tokens.css`. */
+  /** The width below which a screen, or a box that clips the panel, is a small phone (specs/narrow-screens.md); the same as in `tokens.css`. */
   const NARROW_VIEWPORT = 400;
 
   /**
@@ -306,6 +318,23 @@
     return largest;
   }
 
+  /** Keeps the observer on the boxes that clip the panel now. To observe one again would report it again, so only the changes. */
+  function watchBoxes(): void {
+    if (!observer) return;
+    for (const box of watched) if (!boxes.includes(box)) observer.unobserve(box);
+    for (const box of boxes) if (!watched.includes(box)) observer.observe(box);
+    watched = boxes;
+  }
+
+  /** What clips the panel. Nothing does in the body: the window is the area, and no element is read (specs/popup.md, K2). */
+  function measureArea(element: HTMLElement): VisibleArea | null {
+    if (element.parentElement === document.body) return null;
+    const view = document.documentElement;
+    return visibleArea(element, { width: view.clientWidth, height: view.clientHeight });
+  }
+
+  const sameArea = (a: VisibleArea['area'], b: VisibleArea['area']) => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
+
   /** Measures and places the panel. Runs only while the panel exists and is shown. */
   function update(): void {
     const element = panel as HTMLElement;
@@ -315,19 +344,46 @@
     away = gone;
     element.hidden = gone;
     if (gone) return;
-    const box = measureAnchor();
-    const arrowSize = arrowOn ? ARROW_SIZE : 0;
-
     // The panel is in the same space as its anchor: in the page, so that the page moves both in the same frame
     // (decision 13), unless the anchor stays on the screen, and then so does the panel.
     element.toggleAttribute('data-fixed', anchoredToViewport());
+    const clip = measureArea(element);
+    boxes = clip?.boxes ?? [];
+    watchBoxes();
+    place(element, frameElement, clip);
+    if (!clip) return;
+    // A panel that sticks out can give its box a scrollbar, or take one away. That is seen now and not one frame later.
+    const after = measureArea(element) as VisibleArea;
+    if (!sameArea(clip.area, after.area)) place(element, frameElement, after);
+  }
+
+  /** Places the panel in what is seen of its box, or in the window. */
+  function place(element: HTMLElement, frameElement: HTMLElement, clip: VisibleArea | null): void {
+    const box = measureAnchor();
+    const arrowSize = arrowOn ? ARROW_SIZE : 0;
+
     const view = document.documentElement;
-    // A width asked for in numbers is not taken past the viewport; the width of the anchor is.
+    const width = clip?.width ?? view.clientWidth;
+    // A width asked for in numbers is not taken past the viewport or the box; the width of the anchor is.
     if (matchWidth === false) element.style.minWidth = '';
-    else element.style.minWidth = `${Math.max(typeof matchWidth === 'number' ? Math.min(matchWidth, view.clientWidth) : 0, box.width)}px`;
+    else element.style.minWidth = `${Math.max(typeof matchWidth === 'number' ? Math.min(matchWidth, width) : 0, box.width)}px`;
     // A panel sits at the corner of its containing block, which may be narrow: it is still as wide as it would be
-    // on a fixed panel, that is, up to the viewport.
-    element.style.maxWidth = `${view.clientWidth}px`;
+    // on a fixed panel, that is, up to the viewport, or to the width of a box that clips it.
+    if (limit !== width) {
+      limit = width;
+      extra = 0;
+    }
+    element.style.maxWidth = `${Math.min(limit + extra, view.clientWidth)}px`;
+    if (clip) {
+      // Content that cannot shrink that far (the two calendars of a range) gets the width it needs. It is kept for the next
+      // placements: a panel made narrow to be measured again would throw back the scroll of the box. An arrow beside the frame
+      // counts in `scrollWidth` too.
+      const spill = frameElement.scrollWidth - frameElement.clientWidth;
+      if (spill > arrowSize) {
+        extra = element.offsetWidth + spill - limit;
+        element.style.maxWidth = `${Math.min(limit + extra, view.clientWidth)}px`;
+      }
+    }
     const rtl = getComputedStyle(anchorElement ?? element).direction === 'rtl';
     const [shiftX, shiftY] = shift ?? [0, 0];
     const towards = rtl ? -shiftX : shiftX;
@@ -338,11 +394,13 @@
       anchor: box,
       panel: { width: element.offsetWidth, height: element.offsetHeight },
       viewport: { width: view.clientWidth, height: view.clientHeight },
+      area: clip?.area,
+      start: clip?.start,
       placement: resolvedPlacement,
       offset: offset ?? (arrowOn ? arrowSize + 2 : 4),
       autoAdjustOverflow,
       adjustAlign,
-      keepInWidth: keepInNarrowWidth && view.clientWidth < NARROW_VIEWPORT,
+      keepInWidth: keepInNarrowWidth && width < NARROW_VIEWPORT,
       shiftX: towards,
       rtl,
       // The middle of the arrow of an aligned placement, from the aligned edge: the radius of the corner and 8 px above or below
@@ -418,9 +476,10 @@
     const viewport = window.visualViewport;
     viewport?.addEventListener('resize', schedule);
     viewport?.addEventListener('scroll', schedule);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(element);
     if (anchorElement) observer?.observe(anchorElement);
+    watchBoxes();
     // A layout change elsewhere on the page can move the anchor with no scroll, no resize and no change of
     // its size (an element above it grows). The rectangle of the anchor is checked once per frame while the
     // popup is open; the placement runs only when it changed.
@@ -444,6 +503,8 @@
       viewport?.removeEventListener('resize', schedule);
       viewport?.removeEventListener('scroll', schedule);
       observer?.disconnect();
+      observer = null;
+      watched = [];
     };
   });
 

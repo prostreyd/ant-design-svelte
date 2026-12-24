@@ -673,16 +673,69 @@ over an open list that does not scroll the wheel did not move the page in Chromi
 The property is now applied only while the list really scrolls (`data-scrollable`, measured after each
 change of the options and once more in the next frame). Behavior of a list that scrolls is unchanged.
 
-## A panel in a scrolled container (2026-12-19, known limitation)
+## Keeping a panel inside what its container shows (2026-12-24, agreed by the maintainer)
 
-The panel is kept inside the window (R2, the flips and the gap from the edge measure the viewport), not inside the
-visible part of its `container`. When `container` is a box with `overflow: auto` or `hidden`, a panel that fits the
-window can still open past the visible part of the box and be clipped by it: the list of a Select near the bottom of the
-box, a tooltip above an anchor at the top of it. Found by an outside review of the ConfigProvider page (2026-12-19, B2
-and B3 of `specs/three-views/config-provider/blocks.md`); it was there before ConfigProvider, the `container` of a Select
-or a Tooltip behaves the same. The example of that page avoids it (`align-content: start`, `placement="bottomLeft"`).
-Not fixed yet: keeping the panel inside the visible part of a scrolled container is a change of this primitive, to be
-made in a branch of its own; until then the pages of ConfigProvider and of this spec say so.
+A panel was kept inside the window only, so in a `container` with `overflow: auto` or `hidden` it could open past what the box
+shows and be clipped. Found by an outside review of the ConfigProvider page (2026-12-19, B2 and B3 of
+`specs/three-views/config-provider/blocks.md`). `internal/popup/area.ts` finds the visible area, `placement.ts` places in it.
+
+**Measured before the change** (Chromium, Firefox and WebKit agree within 2 px; a box of 260 x 160 px with
+`overflow: auto`, in the middle of the window, as the `container`):
+
+| Panel | Side taken | Cut off |
+|---|---|---|
+| Select, field 110 px from the top of the box | below | 60 of 74 px |
+| Tooltip, button 4 px from the top | above | 40 px at the top (all of it), 27 to 29 px at the left |
+| Popover with a long text | above | all of it; 53 px at the left, 125 px at the right |
+| DatePicker | below | 232 px at the bottom, 44 px at the right |
+| DateRangePicker | below | 189 px at the bottom, 332 px at the right |
+
+**K1. The visible area** is the window cut by every ancestor of the panel that really clips it. It takes the place of the
+window in the flip, in the shift, in the gap of 8 px (`EDGE_GAP`) and in the room for `fit`.
+
+- The walk starts at the panel and follows containing blocks, not parents. An absolute panel is clipped by its containing
+  block and by what is above that; a box between the two that has no position does not clip it. A fixed panel is clipped only
+  from an ancestor that holds fixed elements (`transform`, `filter`, `perspective`, `contain`, `will-change`), if there is one.
+- A box clips when its `overflow` is not `visible`, on each axis by itself (`overflow: clip` may be on one axis), or when it
+  has paint containment. The area is its padding box without the scrollbars.
+- The `overflow` of `html`, and of `body` when the browser hands it to the window, is the window's and clips nothing itself.
+- Not counted: `clip-path`, `mask`, and a `container` scaled by a `transform` (its sizes are not converted today either).
+
+**K2. A panel in the body does not change.** With `document.body` as the container the area is the window and no ancestor is
+read: the same numbers as before, at no cost.
+
+**K3. Neither side fits.** The side with more room is taken; when they are equal, the requested one. **One exception:** when
+the box scrolls and the part that sticks out at the start (above; to the left, or to the right in right-to-left) could not be
+reached by scrolling, the other side is taken: a panel past the end of a scrolling box can be scrolled to, one before its
+start cannot. Without the exception a DatePicker in the lower half of a low box would open upwards and lose the header with
+the month buttons for good. A box with `overflow: hidden` has no exception.
+
+**K4. The panel follows.** The area is measured again at every placement (a scroll of any ancestor, a resize) and when a
+clipping box changes its size. An open panel may therefore change its side while the box scrolls, as it does at the edge of
+the window. A panel whose anchor was scrolled out of the box leaves with it (R3). A change of only the `overflow` of a box, with no
+change of any size, is seen at the next placement.
+
+**K5. Width.** The panel is not wider than the narrowest clipping box, or the window if that is narrower. The width of the
+box is used, not the part of it on the screen, so a panel does not shrink while the page scrolls the box out of sight.
+
+- The width of the anchor stays the minimum (`matchWidth`); a number is limited by the box as it is by the window.
+- Content that cannot shrink keeps the width it needs, up to the window. Measured at 260 px: Tooltip, Popover, Popconfirm,
+  Select, Dropdown, DatePicker and TimePicker fit; the content of DateRangePicker stuck out of its frame by 116 px. It gets
+  the 376 px it needs, and the box scrolls to the rest.
+- `keepInNarrowWidth` (Popover, Menu, Tabs) starts below 400 px of this width, not only of the window.
+
+**K6. `autoAdjustOverflow={false}`** neither flips nor shifts, in a box as in the window: the panel stays where it was asked
+to be, and may be clipped. The limits of K5 and the room for `fit` still apply, as those of the window do today.
+
+**Stays a limitation.** A panel higher than the box is still cut: a Dropdown and a Menu scroll inside (not below 120 px), the
+list of a Select keeps its `listHeight`, a calendar its height.
+
+**Tests** (`e2e/popup-box.spec.ts`, written first and red without the change, three engines; the numbers in
+`tests/popupArea.test.ts` and `tests/popupPlacement.test.ts`): a Select at the bottom of a box; a Tooltip at the top; nested
+boxes, the inner or the outer one clipping; a box without a position that does not clip; a fixed panel; one axis of
+`overflow: clip`; `overflow` on `body` and `html`; a scroll and a resize of the box with the panel open; right-to-left;
+neither side fits, with `auto` and with `hidden`; the width of a Popover and a DateRangePicker;
+`autoAdjustOverflow={false}`; a panel in the body at the same coordinates as before.
 
 ## Страница на сайте
 
@@ -694,6 +747,7 @@ Each item is at least one test; the test name is the item. Unit tests in jsdom w
 in Playwright (`e2e/popup.spec.ts`).
 
 - R1: every one of the 12 placements puts the panel on the right side and edge of the anchor (e2e).
+- K1 to K6: a panel in a box that clips it ("Keeping a panel inside what its container shows").
 - R2: flips at the edge on each axis; shifts along the edge for an unaligned placement; an aligned one
   only flips; `autoAdjustOverflow={false}` neither flips nor shifts (e2e).
 - R3: stays attached after a page scroll, a scroll of an ancestor, a resize of the window, and a change

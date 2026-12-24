@@ -324,3 +324,86 @@ describe('placement: kept inside the width of the viewport (`keepInWidth`)', () 
     expect(at({ ...phone, panel: { width: 400, height: 100 }, placement: 'rightTop', keepInWidth: true }).x).toBe(0);
   });
 });
+
+describe('placement: in what a box shows of the panel (`area`, K1)', () => {
+  // The box shows 300 to 600 by 200 to 400; the anchor is 100 x 40.
+  const area = { left: 300, top: 200, right: 600, bottom: 400 };
+  const small = { width: 120, height: 60 };
+  const inBox = (left: number, top: number, more: Partial<PlacementInput> = {}) => at({ area, panel: small, anchor: { left, top, width: 100, height: 40 }, ...more });
+
+  it('the whole viewport as the area changes nothing (K2)', () => {
+    const whole = { left: 0, top: 0, right: 1000, bottom: 800 };
+    for (const placement of POPUP_PLACEMENTS) {
+      for (const left of [0, 400, 900]) {
+        for (const top of [0, 300, 760]) {
+          const anchor = { left, top, width: 100, height: 40 };
+          expect(at({ placement, anchor, area: whole, adjustAlign: true })).toEqual(at({ placement, anchor, adjustAlign: true }));
+        }
+      }
+    }
+  });
+
+  it('flips at each edge of the box', () => {
+    expect(inBox(400, 210, { placement: 'top' }).placement).toBe('bottom');
+    expect(inBox(400, 350, { placement: 'bottomLeft' }).placement).toBe('topLeft');
+    expect(inBox(310, 300, { placement: 'left' }).placement).toBe('right');
+    expect(inBox(490, 300, { placement: 'right' }).placement).toBe('left');
+  });
+
+  it('shifts to 8 px from the edge of the box, on both axes', () => {
+    expect(inBox(300, 300, { placement: 'top', panel: { width: 200, height: 60 } }).x).toBe(300 + EDGE_GAP);
+    expect(inBox(500, 300, { placement: 'top', panel: { width: 200, height: 60 } }).x).toBe(600 - 200 - EDGE_GAP);
+    expect(inBox(310, 200, { placement: 'right', panel: { width: 100, height: 120 } }).y).toBe(200 + EDGE_GAP);
+  });
+
+  it('takes the other alignment inside the box', () => {
+    expect(inBox(500, 300, { placement: 'topLeft', panel: { width: 200, height: 60 }, adjustAlign: true }).placement).toBe('topRight');
+  });
+
+  it('`keepInWidth` keeps it in the box, over the anchor', () => {
+    expect(inBox(400, 300, { placement: 'right', panel: { width: 200, height: 60 }, keepInWidth: true }).x).toBe(600 - 200 - EDGE_GAP);
+  });
+
+  it('the room is that of the box', () => {
+    expect(inBox(400, 300, { placement: 'top' }).room).toBe(96);
+    expect(inBox(400, 250, { placement: 'bottom' }).room).toBe(106);
+    expect(inBox(310, 300, { placement: 'right' }).room).toBe(200);
+  });
+
+  it('`autoAdjustOverflow` false neither flips nor shifts (K6)', () => {
+    const result = inBox(300, 210, { placement: 'top', panel: { width: 200, height: 60 }, autoAdjustOverflow: false });
+    expect([result.placement, result.x, result.y]).toEqual(['top', 250, 146]);
+  });
+
+  describe('neither side fits (K3)', () => {
+    const tall = { width: 120, height: 190 };
+    const wide = { width: 280, height: 60 };
+
+    it('the side with more room, and the asked one when they are equal', () => {
+      expect(inBox(400, 330, { placement: 'bottom', panel: tall }).placement).toBe('top');
+      expect(inBox(400, 230, { placement: 'top', panel: tall }).placement).toBe('bottom');
+      expect(inBox(400, 280, { placement: 'top', panel: tall }).placement).toBe('top');
+      expect(inBox(400, 280, { placement: 'bottom', panel: tall }).placement).toBe('bottom');
+    });
+
+    it('not above the start of what scrolls, whichever was asked', () => {
+      expect(inBox(400, 330, { placement: 'bottom', panel: tall, start: { top: 200 } }).placement).toBe('bottom');
+      expect(inBox(400, 330, { placement: 'top', panel: tall, start: { top: 200 } }).placement).toBe('bottom');
+    });
+
+    it('above when the rest can be scrolled to', () => {
+      expect(inBox(400, 330, { placement: 'bottom', panel: tall, start: { top: 100 } }).placement).toBe('top');
+    });
+
+    it('along the width: the start is at the left, or at the right in a right-to-left box', () => {
+      expect(inBox(480, 300, { placement: 'right', panel: wide }).placement).toBe('left');
+      expect(inBox(480, 300, { placement: 'right', panel: wide, start: { left: 300 } }).placement).toBe('right');
+      expect(inBox(320, 300, { placement: 'left', panel: wide }).placement).toBe('right');
+      expect(inBox(320, 300, { placement: 'left', panel: wide, start: { right: 600 } }).placement).toBe('left');
+    });
+
+    it('a side that fits is taken, whatever the scroll is', () => {
+      expect(inBox(400, 330, { placement: 'bottom', start: { top: 200 } }).placement).toBe('top');
+    });
+  });
+});

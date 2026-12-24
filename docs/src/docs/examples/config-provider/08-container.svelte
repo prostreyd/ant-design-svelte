@@ -17,7 +17,7 @@
           ]}
           aria-label="Region"
         />
-        <Tooltip placement="bottomLeft" title="Scroll to move the tip">
+        <Tooltip title="Scroll to move the tip">
           <Button>Hint</Button>
         </Tooltip>
       </div>
@@ -49,9 +49,9 @@
   }
 
   .tall {
-    align-content: start;
-    display: grid;
-    justify-items: start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 12px;
     padding: 16px;
     height: 320px;

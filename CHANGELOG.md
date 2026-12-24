@@ -9,6 +9,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Select`, `DatePicker`, `TimePicker`, `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`, `Menu` and `Tabs`: a panel whose
+  `container` is a box with `overflow` stays inside what the box shows. It flips and shifts at the edges of the box, not only of
+  the window, is not wider than the box when its content allows, and follows the box when it scrolls or changes its size. A
+  panel higher than the box is still cut. Panels in the body are placed as before.
+
 ## [0.35.3] - 2026-12-24
 
 ### Fixed

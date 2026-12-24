@@ -17,6 +17,22 @@ export interface Size {
   height: number;
 }
 
+/** The part of the viewport a panel is seen in: the edges, in the viewport. */
+export interface Area {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where the content of a box that scrolls starts: what sticks out past it cannot be scrolled to. */
+export interface ScrollStart {
+  top?: number;
+  left?: number;
+  /** In place of `left` in a right-to-left box. */
+  right?: number;
+}
+
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Align = 'start' | 'center' | 'end';
 
@@ -78,6 +94,10 @@ export interface PlacementInput {
   anchor: Box;
   panel: Size;
   viewport: Size;
+  /** What is seen of the viewport where the panel is, when a box clips it. Default: the whole viewport. */
+  area?: Area;
+  /** With `area`: where the content of the box starts, if it scrolls (specs/popup.md, K3). */
+  start?: ScrollStart;
   placement: PopupPlacement;
   /** Gap between the anchor and the panel along the main axis, in px. */
   offset: number;
@@ -111,8 +131,8 @@ export interface PlacementResult {
   /** Distance of the middle of the arrow from the left (top and bottom sides) or top (left and right sides) of the panel. `null` without an arrow. */
   arrow: number | null;
   /**
-   * The height there is for the panel on its side, in px: from the anchor to the edge of the viewport above or below it,
-   * the whole viewport beside it. Never negative.
+   * The height there is for the panel on its side, in px: from the anchor to the edge of the area above or below it,
+   * the whole area beside it. Never negative.
    */
   room: number;
 }
@@ -131,51 +151,64 @@ function position(side: Side, align: Align, input: PlacementInput): { x: number;
   return { x, y };
 }
 
-/** How far the panel sticks out of the viewport on the side it was placed on (0 when it fits). */
-function mainOverflow(side: Side, at: { x: number; y: number }, input: PlacementInput): number {
-  const { panel, viewport } = input;
+/** How far the panel sticks out of the area on the side it was placed on (0 when it fits). */
+function mainOverflow(side: Side, at: { x: number; y: number }, panel: Size, area: Area): number {
   switch (side) {
     case 'top':
-      return Math.max(0, -at.y);
+      return Math.max(0, area.top - at.y);
     case 'bottom':
-      return Math.max(0, at.y + panel.height - viewport.height);
+      return Math.max(0, at.y + panel.height - area.bottom);
     case 'left':
-      return Math.max(0, -at.x);
+      return Math.max(0, area.left - at.x);
     default:
-      return Math.max(0, at.x + panel.width - viewport.width);
+      return Math.max(0, at.x + panel.width - area.right);
   }
 }
 
-/** How far the panel sticks out of the viewport along the edge of the anchor it stands on (0 when it fits). */
-function crossOverflow(horizontal: boolean, at: { x: number; y: number }, input: PlacementInput): number {
-  const start = horizontal ? at.x : at.y;
-  const size = horizontal ? input.panel.width : input.panel.height;
-  const room = horizontal ? input.viewport.width : input.viewport.height;
-  return Math.max(0, -start) + Math.max(0, start + size - room);
+/** How far the panel sticks out of the area along the edge of the anchor it stands on (0 when it fits). */
+function crossOverflow(horizontal: boolean, at: { x: number; y: number }, panel: Size, area: Area): number {
+  const from = horizontal ? at.x : at.y;
+  const size = horizontal ? panel.width : panel.height;
+  const [low, high] = horizontal ? [area.left, area.right] : [area.top, area.bottom];
+  return Math.max(0, low - from) + Math.max(0, from + size - high);
+}
+
+/** Whether the panel goes past the start of what scrolls, where no scroll reaches. */
+function beyondStart(side: Side, at: { x: number; y: number }, panel: Size, start: ScrollStart): boolean {
+  switch (side) {
+    case 'top':
+      return start.top !== undefined && at.y < start.top;
+    case 'left':
+      return start.left !== undefined && at.x < start.left;
+    case 'right':
+      return start.right !== undefined && at.x + panel.width > start.right;
+    default:
+      return false;
+  }
 }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }
 
-/** The space a panel moved along the edge keeps from the edge of the viewport, so its corner and shadow do not touch it. */
+/** The space a panel moved along the edge keeps from the edge of the area, so its corner and shadow do not touch it. */
 export const EDGE_GAP = 8;
 
 /**
- * Moves the start of a panel of `size` into a room of `room` px, `EDGE_GAP` from both ends. A panel wider than the room less
- * the two gaps gets what is left on each side (centered); one wider than the room starts at 0, as before.
+ * Moves the start of a panel of `size` between `low` and `high`, `EDGE_GAP` from both. A panel wider than the room less the
+ * two gaps gets what is left on each side (centered); one wider than the room starts at `low`.
  */
-function inside(start: number, size: number, room: number): number {
-  const gap = Math.min(EDGE_GAP, Math.max(0, (room - size) / 2));
-  return clamp(start, gap, room - size - gap);
+function inside(from: number, size: number, low: number, high: number): number {
+  const gap = Math.min(EDGE_GAP, Math.max(0, (high - low - size) / 2));
+  return clamp(from, low + gap, high - size - gap);
 }
 
 /**
- * The shift of `inside`, but never past the anchor: a panel whose anchor was scrolled out of the viewport leaves with it and
- * does not stay behind at the edge (specs/popup.md, R3). While any part of the anchor is in the viewport this changes nothing.
+ * The shift of `inside`, but never past the anchor: a panel whose anchor was scrolled out of the area leaves with it and
+ * does not stay behind at the edge (specs/popup.md, R3). While any part of the anchor is in the area this changes nothing.
  */
-function beside(start: number, size: number, room: number, anchorStart: number, anchorSize: number): number {
-  return clamp(inside(start, size, room), anchorStart - size - EDGE_GAP, anchorStart + anchorSize + EDGE_GAP);
+function beside(from: number, size: number, low: number, high: number, anchorStart: number, anchorSize: number): number {
+  return clamp(inside(from, size, low, high), anchorStart - size - EDGE_GAP, anchorStart + anchorSize + EDGE_GAP);
 }
 
 export function computePlacement(input: PlacementInput): PlacementResult {
@@ -184,12 +217,22 @@ export function computePlacement(input: PlacementInput): PlacementResult {
   let side = parsed.side;
   let align = parsed.align;
   let at = position(side, align, input);
+  const { panel, viewport, start = {} } = input;
+  const area = input.area ?? { left: 0, top: 0, right: viewport.width, bottom: viewport.height };
 
   if (input.autoAdjustOverflow) {
     const opposite = OPPOSITE[side];
     const flipped = position(opposite, align, input);
-    // Flip only when the first side does not fit and the other one sticks out less.
-    if (mainOverflow(side, at, input) > mainOverflow(opposite, flipped, input)) {
+    const out = mainOverflow(side, at, panel, area);
+    const outThere = mainOverflow(opposite, flipped, panel, area);
+    // Flip only when the first side does not fit and the other one sticks out less, that is, has more room.
+    let flip = out > outThere;
+    // When neither fits, not to a side whose rest cannot be scrolled to (K3).
+    if (out > 0 && outThere > 0) {
+      if (beyondStart(side, at, panel, start)) flip = true;
+      else if (beyondStart(opposite, flipped, panel, start)) flip = false;
+    }
+    if (flip) {
       side = opposite;
       at = flipped;
     }
@@ -197,20 +240,20 @@ export function computePlacement(input: PlacementInput): PlacementResult {
       const horizontal = side === 'top' || side === 'bottom';
       const other: Align = align === 'start' ? 'end' : 'start';
       const turned = position(side, other, input);
-      if (crossOverflow(horizontal, at, input) > crossOverflow(horizontal, turned, input)) {
+      if (crossOverflow(horizontal, at, panel, area) > crossOverflow(horizontal, turned, panel, area)) {
         align = other;
         at = turned;
       }
     }
     // A placement without alignment also shifts along the edge; an aligned one only flips, unless it may adjust.
     if (align === 'center' || input.adjustAlign) {
-      const { anchor, panel, viewport } = input;
-      if (side === 'top' || side === 'bottom') at = { x: beside(at.x, panel.width, viewport.width, anchor.left, anchor.width), y: at.y };
-      else at = { x: at.x, y: beside(at.y, panel.height, viewport.height, anchor.top, anchor.height) };
+      const { anchor } = input;
+      if (side === 'top' || side === 'bottom') at = { x: beside(at.x, panel.width, area.left, area.right, anchor.left, anchor.width), y: at.y };
+      else at = { x: at.x, y: beside(at.y, panel.height, area.top, area.bottom, anchor.top, anchor.height) };
     }
     if (input.keepInWidth) {
       const shift = input.shiftX ?? 0;
-      at = { x: inside(at.x + shift, input.panel.width, input.viewport.width) - shift, y: at.y };
+      at = { x: inside(at.x + shift, panel.width, area.left, area.right) - shift, y: at.y };
     }
   }
 
@@ -235,10 +278,10 @@ export function computePlacement(input: PlacementInput): PlacementResult {
 
   const room =
     side === 'top'
-      ? input.anchor.top - input.offset
+      ? input.anchor.top - input.offset - area.top
       : side === 'bottom'
-        ? input.viewport.height - input.anchor.top - input.anchor.height - input.offset
-        : input.viewport.height;
+        ? area.bottom - input.anchor.top - input.anchor.height - input.offset
+        : area.bottom - area.top;
 
   return { x: at.x, y: at.y, placement: formatPlacement(side, align), side, arrow, room: Math.max(0, room) };
 }

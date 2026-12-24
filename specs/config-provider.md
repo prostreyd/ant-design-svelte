@@ -202,9 +202,9 @@ Each item gets a test; numbers are final after stage 2.
   take it too (the Spin and the Pagination of a Table). Not taken: Divider (its `size` is the margin, and the default
   depends on the title), Badge (not documented for it in React, not checked), Drawer (its `size` is the width), Space
   (it has the key `space.size`), SpaceCompact (it gives its own size to its children).
-- **C7a. Container.** `container` moves what the components open into another element. The panel is still kept inside
-  the window, not inside the visible part of a scrolled container: in a box with `overflow` a list or a tip can open past
-  what the box shows (`specs/popup.md`, "A panel in a scrolled container"; B2 and B3 of the three views).
+- **C7a. Container.** `container` moves what the components open into another element. A panel is kept inside what a
+  box with `overflow` shows of it (`specs/popup.md`, "Keeping a panel inside what its container shows"); one higher than the
+  box is still cut.
 - **C8. Disabled.** The fields and Button take `componentDisabled` when their own `disabled` is not given: Button,
   Input, InputTextArea, InputOTP, InputPassword, InputSearch, Select, DatePicker, DateRangePicker, TimePicker,
   TimeRangePicker, Checkbox, CheckboxGroup, Radio, RadioButton, RadioGroup, Switch. An item of a group follows its

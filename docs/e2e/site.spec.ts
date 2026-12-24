@@ -1049,6 +1049,7 @@ test.describe('ConfigProvider page', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page, 'components/config-provider/');
     const box = page.locator('#example-container .box');
+    await activatePreview(page.locator('#example-container .demo-pre'));
     await box.getByRole('combobox', { name: 'Region' }).click();
     const options = box.getByRole('option');
     await expect(options).toHaveCount(2);
@@ -1067,6 +1068,7 @@ test.describe('ConfigProvider page', () => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await open(page, 'components/config-provider/');
     const box = page.locator('#example-container .box');
+    await activatePreview(page.locator('#example-container .demo-pre'));
     await box.getByRole('button', { name: 'Hint' }).hover();
     const tip = box.getByRole('tooltip');
     await expect(tip).toBeVisible();
