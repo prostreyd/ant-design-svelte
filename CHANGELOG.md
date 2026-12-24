@@ -9,6 +9,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Pagination`: a row that does not fit goes to a second line instead of leaving its place.
+- `Tooltip`, `Popover`, `Popconfirm`: with no room at the left or the right the panel goes above or below its trigger,
+  and an aligned one (`bottomRight`) is moved into the window. It no longer leaves the screen or covers the trigger while
+  another side has room.
+- `Menu`: a submenu with no room on either side stays inside the window at any width, over its title; it used to do so
+  only below 400 px. The same for the "…" popup and the tips of a collapsed menu.
+
+### Fixed
+
+- `Menu`: a horizontal menu in a flex row folds only the entries that do not fit and shows them again when there is room.
+  It used to shrink to "…" and stay so.
+- `Menu`: a submenu that lies over its title no longer opens and closes again and again under a resting mouse, and a
+  press on the title no longer chooses the item that has just appeared under the mouse.
+- `TimePicker`, `TimeRangePicker`, `DatePicker`, `DateRangePicker`: a `locale` that is not a language package (`null` while
+  it loads, `{}`) no longer stops the page in production, where the default language is used; in development the error
+  names the prop.
+
 ## [0.35.3] - 2026-12-24
 
 ### Fixed

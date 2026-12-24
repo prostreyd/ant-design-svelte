@@ -51,6 +51,7 @@ import TreeLab from './TreeLab.svelte';
 import TableLab from './TableLab.svelte';
 import TableSpeechLab from './TableSpeechLab.svelte';
 import FieldClickLab from './FieldClickLab.svelte';
+import RoomLab from './RoomLab.svelte';
 
 const target = document.getElementById('app');
 if (!target) {
@@ -59,7 +60,7 @@ if (!target) {
 
 // `/#popup` opens the lab of the popup primitive, `/#select` the one of the Select, `/#tooltip` the one of the
 // Tooltip, `/#popover` the one of the Popover, `/#popconfirm` the one of the Popconfirm, `/#radio` the one of the Radio, `/#grid` the one of the Row and Col, `/#menu` the one of the Menu, `/#message` the one of the
-// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#form-tight` the one of forms with long texts and little room, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty, `/#vlist` the one of the virtual list, `/#tree` the one of the Tree, `/#table` the one of the Table (`/#table-speech` its small one for the screen reader), `/#narrow` the one of controls with less room than they ask for, `/#field-click` the one of a click on the box of a field, `/#tag` the one of the Tag, `/#divider` the one of the Divider, `/#input` the one of input fields with little room, `/#alert` the one of the Alert; every other URL is the component page.
+// Message, `/#spin` the one of the Spin and `/#overlay` the one of the overlay primitives, `/#modal` the one of the Modal, `/#form` the one of the Form, `/#form-tight` the one of forms with long texts and little room, `/#notification` the one of the Notification, `/#icon` the one of the public Icon, `/#typography` the one of the Typography, `/#dropdown` the one of the Dropdown, `/#space` the one of the Space, `/#date-picker` the one of the DatePicker, `/#time-picker` the one of the TimePicker, `/#drawer` the one of the Drawer, `/#pagination` the one of the Pagination, `/#empty` the one of the Empty, `/#vlist` the one of the virtual list, `/#tree` the one of the Tree, `/#table` the one of the Table (`/#table-speech` its small one for the screen reader), `/#narrow` the one of controls with less room than they ask for, `/#field-click` the one of a click on the box of a field, `/#tag` the one of the Tag, `/#divider` the one of the Divider, `/#input` the one of input fields with little room, `/#alert` the one of the Alert, `/#room` the one of components with no room where they were asked to be; every other URL is the component page.
 const pages: Record<string, typeof App> = {
   '#vlist': VirtualListLab,
   '#input': InputLab,
@@ -106,7 +107,8 @@ const pages: Record<string, typeof App> = {
   '#icon': IconLab,
   '#typography': TypographyLab,
   '#dropdown': DropdownLab,
-  '#field-click': FieldClickLab
+  '#field-click': FieldClickLab,
+  '#room': RoomLab
 };
 // After the font is loaded (font.ts): a width must not change under a running test.
 fontsReady.then(() => mount(pages[location.hash] ?? App, { target }));
