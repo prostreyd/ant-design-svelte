@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- A browser test that passes only when it is run again now makes the CI red. Before, the second run hid it.
+- `Tag`, `Badge` and `ConfigProvider` have checks of their own on the lowest supported browser versions. Before, only their CSS was read there.
+
+### Documentation
+
+- The rules for AI assistants ask more of the tests: the exact result and not only a count, a test for each pair of functions that
+  change the same thing, and a value changed in turn by the app and by the user. A new component with logic also passes mutation
+  testing, and the names of its tests start with the number of the item of the specification.
+- `Checkbox`, `Select`, `Switch` and the popup primitive have a quality matrix in their specifications, so every specification has one. The
+  rows of the browsers name the test of the component, not the command that runs all of them.
+
 ## [0.36.2] - 2026-12-24
 
 ### Fixed
