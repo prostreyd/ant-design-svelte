@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-24
+
 ### Added
 
 - `Button`: `focus()` and `blur()`; `classNames` and `styles` for the parts `root`, `icon`, `content` and `loadingIcon`; an icon
