@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
-import { apiRows, demos, tokenRows } from '../../docs/src/docs/data/button';
+import { apiRows, demos, methodRows, tokenRows } from '../../docs/src/docs/data/button';
+import { PRESET_COLORS } from '../../src/lib/internal/presetColors';
 import { withProviderFallback } from './providerDefaults';
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, '..', '..', path), 'utf8');
@@ -62,6 +63,7 @@ describe('Button page: API table', () => {
   describe('allowed values', () => {
     const aliases: Record<string, string> = {
       type: 'ButtonType',
+      variant: 'ButtonVariant',
       size: 'ButtonSize',
       shape: 'ButtonShape',
       htmlType: 'ButtonHTMLType',
@@ -70,7 +72,7 @@ describe('Button page: API table', () => {
     };
     for (const [prop, alias] of Object.entries(aliases)) {
       it(`${prop}: the type column equals ${alias} in types.ts`, () => {
-        const declared = new RegExp(`export type ${alias} = ([^;]+);`).exec(typesSource)?.[1];
+        const declared = new RegExp(`export type ${alias} = (.+);\\n`).exec(typesSource)?.[1];
         expect(declared, `${alias} not found in types.ts`).toBeDefined();
         expect(squash(apiRows.find((r) => r.name === prop)!.type)).toBe(squash(declared!));
       });
@@ -78,6 +80,7 @@ describe('Button page: API table', () => {
 
     const constants: Record<string, string> = {
       type: 'BUTTON_TYPES',
+      variant: 'BUTTON_VARIANTS',
       size: 'BUTTON_SIZES',
       shape: 'BUTTON_SHAPES',
       htmlType: 'BUTTON_HTML_TYPES',
@@ -93,12 +96,25 @@ describe('Button page: API table', () => {
     }
   });
 
+  it('color: the documented values are the main colors and the presets', () => {
+    const values = [...apiRows.find((r) => r.name === 'color')!.type.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(values).toEqual(['default', 'primary', 'danger', ...PRESET_COLORS]);
+  });
+
   it('describes every row in English, Russian and Chinese', () => {
     for (const row of apiRows) {
       for (const lang of ['en', 'ru', 'zh'] as const) {
         expect(row.description[lang].trim(), `${row.name} (${lang})`).not.toBe('');
       }
     }
+  });
+});
+
+describe('Button page: methods table', () => {
+  it('documents every method of the component with its signature, in three languages', () => {
+    const declared = [...buttonSource.matchAll(/export function (\w+)\(([^)]*)\): (\w+)/g)].map((m) => [m[1], `(${m[2]}) => ${m[3]}`]);
+    expect(methodRows.map((row) => [row.name, row.type])).toEqual(declared);
+    for (const row of methodRows) for (const lang of ['en', 'ru', 'zh'] as const) expect(row.description[lang].trim()).not.toBe('');
   });
 });
 

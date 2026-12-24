@@ -134,7 +134,7 @@ new feature, is reserved (last column). Checked against the React API tables on 
 | `alert` | Alert | `variant`, `closable`, `closeIcon`, `successIcon`, `infoIcon`, `warningIcon`, `errorIcon` (the icons exist only in the key) | |
 | `badge` | Badge | — | |
 | `ribbon` | BadgeRibbon | — | |
-| `button` | Button (no `classNames` / `styles` yet) | `shape` | `color`, `variant`, `loadingIcon`, `autoInsertSpace` (not taken) |
+| `button` | Button | `shape`, `color`, `variant` (for a button without a `type`; `specs/button.md`, B8), `loadingIcon` (only in the key; `loading.icon` of a button wins) | `autoInsertSpace` (not taken) |
 | `card` | Card | `variant` | |
 | `cardMeta` | CardMeta | — | |
 | `checkbox` | Checkbox | — | |

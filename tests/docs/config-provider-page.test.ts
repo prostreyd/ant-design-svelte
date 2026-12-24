@@ -19,8 +19,12 @@ function globalProps(): string[] {
   return [...body!.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]!);
 }
 
-/** The fields of the settings that exist only in the `alert` key. */
-const alertOnly = [...(/export interface AlertGlobalConfig \{([\s\S]*?)\n\}/.exec(read('src/lib/Alert/types.ts'))?.[1] ?? '').matchAll(/^ {2}(\w+)\?:/gm)].map((m) => m[1]!);
+/** The fields of the settings that exist only in a key: `AlertGlobalConfig`, `ButtonGlobalConfig`. */
+const onlyInKey = (name: string): string[] => {
+  const body = new RegExp(`export interface ${name}GlobalConfig \\{([\\s\\S]*?)\\n\\}`).exec(read(`src/lib/${name}/types.ts`))?.[1];
+  expect(body, `${name}GlobalConfig not found`).toBeDefined();
+  return [...body!.matchAll(/^ {2}(\w+)\?:/gm)].map((m) => m[1]!);
+};
 
 /** The keys and what each takes besides the look: `Key<Props, 'a' | 'b'>`, or the config type of a host. */
 function keys(): Map<string, string> {
@@ -28,8 +32,9 @@ function keys(): Map<string, string> {
   expect(body, 'ConfigProviderComponents not found').toBeDefined();
   return new Map(
     [...body!.matchAll(/^ {2}(\w+)\?: (.+);$/gm)].map((m) => {
-      const own = [...(/, ((?:'\w+'(?: \| )?)+)>(?: & AlertGlobalConfig)?$/.exec(m[2]!)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((p) => p[1]);
-      const props = [...own, ...(m[2]!.endsWith('& AlertGlobalConfig') ? alertOnly : [])].join(', ');
+      const own = [...(/, ((?:'\w+'(?: \| )?)+)>(?: & \w+GlobalConfig)?$/.exec(m[2]!)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((p) => p[1]);
+      const only = / & (\w+)GlobalConfig$/.exec(m[2]!)?.[1];
+      const props = [...own, ...(only ? onlyInKey(only) : [])].join(', ');
       return [m[1]!, m[2]!.includes('Config') && !m[2]!.startsWith('Key') ? 'host' : props || 'look only'];
     })
   );

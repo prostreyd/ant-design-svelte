@@ -8,6 +8,8 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | Property | Table | Seen in | Note |
 | --- | --- | --- | --- |
 | `type` | api | `types`, `sizes`, `shape` |  |
+| `color` | api | `colors` |  |
+| `variant` | api | `colors` |  |
 | `size` | api | `sizes` |  |
 | `shape` | api | `shape`, `icons` |  |
 | `disabled` | api | `disabled` |  |
@@ -22,6 +24,9 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `icon` | api | `shape`, `icons` |  |
 | `iconPlacement` | api | `icons` |  |
 | `children` | api | `types` |  |
+| `classNames` | api | `semantic` |  |
+| `styles` | api | `semantic` |  |
 | `class` | api | not visual | a class of the application, put on the element |
+| `style` | api | not visual | an inline style of the application, put on the root |
 | `native attributes` | api | not visual | attributes of the element itself, given by the application |
 | `onclick` | api | not visual | a call to the application; what it is given is held by the tests |

@@ -76,6 +76,19 @@ describe('ConfigProvider: C9 the theme', () => {
     expect(themeVariables(theme({ colorPrimary: '#00b96b', colorLink: '#722ed1' }))['--ads-color-link']).toBe('#722ed1');
   });
 
+  it('C9: the light fills of a Button and the text on them follow the primary and the error color (specs/button.md, B10)', () => {
+    const vars = themeVariables(theme({ colorPrimary: '#00b96b', colorError: '#fa541c' }));
+    for (const name of ['primary', 'danger']) {
+      for (const part of ['bg', 'bg-hover', 'bg-active', 'bg-color']) {
+        const token = `--ads-button-${name}-${part}`;
+        expect(vars[token], token).toMatch(/^#[0-9a-f]{6}$/);
+        expect(vars[token], token).not.toBe(LIGHT[token]);
+      }
+    }
+    // A preset is a color of its own.
+    expect(vars['--ads-button-blue-bg']).toBeUndefined();
+  });
+
   it('C9: sizes follow their seed in proportion; fontFamily is set as it is; motion false stops the durations', () => {
     const vars = themeVariables(theme({ borderRadius: 2, fontSize: 16, controlHeight: 40, fontFamily: 'Georgia, serif', motion: false }));
     expect(vars['--ads-radius-md']).toBe('2px');

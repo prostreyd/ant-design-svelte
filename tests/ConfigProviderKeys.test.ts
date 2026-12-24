@@ -22,7 +22,7 @@ const CASES: Array<{ name: string; key: string; props?: Props; look?: boolean; p
   { name: 'Alert', key: 'alert', props: { title: 'Saved' }, defaults: [{ variant: 'filled' }, { closable: true }] },
   { name: 'Badge', key: 'badge', props: { count: 5 } },
   { name: 'BadgeRibbon', key: 'ribbon', props: { text: 'New' } },
-  { name: 'Button', key: 'button', parts: false, defaults: [{ shape: 'round' }] },
+  { name: 'Button', key: 'button', defaults: [{ shape: 'round' }, { color: 'green' }, { variant: 'filled' }] },
   { name: 'Card', key: 'card', props: { title: 'Title' }, defaults: [{ variant: 'borderless' }] },
   { name: 'CardMeta', key: 'cardMeta', props: { title: 'Title' } },
   { name: 'Checkbox', key: 'checkbox' },

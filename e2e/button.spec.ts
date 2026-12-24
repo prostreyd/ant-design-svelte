@@ -753,3 +753,211 @@ test('a text that fits is not touched by the cut: its last letter has room and w
   expect(room.end).toBeGreaterThanOrEqual(1);
   expect(room.vertical).toBe('visible');
 });
+
+// The spinner takes the place of the icon (specs/button.md, B3, B4).
+test.describe('Button: the place of the spinner', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto('/#button');
+    await expect(page.getByTestId('field')).toBeVisible();
+  });
+
+  /** The place and the size of every case and neighbor. */
+  const places = (page: Page) =>
+    page.locator('[data-testid="case"], [data-testid="neighbor"]').evaluateAll((all) =>
+      all.map((one) => {
+        const box = one.getBoundingClientRect();
+        return [box.left, box.top, box.width, box.height].map((value) => Math.round(value * 10) / 10);
+      })
+    );
+
+  test('B4: a button with an icon keeps its place and size when loading starts and ends, and so do its neighbors', async ({ page }) => {
+    const before = await places(page);
+    expect(before).toHaveLength(150);
+    await page.getByTestId('toggle').click();
+    await expect(page.getByTestId('case').first()).toHaveAttribute('aria-busy', 'true');
+    expect(await places(page)).toEqual(before);
+    await page.getByTestId('toggle').click();
+    await expect(page.getByTestId('case').first()).not.toHaveAttribute('aria-busy');
+    expect(await places(page)).toEqual(before);
+  });
+
+  test('B4: a button without an icon grows, but does not move up or down in a line of text', async ({ page }) => {
+    const lines = () =>
+      page.getByTestId('line').locator('.ads-btn').evaluateAll((all) =>
+        all.map((one) => {
+          const box = one.getBoundingClientRect();
+          return [box.top, box.height].map((value) => Math.round(value * 10) / 10);
+        })
+      );
+    const before = await lines();
+    expect(before).toHaveLength(12);
+    await page.getByTestId('toggle').click();
+    await expect(page.getByTestId('line').first().locator('.ads-btn').first()).toHaveAttribute('aria-busy', 'true');
+    expect(await lines()).toEqual(before);
+  });
+
+  test('B4: the spinner, or the own loading icon, stands in the middle of the place of the icon, which is not seen', async ({ page }) => {
+    await page.getByTestId('toggle').click();
+    const cases = page.getByTestId('case');
+    await expect(cases.first().locator('.ads-btn-icon')).toBeHidden();
+    await expect(cases.first().locator('.ads-btn-loading-icon')).toBeVisible();
+    const off = await cases.evaluateAll((all) =>
+      all.map((one) => {
+        const place = one.querySelector('.ads-btn-icon')!.getBoundingClientRect();
+        const spinner = one.querySelector('.ads-btn-loading-icon')!;
+        const drawn = (spinner.querySelector('svg') ?? spinner).getBoundingClientRect();
+        return Math.max(
+          Math.abs(place.left + place.width / 2 - drawn.left - drawn.width / 2),
+          Math.abs(place.top + place.height / 2 - drawn.top - drawn.height / 2)
+        );
+      })
+    );
+    expect(Math.max(...off)).toBeLessThanOrEqual(1);
+  });
+
+  test('B4: an icon that draws nothing leaves room for the spinner beside the text', async ({ page }) => {
+    const [spinner, text] = await page.getByTestId('empty-icon').evaluate((one) => [
+      one.querySelector('.ads-btn-loading-icon')!.getBoundingClientRect().right,
+      one.querySelector('.ads-btn-content')!.getBoundingClientRect().left
+    ]);
+    expect(spinner).toBeLessThanOrEqual(text!);
+  });
+
+  test('B3: the own loading icon is drawn as it is: no ring, no turning, its own size', async ({ page }) => {
+    const place = page.getByTestId('custom').locator('.ads-btn-loading-icon');
+    await expect(place).toBeVisible();
+    await expect(place).toHaveCSS('border-top-width', '0px');
+    await expect(place).toHaveCSS('animation-name', 'none');
+    const box = await place.locator('svg').boundingBox();
+    expect(box!.width).toBe(20);
+  });
+
+  test('B1: focus() moves the keyboard focus to the button', async ({ page }) => {
+    await page.getByTestId('focus').click();
+    await expect(page.getByTestId('field')).toBeFocused();
+  });
+});
+
+test.describe('Button: forced colors and touch', () => {
+  test('forced colors: the ring of the spinner keeps its open side, a disabled link is told apart from a live one', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const ring = page.getByTestId('loading').locator('.ads-btn-loading-icon');
+    await expect(ring).toBeVisible();
+    expect(TRANSPARENT).toContain(await computed(ring, 'border-top-color'));
+    expect(TRANSPARENT).not.toContain(await computed(ring, 'border-left-color'));
+    const live = await computed(page.getByTestId('default'), 'color');
+    await expect(page.getByTestId('anchor-disabled')).not.toHaveCSS('color', live);
+    await expect(page.getByTestId('disabled')).not.toHaveCSS('color', live);
+  });
+
+  test.describe('touch', () => {
+    test.use({ hasTouch: true });
+
+    test('touch: one tap starts the action once, a tap on a loading button does nothing', async ({ page }) => {
+      await page.goto('/#button');
+      const count = page.getByTestId('taps');
+      await page.getByTestId('tap').tap();
+      await expect(count).toHaveText('1');
+      await expect(page.getByTestId('tap')).toHaveAttribute('aria-busy', 'true');
+      await page.getByTestId('tap').tap({ force: true });
+      await expect(count).toHaveText('1');
+    });
+  });
+});
+
+test.describe('Button: color and variant', () => {
+  const COLORS = ['default', 'primary', 'danger', 'pink', 'red', 'yellow', 'orange', 'cyan', 'green', 'blue', 'purple', 'geekblue', 'magenta', 'volcano', 'gold', 'lime'];
+  const VARIANTS = ['solid', 'outlined', 'dashed', 'filled', 'text', 'link'];
+  const GHOSTS = ['solid-ghost', 'outlined-ghost', 'dashed-ghost'];
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#button-colors');
+    await page.getByTestId('lime-link').waitFor();
+  });
+
+  const paint = async (page: Page, id: string) => {
+    const [text, fill, border] = await Promise.all(['color', 'background-color', 'border-top-color'].map((name) => computed(page.getByTestId(id), name)));
+    return { text, fill, border };
+  };
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`B11: every color, variant and ghost reaches 4.5:1 at rest, ${theme} theme`, async ({ page }) => {
+      await page.evaluate((value) => void (document.documentElement.dataset.theme = value), theme);
+      await installContrastHelpers(page);
+      const ids = COLORS.flatMap((color) => [...VARIANTS, ...GHOSTS].map((variant) => `${color}-${variant}`));
+      const low = await page.evaluate((all) => {
+        const contrast = (window as unknown as { __contrast(e: Element): number }).__contrast;
+        return all.map((id) => [id, contrast(document.querySelector(`[data-testid="${id}"]`)!)] as const).filter(([, value]) => !(value >= 4.5));
+      }, ids);
+      expect(low).toEqual([]);
+    });
+  }
+
+  test('B9, B10: each variant paints its part of the palette, at rest, under the pointer and pressed', async ({ page }) => {
+    const token = (part: string) => resolveToken(page, 'color', `--ads-button-green-${part}`);
+    const clear = 'rgba(0, 0, 0, 0)';
+    const container = await resolveToken(page, 'color', '--ads-color-bg-container');
+    const [onSolid, text, textHover, textActive] = await Promise.all(['solid-color', 'text', 'text-hover', 'text-active'].map(token));
+    const [solid, solidHover, solidActive, bg, bgHover, bgActive] = await Promise.all(['solid', 'solid-hover', 'solid-active', 'bg', 'bg-hover', 'bg-active'].map(token));
+    const texts = [text, textHover, textActive];
+    const three = (fills: string[], colors: string[], borders = [clear, clear, clear]) => fills.map((fill, i) => ({ text: colors[i], fill, border: borders[i] }));
+    const expected = {
+      solid: three([solid, solidHover, solidActive], [onSolid, onSolid, onSolid]),
+      outlined: three([container, container, container], texts, texts),
+      dashed: three([container, container, container], texts, texts),
+      filled: three([bg, bgHover, bgActive], [text, text, text]),
+      text: three([clear, bg, bgActive], texts),
+      link: three([clear, clear, clear], texts),
+      'solid-ghost': three([clear, clear, clear], texts, texts),
+      'outlined-ghost': three([clear, clear, clear], texts, texts)
+    };
+    for (const [variant, states] of Object.entries(expected)) {
+      const id = `green-${variant}`;
+      await page.mouse.move(0, 0);
+      await expect.poll(() => paint(page, id), `${id} at rest`).toEqual(states[0]);
+      await page.getByTestId(id).hover();
+      await expect.poll(() => paint(page, id), `${id} under the pointer`).toEqual(states[1]);
+      await page.mouse.down();
+      await expect.poll(() => paint(page, id), `${id} pressed`).toEqual(states[2]);
+      await page.mouse.up();
+    }
+    expect(await computed(page.getByTestId('green-dashed'), 'border-top-style')).toBe('dashed');
+  });
+
+  test('Q2: the border of a danger button is red at rest', async ({ page }) => {
+    const danger = await resolveToken(page, 'color', '--ads-color-danger-text');
+    for (const id of ['danger-outlined', 'danger-dashed']) expect(await computed(page.getByTestId(id), 'border-top-color'), id).toBe(danger);
+    expect(await computed(page.getByTestId('default-outlined'), 'border-top-color')).toBe(await resolveToken(page, 'color', '--ads-color-border'));
+  });
+
+  test('B12: the text color of the application holds in every state, a disabled button stays gray', async ({ page }) => {
+    const color = (id: string) => computed(page.getByTestId(id), 'color');
+    const states = async (id: string) => {
+      await page.mouse.move(0, 0);
+      const found = [await color(id)];
+      await page.getByTestId(id).hover();
+      found.push(await color(id));
+      await page.mouse.down();
+      found.push(await color(id));
+      await page.mouse.up();
+      return found;
+    };
+    expect(await states('one')).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)', 'rgb(1, 2, 3)']);
+    expect(await states('three')).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)', 'rgb(7, 8, 9)']);
+    expect(await color('off')).toBe(await resolveToken(page, 'color', '--ads-color-text-disabled'));
+  });
+
+  test('a disabled button has the disabled look in every variant', async ({ page }) => {
+    const gray = await resolveToken(page, 'color', '--ads-color-text-disabled');
+    const fill = await resolveToken(page, 'color', '--ads-color-bg-container-disabled');
+    for (const variant of VARIANTS) {
+      const flat = variant === 'text' || variant === 'link';
+      const { text, fill: found } = await paint(page, `disabled-${variant}`);
+      expect([text, found], variant).toEqual([gray, flat ? 'rgba(0, 0, 0, 0)' : fill]);
+    }
+  });
+});

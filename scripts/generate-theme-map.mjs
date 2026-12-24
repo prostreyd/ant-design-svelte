@@ -18,11 +18,11 @@ const OUT = `${root}src/lib/internal/config/themeMap.ts`;
 const COLOR_SEEDS = {
   colorPrimary: {
     value: '#1677ff',
-    tokens: /^--ads-(color-primary|color-focus-outline|switch-track-on|checkbox-(border-hover|checked-bg|indeterminate)|radio-(border-hover|checked-bg)|input-border-(hover|active)|select-option-selected|spin-|menu-(item-active|item-selected|submenu-selected|horizontal|dark-item-selected)|picker-(time-selected|range)|tree-node-selected|table-row-selected|notification-progress|icon-twotone-secondary)/
+    tokens: /^--ads-(color-primary|button-primary-bg|color-focus-outline|switch-track-on|checkbox-(border-hover|checked-bg|indeterminate)|radio-(border-hover|checked-bg)|input-border-(hover|active)|select-option-selected|spin-|menu-(item-active|item-selected|submenu-selected|horizontal|dark-item-selected)|picker-(time-selected|range)|tree-node-selected|table-row-selected|notification-progress|icon-twotone-secondary)/
   },
   colorError: {
     value: '#ff4d4f',
-    tokens: /^--ads-(color-danger|form-error|input-error|message-icon-error|notification-icon-error|menu-danger|menu-dark-danger|modal-confirm-icon-error|tag-error|badge-status-error)/
+    tokens: /^--ads-(color-danger|button-danger-bg|form-error|input-error|message-icon-error|notification-icon-error|menu-danger|menu-dark-danger|modal-confirm-icon-error|tag-error|badge-status-error)/
   },
   colorLink: { value: '#1677ff', tokens: /^--ads-color-link/ }
 };
@@ -53,7 +53,12 @@ function shadeOf(value, palettes, exactOnly = false) {
   const shades = [...palettes.L.map((c, i) => [`L${i}`, c]), ...palettes.D.map((c, i) => [`D${i}`, c])];
   const exact = shades.find(([, c]) => c === value);
   if (exact) return exact[0];
-  if (exactOnly || !/^#[0-9a-f]{6}$/.test(value)) return null;
+  if (!/^#[0-9a-f]{6}$/.test(value)) return null;
+  if (exactOnly) {
+    // The exact middle of two shades of the light palette is a shade too.
+    for (let i = 0; i < 10; i++) for (let j = i + 1; j < 10; j++) if (mix(palettes.L[i], palettes.L[j]) === value) return `L${i}+L${j}`;
+    return null;
+  }
   let best = null;
   for (let i = 0; i < shades.length; i++) {
     for (let j = i; j < shades.length; j++) {

@@ -419,13 +419,20 @@ export type {
   SwitchStyles
 } from './Switch/types.js';
 export type {
+  ButtonClassNames,
+  ButtonColor,
+  ButtonGlobalConfig,
   ButtonHTMLType,
   ButtonIconPlacement,
   ButtonLoading,
+  ButtonPresetColor,
   ButtonProps,
+  ButtonSemanticName,
   ButtonShape,
   ButtonSize,
-  ButtonType
+  ButtonStyles,
+  ButtonType,
+  ButtonVariant
 } from './Button/types.js';
 export { MESSAGE_TYPES } from './Message/types.js';
 export type {
