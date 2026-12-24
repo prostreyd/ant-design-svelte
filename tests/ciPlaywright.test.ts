@@ -112,11 +112,30 @@ describe('the e2e jobs of the CI go by engine', () => {
   });
 
   it('each job gives its engine and its part to Playwright, and a failed job keeps its report under its own name', () => {
-    expect(steps.match(/--project=\$\{\{ matrix\.engine \}\}/g) ?? []).toHaveLength(2);
-    expect(steps.match(/--shard=\$\{\{ matrix\.shard \}\}/g) ?? []).toHaveLength(2);
+    // One run for the library and two for the site (below).
+    expect(steps.match(/--project=\$\{\{ matrix\.engine \}\}/g) ?? []).toHaveLength(3);
+    expect(steps.match(/--shard=\$\{\{ matrix\.shard \}\}/g) ?? []).toHaveLength(3);
     // Two parts of one engine must not write the same artifact: the number of the job is in the name.
     expect(steps.match(/name: playwright-test-results-library-\$\{\{ matrix\.engine \}\}-\$\{\{ strategy\.job-index \}\}\s*$/gm) ?? []).toHaveLength(1);
     expect(steps.match(/name: playwright-test-results-site-\$\{\{ matrix\.engine \}\}-\$\{\{ strategy\.job-index \}\}\s*$/gm) ?? []).toHaveLength(1);
+  });
+
+  it('the site runs in two halves that leave no test out: the pages, and everything but the pages', () => {
+    const runs = [...(jobs.get('e2e-site') ?? '').matchAll(/^\s+npm run test:e2e -w docs -- (.+)$/gm)].map((match) => match[1]);
+    expect(runs).toHaveLength(2);
+    const filters = runs.map((run) => /--(grep|grep-invert) "([^"]+)"/.exec(run)?.slice(1));
+    expect(filters.map((filter) => filter?.[0])).toEqual(['grep', 'grep-invert']);
+    expect(filters[0]?.[1]).toBe(filters[1]?.[1]);
+    // The filter is a name that the tests have, or the first half is empty.
+    expect(readFileSync(join(root, 'docs/e2e/site.spec.ts'), 'utf8')).toContain(`test.describe(\`${filters[0]?.[1]}`);
+    // A red half makes the job red and does not stop the other one, and neither clears the results of the other.
+    for (const run of runs) expect(run).toMatch(/ \|\| status=1$/);
+    expect(jobs.get('e2e-site')).toMatch(/^\s+exit \$status$/m);
+    expect(new Set(runs.map((run) => /--output (\S+)/.exec(run)?.[1])).size).toBe(2);
+  });
+
+  it('no test of the site is skipped by its engine: a skipped test counts for a part, a tag does not', () => {
+    expect(readFileSync(join(root, 'docs/e2e/site.spec.ts'), 'utf8')).not.toMatch(/test\.skip\(/);
   });
 
   it('the name of each job shows its engine and its part', () => {

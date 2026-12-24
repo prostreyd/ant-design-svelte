@@ -193,7 +193,14 @@ jobs:
           BASE_PATH: /ant-design-svelte
 
       - name: Test the documentation site (${{ matrix.engine }} ${{ matrix.shard }})
-        run: npm run test:e2e -w docs -- --project=${{ matrix.engine }} --shard=${{ matrix.shard }}
+        # Two runs, so that every part gets its share of the slow group "every page, …" and its share of the rest: `--shard` counts
+        # tests, not minutes, and with one run the first part of Firefox took 16 minutes and the last one 7 (2026-12-24). A red first
+        # run does not stop the second one, and each keeps its results in a folder of its own.
+        run: |
+          status=0
+          npm run test:e2e -w docs -- --project=${{ matrix.engine }} --shard=${{ matrix.shard }} --grep "every page," --output test-results/pages || status=1
+          npm run test:e2e -w docs -- --project=${{ matrix.engine }} --shard=${{ matrix.shard }} --grep-invert "every page," --output test-results/rest || status=1
+          exit $status
         env:
           BASE_PATH: /ant-design-svelte
           # See the HOME of the library job above: Firefox does not start in a container without it.
