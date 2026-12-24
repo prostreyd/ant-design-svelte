@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-24
+
 ### Fixed
 
 - `Menu`: the server HTML of a horizontal menu no longer holds a NUL character, which HTML does not allow. The menu itself worked.
