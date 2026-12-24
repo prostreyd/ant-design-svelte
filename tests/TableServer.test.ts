@@ -21,11 +21,12 @@ const columns = [
 ];
 
 describe('Table on the server', () => {
-  const [plain, markup, virtual, selected] = renderOnServer([
+  const [plain, markup, virtual, selected, separated] = renderOnServer([
     { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, 'aria-label': 'People' } },
     { file: 'tests/fixtures/TableMarkupHarness.svelte', props: {} },
     { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, virtual: true, scroll: { y: 200 }, pagination: false } },
-    { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, rowSelection: { defaultSelectedRowKeys: ['1'] } } }
+    { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, rowSelection: { defaultSelectedRowKeys: ['1'] } } },
+    { file: 'tests/fixtures/TableRowIdsHarness.svelte', props: {} }
   ]);
 
   it('the header and the ten rows of the first page are in the HTML', () => {
@@ -53,5 +54,18 @@ describe('Table on the server', () => {
 
   it('a default selection is drawn checked', () => {
     expect(selected).toContain('ads-table-row-selected');
+  });
+
+  it('the ids of an open row and of rows with one key are written without a control character, and stay apart', () => {
+    expect(separated).toContain('About Ann');
+    // A NUL is not allowed in HTML: a parser reads U+FFFD in its place, and tools take the page for a binary file.
+    expect(separated).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
+    const written = [...separated!.matchAll(/data-row-id="([^"]*)"/g)].map((match) => match[1]);
+    const host = document.createElement('div');
+    host.innerHTML = separated!;
+    const read = [...host.querySelectorAll<HTMLElement>('tr[data-row-id]')].map((row) => row.dataset.rowId);
+    expect(read).toEqual(written);
+    expect(read).toHaveLength(4);
+    expect(new Set(read).size).toBe(4);
   });
 });

@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 ### Fixed
 
 - `Menu`: the server HTML of a horizontal menu no longer holds a NUL character, which HTML does not allow. The menu itself worked.
+- `Table`: the same in the HTML of an expanded row and of rows with one key.
 
 ## [0.35.4] - 2026-12-24
 

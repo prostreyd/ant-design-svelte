@@ -407,6 +407,12 @@
     hasChildren: boolean;
   }
 
+  /**
+   * Between the parts of the id of a row. A character of the private use area, so that a key of an application does not hold
+   * it. The ids go into the HTML (`data-row-id`), where a control character is not allowed.
+   */
+  const ID_SEPARATOR = '\uE000';
+
   const rows = $derived.by(() => {
     const result: Row[] = [];
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
@@ -416,7 +422,7 @@
         const place = prefix ? `${prefix}-${index}` : String(index);
         const key = recordKey(processedRecord, index, place);
         let id = `${typeof key}:${String(key)}`;
-        if (ids.has(id)) id = `${id}\u0000${place}`;
+        if (ids.has(id)) id = `${id}${ID_SEPARATOR}${place}`;
         ids.add(id);
         // The app's own object, not the sorted copy; a record without a key of its own has only its place, which sorting
         // changes, so it is drawn as it comes.
@@ -444,7 +450,7 @@
     for (const row of rows) {
       list.push({ id: row.id, row, expandedContent: false });
       if (rowExpandMode && row.expandable && (row.expanded || expandable?.forceRender)) {
-        list.push({ id: `${row.id}\u0000expanded`, row, expandedContent: true });
+        list.push({ id: `${row.id}${ID_SEPARATOR}expanded`, row, expandedContent: true });
       }
     }
     return list;
@@ -1581,7 +1587,7 @@
   <tr
     class={classList('ads-table-expanded-row', `ads-table-expanded-row-level-${row.level + 1}`, extra)}
     hidden={!row.expanded}
-    data-row-id={`${row.id}\u0000expanded`}
+    data-row-id={`${row.id}${ID_SEPARATOR}expanded`}
     data-vlist-index={at}
     aria-rowindex={at !== undefined ? headerRowCount + at + 1 : undefined}
     {@attach at !== undefined ? view.watched : undefined}

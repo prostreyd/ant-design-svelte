@@ -531,3 +531,4 @@ checked**.
 - **The title and the footer** wrap a word longer than the table. **The buttons of a filter** go to a second line when their texts
   are long.
 - **Left as it is:** a word longer than its column makes a table without a fixed layout wider, in a cell and in an expanded row.
+- **Ids of rows** (`data-row-id`) join their parts with U+E000; a NUL stood there until 2026-12-24 and is not allowed in HTML (`tests/TableServer.test.ts`).
