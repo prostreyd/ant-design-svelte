@@ -138,6 +138,12 @@ describe('the e2e jobs of the CI go by engine', () => {
     expect(readFileSync(join(root, 'docs/e2e/site.spec.ts'), 'utf8')).not.toMatch(/test\.skip\(/);
   });
 
+  it.each(['playwright.config.ts', 'docs/playwright.config.ts'])('a test that passes only when it is run again makes the CI red: %s', (file) => {
+    expect(readFileSync(join(root, file), 'utf8')).toMatch(/^\s+failOnFlakyTests: !!process\.env\.CI,$/m);
+    // Nor does a job switch it off or repeat more.
+    expect(steps).not.toMatch(/--retries|--fail-on-flaky-tests|continue-on-error/);
+  });
+
   it('the name of each job shows its engine and its part', () => {
     expect(jobs.get('e2e-library')).toMatch(/name: e2e-library \(\$\{\{ matrix\.engine \}\} \$\{\{ matrix\.shard \}\}\)/);
     expect(jobs.get('e2e-site')).toMatch(/name: e2e-site \(\$\{\{ matrix\.engine \}\} \$\{\{ matrix\.shard \}\}\)/);

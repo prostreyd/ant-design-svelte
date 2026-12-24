@@ -13,7 +13,9 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // The second run only tells an unstable test ("flaky") from a broken one: both make the CI red.
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   reporter: [['list']],
   use: { baseURL: url, trace: 'retain-on-failure' },
   // Every test runs in all three engines, except the ones tagged `@chromium`.
