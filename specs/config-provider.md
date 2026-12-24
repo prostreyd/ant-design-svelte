@@ -134,7 +134,7 @@ new feature, is reserved (last column). Checked against the React API tables on 
 | `alert` | Alert | `variant`, `closable`, `closeIcon`, `successIcon`, `infoIcon`, `warningIcon`, `errorIcon` (the icons exist only in the key) | |
 | `badge` | Badge | — | |
 | `ribbon` | BadgeRibbon | — | |
-| `button` | Button (no `classNames` / `styles` yet) | `shape` | `color`, `variant`, `loadingIcon`, `autoInsertSpace` (not taken) |
+| `button` | Button | `shape`, `color`, `variant` (for a button without a `type`; `specs/button.md`, B8), `loadingIcon` (only in the key; `loading.icon` of a button wins) | `autoInsertSpace` (not taken) |
 | `card` | Card | `variant` | |
 | `cardMeta` | CardMeta | — | |
 | `checkbox` | Checkbox | — | |
@@ -344,10 +344,12 @@ Decided 2026-12-18.
 
 ## Список тестов
 
+- `tests/componentRegistry.ts`: one entry per exported component, read by the table tests below and by `tests/commonProps.test.ts`:
+  the props it is drawn with, the settings it takes, its key, or the reason why not.
 - `tests/configMerge.test.ts`: C1, C2, C13 (merging of settings, nested keys, `pick`).
 - `tests/ConfigProvider.test.ts` (fixtures `ConfigProviderHarness`, `ConfigProbe`): C2–C4, C10, C11, C12, `getConfig`, axe,
   server render and hydration with the original DOM nodes and token values.
-- `tests/ConfigProviderDefaults.test.ts` (fixture `ConfigWrap`): C1, C7, C8, C8a, C8b for every component listed there,
+- `tests/ConfigProviderDefaults.test.ts` (fixture `ConfigWrap`): C1, C7, C8, C8a, C8b for every component that takes the setting,
   by comparison with the component's own prop. C11 checks the inherited width of an open Select after an invalid override.
 - `tests/ConfigProviderKeys.test.ts`: C13 for every key: look, part by part, own class after the key's, every default of
   the table of keys.
@@ -355,11 +357,10 @@ Decided 2026-12-18.
   without a host (C12, C13).
 - `tests/ConfigProviderLocale.test.ts` (fixture `ConfigFormHarness`): C6 for every component with texts, C1 for texts, a
   part of a language, nested form validation messages, the English package draws what no provider draws, the three packages have the same keys.
-- C3 for every row of `ConfigProviderDefaults` and `ConfigProviderKeys`: the setting changed in place and removed, the
+- C3 for every component of `ConfigProviderDefaults` and `ConfigProviderKeys`: the setting changed in place and removed, the
   element stays the same node and draws its own default again.
-- `tests/ConfigProviderCoverage.test.ts`: every exported component with `size`, `disabled` or `variant` has a row in
-  `ConfigProviderDefaults`, every component a key and a row in `ConfigProviderKeys`, every reader of the language a case,
-  or a reason in its lists (rule 5.6).
+- `tests/ConfigProviderCoverage.test.ts`: every exported component with `size`, `disabled` or `variant` has the setting
+  in the registry, every component a key, every reader of the language a case, or a reason there (rule 5.6).
 - `tests/configTheme.test.ts`: C9 (the table `themeMap.ts` is the one of `tokens.css`, the default seeds give the values of
   `tokens.css`, sizes, `motion`, wrong tokens, the palette mark, the wrapper values).
 - `tests/tokens.test.ts`, `tests/docs/*-page.test.ts` (with `tests/docs/providerDefaults.ts`): the defaults of the

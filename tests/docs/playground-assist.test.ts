@@ -74,8 +74,8 @@ describe('the API of the components', () => {
     const ru = await apiOf('Button', 'ru');
     const type = en!.props.find((prop) => prop.name === 'type')!;
     expect(type).toMatchObject({ type: "'primary' | 'default' | 'dashed' | 'text' | 'link'", default: "'default'" });
-    expect(type.description).toBe('Visual style of the button.');
-    expect(ru!.props.find((prop) => prop.name === 'type')!.description).toBe('Визуальный стиль кнопки.');
+    expect(type.description).toBe('A short name for a pair of <code>color</code> and <code>variant</code>.');
+    expect(ru!.props.find((prop) => prop.name === 'type')!.description).toBe('Короткая запись пары <code>color</code> и <code>variant</code>.');
     // A row of several names gives each its own entry; a group of native attributes gives none.
     expect(en!.props.map((prop) => prop.name)).toEqual(expect.arrayContaining(['target', 'rel', 'download', 'form', 'name', 'value']));
     expect(en!.props.some((prop) => prop.name.includes(' '))).toBe(false);

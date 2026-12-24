@@ -3,7 +3,7 @@ import type { DatePickerLocale } from '../internal/picker-core/locale.js';
 import type { LocaleSections } from '../internal/config/locale.js';
 import type { AlertGlobalConfig, AlertProps } from '../Alert/types.js';
 import type { BadgeProps, BadgeRibbonProps } from '../Badge/types.js';
-import type { ButtonProps } from '../Button/types.js';
+import type { ButtonGlobalConfig, ButtonProps } from '../Button/types.js';
 import type { CardMetaProps, CardProps } from '../Card/types.js';
 import type { CheckboxProps } from '../Checkbox/types.js';
 import type { DatePickerProps, DateRangePickerProps } from '../DatePicker/types.js';
@@ -85,7 +85,7 @@ export interface ConfigProviderComponents {
   alert?: Key<AlertProps, 'closable' | 'variant'> & AlertGlobalConfig;
   badge?: Key<BadgeProps>;
   ribbon?: Key<BadgeRibbonProps>;
-  button?: Key<ButtonProps, 'shape'>;
+  button?: Key<ButtonProps, 'shape'> & ButtonGlobalConfig;
   card?: Key<CardProps, 'variant'>;
   cardMeta?: Key<CardMetaProps>;
   checkbox?: Key<CheckboxProps>;

@@ -1,15 +1,15 @@
 // The defaults a ConfigProvider (and a Form) gives to the components inside (specs/config-provider.md, C1, C7, C8, Q6):
 // a component inside a provider is drawn as the same component given the same value as its own prop. The comparison is
 // a signature of the drawn elements (classes of the library, disabled and readonly states), so the test does not depend
-// on how each component names its sizes.
+// on how each component names its sizes. The components and the settings they take are in componentRegistry.ts.
 import { cleanup, render, waitFor } from '@testing-library/svelte';
 import { installMatchMedia } from './helpers/matchMedia';
 import { tick, type Component } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as library from '../src/lib/index';
+import { REGISTRY, type Props } from './componentRegistry';
 import ConfigWrap from './fixtures/ConfigWrap.svelte';
 
-type Props = Record<string, unknown>;
 const lib = library as unknown as Record<string, Component<Props>>;
 
 const options = [
@@ -17,38 +17,16 @@ const options = [
   { label: 'Two', value: 'two' }
 ];
 
-/** Each component with the props it needs to draw, and which settings it takes. */
-const CASES: Array<{ name: string; props?: Props; size?: string[]; disabled?: boolean; variant?: boolean }> = [
-  { name: 'Button', props: {}, size: ['small', 'large'], disabled: true },
-  { name: 'Input', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'InputTextArea', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'InputOTP', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'InputPassword', disabled: true },
-  { name: 'InputSearch', size: ['small', 'large'], disabled: true },
-  { name: 'Select', props: { options }, size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'DatePicker', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'DateRangePicker', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'TimePicker', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'TimeRangePicker', size: ['small', 'large'], disabled: true, variant: true },
-  { name: 'Checkbox', disabled: true },
-  { name: 'CheckboxGroup', props: { options }, disabled: true },
-  { name: 'Radio', disabled: true },
-  { name: 'RadioButton', disabled: true },
-  { name: 'RadioGroup', props: { options, optionType: 'button' }, size: ['small', 'large'], disabled: true },
-  { name: 'Switch', size: ['small'], disabled: true },
-  { name: 'Pagination', props: { total: 50 }, size: ['small', 'large'] },
-  { name: 'Card', props: { title: 'Title' }, size: ['small'] },
-  { name: 'Tabs', props: { items: [{ key: 'a', label: 'A' }] }, size: ['small', 'large'] },
-  {
-    name: 'Table',
-    props: { columns: [{ title: 'Name', dataIndex: 'name', key: 'name' }], dataSource: [{ key: '1', name: 'Ann' }] },
-    size: ['small', 'medium']
-  },
-  { name: 'Spin', size: ['small', 'large'] },
-  { name: 'SkeletonAvatar', size: ['small', 'large'] },
-  { name: 'SkeletonButton', size: ['small', 'large'] },
-  { name: 'SkeletonInput', size: ['small', 'large'] }
-];
+/** Each component that takes a setting, with the props it needs to draw. A string in the registry says why it takes none. */
+const CASES = Object.entries(REGISTRY)
+  .map(([name, { props = {}, inProvider = props, size, disabled, variant }]) => ({
+    name,
+    props: inProvider,
+    size: Array.isArray(size) ? size : [],
+    disabled: disabled === true,
+    variant: variant === true
+  }))
+  .filter(({ size, disabled, variant }) => size.length > 0 || disabled || variant);
 
 /** What the component looks like: every element's library classes and its disabled, readonly and pressed state. */
 function signature(ignore?: string): string {
@@ -78,7 +56,7 @@ function drawn(name: string, props: Props, wrap: { config?: Props; form?: Props;
 afterEach(() => cleanup());
 
 describe('ConfigProvider: C7 componentSize', () => {
-  for (const { name, props = {}, size = [] } of CASES) {
+  for (const { name, props, size } of CASES) {
     for (const value of size) {
       it(`C7: ${name} in a provider of ${value} is drawn as ${name} with size ${value}`, () => {
         const own = drawn(name, { ...props, size: value });
@@ -135,7 +113,7 @@ describe('ConfigProvider: C7 componentSize', () => {
 });
 
 describe('ConfigProvider: C8 componentDisabled', () => {
-  for (const { name, props = {}, disabled } of CASES) {
+  for (const { name, props, disabled } of CASES) {
     if (!disabled) continue;
     it(`C8: ${name} in a disabled provider is drawn as a disabled ${name}`, () => {
       const own = drawn(name, { ...props, disabled: true });
@@ -177,7 +155,7 @@ it('C11: in production Select keeps the outer popup width when an inner width is
 });
 
 describe('ConfigProvider: variant', () => {
-  for (const { name, props = {}, variant } of CASES) {
+  for (const { name, props, variant } of CASES) {
     if (!variant) continue;
     it(`${name} in a provider of variant filled is drawn as ${name} with variant filled`, () => {
       const own = drawn(name, { ...props, variant: 'filled' });
@@ -200,7 +178,7 @@ describe('ConfigProvider: C3 a change of the setting, and its removal, for every
     setting === 'size' ? [size[0], size[1] ?? 'medium'] : setting === 'disabled' ? [true, false] : ['filled', 'borderless'];
   const configOf = { size: 'componentSize', disabled: 'componentDisabled', variant: 'variant' } as const;
 
-  for (const { name, props = {}, size = [], disabled, variant } of CASES) {
+  for (const { name, props, size, disabled, variant } of CASES) {
     const settings = [size.length > 0 && 'size', disabled && 'disabled', variant && 'variant'].filter(Boolean) as Array<'size' | 'disabled' | 'variant'>;
     for (const setting of settings) {
       it(`C3: ${name}: a change of ${configOf[setting]} reaches it in place, and its removal brings back its own default`, async () => {

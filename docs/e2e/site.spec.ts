@@ -6683,7 +6683,7 @@ test.describe('Playground page', () => {
     const tip = page.locator('.cm-tooltip-hover .pl-tip');
     await expect(tip.locator('.pl-tip-name')).toHaveText('type');
     await expect(tip.locator('.pl-tip-type')).toHaveText("'primary' | 'default' | 'dashed' | 'text' | 'link'");
-    await expect(tip).toContainText('Visual style of the button.');
+    await expect(tip).toContainText('A short name for a pair of color and variant.');
     await expect(tip.locator('.pl-tip-default')).toHaveText("Default: 'default'");
     await expect(tip.getByRole('link', { name: 'Button on its page' })).toHaveAttribute('href', /components\/button\/#api$/);
   });
@@ -6808,7 +6808,7 @@ test.describe('Playground page', () => {
     }
     // A new tab: the page of the component stays where it was.
     const [tab] = await Promise.all([page.context().waitForEvent('page'), links.nth(1).click()]);
-    await expect(tab).toHaveURL(/playground\/\?example=button\/sizes$/);
+    await expect(tab).toHaveURL(new RegExp(`/playground/\\?example=button/${demos[1].slug}$`));
     await expect(frame(tab).locator('.ads-btn').first()).toBeVisible();
     await expect(page).toHaveURL(/components\/button\/$/);
   });

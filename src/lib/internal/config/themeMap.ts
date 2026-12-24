@@ -49,7 +49,11 @@ export const COLOR_MAP: Readonly<Record<'colorPrimary' | 'colorError' | 'colorLi
     ['--ads-picker-range-bg', 'L0', 'D0'],
     ['--ads-tree-node-selected-bg', 'L0', 'D2'],
     ['--ads-table-row-selected-bg', 'L0', 'D2'],
-    ['--ads-table-row-selected-hover-bg', 'L1', 'D2+D3']
+    ['--ads-table-row-selected-hover-bg', 'L1', 'D2+D3'],
+    ['--ads-button-primary-bg-color', 'L5', 'L3'],
+    ['--ads-button-primary-bg', 'L0', 'D0'],
+    ['--ads-button-primary-bg-hover', 'L1', 'D1'],
+    ['--ads-button-primary-bg-active', 'L2', 'D2']
   ],
   colorError: [
     ['--ads-color-danger', 'L5', 'L4'],
@@ -81,6 +85,10 @@ export const COLOR_MAP: Readonly<Record<'colorPrimary' | 'colorError' | 'colorLi
     ['--ads-tag-error-border', 'L2', 'L9+D1'],
     ['--ads-tag-error-color', 'L5', 'L4+D6'],
     ['--ads-tag-error-solid-bg', 'L5', 'L6+L7'],
+    ['--ads-button-danger-bg-color', 'L5', 'L4'],
+    ['--ads-button-danger-bg', 'L0', 'D0'],
+    ['--ads-button-danger-bg-hover', 'L0+L2', 'D1'],
+    ['--ads-button-danger-bg-active', 'L2', 'D2'],
     ['--ads-badge-status-error', 'L5', 'D5']
   ],
   colorLink: [

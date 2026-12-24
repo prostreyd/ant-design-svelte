@@ -11,10 +11,12 @@ source code. The React documentation reported Ant Design 6.7.0 when checked on
 | Prop / callback | Svelte type | Default | Contract |
 |---|---|---|---|
 | `type` | `'primary' \| 'default' \| 'dashed' \| 'text' \| 'link'` | `'default'` | Selects the visual style. |
+| `color` | `'default' \| 'primary' \| 'danger'` or one of the 13 presets | — | The color (B5, B7). |
+| `variant` | `'outlined' \| 'dashed' \| 'solid' \| 'filled' \| 'text' \| 'link'` | — | The surface (B5, B7). |
 | `size` | `'large' \| 'medium' \| 'middle' \| 'small'` | `'medium'` | `medium` follows the current React API; `middle` remains a compatibility alias. |
 | `shape` | `'default' \| 'circle' \| 'round'` | `'default'` | Controls the shape. |
 | `disabled` | `boolean` | `false` | Prevents button activation. A disabled or loading anchor is rendered without `href`, so it cannot navigate, and leaves the tab order. |
-| `loading` | `boolean \| { delay: number }` | `false` | Shows an accessible-hidden spinner immediately or after a finite, non-negative delay in milliseconds. Once loading is shown the control ignores activation but is not natively disabled, so a focused button keeps focus. |
+| `loading` | `boolean \| { delay?: number; icon?: Snippet }` | `false` | Shows an accessible-hidden spinner, or `icon`, immediately or after a finite, non-negative delay in milliseconds, in the place of the button's `icon`. Once loading is shown the control ignores activation but is not natively disabled, so a focused button keeps focus. |
 | `danger` | `boolean` | `false` | Applies danger styling. |
 | `ghost` | `boolean` | `false` | Transparent surface for `default`, `dashed`, and `primary`; text and border colors stay those of the type and `danger`. No visual change for `text` and `link`. Text contrast is guaranteed on the page background only; the surface under a ghost button is the consumer's responsibility. |
 | `block` | `boolean` | `false` | Fills the available width. |
@@ -22,11 +24,15 @@ source code. The React documentation reported Ant Design 6.7.0 when checked on
 | `target` | `string` | — | Native anchor target. |
 | `htmlType` | `'button' \| 'submit' \| 'reset'` | `'button'` | Native button type; ignored when rendering an anchor. |
 | `icon` | `Snippet` | — | Icon snippet, hidden from assistive technology. |
-| `iconPlacement` | `'start' \| 'end'` | `'start'` | Positions the icon snippet. |
+| `iconPlacement` | `'start' \| 'end'` | `'start'` | Side of the icon snippet and of the spinner. |
 | `children` | `Snippet` | — | Label or other button content. |
+| `classNames` / `styles` | records of `root`, `icon`, `content`, `loadingIcon` | — | Extra classes and inline styles of the parts (B2). |
 | `class` | `string` | — | Extra class appended to the component's classes. |
+| `style` | `string` | — | Inline style of the root; `styles.root` comes after it. |
 | Native attributes | `HTMLButtonAttributes` or `HTMLAnchorAttributes` | — | Forwarded to the selected native element, including `tabindex`, ARIA, and form/link attributes. The component's own `loading`/`disabled` state takes priority over a consumer `aria-busy`, `aria-disabled`, or `tabindex`; otherwise the consumer value is kept. |
 | `onclick` | `(event: MouseEvent) => void` | — | Called once for an enabled click; suppressed while disabled or loading. |
+
+Methods: `focus(options?: FocusOptions)` and `blur()` (B1).
 
 `loading.delay` must be a finite, non-negative number of milliseconds. An invalid value
 follows the invalid-option rule below (error in development, immediate loading in production). A pending
@@ -47,7 +53,7 @@ expires.
 - `iconPlacement` defaults to `start`; only `start` and `end` are accepted.
 - The legacy `middle` size value maps to the `medium` appearance.
 - A custom `class` is appended, not substituted for the component's classes.
-- Enum props (`type`, `size`, `shape`, `htmlType`, `iconPlacement`) and `loading.delay`
+- Enum props (`type`, `color`, `variant`, `size`, `shape`, `htmlType`, `iconPlacement`) and `loading.delay`
   reject values outside their contract. During development and in tests (anything but a
   production build) the component throws a `RangeError`, so the mistake is found early.
   In a production build it falls back to the documented default (`default`, `medium`,
@@ -143,6 +149,74 @@ cursor.
 - `disabled` with `loading` looks disabled, as before.
 - The class `ads-btn-disabled` is set by `disabled` only; before, a loading button had it too. `ads-btn-loading` is unchanged.
 
+## Extension before 1.0 (accepted by the owner on 2026-12-24)
+
+Scope chosen by the owner on 2026-12-24: both parts before 1.0, with all 13 preset colors. Sources: the documentation of React,
+Vue and Angular, and the public React demo observed as a black box in Chromium (computed styles, light theme). The implementation
+source of Ant Design was not read.
+
+### Release 1: methods, parts, loading (implemented)
+
+- **B1.** `focus(options?)` and `blur()` on the component, for the button and the link.
+- **B2.** `classNames` and `styles` with the parts `root`, `icon`, `content`, `loadingIcon` (the contract reserved below). Records only,
+  not the function form of React, as in the other components. The `button` key of ConfigProvider takes both.
+- **B3.** `loading` takes `boolean | { delay?: number; icon?: Snippet }`; `delay` becomes optional. The `button` key of
+  ConfigProvider takes `loadingIcon`; the button's own icon wins. This replaces the refusal of `loading.icon` below.
+- **B4.** While loading, the spinner stands in place of the icon, at the icon's side, and a button with an icon keeps its width
+  (observed in React: 141 px before and after). A button without an icon grows by the spinner, as in React (97 to 119 px).
+  This changes the released behavior, which shows both.
+  The spinner lies over the hidden icon, centered on it, so the width holds for an icon of any size from 10 px, in every size
+  of the button, in both directions. An icon that draws nothing gets 10 px. The spinner is 14 px with its border (it was 18 px).
+  Without an icon it stands at the side `iconPlacement` names, in a place that holds an empty line of text: a button in a line of
+  the page grows, but does not move up or down (`e2e/button.spec.ts`, "in a line of text"). The icon is not mounted again.
+- **B4a.** Forced colors: the ring of the spinner keeps its open side, and a disabled link takes `GrayText`.
+
+### Release 2: `color` and `variant` (implemented)
+
+- **B5.** `variant`: `outlined`, `dashed`, `solid`, `filled`, `text`, `link`. `color`: `default`, `primary`, `danger` and the 13
+  names of `internal/presetColors.ts`. An unknown value follows the invalid-option rule. No free CSS color.
+- **B6.** `type` and `danger` are shorthands: `default` = default + outlined, `primary` = primary + solid, `dashed` = default +
+  dashed, `text` = default + text, `link` = primary + link; `danger` = the color `danger`.
+- **B7.** Each axis is resolved alone: `color`, then `danger`, then `type`; `variant`, then `type`. So `type="primary" color="green"`
+  is a solid green button. `variant="solid"` with no color from any source is primary (React 6.4). The result of React for such
+  mixed calls is not documented and was not checked.
+- **B8.** The `button` key of ConfigProvider takes `color` and `variant`. The button's own `color`, `variant`, `type` and `danger` win.
+- **B9.** `ghost` applies to `solid`, `outlined` and `dashed`: a transparent surface with text and border in the color.
+- **B10.** States, by steps of the palette (observed): solid 6, hover 5, pressed 7; outlined, dashed and link the same steps for text
+  and border; filled has text 6 on fill 1, hover 2, pressed 3; text has fill 1 on hover and 3 when pressed. The gray filled button is
+  4 %, 6 % and 15 % black; the gray solid one is black, 75 % and 95 %.
+- **B11.** Contrast: 4.5:1 for every text in the dark theme and with `tokens-accessible.css`, as for the present types.
+
+- **B12.** Tokens of an application's own text color: `--ads-button-color`, `--ads-button-color-hover`, `--ads-button-color-active`
+  (the last two fall back to the first). Unset, nothing changes; a disabled button stays gray; they are inherited, so they may stand
+  on a parent. The contrast of a color given this way is the application's.
+
+How it is built:
+
+- An explicit `type="default"` names the default color and the outlined variant, so it also wins over the key of ConfigProvider
+  and makes `variant="solid"` a black button; a `type` that is not given names nothing.
+- A preset has ten tokens, `--ads-button-<name>-` with `solid`, `solid-hover`, `solid-active`, `solid-color`, `text`, `text-hover`,
+  `text-active`, `bg`, `bg-hover`, `bg-active`. The dark theme and `tokens-accessible.css` move along the same palette until every
+  text reaches 4.5:1 (`tests/tokens.test.ts`). There the text of a `filled` primary or danger button is darker than their other
+  text (`--ads-button-primary-bg-color`, `--ads-button-danger-bg-color`).
+- The light fills of `primary` and `danger` and the text on them follow `theme.token.colorPrimary` and `colorError` of a ConfigProvider
+  (`internal/config/themeMap.ts`, `tests/configTheme.test.ts`); a preset does not.
+- `danger` with `type="text"` gets the light red fill of B10 under the pointer; before, a gray one.
+- The classes `ads-btn-variant-*` and `ads-btn-color-*` carry the look. `ads-btn-<type>` and `ads-btn-danger` stay and name the props.
+
+### Decisions (the owner accepted every proposal on 2026-12-24)
+
+- **Q1. Text on a solid preset.** React writes white on the observed fills; by calculation that is 2.2:1 on cyan and 1.4:1 on yellow.
+  Proposed: white on red, volcano, magenta, pink, blue, geekblue and purple (3.3:1 or more at rest), black on yellow, gold, lime,
+  orange, green and cyan (8.8:1 or more at rest).
+- **Q2. Border of a default or dashed `danger` button.** React: red `#ff4d4f` at rest. Ours: gray. Proposed: red.
+- **Q3. Shadow.** React draws a faint `0 2px 0` shadow under solid, outlined and dashed buttons. Ours: none. Proposed: leave it out.
+- **Q5. Preset text without a solid fill** (outlined, dashed, filled, text, link; light theme). React: step 6, which is 1.4:1 for yellow on
+  white. Proposed: step 7 at rest, 6 on hover, 8 when pressed, as the text of the Tag. Yellow stays low (2.1:1) without
+  `tokens-accessible.css`. This replaces the steps of B10 for the presets.
+- **Q4. Screen reader row of the quality matrix.** Proposed: `test` (`screen-reader/button.spec.ts` exists); the matrix is written with
+  release 1.
+
 ## Scope v1.0
 
 - **Ядро (React ∩ Vue):** `type`, `danger`, `ghost`, `block`, `disabled`,
@@ -151,24 +225,12 @@ cursor.
 - **Дешёвые React-дополнения (≤ 1 дня):** `iconPlacement` (`start`/`end`),
   estimated at under one day; Vue provides icon content but not the same
   placement prop.
-- **Зарезервировано на v1.1 (contract, not implemented):**
-  - `color?: 'default' | 'primary' | 'danger' | PresetColor`, where
-    `PresetColor` is `'blue' | 'purple' | 'cyan' | 'green' | 'magenta' |
-    'pink' | 'red' | 'orange' | 'yellow' | 'volcano' | 'geekblue' | 'lime' |
-    'gold'`. `color` selects the palette; an explicit value takes precedence
-    over the `danger` shorthand.
-  - `variant?: 'outlined' | 'dashed' | 'solid' | 'filled' | 'text' | 'link'`.
-    If omitted, the current `type` behavior remains unchanged; when supplied,
-    `variant` selects the surface treatment.
-  - `classNames?: Partial<Record<'root' | 'icon' | 'content' | 'loadingIcon', string>>`;
-    classes are appended to those semantic elements.
-  - `styles?: Partial<Record<'root' | 'icon' | 'content' | 'loadingIcon', Record<string, string | number>>>`;
-    inline styles apply to those elements and override their token-based values.
+- **Добавлено до 1.0:** `focus()`, `blur()`, `classNames`, `styles`, `loading.icon` (B1–B4); `color`, `variant` and the text color
+  variables (B5–B12).
 - **Не берём:** `autoInsertSpace`. It relies on interpreting two Chinese
   characters inside rendered React-node content. Svelte children are snippets
   and cannot be inspected reliably without fragile DOM mutation; consumers can
-  provide explicit whitespace. A separate React `loading.icon` value is also
-  not copied; Svelte's snippet API is the composition mechanism.
+  provide explicit whitespace.
 
 ## Расхождения семантики React / Vue
 
@@ -176,10 +238,10 @@ cursor.
 |---|---|---|---|
 | `size` | `large \| medium \| small`, default `medium` | `large \| middle \| small`, default `middle` | Use React's `medium`; retain `middle` as a compatibility alias. |
 | `type` | `primary \| dashed \| link \| text \| default` | Also documents `ghost` as a type value | Keep the React `type` values; use the shared `ghost` boolean prop. |
-| `loading` | `boolean \| { delay, icon }` | `boolean \| { delay }` | Implement the shared delay contract. Use Svelte snippets rather than copying the React-node icon API. |
+| `loading` | `boolean \| { delay, icon }` | `boolean \| { delay }` | The React contract; `icon` is a snippet (B3). |
 | Icon content / placement | React node, `iconPlacement: start \| end` | Vue slot; no matching placement prop in its public API table | Use Svelte snippets and add `iconPlacement` as a low-cost React addition. |
 | Link rendering | `href` and `target` | `href` and `target` | Use native anchor rendering for both. |
-| Semantic styling | `classNames` and `styles` are public in React 6 | Not listed as equivalent API in the Vue page | Reserve additive Svelte contracts for v1.1; do not claim these are cheap. |
+| Semantic styling | `classNames` and `styles` are public in React 6 | Not listed as equivalent API in the Vue page | Records of the four parts, not the function form (B2). |
 | Native attributes | Documents native button attributes | Explicitly accepts native button props | Forward the corresponding Svelte native attributes. |
 
 ## Анализ Angular
@@ -198,8 +260,6 @@ of the Svelte API. Native button behavior is used where the semantics match.
 - `iconPlacement` is a small additive option and uses the public React values.
 - `autoInsertSpace` is not implemented because Svelte snippets are opaque
   render functions; mutating their generated DOM to infer text is fragile.
-- `color`, `variant`, `classNames`, and `styles` are deferred to keep v1.0
-  styling scope bounded. Their names and initial contracts are reserved above.
 - `tokens.css` contains only tokens that components consume or that belong to the Ant Design
   base scale. Tokens used only by the documentation site live in `docs/src/docs/styles/site.css` under
   `--s-*` and `--logo-*`, so they are not part of the published contract. The stylesheet does not set
@@ -249,10 +309,30 @@ of the Svelte API. Native button behavior is used where the semantics match.
   `danger` hover palette, `ghost` states, focus retention when loading starts, a disabled anchor
   not opening on middle click, and `prefers-reduced-motion`.
 
+- B1–B4: `tests/Button.test.ts` ("Button: focus() and blur()", "classNames and styles", "the loading icon"),
+  `tests/ConfigProviderKeys.test.ts`, `tests/commonProps.test.ts`, and `e2e/button.spec.ts` ("the place of the spinner": three sizes,
+  five icon sizes, both sides, both directions; "forced colors and touch").
+- B5–B12, Q1, Q2, Q5: `tests/Button.test.ts` ("color and variant"), `tests/tokens.test.ts` ("Button color tokens": the contrast of every
+  preset, variant and state), `tests/ConfigProviderKeys.test.ts`, `e2e/button.spec.ts` ("color and variant": what each variant paints
+  in three states, the contrast of all 144 combinations in both themes, the red border, the text color of the application).
+
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/Button.test.ts` (native button and link, names, `aria-busy`, `aria-disabled`, keys, axe) |
+| Forced colors | test | `e2e/button.spec.ts` (loading not dimmed, the ring of the spinner, a disabled link) |
+| IME | n/a | a button takes no text input, so nothing is composed in it |
+| Touch | test | `e2e/button.spec.ts` (one tap is one click, none while loading) |
+| Browsers | test | `e2e/button.spec.ts` (Chromium, Firefox, WebKit) |
+| Browser floor | test | `npm run test:floor` |
+| Screen reader | test | `screen-reader/button.spec.ts` (Orca with Firefox); NVDA, JAWS and VoiceOver are not checked |
+
 ## Mutation testing
 
 `npm run test:mutation` applies one mutation at a time to `Button.svelte`, runs the unit
-tests for each, and reports survivors. Current result: 100% (92 of 92 killed; the enum check
+tests for each, and reports survivors. Last result (2026-12-24, with B1–B12): 100% (106 of 106 killed, all by
+`tests/Button.test.ts` alone; the enum check
 moved to `src/lib/internal/options.ts`, shared with Switch, and is covered by `tests/internal.test.ts`). The score
 depends on the code around each mutation, so re-run it after editing the component; an
 earlier version of this component had one equivalent survivor (the initial value of
@@ -262,11 +342,11 @@ earlier version of this component had one equivalent survivor (the initial value
 
 Rule 5.5 of the rules for AI assistants: what this component uses besides its own files.
 
-No component. Primitive: `internal/compact`. In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). Shared helpers from `src/lib/internal/` (`env`, `options`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
+No component. Primitive: `internal/compact`. In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). Shared helpers from `src/lib/internal/` (`env`, `options`, `presetColors`, `semantic`): small functions with no stable API; they are not dependencies in the sense of rule 5.5.
 - **`internal/config`** (2026-12-18, with ConfigProvider): `size` and `disabled` default to the `componentSize` and `componentDisabled` of the providers above (a ConfigProvider, a Form) (`specs/config-provider.md`, C1, C7, C8).
 
 ## Implementation notes (2026-12-24): the three views check
 
 - `max-width: 100%`, and the text is cut with an ellipsis. Only the width is cut (`overflow-x: clip`), with 2 px of room at both ends: a hidden overflow took a pixel off the
   last letter and would cut a Badge over the text. A browser without `clip` shows the text whole, as before.
-- A round button hides its icon while it loads: the circle has room for one drawing (`e2e/labels.spec.ts`).
+- A round button shows only the spinner while it loads (`e2e/labels.spec.ts`); since B4 every button does.

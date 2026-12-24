@@ -14,8 +14,8 @@
 //
 // Usage: npm run test:mutation -- [--target=Button|Switch|Checkbox] [--file=<component>] [--threshold=90] [--only=<operator-id>]
 //
-// Button runs the whole unit test suite for every mutant. Any other target runs only its own
-// test files (tests/<Target>*.test.ts, so Checkbox also runs tests/CheckboxGroup.test.ts), which is much
+// Button runs its own test files, and the whole unit test suite for every mutant they let through. Any other target runs
+// only its own test files (tests/<Target>*.test.ts, so Checkbox also runs tests/CheckboxGroup.test.ts), which is much
 // faster and is all the component can affect.
 
 import { spawnSync } from 'node:child_process';
@@ -223,6 +223,27 @@ const OPERATORS = [
   { id: 'card-tabs-handler', description: 'onchange of tabProps is not called', pattern: /tabProps\?\.onchange\?\.\(key\);/g, replace: '' },
   { id: 'card-tabs-placement', description: 'the side of tabProps is taken', pattern: /\n  tabPlacement="top"/g, replace: '' },
 
+  // Button: its own parts and settings (`target` keeps the rule to one component)
+  { id: 'btn-part-class', target: 'Button', description: 'drop the class of a part', pattern: /, classNames\?\.\w+\)/g, replace: ')' },
+  { id: 'btn-part-style', target: 'Button', description: 'drop the style of a part', pattern: /styleText\(styles\?\.\w+\)/g, replace: 'undefined' },
+  { id: 'btn-root-style', target: 'Button', description: 'drop the style of the root', pattern: /styleText\(presetStyle, customStyle, styles\?\.root\)/g, replace: 'styleText(presetStyle, customStyle)' },
+  { id: 'btn-preset-order', target: 'Button', description: 'the palette of a preset wins over the own style', pattern: /styleText\(presetStyle, customStyle, /g, replace: 'styleText(customStyle, presetStyle, ' },
+  { id: 'btn-style-order', target: 'Button', description: 'styles.root before style', pattern: /customStyle, styles\?\.root\)/g, replace: 'styles?.root, customStyle)' },
+  { id: 'btn-color-danger', target: 'Button', description: 'danger names no color', pattern: /\(danger \? 'danger' : undefined\) \?\?/g, replace: '' },
+  { id: 'btn-look-type', target: 'Button', description: 'type names no color or variant', pattern: /named\?\.(color|variant) \?\?/g, replace: '' },
+  { id: 'btn-look-key', target: 'Button', description: 'the color or variant of the providers is lost', pattern: /known(Color|Variant)\(look\?\.(color|variant)\) \?\?/g, replace: '' },
+  { id: 'btn-look-own', target: 'Button', description: 'the own color or variant is lost', pattern: /known(Color|Variant)\((color|variant)Own\) \?\?/g, replace: '' },
+  { id: 'btn-solid-default', target: 'Button', description: 'a solid button without a color is gray', pattern: /'primary' : 'default'/g, replace: "'default' : 'default'" },
+  { id: 'btn-key-class', target: 'Button', description: 'the classNames of the providers are lost', pattern: /joinClassNames\(look\?\.classNames, ownClassNames\)/g, replace: 'ownClassNames' },
+  { id: 'btn-key-style', target: 'Button', description: 'the styles of the providers are lost', pattern: /joinStyles\(look\?\.styles, ownStyles\)/g, replace: 'ownStyles' },
+  { id: 'btn-icon-own', target: 'Button', description: 'the own loading icon is lost', pattern: /loadingConfig\?\.icon \?\? look\?\.loadingIcon/g, replace: 'look?.loadingIcon' },
+  { id: 'btn-icon-key', target: 'Button', description: 'the loading icon of the providers is lost', pattern: /loadingConfig\?\.icon \?\? look\?\.loadingIcon/g, replace: 'loadingConfig?.icon' },
+  { id: 'btn-icon-order', target: 'Button', description: 'the loading icon of the providers wins', pattern: /loadingConfig\?\.icon \?\? look\?\.loadingIcon/g, replace: 'look?.loadingIcon ?? loadingConfig?.icon' },
+  { id: 'btn-icon-render', target: 'Button', description: 'the custom loading icon is not drawn', pattern: /\{@render loadingIcon\?\.\(\)\}/g, replace: '' },
+  { id: 'btn-icon-class', target: 'Button', description: 'the ring is taken for a custom icon', pattern: /loadingIcon && 'ads-btn-loading-custom'/g, replace: "'ads-btn-loading-custom'" },
+  { id: 'btn-delay-default', target: 'Button', description: 'loading without a delay waits', pattern: /loadingConfig\?\.delay \?\? 0/g, replace: 'loadingConfig?.delay ?? 1000' },
+  { id: 'btn-vertical-class', target: 'Button', description: 'corrupt the class of a vertical block', pattern: /'ads-btn-compact-vertical'/g, replace: "'ads-btn-compact-vertical-x'" },
+  { id: 'btn-drop-focus', target: 'Button', description: 'focus() does nothing', pattern: /element\?\.focus\(options\);/g, replace: '' },
   // Spin
   { id: 'spin-class', description: 'corrupt a Spin class name', pattern: /'ads-spin[\w-]*'/g, replace: (m) => m[0].replace(/'$/, "-x'") },
   { id: 'spin-default-active', description: 'spinning defaults to false', pattern: /spinning = true/g, replace: 'spinning = false' },
@@ -253,6 +274,7 @@ function lineOf(index) {
 function* generateMutants() {
   for (const op of OPERATORS) {
     if (onlyOperator && op.id !== onlyOperator) continue;
+    if (op.target && op.target !== component) continue;
     for (const match of scope.matchAll(op.pattern)) {
       const replacement =
         typeof op.replace === 'function' ? op.replace(match) : op.replace;
@@ -281,21 +303,22 @@ async function compiles(source) {
   }
 }
 
-function runUnitTests() {
-  const result = spawnSync(
-    'npx',
-    [
-      'vitest',
-      'run',
-      '--coverage.enabled=false',
-      '--bail',
-      '1',
-      ...(component === 'Button' && file === 'Button' ? [] : testFiles)
-    ],
-    { cwd: root, encoding: 'utf8', timeout: 180_000 }
-  );
+function runVitest(files, timeout = 180_000) {
+  const result = spawnSync('npx', ['vitest', 'run', '--coverage.enabled=false', '--bail', '1', ...files], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout
+  });
   if (result.error?.code === 'ETIMEDOUT' || result.signal) return 'timeout';
   return result.status === 0 ? 'pass' : 'fail';
+}
+
+// Button: its own files first, the whole suite only for what they let through. A mutant that its own files kill is
+// killed by the whole suite too, so the score is the same and the run is much shorter.
+// The whole suite takes minutes: a time limit too short for it would count a survivor as killed.
+function runUnitTests() {
+  const own = runVitest(testFiles);
+  return component === 'Button' && file === 'Button' && own === 'pass' ? runVitest([], 600_000) : own;
 }
 
 function restore() {

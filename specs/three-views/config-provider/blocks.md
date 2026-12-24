@@ -67,4 +67,9 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   are the same as before, pixel by pixel but for the smoothing of an edge; in `#api` the row of `container` has a new,
   shorter text, and the sections under it moved up. Every scenario ran again, with a new one for the box (container-7).
 
-<!-- three-views stamp: date=2026-12-24 component=051bcdaf0ea8 sections=8e0afcc28326 locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=9382cb741324 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3039500d7e20 #api=8e0afcc28326 #keys=8e0afcc28326 #functions=8e0afcc28326 -->
+- **Rechecked 2026-12-24** after `Button` got `color` and `variant`: the pictures of every block in the ten views were
+  compared, pixel for pixel, with those of `origin/main`. The examples are the same but for the red border of the
+  `Delete` button in Language (`locale`), as meant, and the smoothing of an edge; in `#keys` the row of `button` has its
+  new props, read at 320, 390, 768 and 1440, and the sections under it moved. Every scenario ran again.
+
+<!-- three-views stamp: date=2026-12-24 component=2440009b3e3d sections=61a7db667838 locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=9382cb741324 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3039500d7e20 #api=61a7db667838 #keys=61a7db667838 #functions=61a7db667838 -->
