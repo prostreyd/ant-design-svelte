@@ -771,4 +771,42 @@ test.describe('Modal with texts longer than their room', () => {
       });
     }
   }
+
+  for (const width of [320, 1100]) {
+    for (const direction of ['ltr', 'rtl']) {
+      test(`R6: with no title nothing runs under the close button, and the lines below it are as wide as the card lets them (${width} px, ${direction})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/#modal-tight');
+        await page.reload();
+        if (direction === 'rtl') await page.getByRole('button', { name: 'rtl', exact: true }).click();
+        const heights: Record<string, number> = {};
+        for (const name of ['untitled text', 'untitled field', 'untitled short']) {
+          await page.getByRole('button', { name, exact: true }).click();
+          const dialog = page.getByRole('dialog', { name: 'No title' });
+          await expect(dialog).toHaveAttribute('data-state', 'open');
+          await page.waitForTimeout(500);
+          const found = await dialog.evaluate((element) => {
+            const close = element.querySelector('.ads-modal-close')!.getBoundingClientRect();
+            const body = element.querySelector('.ads-modal-body')!;
+            const range = document.createRange();
+            range.selectNodeContents(body.firstElementChild!);
+            const field = body.querySelector('.ads-input');
+            const parts = field ? [field.getBoundingClientRect()] : [...range.getClientRects()];
+            const under = parts.filter((r) => r.left < close.right - 0.5 && r.right > close.left + 0.5 && r.top < close.bottom - 0.5 && r.bottom > close.top + 0.5);
+            return { under: under.length, start: parts[0].top - body.getBoundingClientRect().top, widest: Math.max(...parts.map((r) => r.width)), body: body.getBoundingClientRect().width, height: body.getBoundingClientRect().height };
+          });
+          expect(found.under, name).toBe(0);
+          heights[name] = found.height;
+          if (name === 'untitled short') expect(found.start, 'the text stays at the start of the body').toBeLessThan(5);
+          // A line below the button may use the room beside it: longer than the first one can be.
+          if (name === 'untitled text') expect(found.widest).toBeGreaterThan(found.body - 60);
+          if (name === 'untitled field') expect(found.widest).toBeCloseTo(found.body, 0);
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        }
+        // The body of a short text is as high as the room for the button, not a line more: 28 px, 34 px on a narrow screen.
+        expect(heights['untitled short']).toBeLessThanOrEqual(width < 576 ? 34.5 : 28.5);
+      });
+    }
+  }
 });

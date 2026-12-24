@@ -42,11 +42,13 @@ const sound = async (scope) => {
         if (!part.children.length) for (const t of range.getClientRects()) if (t.width && t.right > c.right + 1 && getComputedStyle(part).overflowX === 'visible') out.push(`the text of ${part.classList[0] ?? part.tagName} is out of the card`);
       }
       const close = card.querySelector('.ads-modal-close')?.getBoundingClientRect();
-      const first = card.querySelector('.ads-modal-title') ?? card.querySelector('.ads-modal-description');
+      const first = card.querySelector('.ads-modal-title') ?? card.querySelector('.ads-modal-description') ?? card.querySelector('.ads-modal-body');
       if (close && first && first.textContent.trim()) {
         const range = document.createRange();
-        range.selectNodeContents(first);
-        for (const t of range.getClientRects()) if (t.width && t.left < close.right - 1 && t.right > close.left + 1 && t.top < close.bottom - 1 && t.bottom > close.top + 1) out.push('the title runs under the close button');
+        const texts = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+        const rects = [];
+        while (texts.nextNode()) { range.selectNodeContents(texts.currentNode); rects.push(...range.getClientRects()); }
+        for (const t of rects) if (t.width && t.left < close.right - 1 && t.right > close.left + 1 && t.top < close.bottom - 1 && t.bottom > close.top + 1) out.push('the title runs under the close button');
       }
       const buttons = [...card.querySelectorAll('.ads-modal-footer button')].map((one) => one.getBoundingClientRect());
       buttons.forEach((a, i) => buttons.slice(i + 1).forEach((b) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('the buttons overlap'); }));
@@ -300,6 +302,14 @@ both('title-texts', 'title', ATTACKS, 'An empty title, spaces, a sentence, Hebre
 both('title-live', 'title', 'live-change, change-while-open', 'From a short to a long one while the dialog is open', 'it wraps', (kind) => live(kind, 'title', "'One'", 'LONG', undefined, closableToo));
 own('p-children-none', 'children (prop)', 'no-items', 'Nothing inside', 'a title and the buttons', code('<Modal open title="Title" />'));
 own('p-children-long', 'children (prop)', 'long-text, no-spaces, long-item', 'A word of 90 letters and a picture of 900 px with `max-width`, a field', 'the word wraps in the card', code('<Modal open title="Title"><p>{WORD}</p><Input aria-label="I" value={LONG} /><Select aria-label="S" options={[LONG]} value={LONG} style="width: 100%" /></Modal>'));
+own('p-children-only', 'children (prop)', 'long-text, no-spaces, rtl', 'No title: a sentence, a word of 90 letters, Hebrew, a field as the first thing', 'neither the text nor the field runs under the close button', code(`<Modal open><div data-first>{#if n < 3}{[LONG + LONG, WORD, 'שלום עולם, זה טקסט ארוך '.repeat(4)][n]}{:else}<Input aria-label="Name" value={LONG} />{/if}</div></Modal>`, '', async ({ section, scope }) => {
+  for (let i = 0; i < 4; i++) {
+    if (i) await act(section, 'next');
+    await sound(scope);
+  }
+  const [field, close] = [await box(scope.locator('[data-first] input')), await box(scope.locator('.ads-modal-close'))];
+  must(field.right <= close.x + 1 || field.y >= close.bottom - 1, 'the field is under the close button');
+}));
 own('p-children-wide', 'children (prop)', 'long-item, many-items', 'A block of 900 px (a table, a code)', 'it can be reached: the card scrolls or the block is not lost', code('<Modal open title="Title"><pre style="margin: 0; overflow: auto">{LONG}{LONG}</pre></Modal>'));
 own('f-content-texts', 'content (func)', ATTACKS, 'An empty text, spaces, a sentence, Hebrew, a word', 'it wraps beside the icon', each('func', 'content', TEXTS));
 own('f-content-only', 'content (func)', 'no-items, long-text', 'A text with no title and the close button', 'the text does not run under the button', code('', "  $effect(() => { void n; modal.destroyAll(); modal.info({ content: LONG + LONG, closable: true }); });\n"));

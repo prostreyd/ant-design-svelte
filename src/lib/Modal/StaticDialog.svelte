@@ -169,7 +169,7 @@
   class={options.class}
   style={options.style}
   wrapClassName={options.wrapClassName}
-  classNames={options.classNames}
+  classNames={{ ...options.classNames, body: classList('ads-modal-confirm-holder', options.classNames?.body) }}
   styles={options.styles}
   footer={options.footer !== undefined ? options.footer : okCancel ? undefined : okOnly}
   onafteropenchange={options.onafteropenchange}

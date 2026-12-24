@@ -236,6 +236,9 @@ in both modes. `confirmLoading` puts the OK button into its loading state: the f
 **R5. Footer.** `undefined`: Cancel then OK, at the end, 8 px apart. `null`: no footer and no gap. A string or number: that text. A snippet gets `{ origin, ok, cancel }`.
 **R6. Title and close.** The header exists only with a title; the title is what the dialog is named by. The close button is 32 px, in the corner of the
 end side, with an accessible name (default `Close`) and a cross that is hidden from assistive technology. `closable={false}` removes it.
+With no title the content starts beside the close button (2026-12-24): a float as large as the part of the button that stands in the body, and 4 px for its focus outline,
+keeps the first line out from under it. The lines below are as wide as before and a short text does not move, only the body is at least as high as that room (28 px, 34 px on a narrow screen; one line is 22 px); a field, a picture or another block as wide as the body goes under the button, 28 px lower
+(34 px on a narrow screen). `styles.body` or a class can take it back (`::before`), and `closable={false}` has none. A static dialog keeps its own text out of the way.
 **R7. Layout.** Width 520, at most the width of the scroll area less 32 px (`100%`, not `100vw`, which counts the scrollbars too and put the card under them); the top is 100 px, or the dialog is centered; a long body scrolls the wrapper, not the page; on a narrow screen the
 margin is 8 px. Right-to-left mirrors the close button and the footer. `.ads-modal-body` is `display: flow-root`, so the margins of the content (a first paragraph) do not collapse through the card. Opening or closing does not move anything behind the layer.
 **R8. Layers.** `z-index` 1000 (`--ads-modal-z-index`), below the popover, dropdown and tooltip layers of `Popup` (1030, 1050, 1070), so a Select in a Modal opens above it. A

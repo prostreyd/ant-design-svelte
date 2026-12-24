@@ -486,6 +486,20 @@
     padding-inline-end: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 16px);
   }
 
+  /*
+   * Without a title the content starts beside the close button. A float as large as the part of the button that stands in the body,
+   * and 4 px for its focus outline, keeps the first line out from under it; the lines below it are as wide as before, and so is a
+   * short first line.
+   * A static dialog keeps its own text out of the way (StaticDialog.svelte).
+   */
+  .ads-modal-close + .ads-modal-body:not(:global(.ads-modal-confirm-holder))::before {
+    content: '';
+    float: right;
+    float: inline-end;
+    width: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 12px);
+    height: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 16px);
+  }
+
   .ads-modal-footer {
     display: flex;
     flex-wrap: wrap;
@@ -591,6 +605,11 @@
 
   /* A narrow screen: 8 px at each side. */
   @media (max-width: 575.98px) {
+    /* The card has 14 px of padding there, so more of the button stands in the body. */
+    .ads-modal-close + .ads-modal-body:not(:global(.ads-modal-confirm-holder))::before {
+      height: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 10px);
+    }
+
     .ads-modal {
       max-width: calc(100% - 16px);
       margin-inline: 8px;
