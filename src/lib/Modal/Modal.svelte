@@ -495,9 +495,17 @@
   .ads-modal-close + .ads-modal-body:not(:global(.ads-modal-confirm-holder))::before {
     content: '';
     float: right;
-    float: inline-end;
     width: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 12px);
     height: calc(var(--ads-modal-close-inset) + var(--ads-modal-close-size) - 16px);
+  }
+
+  /* Not `float: inline-end`: Chrome knows it since 118 only. */
+  :global([dir='rtl']) .ads-modal-close + .ads-modal-body:not(:global(.ads-modal-confirm-holder))::before {
+    float: left;
+  }
+
+  :global([dir='rtl'] [dir='ltr']) .ads-modal-close + .ads-modal-body:not(:global(.ads-modal-confirm-holder))::before {
+    float: right;
   }
 
   .ads-modal-footer {

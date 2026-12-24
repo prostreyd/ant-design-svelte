@@ -778,7 +778,7 @@ test.describe('Modal with texts longer than their room', () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/#modal-tight');
         await page.reload();
-        if (direction === 'rtl') await page.getByRole('button', { name: 'rtl', exact: true }).click();
+        await page.evaluate((dir) => (document.documentElement.dir = dir), direction);
         const heights: Record<string, number> = {};
         for (const name of ['untitled text', 'untitled field', 'untitled short']) {
           await page.getByRole('button', { name, exact: true }).click();
