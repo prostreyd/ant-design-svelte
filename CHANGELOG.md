@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.2] - 2026-12-24
+
 ### Fixed
 
 - `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `InputOTP`: a text typed into a server-rendered page before its scripts have run is
