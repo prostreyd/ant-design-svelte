@@ -44,7 +44,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One machine reads one page at a time: the screen reader and the focus are one for the whole machine, so the tests cannot have
+  # more workers. They have more machines instead: 26 tests in a row took 24 minutes, and a release waited for them (2026-12-24).
   orca:
+    name: orca (${{ matrix.shard }})
+    strategy:
+      # A red part does not stop the others: the whole list of what is red is read in one run.
+      fail-fast: false
+      matrix:
+        # `part/parts` for Playwright: every part has to be here, or tests are left out (tests/screenReaderWorkflow.test.ts).
+        shard: [1/3, 2/3, 3/3]
     # The runner that Guidepup itself uses for Orca (Ubuntu 26.04, Linux kernel 7).
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -84,11 +93,12 @@ jobs:
 
       - name: Tests with Orca
         working-directory: screen-reader
-        run: xvfb-run -a dbus-run-session -- npx playwright test
+        run: xvfb-run -a dbus-run-session -- npx playwright test --shard=${{ matrix.shard }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: screen-reader-results
+          # Two parts must not write the same artifact.
+          name: screen-reader-results-${{ strategy.job-index }}
           path: screen-reader/test-results
           retention-days: 7

@@ -86,6 +86,25 @@ describe('what starts the Screen reader workflow besides a change of the files',
   });
 });
 
+describe('the parts of the Screen reader workflow', () => {
+  const parts = (/^\s+shard:\s*\[([^\]]+)\]\s*$/m.exec(workflow)?.[1] ?? '').split(',').map((part) => part.trim());
+
+  it('are complete: 1 to n of n, each once (a missing part leaves tests out of the run)', () => {
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts).toEqual(parts.map((_, index) => `${index + 1}/${parts.length}`));
+  });
+
+  it('each job gives its part to Playwright, and a red one does not stop the others', () => {
+    expect(workflow).toMatch(/npx playwright test --shard=\$\{\{ matrix\.shard \}\}\s*$/m);
+    expect(workflow).toMatch(/fail-fast:\s*false/);
+    expect(workflow).not.toMatch(/continue-on-error/);
+  });
+
+  it('a failed part keeps its results under its own name', () => {
+    expect(workflow).toMatch(/name: screen-reader-results-\$\{\{ strategy\.job-index \}\}\s*$/m);
+  });
+});
+
 describe('the Screen reader workflow is part of the gate of a release', () => {
   it('it can be called by the publish workflow', () => {
     expect(triggers).toMatch(/^ {2}workflow_call:/m);
