@@ -8,7 +8,7 @@
   import Seo from '#docs/components/Seo.svelte';
   import T from '#docs/components/T.svelte';
   import TableWrap from '#docs/components/TableWrap.svelte';
-  import { apiRows, demos, tokenRows } from '#docs/data/button';
+  import { apiRows, demos, methodRows, tokenRows } from '#docs/data/button';
   import { localHref } from '#docs/href';
   import { useT } from '#docs/i18n/use-t';
   import { REPO } from '#docs/site';
@@ -88,7 +88,26 @@
     </tbody>
   </table>
 </TableWrap>
-<div class="callout"><T k="b.reserved" /></div>
+
+<h2 id="methods"><T k="b.h.methods" /></h2>
+<TableWrap labelledby="methods">
+  <table class="api" aria-labelledby="methods">
+    <thead>
+      <tr>
+        <th scope="col">{t('th.method')}</th><th scope="col">{t('th.desc')}</th><th scope="col">{t('th.type')}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each methodRows as row (row.name)}
+        <tr>
+          <th scope="row">{row.name}</th>
+          <td><Html html={row.description[lang]} /></td>
+          <td><span class="ty">{row.type}</span></td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</TableWrap>
 
 <h2 id="tokens"><T k="b.h.tok" /></h2>
 <TableWrap labelledby="tokens">

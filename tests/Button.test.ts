@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { tick } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import Button from '../src/lib/Button/Button.svelte';
 import ButtonHarness from './fixtures/ButtonHarness.svelte';
+import ConfigWrap from './fixtures/ConfigWrap.svelte';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -428,6 +430,8 @@ describe('Button', () => {
     expect([...button.classList].filter((name) => name.startsWith('ads-'))).toEqual([
       'ads-btn',
       'ads-btn-default',
+      'ads-btn-variant-outlined',
+      'ads-btn-color-default',
       'ads-btn-middle'
     ]);
     expect(button).toHaveAttribute('type', 'button');
@@ -884,7 +888,9 @@ describe('Button', () => {
     ['size', { size: 'xlarge' }],
     ['shape', { shape: 'square' }],
     ['htmlType', { htmlType: 'image' }],
-    ['iconPlacement', { iconPlacement: 'top' }]
+    ['iconPlacement', { iconPlacement: 'top' }],
+    ['color', { attrs: { color: '#abc' } }],
+    ['variant', { attrs: { variant: 'ghost' } }]
   ])('rejects an invalid %s value with a RangeError', (name, invalidProps) => {
     let caught: unknown;
     try {
@@ -914,6 +920,8 @@ describe('Button', () => {
     expect(appClasses(container.querySelector('button'))).toEqual([
       'ads-btn',
       'ads-btn-default',
+      'ads-btn-variant-outlined',
+      'ads-btn-color-default',
       'ads-btn-middle'
     ]);
   });
@@ -943,6 +951,8 @@ describe('Button', () => {
     expect(appClasses(container.querySelector('button'))).toEqual([
       'ads-btn',
       'ads-btn-primary',
+      'ads-btn-variant-solid',
+      'ads-btn-color-primary',
       'ads-btn-small'
     ]);
   });
@@ -1007,5 +1017,218 @@ describe('Button', () => {
       rules: { 'color-contrast': { enabled: false } }
     });
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe('Button: focus() and blur() (B1)', () => {
+  it.each([
+    ['button', {}],
+    ['link', { href: '#x' }]
+  ])('B1: move focus to the %s and take it away', (role, props) => {
+    const { component } = render(Button, { props: { ...props, 'aria-label': 'Save' } });
+    const element = screen.getByRole(role, { name: 'Save' });
+    const spy = vi.spyOn(element, 'focus');
+
+    component.focus({ preventScroll: true });
+    expect(element).toHaveFocus();
+    expect(spy).toHaveBeenCalledWith({ preventScroll: true });
+    component.blur();
+    expect(element).not.toHaveFocus();
+  });
+
+  it('B1: reach the new element after the button became a link', async () => {
+    const { component, rerender } = render(Button, { props: { 'aria-label': 'Go' } });
+    await rerender({ href: '#x' });
+    component.focus();
+    expect(screen.getByRole('link', { name: 'Go' })).toHaveFocus();
+  });
+
+  it('B1: a disabled button takes no focus, and no call throws', () => {
+    const { component } = render(Button, { props: { disabled: true, 'aria-label': 'Off' } });
+    component.focus();
+    expect(screen.getByRole('button', { name: 'Off' })).not.toHaveFocus();
+    expect(() => component.blur()).not.toThrow();
+  });
+});
+
+describe('Button: classNames and styles (B2)', () => {
+  const drawing = (name: string) => createRawSnippet(() => ({ render: () => `<i data-testid="${name}"></i>` }));
+  const parts = ['root', 'icon', 'content', 'loadingIcon'] as const;
+  const selectors = { root: '.ads-btn', icon: '.ads-btn-icon', content: '.ads-btn-content', loadingIcon: '.ads-btn-loading-icon' };
+
+  it.each([
+    ['button', {}],
+    ['link', { href: '#x' }]
+  ])('B2: every part of a %s gets its own class and style', (_name, props) => {
+    render(Button, {
+      props: {
+        ...props,
+        loading: true,
+        icon: drawing('mark'),
+        children: drawing('label'),
+        classNames: Object.fromEntries(parts.map((part) => [part, `my-${part}`])),
+        styles: Object.fromEntries(parts.map((part) => [part, { '--part': part }]))
+      }
+    });
+    for (const part of parts) {
+      const found = document.querySelectorAll<HTMLElement>(`.my-${part}`);
+      expect(found, part).toHaveLength(1);
+      expect(found[0]!.matches(selectors[part]), part).toBe(true);
+      expect(found[0]!.style.getPropertyValue('--part')).toBe(part);
+    }
+  });
+});
+
+describe('Button: the loading icon (B3, B4)', () => {
+  const drawing = (name: string) => createRawSnippet(() => ({ render: () => `<i data-testid="${name}"></i>` }));
+
+  it('B3: loading.icon is drawn in place of the spinner, hidden from assistive technology', () => {
+    render(Button, { props: { loading: { icon: drawing('own') }, 'aria-label': 'Save' } });
+    const button = screen.getByRole('button', { name: 'Save' });
+    const place = button.querySelector('.ads-btn-loading-icon');
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(place).toContainElement(screen.getByTestId('own'));
+    expect(place).toHaveClass('ads-btn-loading-custom');
+    expect(place).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('B3: an object without a delay loads at once, with the usual spinner', () => {
+    render(Button, { props: { loading: {}, 'aria-label': 'Save' } });
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+    expect(document.querySelector('.ads-btn-loading-icon')).not.toHaveClass('ads-btn-loading-custom');
+  });
+
+  it('B3: loading.icon waits for loading.delay', async () => {
+    vi.useFakeTimers();
+    render(Button, { props: { loading: { delay: 100, icon: drawing('own') }, 'aria-label': 'Save' } });
+    await vi.advanceTimersByTimeAsync(99);
+    expect(screen.queryByTestId('own')).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(screen.getByTestId('own')).toBeInTheDocument();
+  });
+
+  it('B3: loading={null} is not loading', () => {
+    render(Button, { props: { loading: null as never, 'aria-label': 'Save' } });
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('B3: the key of a ConfigProvider gives loadingIcon, the own icon wins, and a button at rest shows neither', async () => {
+    const config = { button: { loadingIcon: drawing('shared') } };
+    const view = render(ConfigWrap, { props: { component: Button as never, props: { loading: true }, config } });
+    expect(screen.getByTestId('shared')).toBeInTheDocument();
+    view.unmount();
+
+    const own = render(ConfigWrap, { props: { component: Button as never, props: { loading: { icon: drawing('own') } }, config } });
+    expect(screen.getByTestId('own')).toBeInTheDocument();
+    expect(screen.queryByTestId('shared')).toBeNull();
+    own.unmount();
+
+    render(ConfigWrap, { props: { component: Button as never, props: {}, config } });
+    expect(screen.queryByTestId('shared')).toBeNull();
+  });
+
+  it.each(['start', 'end'] as const)('B4: the spinner stands inside the place of the icon, iconPlacement %s', (iconPlacement) => {
+    render(Button, { props: { loading: true, icon: drawing('mark'), iconPlacement, children: drawing('label') } });
+    const [first, last] = [...screen.getByRole('button').children];
+    const place = iconPlacement === 'start' ? first : last;
+    expect(place).toHaveClass('ads-btn-icon');
+    expect(place!.querySelector('.ads-btn-loading-icon')).not.toBeNull();
+  });
+
+  it.each(['start', 'end'] as const)('B4: without an icon the spinner stands at iconPlacement %s', (iconPlacement) => {
+    render(Button, { props: { loading: true, iconPlacement, children: drawing('label') } });
+    const [first, last] = [...screen.getByRole('button').children];
+    const place = iconPlacement === 'start' ? first : last;
+    expect(place).toHaveAttribute('aria-hidden', 'true');
+    expect(place!.querySelector('.ads-btn-loading-icon')).not.toBeNull();
+    expect(place).not.toHaveClass('ads-btn-icon');
+  });
+
+  it('B4: the icon stays the same element when loading starts and ends', async () => {
+    const { rerender } = render(Button, { props: { icon: drawing('mark') } });
+    const icon = screen.getByTestId('mark');
+    await rerender({ loading: true });
+    expect(screen.getByTestId('mark')).toBe(icon);
+    await rerender({ loading: false });
+    expect(screen.getByTestId('mark')).toBe(icon);
+    expect(document.querySelector('.ads-btn-loading-icon')).toBeNull();
+  });
+});
+
+describe('Button: color and variant (B5-B8)', () => {
+  /** The variant and the color a button is drawn with. */
+  const lookOf = (element: Element = screen.getByRole('button')) => {
+    const named = (part: string) => [...element.classList].filter((name) => name.startsWith(`ads-btn-${part}-`)).map((name) => name.slice(`ads-btn-${part}-`.length));
+    return [...named('variant'), ...named('color')].join(' ');
+  };
+  const drawn = (props: Record<string, unknown>, button?: Record<string, unknown>) => {
+    const { unmount } = button
+      ? render(ConfigWrap, { props: { config: { button }, component: Button as never, props: { 'aria-label': 'Save', ...props } } })
+      : render(Button, { props: { 'aria-label': 'Save', ...props } as never });
+    const result = lookOf();
+    unmount();
+    return result;
+  };
+
+  it.each([
+    ['nothing', {}, 'outlined default'],
+    ['type="default"', { type: 'default' }, 'outlined default'],
+    ['type="primary"', { type: 'primary' }, 'solid primary'],
+    ['type="dashed"', { type: 'dashed' }, 'dashed default'],
+    ['type="text"', { type: 'text' }, 'text default'],
+    ['type="link"', { type: 'link' }, 'link primary'],
+    ['danger', { danger: true }, 'outlined danger'],
+    ['a danger type', { type: 'primary', danger: true }, 'solid danger'],
+    ['a danger link', { type: 'link', danger: true }, 'link danger']
+  ])('B6: %s is a pair of variant and color', (_name, props, expected) => {
+    expect(drawn(props)).toBe(expected);
+  });
+
+  it.each([
+    ['color wins over type', { type: 'primary', color: 'green' }, 'solid green'],
+    ['color wins over danger', { danger: true, color: 'blue' }, 'outlined blue'],
+    ['variant wins over type', { type: 'primary', variant: 'dashed' }, 'dashed primary'],
+    ['danger wins over the color of type', { type: 'link', variant: 'filled', danger: true }, 'filled danger'],
+    ['a solid button with no color is primary', { variant: 'solid' }, 'solid primary'],
+    ['a solid button of the default color is asked for by name', { variant: 'solid', color: 'default' }, 'solid default'],
+    ['type="default" names the default color', { variant: 'solid', type: 'default' }, 'solid default']
+  ])('B7: %s', (_name, props, expected) => {
+    expect(drawn(props)).toBe(expected);
+  });
+
+  it.each([
+    ['color', {}, { color: 'green' }, 'outlined green'],
+    ['variant', {}, { variant: 'filled' }, 'filled default'],
+    ['a solid variant without a color', {}, { variant: 'solid' }, 'solid primary'],
+    ['the own color wins', { color: 'red' }, { color: 'green', variant: 'filled' }, 'filled red'],
+    ['the own variant wins', { variant: 'text' }, { color: 'green', variant: 'filled' }, 'text green'],
+    ['the own type wins', { type: 'primary' }, { color: 'green', variant: 'filled' }, 'solid primary'],
+    ['the own type="default" wins', { type: 'default' }, { color: 'green', variant: 'filled' }, 'outlined default'],
+    ['the own danger wins', { danger: true }, { color: 'green', variant: 'filled' }, 'filled danger']
+  ])('B8: the button key of a ConfigProvider: %s', (_name, props, button, expected) => {
+    expect(drawn(props, button)).toBe(expected);
+  });
+
+  it('B5: a preset takes its ten tokens, the own style comes after them; the main colors write none', async () => {
+    const { rerender } = render(Button, { props: { color: 'gold', 'aria-label': 'Save' } });
+    const button = screen.getByRole('button');
+    for (const part of ['solid', 'solid-hover', 'solid-active', 'solid-color', 'text', 'text-hover', 'text-active', 'bg', 'bg-hover', 'bg-active']) {
+      expect(button.style.getPropertyValue(`--_${part}`), part).toBe(`var(--ads-button-gold-${part})`);
+    }
+    await rerender({ style: '--_solid: red' });
+    expect(button.style.getPropertyValue('--_solid')).toBe('red');
+    await rerender({ color: 'danger', style: undefined });
+    expect(button.getAttribute('style') ?? '').toBe('');
+  });
+
+  it('B5: a link takes both', () => {
+    render(Button, { props: { href: '#x', color: 'cyan', variant: 'filled', 'aria-label': 'Open' } });
+    expect(lookOf(screen.getByRole('link'))).toBe('filled cyan');
+  });
+
+  it('B5: production: an unknown color or variant counts as not given', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(drawn({ type: 'primary', color: '#abc', variant: 'nope' })).toBe('solid primary');
+    expect(drawn({}, { color: 'nope', variant: 'nope' })).toBe('outlined default');
   });
 });

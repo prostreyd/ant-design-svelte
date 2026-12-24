@@ -262,8 +262,8 @@ describe('accessible tokens (tokens-accessible.css)', () => {
     for (const token of accessible.keys()) expect(light.has(token), token).toBe(true);
   });
 
-  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination, empty, tag, badge, card and alert tokens, and nothing else', () => {
-    const allowed = /^--ads-(alert-((success|warning|error)-icon|close-color)|card-(actions|meta-description)-color|typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color|tag-[a-z]+-color|badge-(mid-text|[a-z]+-text|status-(success|default|warning)))$/;
+  it('changes the -solid, -text, link, switch, checkbox, radio, input, select, form, message, notification, modal, popconfirm, spin, menu, typography, date picker, pagination, empty, tag, badge, card, alert and button color tokens, and nothing else', () => {
+    const allowed = /^--ads-(alert-((success|warning|error)-icon|close-color)|card-(actions|meta-description)-color|typography-(secondary|success|warning|danger|link|action)(-hover|-active)?-color|color-(primary|danger)-(solid|text)(-hover|-active)?|color-link(-hover|-active)?|switch-track-(on|off)(-hover|-active)?|switch-loading-opacity|button-loading-opacity|button-[a-z]+-(solid|text|bg)(-hover|-active|-color)?|checkbox-border|checkbox-checked-bg-hover|radio-(border|checked-bg-hover|button-border)|input-(border|border-hover|border-active|placeholder|icon-color|icon-color-hover|count-color|error-hover|warning|warning-hover)|select-(group-label-color|empty-color)|form-(help-color|extra-color|warning-text|success-icon|warning-icon|tooltip-icon-color)|message-icon-(success|warning)|notification-(icon-(success|warning)|close-color)|modal-confirm-icon-(success|warning)|popconfirm-icon-color|spin-(description-color|mask-bg)|empty-description-color|menu-(item-selected-color|submenu-selected-color|horizontal-(hover|selected)-color|group-title-color|danger-(color|hover-color|selected-color)|dark-(item-selected-bg|danger-selected-bg|danger-active-bg))|picker-(icon-color|week-color|outside-color|today-border)|pagination-ellipsis-color|tag-[a-z]+-color|badge-(mid-text|[a-z]+-text|status-(success|default|warning)))$/;
     for (const token of accessible.keys()) expect(token, token).toMatch(allowed);
   });
 
@@ -1537,4 +1537,54 @@ describe('card contrast', () => {
       expect(ratio(tokens, color, '--ads-color-bg-container'), name).toBeGreaterThanOrEqual(4.5);
     }
   });
+});
+
+describe('Button color tokens (specs/button.md, B5-B11)', () => {
+  const PRESETS = ['pink', 'red', 'yellow', 'orange', 'cyan', 'green', 'blue', 'purple', 'geekblue', 'magenta', 'volcano', 'gold', 'lime'];
+  const DARK_TEXT = ['yellow', 'gold', 'lime', 'orange', 'green', 'cyan'];
+  const STATES = ['', '-hover', '-active'];
+  const PARTS = [...['solid', 'text', 'bg'].flatMap((part) => STATES.map((state) => part + state)), 'solid-color'];
+  const token = (name: string, part: string) => `--ads-button-${name}-${part}`;
+  const readable: Array<[string, Map<string, string>]> = [['light with the accessible file', lightAccessible], ['dark', darkTheme]];
+  /** The tokens with each `var()` written out. */
+  const resolved = (tokens: Map<string, string>) =>
+    new Map([...tokens].map(([name, value]) => [name, tokens.get(/^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? '') ?? value]));
+
+  it('every preset has its ten tokens in both themes', () => {
+    for (const name of PRESETS) for (const part of PARTS) {
+      expect(light.has(token(name, part)), token(name, part)).toBe(true);
+      expect(dark.has(token(name, part)), `dark ${token(name, part)}`).toBe(true);
+    }
+  });
+
+  it('Q1, Q5: the light values are the steps of the palette', () => {
+    expect(PARTS.map((part) => light.get(token('green', part)))).toEqual(['#52c41a', '#73d13d', '#389e0d', '#389e0d', '#52c41a', '#237804', '#f6ffed', '#d9f7be', '#b7eb8f', '#000000']);
+    for (const name of PRESETS) expect(light.get(token(name, 'solid-color')), name).toBe(DARK_TEXT.includes(name) ? '#000000' : '#ffffff');
+  });
+
+  for (const [theme, plain] of readable) {
+    const tokens = resolved(plain);
+    it(`B11: ${theme}: the text of every preset reaches 4.5:1 in every variant and state`, () => {
+      const low: string[] = [];
+      const pair = (top: string, bottom: string) => {
+        const value = ratio(tokens, top, bottom);
+        if (value < 4.5) low.push(`${top} on ${bottom}: ${value.toFixed(2)}`);
+      };
+      for (const name of PRESETS) {
+        for (const state of STATES) {
+          pair(token(name, 'solid-color'), token(name, `solid${state}`));
+          pair(token(name, `text${state}`), '--ads-color-bg-container');
+          pair(token(name, 'text'), token(name, `bg${state}`));
+        }
+        pair(token(name, 'text-hover'), token(name, 'bg'));
+        pair(token(name, 'text-active'), token(name, 'bg-active'));
+      }
+      for (const name of ['primary', 'danger']) {
+        for (const state of STATES) pair(token(name, 'bg-color'), token(name, `bg${state}`));
+        pair(`--ads-color-${name}-text-hover`, token(name, 'bg'));
+        pair(`--ads-color-${name}-text-active`, token(name, 'bg-active'));
+      }
+      expect(low).toEqual([]);
+    });
+  }
 });

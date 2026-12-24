@@ -62,6 +62,7 @@ const NOT_DISABLED: Record<string, string> = {
 };
 const NOT_VARIANT: Record<string, string> = {
   Card: 'its variant is the look of a card, not of a field: the key card.variant',
+  Button: 'its variant is the look of a button, not of a field: the key button.variant',
   Alert: 'its variant is the look of an alert: the key alert.variant',
   Divider: 'its variant is the style of the line: the key divider.variant',
   Tag: 'its variant is the look of a tag: the key tag.variant',

@@ -62,4 +62,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   smoothing of an edge); the table of keys has the new row, read at 1440 and 390, and the sections under it moved down.
   Every scenario ran again.
 
-<!-- three-views stamp: date=2026-12-23 component=ce1f51310339 sections=f1376ca3cc2f locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=5c2141c8ca09 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3039500d7e20 #api=f1376ca3cc2f #keys=f1376ca3cc2f #functions=f1376ca3cc2f -->
+<!-- three-views stamp: date=2026-12-24 component=1c7949ec1448 sections=dc9b026ff6c6 locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=5c2141c8ca09 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3039500d7e20 #api=dc9b026ff6c6 #keys=dc9b026ff6c6 #functions=dc9b026ff6c6 -->

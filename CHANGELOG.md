@@ -9,6 +9,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Added
+
+- `Button`: `focus()` and `blur()`; `classNames` and `styles` for the parts `root`, `icon`, `content` and `loadingIcon`; an icon
+  of your own while loading, `loading={{ icon }}`, where `delay` is now optional. `ConfigProvider`: the `button` key takes
+  `classNames`, `styles` and `loadingIcon`.
+- `Button`: `color` (`default`, `primary`, `danger` and the 13 preset colors) and `variant` (`outlined`, `dashed`, `solid`, `filled`,
+  `text`, `link`). `type` and `danger` stay as short names for the common pairs. The `button` key of `ConfigProvider` takes both.
+  New tokens `--ads-button-<color>-…`; every text reaches 4.5:1 in the dark theme and with `tokens-accessible.css`.
+- `Button`: a text color of your own by the CSS variables `--ads-button-color`, `--ads-button-color-hover` and
+  `--ads-button-color-active`.
+
+### Changed
+
+- `Button`: while loading, the spinner takes the place of the icon instead of standing beside it, so a button with an icon keeps
+  its width. The spinner is 14 px wide with its border (it was 18 px), and it follows `iconPlacement`.
+- `Button`: the border of a default or dashed `danger` button is red at rest (it was gray until the pointer came), and a `text`
+  button with `danger` gets a light red background under the pointer instead of a gray one.
+
+### Fixed
+
+- `Button` in forced colors (Windows High Contrast): the turning of the spinner can be seen, and a disabled link looks disabled.
+
 ## [0.35.3] - 2026-12-24
 
 ### Fixed
