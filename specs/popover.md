@@ -254,7 +254,7 @@ So all three build Popover on their Tooltip, and the role and ARIA of a tooltip 
 | Forced colors | test | `e2e/forced-colors.spec.ts` (the Popover cases, three engines): the card has a border in a system color and the arrow takes it |
 | IME | n/a | the Popover has no text input of its own; a field inside is the field's own matter, and an Escape during composition is ignored by the layer registry of the primitive (`tests/Popup.test.ts`) |
 | Touch | test | `e2e/popover.spec.ts` (emulated touch, three engines): a tap opens a click card, a tap inside keeps it, a tap elsewhere closes it. A real touch device is **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/popover.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: three Popover checks in `scripts/floor/smoke.cjs` (hover, look and layout; Enter moves focus in and Escape gives it back; Tab through the card) |
 | Screen reader | manual pending | It has speech (a dialog, its name, the expanded state of the trigger). Orca tests are not written before 1.0 (rule 9.2, P8 accepted on 2026-12-10); NVDA, JAWS, VoiceOver and Orca are not checked, and the page and the README say so |
 

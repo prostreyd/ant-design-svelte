@@ -50,7 +50,7 @@ The owner of a responsive row makes it one line (`flex-wrap: nowrap`, `overflow:
 | Forced colors | test | `e2e/forced-colors.spec.ts` |
 | IME | n/a | no text input of its own: the search field belongs to the owner |
 | Touch | test | `e2e/select.spec.ts` (the remove button of a tag, through the owner) |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/select.spec.ts` (Chromium, Firefox and WebKit; the fields `multiple` and `tags`) |
 | Browser floor | test | `npm run test:floor`: the `multiple` field of the Select page of `scripts/floor/smoke.cjs` |
 | Screen reader | n/a | no speech of its own; the owner's test covers the field with tags |
 

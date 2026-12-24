@@ -742,6 +742,18 @@ neither side fits, with `auto` and with `hidden`; the width of a Popover and a D
 
 None: the primitive is internal. Each component built on it documents its popup props on its own page.
 
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | n/a | no role of its own: the component gives the role and the name (R14), and its own tests check them |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Tooltip and Popover cases): the arrow, the only thing the primitive draws; the box is the component's |
+| IME | n/a | it has no text input of its own |
+| Touch | test | `e2e/popup.spec.ts` (emulated touch, three engines) and `e2e/popup-touch.chromium.spec.ts`: a tap outside closes, a scroll does not. A real touch device is **not checked** |
+| Browsers | test | `e2e/popup.spec.ts` and `e2e/popup-box.spec.ts` (Chromium, Firefox and WebKit) |
+| Browser floor | test | `npm run test:floor`: no check of its own; the Select, Tooltip, Popover and Dropdown checks of `scripts/floor/smoke.cjs` open it, place it and close it |
+| Screen reader | n/a | no speech of its own; the Orca tests of Select, Tooltip and Dropdown cover what it holds |
+
 ## Список тестов (planned)
 
 Each item is at least one test; the test name is the item. Unit tests in jsdom where possible, the rest

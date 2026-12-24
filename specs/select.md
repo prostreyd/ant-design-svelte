@@ -558,6 +558,18 @@ the source by a test, as for the other components; every prop appears in an exam
 
 The methods `focus()` and `blur()` are in the API table of the page and have no example of their own (the rule of 2026-11-16: a method with no visible result is not a demo); the unit tests and the browser tests of the methods stay.
 
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/Select.test.ts`, `tests/SelectSearch.test.ts`, `tests/SelectMultiple.test.ts` (against the combobox and listbox patterns of the APG: roles, states, keys, axe; see A11y) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Select cases, three engines): the focused field, the panel, the active, selected and disabled options, a tag |
+| IME | test | `tests/SelectSearch.test.ts` (composition events in jsdom: Enter selects nothing, nothing is announced until the end). Not driven in a browser; a real input method is **not checked** |
+| Touch | test | `e2e/select.spec.ts` (emulated touch, three engines): a tap opens, picks and closes, a scroll does not close. A real touch device is **not checked** |
+| Browsers | test | `e2e/select.spec.ts` (Chromium, Firefox and WebKit) |
+| Browser floor | test | `npm run test:floor`: the Select checks (`selectPage` in `scripts/floor/smoke.cjs`): the sizes, the panel under and above the field, a pick, the keys, the search; and the CSS audit |
+| Screen reader | test | `screen-reader/select.spec.ts` (Orca with Firefox): the field, the list, the options, the groups, the values and the number of results. Known: a field with several values and no search does not say them. NVDA, JAWS, VoiceOver and a phone are **not checked** |
+
 ## Список тестов (planned, final after the decisions)
 
 Each item is at least one test; the test name is the item. Vitest + Testing Library in jsdom; geometry

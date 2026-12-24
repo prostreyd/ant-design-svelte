@@ -604,7 +604,7 @@ depends on the code around each mutation, so re-run it after editing a component
 | Forced colors | test | `e2e/forced-colors.spec.ts` (the Input cases, three engines): a focused field, a text area and a code cell draw an outline in a system color, a field at rest has none; the border keeps a system color |
 | IME | test | `e2e/input-ime.chromium.spec.ts` (composition through the debugging protocol): the limit cuts at the end of a composition, the confirming Enter does not search, a code cell takes its characters when the composition ends; `e2e/input.spec.ts` with composition events in the three engines. A real input method on a real keyboard is **not checked** |
 | Touch | test | `e2e/field-click-touch.chromium.spec.ts`: a tap beside a prefix or on it focuses the field. A real touch device is **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/input.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: `scripts/floor/smoke.cjs` types into a field and checks the value, and audits the CSS of the fixtures |
 | Screen reader | test | `screen-reader/input.spec.ts` (Orca with Firefox, run on 2026-11-20; see "A11y"). NVDA, JAWS, VoiceOver and a phone are **not checked**; the page and the README say so |
 

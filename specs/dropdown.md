@@ -394,7 +394,7 @@ context menu counts as inside).
 | Forced colors | test | `e2e/dropdown.spec.ts` (forced-colors cases, three engines): the panel and the surface around `popupRender` have a border, the selected item its bar, the focused one an outline |
 | IME | n/a | a dropdown has no text input; keys during a composition open nothing (`tests/DropdownA11y.test.ts`), and typing a letter in the menu is the Menu's, which ignores a composition |
 | Touch | test | `e2e/dropdown.spec.ts` (emulated touch, three engines: a tap opens, a tap on an item chooses, a tap outside closes, a tap opens a submenu). A real touch device and the long press are **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit; the context menu keys in `e2e/dropdown-menu-key.chromium.spec.ts`) |
+| Browsers | test | `e2e/dropdown.spec.ts` (Chromium, Firefox and WebKit; the context menu keys in `e2e/dropdown-menu-key.chromium.spec.ts`) |
 | Browser floor | test | `npm run test:floor`: six Dropdown checks and the CSS audit in `scripts/floor/smoke.cjs`, run by CI on Chromium 90, Firefox 85 and WebKit 15.4 |
 | Screen reader | test | `screen-reader/dropdown.spec.ts`: Orca with Firefox through Guidepup (one walk through the Dropdown lab, run in Docker on 2026-11-30, passed twice) asserts what Orca says: the trigger with its name, "collapsed" and "opens menu"; the menu named by the trigger; a submenu "collapsed" and "expanded"; the trigger again with "collapsed" after `Escape` and after a choice; the context menu of `Shift+F10` named by its `aria-label`; the selected item. **Not shown:** NVDA, JAWS, VoiceOver, a phone, the opening by hover. The page and the README say so |
 

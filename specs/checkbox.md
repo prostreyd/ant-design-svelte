@@ -322,6 +322,18 @@ which also checks that every prop appears in at least one example (the methods a
 
 The methods `focus()` and `blur()` are in the API table of the page and have no example of their own (the rule of 2026-11-16: a method with no visible result is not a demo); the unit tests and the browser tests of the methods stay.
 
+## Quality matrix
+
+| Row | Status | Where |
+|---|---|---|
+| WAI-ARIA | test | `tests/Checkbox.test.ts`, `tests/CheckboxGroup.test.ts` (native role and state, names, the group, axe; see A11y) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Checkbox cases, three engines): checked, unchecked, indeterminate and disabled stay apart |
+| IME | n/a | a checkbox takes no text input, so nothing is composed in it |
+| Touch | manual pending | no test taps it: a click is tested, a tap is left to the native input. A real touch device is **not checked** |
+| Browsers | test | `e2e/checkbox.spec.ts` (Chromium, Firefox and WebKit) |
+| Browser floor | test | `npm run test:floor`: one check on the first page (`homePage` in `scripts/floor/smoke.cjs`): a click checks the box; and the CSS audit. The group is not checked there |
+| Screen reader | test | `screen-reader/checkbox.spec.ts` (Orca with Firefox): the name, checked, partially checked, an option of a group. NVDA, JAWS, VoiceOver and a phone are **not checked** |
+
 ## Список тестов
 
 Each item is at least one test; the test name is the item.

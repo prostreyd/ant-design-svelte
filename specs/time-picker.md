@@ -320,6 +320,6 @@ options (`order`, `allowEmpty`, disabled end), presets.
 | Forced colors | test | `e2e/forced-colors.spec.ts` |
 | IME | test | `e2e/time-picker-ime.chromium.spec.ts` (Enter while composing takes nothing) |
 | Touch | test | `e2e/time-picker.spec.ts` (taps and column scrolling); a real phone is a manual check |
-| Browsers | test | `npm run test:e2e` |
+| Browsers | test | `e2e/time-picker.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor` |
 | Screen reader | test | `screen-reader/time-picker.spec.ts` (Orca); NVDA, JAWS, VoiceOver and a phone are not checked |

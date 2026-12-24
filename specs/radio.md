@@ -433,7 +433,7 @@ No component. One part: **`internal/radio-box`**, the drawn circle of a radio (t
 | Forced colors | test | `e2e/forced-colors.spec.ts` (the Radio cases, three engines): checked, unchecked and disabled radios and buttons stay apart |
 | IME | n/a | a radio has no text input |
 | Touch | test | `e2e/radio.spec.ts` (emulated touch, three engines): a tap on the mark, on the text and on a button selects; the hover color after a tap is not asserted (see A11y). A real touch device is **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/radio.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: Radio checks (selection, arrows, group behavior, the button corners) in Chromium 90, Firefox 85 and WebKit 15.4, added to `scripts/floor/smoke.cjs` |
 | Screen reader | test | `screen-reader/radio.spec.ts`: Orca with Firefox through Guidepup (one walk through the Radio lab at the address /#radio, run in Docker on 2026-11-15, twice) asserts what Orca says: "Newsletter. not selected" for a radio, "Fruit. panel. Pear. selected" when Tab enters a group (the name of the group, then the selected radio, one Tab stop), the same for a group of buttons, the first radio of a group with none selected, and the new radio after an arrow key. NVDA, JAWS, VoiceOver and a phone are **not checked** (and React 59194 reports a VoiceOver problem with this shape); the page and the README say so |
 

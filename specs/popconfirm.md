@@ -248,7 +248,7 @@ New tokens: `--ads-popconfirm-z-index` (1060), `--ads-popconfirm-icon-color` (th
 | Forced colors | test | `e2e/forced-colors.spec.ts` (the Popconfirm case, three engines): the card has a border and the warning mark takes a system color (WebKit only matches the media query, so the rule is written in the component) |
 | IME | n/a | the Popconfirm has no text input; a field in a snippet is that field's matter, and the layer registry ignores an Escape during composition (`tests/Popup.test.ts`) |
 | Touch | test | `e2e/popconfirm.spec.ts` (emulated touch, three engines): a tap opens it, a tap on OK answers, a tap elsewhere closes it. A real touch device is **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/popconfirm.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: two Popconfirm checks in `scripts/floor/smoke.cjs` (the layout of the mark, the text and the buttons without moving the trigger; Enter, Cancel first, Tab to OK, Enter, focus back) |
 | Screen reader | manual pending | It has speech (an alert dialog, its name and description, two buttons). Orca tests are not written before 1.0 (rule 9.2, P10 accepted on 2026-12-10); NVDA, JAWS, VoiceOver and Orca are not checked, and the page and the README say so |
 

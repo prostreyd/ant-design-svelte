@@ -6,8 +6,7 @@
 //
 //   node scripts/check-quality-matrix.mjs
 //
-// A specification written before the rule (LEGACY) may lack the matrix and is only reported; once it has one, the
-// matrix is checked like any other. Remove a name from LEGACY when its matrix is written.
+// Every specification has one: LEGACY, the list of those written before the rule that could lack it, is empty, and no name is added.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +27,11 @@ export const STATUSES = ['test', 'manual', 'manual pending', 'n/a'];
 /** The rows in which a check can wait for a person (a real screen reader, a real keyboard, a touch device). */
 export const MANUAL_ONLY_ROWS = ['Screen reader', 'IME', 'Touch'];
 
-/** Specifications that predate rule 9.2 (2026-11-13) and have no matrix yet. */
-export const LEGACY = ['checkbox', 'popup', 'select', 'switch'];
+/**
+ * Specifications that predate rule 9.2 and have no matrix: none is left. No name is added here.
+ * @type {string[]}
+ */
+export const LEGACY = [];
 
 const MIN_REASON = 15;
 

@@ -524,7 +524,7 @@ What the implementation settled, and what it changed in this document:
 | Forced colors | test | `e2e/message.spec.ts` (the forced-colors case, three engines): the box has a border, because the shadow is gone |
 | IME | n/a | a message has no text input |
 | Touch | test | `e2e/message-touch.chromium.spec.ts` (emulated touch, Chromium): a tap on the box calls `onclick` and does not hold the timer, a tap on the close button closes it, a tap does not open a pile, and the button is at least 24px. A real touch device is **not checked**; the page and the README say so |
-| Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit) |
+| Browsers | test | `e2e/message.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: five Message checks in `scripts/floor/smoke.cjs` (placement and click-through, the timer, an update by key, the close button and its focus ring, a pile with its `inert` rows) in Chromium 90, Firefox 85 and WebKit 15.4 |
 | Screen reader | test | `screen-reader/message.spec.ts`: Orca with Firefox through Guidepup reads the role, the type word and the text of an error, a success and an update by key, the close button after the text, and the name of the close button on Tab (run in Docker on 2026-11-16). Whether a message is **announced when it opens** is not shown (this setup does not speak even a plain `role="alert"`); NVDA, JAWS, VoiceOver and a phone are **not checked**; the page and the README say so |
 

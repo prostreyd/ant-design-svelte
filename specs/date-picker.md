@@ -390,6 +390,6 @@ options, sizes and variants, status and disabled, custom cells and footer, local
 | Forced colors | test | `e2e/forced-colors.spec.ts` |
 | IME | test | `e2e/date-picker-ime.chromium.spec.ts` (Enter while composing takes nothing) |
 | Touch | test | `e2e/date-picker.spec.ts` (taps in three engines); a real phone is a manual check |
-| Browsers | test | `npm run test:e2e` |
+| Browsers | test | `e2e/date-picker.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor` |
 | Screen reader | test | `screen-reader/date-picker.spec.ts` (Orca); NVDA, JAWS, VoiceOver and a phone are not checked |
