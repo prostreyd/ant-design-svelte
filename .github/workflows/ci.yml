@@ -99,8 +99,7 @@ jobs:
         # `shard` is `part/parts` for Playwright: every part of every engine has to be here, or tests are left out of the run
         # (tests/ciPlaywright.test.ts checks that the parts of each engine are complete).
         include:
-          - { engine: chromium, shard: 1/2 }
-          - { engine: chromium, shard: 2/2 }
+          - { engine: chromium, shard: 1/1 }
           - { engine: firefox, shard: 1/2 }
           - { engine: firefox, shard: 2/2 }
           - { engine: webkit, shard: 1/2 }
@@ -113,8 +112,9 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     # Runners vary: on 2026-12-24 one of three parts of Firefox took over 25 minutes with every test green, and Chromium in one part
     # had taken 23. The same day the tests got built stands instead of the development server (vite.stands.config.ts), and the four parts
-    # of Firefox took 4 to 6 minutes, so it has two again: an account runs 20 jobs at once, and a release needs some for Orca. A part
-    # that the limit stops with no test red needs more parts, not only another run.
+    # of Firefox took 4 to 6 minutes and the two of Chromium 5, so Firefox has two again and Chromium one: an account runs 20 jobs at
+    # once, and the site and Orca need them more (17 jobs here and 3 of Orca are all of them). A part that the
+    # limit stops with no test red needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -155,12 +155,14 @@ jobs:
         include:
           - { engine: chromium, shard: 1/2 }
           - { engine: chromium, shard: 2/2 }
-          - { engine: firefox, shard: 1/3 }
-          - { engine: firefox, shard: 2/3 }
-          - { engine: firefox, shard: 3/3 }
-          - { engine: webkit, shard: 1/3 }
-          - { engine: webkit, shard: 2/3 }
-          - { engine: webkit, shard: 3/3 }
+          - { engine: firefox, shard: 1/4 }
+          - { engine: firefox, shard: 2/4 }
+          - { engine: firefox, shard: 3/4 }
+          - { engine: firefox, shard: 4/4 }
+          - { engine: webkit, shard: 1/4 }
+          - { engine: webkit, shard: 2/4 }
+          - { engine: webkit, shard: 3/4 }
+          - { engine: webkit, shard: 4/4 }
     # The official image of Playwright: the three browsers and all their system packages are already in it, so a job downloads
     # nothing and runs no `apt` at the start. (On 2026-11-18 the `apt` of `playwright install --with-deps` timed out on a slow
     # Ubuntu mirror in every e2e job, `main` included, before a test ran.) The tag is the version of Playwright in
@@ -168,7 +170,8 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     # On 2026-12-16, on slow runners, Chromium took 24 minutes in one part, and the first of two parts took 23 in WebKit and 20 in
-    # Firefox, so each has one part more now. A part that the limit stops with no test red needs more parts, not only another run.
+    # Firefox, so each had one part more. On 2026-12-24 they were still the last to end (up to 16 minutes): four parts each. A part that the
+    # limit stops with no test red needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
