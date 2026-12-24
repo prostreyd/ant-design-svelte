@@ -9,6 +9,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `InputOTP`: a text typed into a server-rendered page before its scripts have run is
+  kept and reaches `value` and `onchange`. It was lost.
+- `Checkbox`, `CheckboxGroup`: the same for a box checked before the scripts have run.
+- `Popover`: an element with `autofocus` no longer takes the focus when the card opens by hover, by focus or by the parent. In Safari
+  it took it even from a field you were typing in. A press on the trigger still moves the focus to it.
+- `Notification`: a pile taller than the window that opens at a bottom place shows the newest notification, not the oldest ones, so it stays under the
+  pointer and the focused button stays in view. In Safari such a list scrolls by the wheel, and the icons of an open pile are not cut.
+- `Modal`: without a `title` the first line of the content no longer runs under the close button. A short first line does not move, but
+  such a dialog is 6 px higher (14 px on a phone); a field or a picture as wide as the dialog starts under the button.
+
 ## [0.36.1] - 2026-12-24
 
 ### Fixed

@@ -893,10 +893,130 @@ test.describe('component navigation', () => {
   });
 });
 
+test.describe('a page whose scripts are still on the way', () => {
+  /** Opens the page and holds its scripts back; the function that is returned lets them go and waits for the hydration. */
+  async function openHeld(page: Page, url: string): Promise<() => Promise<void>> {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\.js(\?|$)/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(url, { waitUntil: 'commit' });
+    await page.locator('#svelte-announcer, main h1').first().waitFor({ state: 'attached' });
+    return async () => {
+      release();
+      // The router of SvelteKit adds its announcer when the page is hydrated.
+      await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+      await page.waitForLoadState('networkidle');
+    };
+  }
+
+  /** The scripts of an example start when it comes into view. */
+  async function awake(control: Locator): Promise<void> {
+    await control.scrollIntoViewIfNeeded();
+    await expect(control.locator('xpath=ancestor::*[@data-interactive]')).toHaveCount(1);
+  }
+
+  test('a text typed into the search of the overview stays there and filters the cards', async ({ page }) => {
+    const go = await openHeld(page, 'components/');
+    const search = page.getByRole('searchbox', { name: 'Find a component' });
+    await search.click();
+    await page.keyboard.type('pick');
+    await go();
+    await expect(search).toHaveValue('pick');
+    await expect(page.locator('.ov .card')).toHaveCount(2);
+    // The caret stays at the end of the text, and the typing goes on.
+    await page.keyboard.type('er');
+    await expect(search).toHaveValue('picker');
+  });
+
+  test('Input, InputPassword, InputSearch, InputTextArea and InputOTP keep what was typed', async ({ page }) => {
+    const go = await openHeld(page, 'components/input/');
+    const fields = ['input[type="text"].ads-input-input:not(.ads-input-otp *)', 'input[type="password"]', '.ads-input-search input', 'textarea'].map((selector) =>
+      page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first()
+    );
+    for (const [index, field] of fields.entries()) {
+      await field.click();
+      await page.keyboard.type(`my ${index}`);
+    }
+    const typed = await Promise.all(fields.map((field) => field.inputValue()));
+    const cells = page.locator('.demo-pre .ads-input-otp').first().locator('input');
+    await cells.first().click();
+    await page.keyboard.type('7');
+    await go();
+    await awake(cells.first());
+    await expect(cells.first()).toHaveValue('7');
+    await expect(cells.nth(1)).toBeFocused();
+    for (const [index, field] of fields.entries()) {
+      await awake(field);
+      await expect(field).toHaveValue(typed[index]!);
+    }
+    expect(typed.every((text, index) => text.includes(`my ${index}`))).toBe(true);
+  });
+
+  test('a Checkbox, alone and in a group, keeps the mark, and its box shows it', async ({ page }) => {
+    const go = await openHeld(page, 'components/checkbox/');
+    const labels = [
+      page.locator('.demo-pre .ads-checkbox:not(.ads-checkbox-disabled)').first(),
+      page.locator('.demo-pre .ads-checkbox-group .ads-checkbox:not(.ads-checkbox-disabled)').first()
+    ];
+    const were = [];
+    for (const label of labels) {
+      were.push(await label.locator('input').isChecked());
+      await label.click();
+    }
+    await go();
+    for (const [index, label] of labels.entries()) {
+      await awake(label);
+      await expect(label.locator('input')).toBeChecked({ checked: !were[index] });
+      await expect(label).toHaveClass(were[index] ? /^(?!.*ads-checkbox-checked)/ : /ads-checkbox-checked/);
+    }
+  });
+});
+
+test.describe('Notification: the icons of a pile', () => {
+  /** How many dark (colored) pixels the icon has: less than a whole one when a part of it is cut off. */
+  async function area(page: Page, index: number): Promise<number> {
+    const png = (await page.locator('.ads-notification-icon').nth(index).screenshot()).toString('base64');
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      return pixels.filter((value, at) => at % 4 === 0 && value < 128).length;
+    }, png);
+  }
+
+  // WebKit kept the mask of an icon at the size it had in the pile, so an open pile showed icons with a cut edge.
+  test('they are whole after the pile has opened', async ({ page }) => {
+    await open(page, 'components/notification/');
+    const button = page.locator('#example-stack').getByRole('button', { name: 'Open', exact: true });
+    // All at once: the older ones are first drawn when they are in the pile already.
+    await button.evaluate((element: HTMLElement) => {
+      for (let count = 0; count < 5; count++) element.click();
+    });
+    await expect(page.locator('.ads-notification-piled')).toHaveCount(1);
+    await page.waitForTimeout(600);
+    await page.locator('.ads-notification').first().hover();
+    await expect(page.locator('.ads-notification-piled')).toHaveCount(0);
+    await page.waitForTimeout(600);
+    // The newest one never was smaller.
+    const whole = await area(page, 0);
+    expect(whole).toBeGreaterThan(200);
+    for (let index = 1; index < 5; index++) expect(await area(page, index), `icon ${index}`).toBeGreaterThan(whole * 0.95);
+  });
+});
+
 test.describe('components overview search', () => {
   const field = (page: Page, name = 'Find a component') => page.getByRole('searchbox', { name });
 
-  /** The page takes the focus to the field once it has hydrated; a text put in before that is lost (WebKit under load). */
+  /** The page takes the focus to the field once it has hydrated. */
   async function ready(page: Page, name?: string) {
     await expect(field(page, name)).toBeFocused();
     return field(page, name);
