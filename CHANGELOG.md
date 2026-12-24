@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.35.4] - 2026-12-24
+
 ### Changed
 
 - `Pagination`: a row that does not fit goes to a second line instead of leaving its place.
