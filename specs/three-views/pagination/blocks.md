@@ -30,6 +30,6 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 
 - **B1** (outside the examples, every width): a long `showTotal` stayed in one line and made the page wider. It wraps now. Test: `e2e/labels.spec.ts` ("total: a long text
   stays in its place"); red before the fix. Also tried: an empty one, a picture, a million millions of entries.
-- **Left as it is** (outside the examples): the row of pages does not wrap (D2 of specs/pagination.md), so numbers of many digits, the large size at 320 px and long texts of the application in `itemRender`, `goButton`, `locale` or the options are wider than a narrow place.
+- **B-room** (outside the examples): the row of pages did not wrap, so numbers of many digits were past a narrow place. It wraps now. Test: `e2e/room.spec.ts`. Left as it is: one long text of the application in `itemRender`, `goButton` or `locale` is wider than a narrow place.
 
-<!-- three-views stamp: date=2026-12-23 component=4394a761a229 sections=44c9d74d4471 basic=6681a441692e align=288354b83a19 more=713d441369b6 changer=74c8cac2ef36 jumper=979d153ab367 size=eafba0cebf7f responsive=cd60195ecf02 simple=f37debcf83f0 controlled=d8ee3ff4cbd6 total=c402ddfebd12 single-page=7df72c12769f item-render=19d37be0ff5e locale=a7693219e3e5 styling=ffcb824c76fc #api=44c9d74d4471 #tokens=44c9d74d4471 -->
+<!-- three-views stamp: date=2026-12-24 component=2f13f109baf6 sections=44c9d74d4471 basic=6681a441692e align=288354b83a19 more=713d441369b6 changer=74c8cac2ef36 jumper=979d153ab367 size=eafba0cebf7f responsive=d9a4486b06fc simple=f37debcf83f0 controlled=d8ee3ff4cbd6 total=c402ddfebd12 single-page=7df72c12769f item-render=19d37be0ff5e locale=a7693219e3e5 styling=ffcb824c76fc #api=44c9d74d4471 #tokens=44c9d74d4471 -->

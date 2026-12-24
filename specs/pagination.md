@@ -230,9 +230,9 @@ No methods and no `children`.
 - **R15. Inside a form** no control submits it, and Enter in the fields does not either; nor does Enter on a size changer that searches (a closed `Select` that searches leaves
   Enter to the browser, so the Pagination stops it on its own size changer).
 - **R16. Narrow windows** (D2 B, as React and Vue; media queries on the window, whatever `responsive` says): at **992 px and below** the page right after the "previous" jump and
-  the page right before the "next" jump are not shown (never the current one); at **576 px and below** the size changer and the quick jumper are not shown. The row does
-  not wrap. Below **400 px** ([narrow-screens.md](narrow-screens.md), 2026-12-04) the controls are 28 px (large 32 px) and closer together, and the total of `showTotal`
-  takes a line of its own above the pages: the one row that wraps.
+  the page right before the "next" jump are not shown (never the current one); at **576 px and below** the size changer and the quick jumper are not shown. What still
+  does not fit goes to a second line, at any width (2026-12-24, the maintainer; D2 kept the row in one line until then, as React does; Vue, MUI and Mantine wrap). Below **400 px** ([narrow-screens.md](narrow-screens.md), 2026-12-04) the controls are 28 px (large 32 px) and closer together, and the total of `showTotal`
+  takes a line of its own above the pages.
 
 ## A11y
 
@@ -394,4 +394,10 @@ The two fields therefore differ on the last page: `999` reports in the quick jum
 
 ## Implementation notes (2026-12-24): the three views check
 
-- A long total gives up its room to the pages and wraps by words, at any width; the row of pages still does not wrap (D2 B).
+- A long total gives up its room to the pages and wraps by words, at any width; the row of pages does not wrap (D2 B; it does since the decision below).
+
+## Implementation notes (2026-12-24): the row wraps
+
+Decided by the maintainer after a comparison (public demos and packages run as black boxes, 320 to 768 px): at 320 px with 999 999 pages the "next" control of ours
+was 50 px past the screen, and the large size of React 6.7.4 84 px. A long total that does not fit beside the pages in one line now takes a line of its own. The cost: going to a
+page with longer numbers may add a line. Tests: `e2e/room.spec.ts`.

@@ -228,7 +228,8 @@ test.describe('R13: the row holds in a hostile place', () => {
       box.style.width = '120px';
     });
     for (const name of ['Page 10', 'Page 50', 'Next 5 Pages']) near((await rect(button(page, name))).height, 32);
-    near((await rect(nav(page).locator('ul'))).height, 32);
+    // The row itself wraps by whole controls (R16): three lines of 32 px and two gaps of 8 px.
+    near((await rect(nav(page).locator('ul'))).height, 112);
   });
 
   test('with a larger font the controls keep one line and one middle', async ({ page }) => {
@@ -320,12 +321,12 @@ test.describe('R16: narrow windows (D2 B)', () => {
     });
   }
 
-  test('the row does not wrap, and at 360 px it fits', async ({ page }) => {
+  test('the row fits in one line at 360 px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 });
     await expect.poll(() => shown(page)).toBe('< 1 << 10 >> 50 >');
     const list = nav(page).locator('ul');
-    await expect(list).toHaveCSS('flex-wrap', 'nowrap');
     expect(await list.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await list.evaluate((element) => element.clientHeight)).toBeLessThan(40);
   });
 
   test('R11: responsive makes it small below 576 px and follows the window', async ({ page }) => {

@@ -533,10 +533,10 @@
     --_radius: var(--ads-input-radius-lg);
   }
 
-  /* The row does not wrap (D2 B): narrow windows hide parts instead, below. */
+  /* Narrow windows hide parts, below; what still has no room goes to a second line (R16). */
   .ads-pagination-list {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--_gap);
     margin: 0;
@@ -874,13 +874,9 @@
 
   /*
    * A screen narrower than 400 px (specs/narrow-screens.md): a total takes a line of its own above the pages, which are
-   * too many to stand beside it. A row without a total does not wrap here either.
+   * too many to stand beside it.
    */
   @media (max-width: 399.98px) {
-    .ads-pagination-with-total .ads-pagination-list {
-      flex-wrap: wrap;
-    }
-
     .ads-pagination-with-total .ads-pagination-list > .ads-pagination-total {
       flex: 0 0 100%;
       min-width: 0;
