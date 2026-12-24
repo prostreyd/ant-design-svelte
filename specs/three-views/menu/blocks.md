@@ -50,7 +50,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B7** (outside the examples, every width): a `title` of spaces drew an empty tip, an `overflowLabel` of spaces left "…" without a name. Test: `tests/MenuCollapsed.test.ts` ("a title of spaces
   draws no empty tip") and `tests/Menu.test.ts` ("overflowLabel: an empty text"); red before the fix.
   Also tried: a title changed while the tip is shown.
-- **Left as it is** (outside the examples, from 400 px): a popup whose rows are wider than the room beside its title goes off the screen (rule N1 of specs/narrow-screens.md keeps
-  popups on the screen below 400 px only); a `popupOffset` larger than the screen moves the popup off it, as asked; a picture larger than the row is not made smaller.
+- **B-room** (outside the examples, from 400 px): a submenu with no room on either side of its title was past the screen; a bar in a flex row shrank to "…" and stayed so. Test:
+  `e2e/room.spec.ts`, red before the fix.
+- **Left as it is** (outside the examples): a `popupOffset` larger than the screen moves the popup off it, as asked; a picture larger than the row is not made smaller.
 
-<!-- three-views stamp: date=2026-12-23 component=d211838b90a2 sections=c56359837921 horizontal=e234a2424bff inline=8784cd0a31de collapsed=570ccca36da2 vertical=c59c78b65537 theme=6b0b12adc797 selection=36d6a0beb82b control=3f903daaa53a items=2632b2cd4ae6 content=a161eca41f75 switch=8e36713d51dc force=d364b6e1b358 semantic=e763ffc8afb1 keyboard=d73926e2c4fc markup=75637a82f9e0 #api=c56359837921 #tokens=c56359837921 -->
+<!-- three-views stamp: date=2026-12-24 component=1a5237c968dd sections=9fd3695fbd4f horizontal=e234a2424bff inline=8784cd0a31de collapsed=570ccca36da2 vertical=4e91a58e3398 theme=6b0b12adc797 selection=36d6a0beb82b control=3f903daaa53a items=2632b2cd4ae6 content=a161eca41f75 switch=8e36713d51dc force=d364b6e1b358 semantic=e763ffc8afb1 keyboard=d73926e2c4fc markup=75637a82f9e0 #api=9fd3695fbd4f #tokens=9fd3695fbd4f -->

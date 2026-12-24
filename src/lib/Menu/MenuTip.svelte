@@ -56,7 +56,7 @@
   arrow={config?.arrow ?? true}
   autoAdjustOverflow={config?.autoAdjustOverflow ?? true}
   zIndex={config?.zIndex}
-  keepInNarrowWidth
+  keepInWidth
   layer="tooltip"
   aria-hidden="true"
   style="--ads-popup-arrow-bg: var(--ads-tooltip-bg)"

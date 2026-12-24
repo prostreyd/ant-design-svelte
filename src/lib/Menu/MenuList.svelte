@@ -97,6 +97,7 @@
   const rootStyle = $derived(
     styleText(
       padStart && `--ads-menu-pad-start: ${padStart}`,
+      bar && rt.hiddenWidth > 0 && `--ads-menu-hidden-width: ${rt.hiddenWidth}px`,
       customStyle,
       kind === 'root' && rt.styles?.root,
       inSubMenu && rt.styles?.subMenu?.list
@@ -276,7 +277,7 @@
       onfocus={() => kind !== 'popup' && rt.setTabKey(node.key)}
       onpointerdown={(event) => rt.noteTouch(event)}
       onmouseenter={() => rt.hoverTitle(node.key)}
-      onmouseleave={() => rt.hoverOut()}
+      onmouseleave={(event) => rt.hoverOut(event)}
     >
       {@render icon(data.icon, firstLetter(data.label, data.icon))}
       <span class={classList('ads-menu-item-content', rt.classNames?.subMenu?.itemContent)} style={styleText(rt.styles?.subMenu?.itemContent)}>{@render content(data.label)}</span>
@@ -289,7 +290,7 @@
           anchor={titleElements[node.key] ?? null}
           placement={bar ? 'bottomLeft' : 'rightTop'}
           offset={8}
-          keepInNarrowWidth
+          keepInWidth
           fit
           adjustAlign
           matchWidth={bar}
@@ -329,7 +330,7 @@
   aria-orientation={bar ? 'horizontal' : undefined}
   aria-labelledby={labelledBy}
   onmouseenter={() => rt.hoverList(scope)}
-  onmouseleave={() => rt.hoverOut()}
+  onmouseleave={(event) => rt.hoverOut(event)}
 >
   {@render entries(nodes, kind === 'root')}
   {#if bar}
@@ -360,7 +361,7 @@
         onfocus={() => rt.setTabKey(OVERFLOW_KEY)}
         onpointerdown={(event) => rt.noteTouch(event)}
         onmouseenter={() => rt.hoverTitle(OVERFLOW_KEY)}
-        onmouseleave={() => rt.hoverOut()}
+        onmouseleave={(event) => rt.hoverOut(event)}
       >
         {#if typeof rt.overflowedIndicator === 'function'}
           {@render rt.overflowedIndicator()}
@@ -379,7 +380,7 @@
           anchor={moreElement}
           placement="bottomRight"
           offset={8}
-          keepInNarrowWidth
+          keepInWidth
           fit
           adjustAlign
           layer="dropdown"
@@ -549,6 +550,17 @@
     position: absolute;
     visibility: hidden;
     pointer-events: none;
+  }
+
+  /*
+   * The room of the entries behind "…": a bar that is as wide as its entries (in a flex row) asks for the width of all of
+   * them, and shows them again when there is room. It shrinks to nothing, so there is nothing to scroll to.
+   */
+  .ads-menu-root.ads-menu-horizontal::after {
+    content: '';
+    flex: 0 1 auto;
+    width: var(--ads-menu-hidden-width, 0);
+    min-width: 0;
   }
 
   /*

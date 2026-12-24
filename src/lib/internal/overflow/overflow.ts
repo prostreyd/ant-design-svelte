@@ -30,8 +30,11 @@ export interface OverflowOptions {
   axis?: 'x' | 'y';
   /** How many pixels the items may be over the room and still count as fitting (O12). Default 0. */
   slack?: number;
-  /** Told the number of leading items that fit (`null`: all of them) after every measuring. */
-  onchange: (count: number | null) => void;
+  /**
+   * Told after every measuring the number of leading items that fit (`null`: all of them), and the room in pixels that the
+   * others would take, with their gaps (O13).
+   */
+  onchange: (count: number | null, hidden: number) => void;
 }
 
 /** A length of a computed style in pixels; what is not one ("auto", "normal", not set) is 0. */
@@ -85,7 +88,8 @@ export function watchOverflow(container: HTMLElement, { items, rest, keep, axis 
     const gap = ownGap.endsWith('%') ? (px(ownGap) * room) / 100 : px(ownGap);
     // What is kept in the row takes its width and one gap from the room of the items.
     const taken = kept().reduce((sum, element) => sum + outer(element) + gap, 0);
-    const count = fitCount(entries().map(outer), Math.max(0, room - taken) + slack, outer(more()), gap);
+    const widths = entries().map(outer);
+    const count = fitCount(widths, Math.max(0, room - taken) + slack, outer(more()), gap);
     // The text of the item for the rest may follow the count. It is unwatched while the owner draws and watched again in
     // the next frame, so that its new size is never a change inside the delivery of the observer (O10).
     if (observer && count !== told) {
@@ -95,7 +99,10 @@ export function watchOverflow(container: HTMLElement, { items, rest, keep, axis 
       frame = requestAnimationFrame(() => observer?.observe(element));
     }
     told = count;
-    onchange(count);
+    onchange(
+      count,
+      widths.slice(count ?? widths.length).reduce((sum, width) => sum + gap + width, 0)
+    );
   };
   measure();
   if (typeof ResizeObserver === 'undefined') return () => {};

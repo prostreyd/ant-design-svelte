@@ -142,8 +142,7 @@ the screen yet is waited for, up to six frames.
   flip). On 2026-11-18 the maintainer chose to keep ours at every width. **Changed 2026-12-04** by the maintainer's demand that
   components fit a screen of 320 px ([narrow-screens.md](narrow-screens.md)): on a viewport narrower than 400 px the popup of a
   submenu and of the "…" item is kept inside the width of the viewport, over its menu if it fits on neither side, as in Vue; the
-  user closes it with a tap outside or Escape. From 400 px on nothing changed (the known limit stays: this paragraph, the page,
-  the README). Tests: `e2e/phone.spec.ts`; `docs/e2e/site.spec.ts`, "on a phone the popup of a submenu of every vertical menu
+  user closes it with a tap outside or Escape. **Changed 2026-12-24** by the maintainer: at any width (notes at the end). Tests: `e2e/phone.spec.ts`; `docs/e2e/site.spec.ts`, "on a phone the popup of a submenu of every vertical menu
   stays inside the screen".
 - **Selection.** A click on a selectable item adds its key to `selectedKeys`; without `multiple` it replaces the
   previous one and a second click keeps it; with `multiple` a click toggles. The title of a submenu that holds the
@@ -767,4 +766,25 @@ popup is as wide as its title; the forced-colors technique; `color` is not part 
   popup, and every popup menu became 12 px narrower when it was used everywhere (held by `e2e/dropdown.spec.ts`, "near the right edge").
 - The popups use `fit` and `adjustAlign` of the popup primitive: the list scrolls in the room on its side, and a submenu near the end of the screen moves up.
 - `inlineIndent` below 0 and `NaN` throw a `RangeError` outside production. The arrow keys leave a disabled title closed. A `title` and an `overflowLabel` of spaces count as none.
-- Left as it is: from 400 px a popup wider than the room beside its title goes off the screen (specs/narrow-screens.md, N1).
+- Left as it is then, changed below: from 400 px a popup wider than the room beside its title went off the screen.
+
+## Implementation notes (2026-12-24): a bar that is as wide as its entries
+
+In a flex row, or in a box as wide as its content, a horizontal menu that had folded an entry lost its width, folded the next one, ended as "…" alone and never opened again.
+The room of the entries behind "…" is now kept in the row by an empty box that shrinks to nothing, so the bar asks for the width of all of them and has nothing to scroll to. The bar does not
+grow past its entries and does not push its neighbors (React and Vue neither fold nor open again there without `min-width: 0; flex: auto`, measured on 6.7.4 and 4.2.6). The
+measuring takes 1 px of slack (`specs/overflow.md`, O12): without it a bar with entries of a fractional width folded and opened without end. Tests: `e2e/room.spec.ts`.
+
+## Implementation notes (2026-12-24): a submenu with no room on either side, at any width
+
+Decided by the maintainer. Measured as black boxes at 420 and 600 px with a menu as wide as the page: the submenu of React 6.7.4 is wholly past the screen (as ours was), of Radix 72 px
+past it, Vue 4.2.6 keeps it inside. Ours now keeps the popup of a submenu, of "…" and the tip of a collapsed item inside the width of the window at any width (`keepInWidth` of the
+popup), over its title. Above or below, as a Tooltip, was not taken: it would cover the neighbors, and the arrow and the Right key point to the side. A popup that fits does not move.
+
+Two faults of a popup that lies over its title came with it, both possible before below 400 px:
+
+- it blinked: covered by the panel, the title reported that the pointer had left, the popup closed, and the title opened it again. The pointer that went to the panel of an open submenu is
+  still in it;
+- a press on the arrow of a title chose the item that had just appeared there. A press of the pointer in the first 0.3 s after such an opening chooses nothing.
+
+Tests: `e2e/room.spec.ts`, `tests/MenuPopup.test.ts` ("a popup that lies over its title").

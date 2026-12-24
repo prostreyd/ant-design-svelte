@@ -562,3 +562,98 @@ describe('Menu: focus waits for a popup that is not ready', () => {
     await waitFor(() => expect(byKey('s1')).toHaveFocus());
   });
 });
+
+describe('Menu: a popup that lies over its title (no room beside it)', () => {
+  const twoLevels = [{ key: 'a', label: 'A', children: [{ key: 'a1', label: 'A1' }] }, { key: 'b', label: 'B' }];
+  const panel = () => popupOf('a')!.closest<HTMLElement>('.ads-popup')!;
+  /** The title reports that the pointer left it, for the panel that has just covered it. */
+  const covered = () => fireEvent.mouseLeave(byKey('a'), { relatedTarget: panel() });
+  let now = 1000;
+
+  async function openOver(props: Record<string, unknown> = {}) {
+    now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    render(Menu, { props: { items: twoLevels, subMenuOpenDelay: 0, ...props } });
+    await hoverIn(byKey('a'));
+    await tick();
+    await covered();
+  }
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+    await tick();
+  };
+  const isOpen = () => byKey('a').getAttribute('aria-expanded') === 'true';
+
+  it('stays open: the pointer has only been covered', async () => {
+    await openOver();
+    await settle();
+    expect(isOpen()).toBe(true);
+  });
+
+  it('closes when the pointer goes from the panel to the page before the list has noticed it', async () => {
+    await openOver();
+    await fireEvent.mouseMove(panel());
+    await settle();
+    expect(isOpen()).toBe(true);
+    await fireEvent.mouseMove(document.body);
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('once the list has the pointer, it alone tells when the pointer leaves', async () => {
+    await openOver();
+    await hoverIn(popupOf('a')!);
+    await fireEvent.mouseMove(document.body);
+    await settle();
+    expect(isOpen()).toBe(true);
+    await hoverOut(popupOf('a')!);
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('a press in the first 0.3 s is meant for the title and chooses nothing; a later one chooses', async () => {
+    const onclick = vi.fn();
+    await openOver({ onclick });
+    now = 1299;
+    expect(await fireEvent.click(byKey('a1'), { detail: 1 }), 'a link is not followed').toBe(false);
+    expect(onclick).not.toHaveBeenCalled();
+    now = 1300;
+    await fireEvent.click(byKey('a1'), { detail: 1 });
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it('a click that no pointer made, and one on the menu itself, choose at once', async () => {
+    const onclick = vi.fn();
+    await openOver({ onclick });
+    await fireEvent.click(byKey('b'), { detail: 1 });
+    await fireEvent.click(byKey('a1'), { detail: 0 });
+    expect(onclick).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['right', { clientX: 5 }],
+    ['left', { clientX: -5 }],
+    ['below', { clientY: 5 }],
+    ['above', { clientY: -5 }]
+  ])('a pointer that went quickly to a popup on the %s chooses at once', async (_, place) => {
+    const onclick = vi.fn();
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    render(Menu, { props: { items: twoLevels, subMenuOpenDelay: 0, onclick } });
+    await hoverIn(byKey('a'));
+    await tick();
+    // jsdom has no layout: the box of the title is a point at 0, 0.
+    await fireEvent.mouseLeave(byKey('a'), { relatedTarget: panel(), ...place });
+    await fireEvent.click(byKey('a1'), { detail: 1 });
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it('a popup beside its title takes a press at once', async () => {
+    const onclick = vi.fn();
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    render(Menu, { props: { items: twoLevels, subMenuOpenDelay: 0, onclick } });
+    await hoverIn(byKey('a'));
+    await tick();
+    await fireEvent.click(byKey('a1'), { detail: 1 });
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+});

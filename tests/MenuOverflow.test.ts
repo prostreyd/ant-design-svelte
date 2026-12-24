@@ -87,7 +87,8 @@ describe('Menu: the overflow of a horizontal bar', () => {
     containerWidth = 240;
     await bar();
     expect(hiddenEntries()).toEqual(['c', 'sub', 'z']);
-    containerWidth = 239;
+    // One pixel less still fits (specs/overflow.md, O12).
+    containerWidth = 238;
     await refresh();
     expect(hiddenEntries()).toEqual(['b', 'c', 'sub', 'z']);
   });

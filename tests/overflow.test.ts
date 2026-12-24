@@ -105,7 +105,15 @@ describe('watchOverflow', () => {
     const { container } = row([100, 100, 100], 40, 230);
     const onchange = vi.fn();
     watchOverflow(container, { ...selectors, onchange });
-    expect(onchange.mock.calls).toEqual([[1]]);
+    expect(onchange.mock.calls).toEqual([[1, 200]]);
+  });
+
+  it('O13: tells the room of the items past the count, with their gaps', () => {
+    const { container } = row([100, 60, 50], 40, 150);
+    container.style.columnGap = '8px';
+    const onchange = vi.fn();
+    watchOverflow(container, { ...selectors, onchange });
+    expect(onchange.mock.calls).toEqual([[1, 126]]);
   });
 
   /** Items and an item for the rest that are 100 and 40 wide only with their margins. */
@@ -124,14 +132,14 @@ describe('watchOverflow', () => {
     // 300 with the margins, 288 or 282 without one of them: only with both does 299 overflow.
     const onchange = vi.fn();
     watchOverflow(withMargins(299).container, { ...selectors, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(2);
+    expect(onchange).toHaveBeenLastCalledWith(2, expect.any(Number));
   });
 
   it('O3: the margins of the item for the rest are part of its width', () => {
     // Two items and the item for the rest need 240 with its margins, 230 without them.
     const onchange = vi.fn();
     watchOverflow(withMargins(239).container, { ...selectors, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(1);
+    expect(onchange).toHaveBeenLastCalledWith(1, expect.any(Number));
   });
 
   /** The count a first measuring tells, after `prepare` changed the row. */
@@ -218,7 +226,7 @@ describe('watchOverflow', () => {
     container.append(other);
     const onchange = vi.fn();
     watchOverflow(container, { ...selectors, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
   });
 
   it('O5: watches the container, every item and the item for the rest', () => {
@@ -232,10 +240,10 @@ describe('watchOverflow', () => {
     const { container, resize } = row([100, 100, 100], 40, 300);
     const onchange = vi.fn();
     watchOverflow(container, { ...selectors, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
     resize(150);
     FakeResizeObserver.instances[0].callback();
-    expect(onchange.mock.calls).toEqual([[null], [1]]);
+    expect(onchange.mock.calls).toEqual([[null, 0], [1, 200]]);
   });
 
   it('O6: without ResizeObserver it measures once, and stopping does nothing', () => {
@@ -243,7 +251,7 @@ describe('watchOverflow', () => {
     const { container } = row([100, 100], 40, 150);
     const onchange = vi.fn();
     const stop = watchOverflow(container, { ...selectors, onchange });
-    expect(onchange.mock.calls).toEqual([[1]]);
+    expect(onchange.mock.calls).toEqual([[1, 100]]);
     expect(() => stop()).not.toThrow();
   });
 
@@ -299,7 +307,7 @@ describe('watchOverflow', () => {
     expect(FakeResizeObserver.instances[0].observed).toContain(parts.search);
     const onchange = vi.fn();
     watchOverflow(row([100, 100, 100], 40, 300).container, { ...selectors, keep: ':scope > li[data-search]', onchange });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
   });
 
   describe('O10: the item for the rest while the count changes', () => {
@@ -371,25 +379,25 @@ describe('watchOverflow', () => {
     Object.defineProperty(container, 'clientHeight', { configurable: true, get: () => height });
     const onchange = vi.fn();
     watchOverflow(container, { ...selectors, axis: 'y', onchange });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
     height = 139;
     FakeResizeObserver.instances[0]!.callback();
-    expect(onchange).toHaveBeenLastCalledWith(1);
+    expect(onchange).toHaveBeenLastCalledWith(1, expect.any(Number));
     container.style.rowGap = '10px';
     height = 160;
     FakeResizeObserver.instances[0]!.callback();
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
     height = 159;
     FakeResizeObserver.instances[0]!.callback();
-    expect(onchange).toHaveBeenLastCalledWith(1);
+    expect(onchange).toHaveBeenLastCalledWith(1, expect.any(Number));
   });
 
   it('O12: slack lets the items be so many pixels over the room', () => {
     const { container } = row([100, 100], 40, 199);
     const onchange = vi.fn();
     watchOverflow(container, { ...selectors, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(1);
+    expect(onchange).toHaveBeenLastCalledWith(1, expect.any(Number));
     watchOverflow(container, { ...selectors, slack: 1, onchange });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith(null, expect.any(Number));
   });
 });

@@ -226,6 +226,8 @@
 
   /** How many top-level nodes of a horizontal bar fit; `null`: all of them. */
   let visibleCount = $state<number | null>(null);
+  /** The room in px that the nodes behind "…" would take. */
+  let hiddenWidth = $state(0);
 
   // Measured on every change of the bar's size or of the size of one of its entries (also the hidden ones, which keep their
   // width), so the bar is drawn once, in its final shape.
@@ -234,12 +236,18 @@
     const root = rootElement as HTMLElement;
     if (resolvedMode !== 'horizontal') {
       visibleCount = null;
+      hiddenWidth = 0;
       return;
     }
     return watchOverflow(root, {
       items: ':scope > li[data-ads-top]',
       rest: ':scope > li[data-ads-more]',
-      onchange: (count) => (visibleCount = count)
+      // A bar as wide as its entries has a fraction of a pixel that the measured room, a whole number, may lack.
+      slack: 1,
+      onchange: (count, hidden) => {
+        visibleCount = count;
+        hiddenWidth = hidden;
+      }
     });
   });
 
@@ -337,9 +345,41 @@
     closeTimer = setTimeout(settleHover, subMenuCloseDelay * 1000);
   }
 
+  // With no room beside it a popup lies over its title, under the pointer. Two things follow. The title reports that the
+  // pointer left while it only got covered, and closing the popup then would open it again, and so on: `onPanel` says the
+  // pointer is on the panel (the list in it reports the pointer only when its opening motion is over). And a press in the
+  // first moment was meant for the title, not for the item that has just appeared there.
+  let onPanel = false;
+  /** When the popup that covered the pointer had opened. */
+  let coveredAt = -Infinity;
+  let openedAt = -Infinity;
+  const FIRST_MOMENT = 300;
+
+  /** The submenu in whose popup an element is. */
+  const panelOf = (target: EventTarget | null | undefined) =>
+    [...lists].find(([key, list]) => key !== null && list.closest('.ads-popup')?.contains(target as Node))?.[0];
+
+  /** The pointer is still where the element is: something covered the element, the pointer did not go to it. */
+  function isOver(element: HTMLElement, { clientX, clientY }: MouseEvent): boolean {
+    const box = element.getBoundingClientRect();
+    return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
+  }
+
+  function openByHover(key: string): void {
+    openChain(key);
+    openedAt = performance.now();
+  }
+
+  /** The pointer went away from a panel whose list had not noticed it yet. */
+  function pointerMoved(event: MouseEvent): void {
+    if (onPanel && !panelOf(event.target)) hoverOut();
+    if (!onPanel) window.removeEventListener('mousemove', pointerMoved, true);
+  }
+
   function hoverTitle(key: string): void {
     if (!hoverActive()) return;
     hovered = key;
+    onPanel = false;
     clearTimeout(closeTimer);
     clearTimeout(openTimer);
     const node = index.nodeOf.get(key);
@@ -348,20 +388,26 @@
       scheduleSettle();
       return;
     }
-    if (subMenuOpenDelay <= 0) openChain(key);
-    else openTimer = setTimeout(() => openChain(key), subMenuOpenDelay * 1000);
+    if (subMenuOpenDelay <= 0) openByHover(key);
+    else openTimer = setTimeout(() => openByHover(key), subMenuOpenDelay * 1000);
   }
 
   function hoverList(owner: string | null): void {
     if (!hoverActive()) return;
     hovered = owner;
+    onPanel = false;
     clearTimeout(openTimer);
     scheduleSettle();
   }
 
-  function hoverOut(): void {
+  function hoverOut(event?: MouseEvent): void {
     if (!hoverActive()) return;
-    hovered = null;
+    hovered = panelOf(event?.relatedTarget) ?? null;
+    onPanel = hovered !== null;
+    if (onPanel) {
+      if (event && isOver(event.currentTarget as HTMLElement, event)) coveredAt = openedAt;
+      window.addEventListener('mousemove', pointerMoved, true);
+    }
     clearTimeout(openTimer);
     scheduleSettle();
   }
@@ -369,6 +415,7 @@
   $effect(() => () => {
     clearTimeout(openTimer);
     clearTimeout(closeTimer);
+    window.removeEventListener('mousemove', pointerMoved, true);
   });
 
   // ---- Choosing --------------------------------------------------------------------------------------------
@@ -390,6 +437,11 @@
 
   function activateItem(node: MenuItemNode, event: MouseEvent | KeyboardEvent): void {
     if (node.data.disabled) return;
+    // `detail` is 0 for a click that no pointer made: a key, a screen reader, `element.click()`.
+    if (event.type === 'click' && event.detail > 0 && performance.now() - coveredAt < FIRST_MOMENT && panelOf(event.target)) {
+      event.preventDefault();
+      return;
+    }
     const info: MenuClickInfo = { key: node.key, keyPath: keyPathOf(index, node.key), domEvent: event, itemData: node.data };
     // The panel of a Dropdown closes on a choice, but a menu where several items are chosen stays.
     const closes = !(isSelectable && multiple);
@@ -759,6 +811,9 @@
     },
     get tipsReady() {
       return tipsReady;
+    },
+    get hiddenWidth() {
+      return hiddenWidth;
     },
     get visibleCount() {
       return visibleCount;

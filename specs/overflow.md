@@ -57,6 +57,8 @@ still known, and draws the item that stands for them ("…" in a menu). It does 
 - **O12.** `slack` (optional, 2026-12-17): so many pixels over the room still fit. `clientWidth` is a whole number, so a container as
   wide as its items can measure up to half a pixel too narrow; an item for the rest that widens the container would then
   come and go without end (`react-component/tabs` issue 1027). `Tabs` passes 1. Default 0.
+- **O13.** `onchange` also gives the room in pixels that the items past the count would take, with their gaps (2026-12-24): 0 when all fit. The
+  Menu keeps that room in the row, so a bar as wide as its entries can grow back.
 
 ## Limits
 

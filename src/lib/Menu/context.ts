@@ -138,6 +138,8 @@ export interface MenuRuntime {
   readonly tipsReady: boolean;
   /** How many top-level nodes of a horizontal bar are shown; `null`: all. */
   readonly visibleCount: number | null;
+  /** The room in px that the top-level nodes behind "…" would take. */
+  readonly hiddenWidth: number;
   /** The key that has `tabindex="0"`. */
   readonly tabKey: string | undefined;
   /** The popup of the "…" item is open. */
@@ -164,7 +166,7 @@ export interface MenuRuntime {
   hoverTitle(key: string): void;
   /** The pointer entered a list or an item of `owner` (`null`: the root list). */
   hoverList(owner: string | null): void;
-  hoverOut(): void;
+  hoverOut(event: MouseEvent): void;
   noteTouch(event: PointerEvent): void;
   /** A popup asked to close (outside press, Escape). */
   dismiss(key: string): void;
