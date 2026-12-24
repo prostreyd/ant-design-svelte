@@ -5,7 +5,7 @@
 //   node smoke.cjs <chromium|firefox|webkit> <base url> <output dir>
 //
 // It opens the e2e fixtures built for the floor (the Button / Switch / Checkbox / Input page, the Select lab, the
-// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the Divider lab, the Alert lab, the virtual list lab, the Tree lab and the Table lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
+// Tooltip lab, the Popover lab, the Popconfirm lab, the Radio lab, the grid lab, the Message lab, the Notification lab, the Spin lab, the Icon lab, the Menu lab, the Dropdown lab, the overlay lab, the Modal lab, the Drawer lab, the Form lab, the Typography lab, the Space lab, the DatePicker lab, the TimePicker lab, the Empty lab, the Divider lab, the Alert lab, the virtual list lab, the Tree lab, the Table lab, the Tag lab, the Badge lab and the ConfigProvider lab), drives them with real clicks and keys and checks what only a real engine can show: that nothing throws
 // (an API missing in the old engine), that sizes are the designed ones, that a panel opens where it should and
 // stays in the viewport, and that `:focus-visible` works (the reason of the Safari 15.4 floor).
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS on purpose: it runs in the old Node of the old images, where `NODE_PATH` finds the `playwright` package only for `require` */
@@ -2502,6 +2502,109 @@ async function timePickerPage(context) {
   await page.close();
 }
 
+async function tagPage(context) {
+  const page = await newPage(context, base + '/#tag');
+  await page.waitForSelector(idOf('closable'));
+
+  await check('tag: a press on the cross takes the tag away and is told once', async () => {
+    await page.click(idOf('closable') + ' .ads-tag-close');
+    await settle(page);
+    const left = await page.evaluate((sel) => document.querySelectorAll(sel).length, idOf('closable'));
+    const closes = await textOf(page, idOf('closes'));
+    return [left === 0 && closes === '1', `${left} left, onclose ${closes}`];
+  });
+
+  await check('tag: a CheckableTag turns on by a click and off by Space, and its neighbours do not move', async () => {
+    const places = async () => [(await rectOf(page, idOf('before'))).x, (await rectOf(page, idOf('after'))).x].join(' ');
+    const pressed = () => attributeOf(page, idOf('sad'), 'aria-pressed');
+    const start = [await pressed(), await places()];
+    await page.click(idOf('sad'));
+    await settle(page);
+    const on = [await pressed(), await places()];
+    await page.keyboard.press('Space');
+    await settle(page);
+    const off = [await pressed(), await places()];
+    const ok = start[0] === 'false' && on[0] === 'true' && off[0] === 'false' && start[1] === on[1] && on[1] === off[1];
+    return [ok, [start, on, off].map((step) => step.join(' at ')).join(' -> ')];
+  });
+
+  await page.close();
+}
+
+async function badgePage(context) {
+  const page = await newPage(context, base + '/#badge');
+  await page.waitForSelector(idOf('five'));
+  await settle(page);
+
+  await check('badge: the number is 20px high and its middle is on the top right corner of the content, left in right to left', async () => {
+    const away = async (id, side) => {
+      const mark = await rectOf(page, `${idOf(id)} .ads-badge-indicator`);
+      const box = await rectOf(page, `${idOf(id)} .box`);
+      return { height: mark.height, x: mark.x + mark.width / 2 - box[side], y: mark.y + mark.height / 2 - box.y };
+    };
+    const ltr = await away('five', 'right');
+    const rtl = await away('rtl-over', 'x');
+    const ok = [ltr, rtl].every((one) => Math.abs(one.height - 20) <= 0.5 && Math.abs(one.x) <= 1 && Math.abs(one.y) <= 1);
+    return [ok, JSON.stringify({ ltr, rtl })];
+  });
+
+  await check('badge: a new number is shown and moves nothing; zero takes the number away', async () => {
+    const button = (n) => `${idOf('after')} ~ button:nth-of-type(${n})`;
+    const mark = `${idOf('change')} .ads-badge-indicator`;
+    const before = await rectOf(page, idOf('after'));
+    await page.click(button(1));
+    await settle(page);
+    const text = await textOf(page, mark);
+    await page.click(button(3));
+    await settle(page);
+    const left = await page.evaluate((sel) => document.querySelectorAll(sel).length, mark);
+    const after = await rectOf(page, idOf('after'));
+    return [text === '6' && left === 0 && before.x === after.x && before.y === after.y, `"${text}", then ${left} left, neighbour ${before.x} -> ${after.x}`];
+  });
+
+  await page.close();
+}
+
+async function configProviderPage(context) {
+  const page = await newPage(context, base + '/#config-provider');
+  await page.waitForFunction(() => Boolean(window.__configLab));
+  const show = (scene) => page.evaluate((next) => window.__configLab.set(next), scene);
+
+  await check('config provider: the wrapper has no box: the items of a row and of a grid stand where they stand without it', async () => {
+    const places = async () => JSON.stringify([await rectOf(page, idOf('a')), await rectOf(page, idOf('b')), await rectOf(page, idOf('anchor'))]);
+    const seen = [];
+    for (const layout of ['flex', 'grid']) {
+      await show({ provider: false, layout });
+      const without = await places();
+      await show({ provider: true, layout, props: { componentSize: 'large' } });
+      seen.push(`${layout} ${without === (await places()) ? 'same' : 'moved'}`);
+    }
+    return [seen.join() === 'flex same,grid same', seen.join(', ')];
+  });
+
+  await check('config provider: the size, the direction and the dark palette reach a button, and go when they are taken away', async () => {
+    const read = () =>
+      page.evaluate((sel) => {
+        const button = document.querySelector(sel);
+        const page = document.querySelector('[data-testid="derived"]');
+        return [button.getBoundingClientRect().height, getComputedStyle(button).direction, getComputedStyle(page).backgroundColor];
+      }, idOf('primary'));
+    await show({ props: {} });
+    await settle(page);
+    const plain = await read();
+    await show({ props: { componentSize: 'large', direction: 'rtl', theme: { algorithm: 'dark' } } });
+    await settle(page);
+    const set = await read();
+    await show({ props: {} });
+    await settle(page);
+    const back = await read();
+    const ok = plain[0] === 32 && plain[1] === 'ltr' && set[0] === 40 && set[1] === 'rtl' && set[2] !== plain[2] && back.join() === plain.join();
+    return [ok, [plain, set, back].map((one) => one.join(' ')).join(' -> ')];
+  });
+
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await playwright[engine].launch();
@@ -2544,6 +2647,9 @@ async function timePickerPage(context) {
     await datePickerPage(context);
     await timePickerPage(context);
     await paginationPage(context);
+    await tagPage(context);
+    await badgePage(context);
+    await configProviderPage(context);
   } catch (error) {
     record('run', false, `threw: ${String(error && error.message ? error.message : error).split('\n')[0]}`);
   }

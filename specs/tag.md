@@ -218,7 +218,7 @@ The public React demo (6.7.3), Chromium under Playwright, 2026-12-11, light and 
 | IME | n/a | the tags take no text input: they are a label and buttons |
 | Touch | test | `e2e/tag.spec.ts` (Tag: touch), `e2e/tag.chromium.spec.ts` (no hover look after a tap on a phone) |
 | Browsers | test | `e2e/tag.spec.ts` (Chromium, Firefox, WebKit) |
-| Browser floor | test | `npm run test:floor` |
+| Browser floor | test | `npm run test:floor`: the Tag checks (`tagPage` in `scripts/floor/smoke.cjs`): the cross takes the tag away, a CheckableTag turns on and off and moves nothing; and the CSS audit |
 | Screen reader | manual pending | the close button and the toggle buttons speak (Q7); no Orca test before 1.0 (rule 9.2) |
 
 ## Решения для владельца

@@ -312,7 +312,7 @@ Not expensive one by one; about 5–6 days together. Each key is additive and ca
 | IME | n/a | the provider draws no field and takes no text input |
 | Touch | n/a | not interactive |
 | Browsers | test | `e2e/config-provider.spec.ts` (Chromium, Firefox, WebKit) |
-| Browser floor | test | `npm run test:floor` (`display: contents`: Chromium 65, Firefox 37, Safari 11.1, all under the floor) |
+| Browser floor | test | `npm run test:floor`: the ConfigProvider checks (`configProviderPage` in `scripts/floor/smoke.cjs`): the wrapper has no box; the size, the direction and the dark palette come and go; and the CSS audit. `display: contents`: Chromium 65, Firefox 37, Safari 11.1, all under the floor |
 | Screen reader | n/a | no speech of its own; the components it configures keep their rows (Q8) |
 
 ## Решения для владельца

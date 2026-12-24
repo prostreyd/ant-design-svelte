@@ -174,7 +174,7 @@ The public React demo, Chromium under Playwright, 2026-12-16, light and dark the
 | IME | n/a | the badge takes no text input |
 | Touch | n/a | the badge has no control of its own: it takes no press |
 | Browsers | test | `e2e/badge.spec.ts` |
-| Browser floor | test | `npm run test:floor` |
+| Browser floor | test | `npm run test:floor`: the Badge checks (`badgePage` in `scripts/floor/smoke.cjs`): the place of the number, right to left too, and a change of the number; and the CSS audit |
 | Screen reader | manual pending | the number and the title are spoken (Q4); no Orca test is written now (rule 9.2) |
 
 ## Решения для владельца

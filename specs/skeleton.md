@@ -159,7 +159,7 @@ no contrast of them. Sizes get tokens too (`--ads-skeleton-*`); heights of the s
 | IME | n/a | a skeleton takes no text input |
 | Touch | n/a | a skeleton has no control: it takes no press |
 | Browsers | test | `e2e/skeleton.spec.ts` |
-| Browser floor | test | `npm run test:floor` |
+| Browser floor | test | `npm run test:floor`: the CSS audit only; a Skeleton has no behavior, and no check of its own runs there |
 | Screen reader | n/a | a skeleton says nothing by design (Q2) |
 
 ## Решения владельца (2026-12-17)
