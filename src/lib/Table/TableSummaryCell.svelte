@@ -30,10 +30,20 @@
 
   const table = getSummaryTable();
   const part = getSummaryPart();
+  let cell: HTMLTableCellElement | undefined = $state();
+  /** The rows of a fixed summary stack: the px between this cell and its edge. A cell over several rows ends in the last one. */
+  const inset = $derived.by(() => {
+    const row = cell?.parentElement;
+    if (!table || !part?.fixed || !row) return undefined;
+    const rows = [...row.parentElement!.children];
+    const last = rows[Math.min(rows.length, rows.indexOf(row) + (rowSpan ?? 1)) - 1];
+    return table.inset(part.fixed === 'bottom' ? last : row);
+  });
   const layout = $derived(table?.cell(index, colSpan) ?? { class: undefined, style: undefined });
 </script>
 
 <td
+  bind:this={cell}
   {...rest}
   colspan={colSpan !== 1 ? colSpan : undefined}
   rowspan={rowSpan}
@@ -44,5 +54,5 @@
     align && `ads-table-cell-align-${align}`,
     customClass
   )}
-  style={styleText(layout.style, style)}>{@render children?.()}</td
+  style={styleText(layout.style, inset ? `--_summary-inset: ${inset}px` : undefined, style)}>{@render children?.()}</td
 >

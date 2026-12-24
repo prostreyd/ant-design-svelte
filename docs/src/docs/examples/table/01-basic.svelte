@@ -71,6 +71,7 @@
     padding: 0;
     color: var(--ads-color-link);
     font: inherit;
+    text-align: start;
     cursor: pointer;
     background: none;
     border: 0;

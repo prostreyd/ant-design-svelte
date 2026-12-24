@@ -36,6 +36,7 @@ import DatePickerTightLab from './DatePickerTightLab.svelte';
 import SelectTightLab from './SelectTightLab.svelte';
 import LabelsTightLab from './LabelsTightLab.svelte';
 import TableTightLab from './TableTightLab.svelte';
+import TableEdgeLab from './TableEdgeLab.svelte';
 import TagLab from './TagLab.svelte';
 import ButtonLab from './ButtonLab.svelte';
 import ButtonColorLab from './ButtonColorLab.svelte';
@@ -81,6 +82,7 @@ const pages: Record<string, typeof App> = {
   '#menu-tight': MenuTightLab,
   '#modal-tight': ModalTightLab,
   '#table-tight': TableTightLab,
+  '#table-edge': TableEdgeLab,
   '#button': ButtonLab,
   '#button-colors': ButtonColorLab,
   '#labels-tight': LabelsTightLab,

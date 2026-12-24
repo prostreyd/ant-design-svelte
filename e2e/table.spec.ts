@@ -286,3 +286,294 @@ test.describe('little room', () => {
     expect((await area.boundingBox())!.height).toBeGreaterThan(100);
   });
 });
+
+// Where the parts of the table meet: one case of `/#table-edge` at a time (e2e/fixtures/TableEdgeLab.svelte).
+test.describe('the edges of the table', () => {
+  const openCase = async (page: Page, name: string, query = '') => {
+    await page.goto(`/?case=${name}${query}#table-edge`);
+    await expect(page.locator('#before')).toBeVisible();
+  };
+  const area = (page: Page) => page.locator('.ads-table-content').first();
+  const inner = (page: Page) => page.getByRole('table', { name: 'Inner' });
+  const scrollTable = (page: Page, options: object) => page.evaluate((given) => (window as unknown as { scrollTable(options: object): void }).scrollTable(given), options);
+  /** What the eye sees in the middle of an element: the element, or what lies over it. */
+  const seen = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const top = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+      return top !== null && (element.contains(top) || top.contains(element));
+    });
+
+  test('in a Modal that opens with an animation, fixed columns and the rows of the header stand side by side (T24)', async ({ page }) => {
+    await openCase(page, 'modal');
+    await page.getByRole('button', { name: 'Open' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Pick' });
+    await expect(dialog).toBeVisible();
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+    await area(page).evaluate((element) => {
+      element.scrollLeft = 400;
+      element.scrollTop = 300;
+    });
+    const gaps = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        return [
+          box('tbody tr:nth-child(8) td:nth-child(2)').left - box('tbody tr:nth-child(8) td:nth-child(1)').right,
+          box('thead tr:nth-child(2) th').top - box('thead tr:nth-child(1) th').bottom
+        ].map((gap) => Math.round(gap * 2) / 2 + 0);
+      });
+    await expect.poll(gaps).toEqual([0, 0]);
+  });
+
+  test('the scroll area shows its focus around it, on every side', async ({ page }) => {
+    for (const name of ['scroll-x', 'scroll-y']) {
+      await openCase(page, name);
+      await expect(area(page)).toHaveAttribute('tabindex', '0');
+      const box = await rect(area(page));
+      const strips = {
+        top: { x: box.x + 100, y: box.y - 2, width: 60, height: 2 },
+        bottom: { x: box.x + 100, y: box.bottom, width: 60, height: 2 },
+        left: { x: box.x - 2, y: box.y + 80, width: 2, height: 60 },
+        right: { x: box.right, y: box.y + 80, width: 2, height: 60 }
+      };
+      const shots = async () => Object.fromEntries(await Promise.all(Object.entries(strips).map(async ([side, clip]) => [side, (await page.screenshot({ clip })).toString('base64')])));
+      const before = await shots();
+      await page.locator('#before').focus();
+      await page.keyboard.press('Tab');
+      await expect(area(page)).toBeFocused();
+      const after = await shots();
+      for (const side of Object.keys(strips)) expect(after[side], `${name}, ${side}`).not.toBe(before[side]);
+    }
+  });
+
+  test('a cut header title ends with an ellipsis before the icons, and the whole resize handle can be pressed (T26, R1)', async ({ page }) => {
+    await openCase(page, 'ellipsis');
+    const headers = page.locator('thead th');
+    for (const index of [0, 1, 2, 3]) {
+      const title = headers.nth(index).locator('.ads-table-column-title');
+      await expect(title).toHaveCSS('text-overflow', 'ellipsis');
+      await expect(title).toHaveCSS('overflow', 'hidden');
+      expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth), `title ${index}`).toBe(true);
+      const icons = headers.nth(index).locator('.ads-table-column-sorter-inner, .ads-table-filter-trigger');
+      for (const icon of await icons.all()) expect((await rect(icon)).x).toBeGreaterThanOrEqual((await rect(title)).right);
+    }
+    const pressed = await page.getByRole('separator').evaluate((handle) => {
+      const box = handle.getBoundingClientRect();
+      return [1, 5, 9].map((x) => document.elementFromPoint(box.left + x, box.top + box.height / 2) === handle);
+    });
+    expect(pressed).toEqual([true, true, true]);
+  });
+
+  test('a fixed summary stacks its rows at the edge: the top ones under the header, the others at the bottom (T33)', async ({ page }) => {
+    for (const query of ['', '&virtual']) {
+      await openCase(page, 'summary-both', query);
+      const tops = async () => {
+        const start = (await rect(area(page))).y;
+        const result: Record<string, number> = {};
+        for (const name of ['Name', 'First', 'Second', 'Total', 'Balance']) {
+          result[name] = Math.round((await rect(page.getByRole('cell', { name, exact: true }).or(page.getByRole('columnheader', { name })))).y - start);
+        }
+        return result;
+      };
+      const wanted = { Name: 0, First: 55, Second: 110, Total: 190, Balance: 245 };
+      await expect.poll(tops, `at the top${query}`).toEqual(wanted);
+      await area(page).evaluate((element) => (element.scrollTop = 700));
+      await expect.poll(tops, `scrolled${query}`).toEqual(wanted);
+      for (const name of ['First', 'Second', 'Total', 'Balance']) expect(await seen(page.getByRole('cell', { name, exact: true })), name).toBe(true);
+      // The records begin under the top rows and end over the bottom ones.
+      for (const [align, edge] of [['start', 165], ['end', 190]] as const) {
+        await scrollTable(page, { index: 20, align });
+        const row = page.locator('tr[data-row-key="20"]');
+        await expect
+          .poll(async () => Math.round((await rect(row))[align === 'start' ? 'y' : 'bottom'] - (await rect(area(page))).y), `${align}${query}`)
+          .toBe(edge);
+      }
+    }
+  });
+
+  test('a control reached by Shift + Tab, or by Tab, is not under what stays over the rows (WCAG 2.4.11)', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 500 });
+    for (const name of ['scroll-y', 'sticky', 'virtual', 'summary-bottom']) {
+      await openCase(page, name);
+      const boxes = page.locator('tbody').getByRole('checkbox');
+      await boxes.nth(3).focus();
+      const hidden: string[] = [];
+      for (const key of [...Array(18).fill('Tab'), ...Array(14).fill('Shift+Tab')]) {
+        await page.keyboard.press(key);
+        const label = page.locator('tbody label:focus-within');
+        await expect(label).toHaveCount(1);
+        if (!(await seen(label))) hidden.push(`${key} ${await label.evaluate((element) => element.closest('tr')!.dataset.rowKey)}`);
+      }
+      expect(hidden, name).toEqual([]);
+    }
+  });
+
+  test('a control reached by Tab is not under the fixed columns, in either direction of writing (WCAG 2.4.11)', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    for (const query of ['', '&rtl']) {
+      await openCase(page, 'scroll-x', query);
+      await expect(page.locator('tbody td').first()).toHaveClass(/ads-table-cell-fix-start/);
+      const buttons = page.locator('tbody tr').first().getByRole('button');
+      await buttons.first().focus();
+      for (const [key, places] of [['Tab', [1, 2, 3, 4, 5, 6, 7]], ['Shift+Tab', [6, 5, 4, 3, 2, 1, 0]]] as const) {
+        for (const place of places) {
+          await page.keyboard.press(key);
+          await expect(buttons.nth(place)).toBeFocused();
+          const ends = () =>
+            buttons.nth(place).evaluate((button) => {
+              const box = button.getBoundingClientRect();
+              return [box.left + 2, box.right - 2].map((x) => document.elementFromPoint(x, box.top + box.height / 2) === button);
+            });
+          await expect.poll(ends, `${key} to ${place}${query}`).toEqual([true, true]);
+        }
+      }
+    }
+  });
+
+  test('scrollTo stops a row under a header that sticks to the page', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 500 });
+    await openCase(page, 'sticky');
+    await scrollTable(page, { key: 20, align: 'start' });
+    await expect.poll(async () => Math.round((await rect(page.locator('tr[data-row-key="20"]'))).y)).toBe(95);
+  });
+
+  test('scrollTo puts a row in the middle, virtual or not', async ({ page }) => {
+    for (const [name, key] of [['scroll-y', 20], ['virtual', 150]] as const) {
+      await openCase(page, name);
+      await scrollTable(page, { key, align: 'center' });
+      const off = async () => {
+        const [view, head, row] = [await rect(area(page)), await rect(page.locator('thead th').first()), await rect(page.locator(`tr[data-row-key="${key}"]`))];
+        return Math.abs((row.y + row.bottom) / 2 - (head.bottom + view.bottom) / 2);
+      };
+      await expect.poll(off, name).toBeLessThan(2);
+    }
+  });
+
+  test('virtual with forceRender: the closed content takes no room in the list', async ({ page }) => {
+    await openCase(page, 'force');
+    await expect.poll(() => area(page).evaluate((element) => element.scrollHeight)).toBe(201 * 55);
+    for (const top of [3000, 9000]) {
+      await area(page).evaluate((element, position) => (element.scrollTop = position), top);
+      const blank = async () => (await rect(area(page))).bottom - Math.max(...(await page.locator('tr.ads-table-row').evaluateAll((all) => all.map((row) => row.getBoundingClientRect().bottom))));
+      await expect.poll(blank, String(top)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('a table inside an open row keeps a look of its own: no lines, no hover, no shadows, its own corners', async ({ page }) => {
+    await openCase(page, 'nested-look');
+    const cell = inner(page).locator('tbody td').first();
+    await expect(cell).toHaveCSS('border-inline-end-width', '0px');
+    await expect(inner(page).locator('thead th').first()).toHaveCSS('border-start-start-radius', '8px');
+    await expect(page.getByRole('table', { name: 'Outer' }).locator('tbody td').first()).toHaveCSS('border-inline-end-width', '1px');
+    await cell.hover();
+    await expect(page.locator('tr.ads-table-row:hover')).toHaveCount(1);
+    await expect(cell).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await page.mouse.move(0, 0);
+    await area(page).evaluate((element) => (element.scrollLeft = 200));
+    const shadow = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element, '::after').boxShadow);
+    await expect.poll(() => shadow(page.locator('thead th').nth(3))).toContain('inset');
+    expect(await shadow(inner(page).locator('thead th').first())).toBe('none');
+  });
+
+  test('the header of a table inside a sticky one stays over its own rows (T25)', async ({ page }) => {
+    const gap = async () => Math.round((await rect(inner(page).locator('tbody tr').first())).y - (await rect(inner(page).locator('thead'))).bottom);
+    const shown = async () => Math.round((await rect(inner(page).locator('thead th').first())).y - (await rect(inner(page).locator('thead'))).y);
+    await openCase(page, 'nested-sticky');
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect.poll(async () => Math.round((await rect(page.locator('thead th').first())).y)).toBe(0);
+    expect([await gap(), await shown()]).toEqual([0, 0]);
+    await openCase(page, 'nested-offset');
+    expect([await gap(), await shown()]).toEqual([0, 0]);
+  });
+
+  test('on a phone the words of a wide table without rows are in sight, wherever it is scrolled (T30)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const [name, text] of [['error', 'The server did not answer'], ['empty', 'No data']]) {
+      await openCase(page, name);
+      const words = page.locator('.ads-table-placeholder').getByText(text, { exact: true }).last();
+      const place = async () => {
+        const { left, right } = await words.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const box = range.getBoundingClientRect();
+          return { left: box.left, right: box.right };
+        });
+        const view = await rect(area(page));
+        return Math.abs(left - view.x - (view.right - right)) < 2;
+      };
+      await expect.poll(place, name).toBe(true);
+      await area(page).evaluate((element) => (element.scrollLeft = 600));
+      await expect.poll(place, `${name}, scrolled`).toBe(true);
+    }
+  });
+
+  test('the resize handle of the last column gives the table nothing to scroll (R1, A11)', async ({ page }) => {
+    for (const query of ['', '&rtl']) {
+      await openCase(page, 'resize-last', query);
+      await expect(page.getByRole('separator')).toBeVisible();
+      expect(await area(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      await expect(area(page)).not.toHaveAttribute('tabindex');
+    }
+  });
+
+  test('a long value of the filter menu is cut with an ellipsis and tells its text (T9)', async ({ page }) => {
+    await openCase(page, 'filter-long');
+    await page.getByRole('button', { name: 'Filter menu: Name' }).click();
+    const text = page.getByRole('menuitemcheckbox').first().locator('.ads-table-filter-text');
+    await expect(text).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(text).toHaveAttribute('title', /state register$/);
+    expect(await text.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    const panel = await rect(page.locator('.ads-table-filter-dropdown'));
+    expect((await rect(text)).right).toBeLessThanOrEqual(panel.right);
+  });
+
+  test('locale.emptyText has the color of the description of Empty', async ({ page }) => {
+    await openCase(page, 'empty-text');
+    const cell = page.locator('.ads-table-placeholder td');
+    const wanted = await cell.evaluate((element) => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--ads-empty-description-color)';
+      element.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    });
+    await expect(cell).toHaveCSS('color', wanted);
+  });
+
+  test('right to left the funnel stands beside the carets, not over them', async ({ page }) => {
+    for (const query of ['', '&rtl']) {
+      await openCase(page, 'icons', query);
+      const [funnel, carets] = [await rect(page.locator('.ads-table-filter-trigger')), await rect(page.locator('.ads-table-column-sorter-inner'))];
+      expect(query ? carets.x - funnel.right : funnel.x - carets.right, query).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test('the header with a box is 55 px high, and the boxes stand in the middle of the line at any size of the text', async ({ page }) => {
+    for (const name of ['boxes', 'radios']) {
+      await openCase(page, name);
+      expect((await rect(page.locator('thead tr'))).height).toBe(55);
+      for (const [size, height] of [[14, 55], [20, 64]]) {
+        await page.locator('html').evaluate((element, px) => element.style.setProperty('--ads-table-font-size', `${px}px`), size);
+        const row = page.locator('tbody tr').first();
+        const measured = await row.evaluate((element) => {
+          const box = element.querySelector('input')!.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(element.children[1]);
+          const text = range.getBoundingClientRect();
+          return { off: Math.abs((box.top + box.bottom - text.top - text.bottom) / 2), height: Math.round(element.getBoundingClientRect().height) };
+        });
+        expect(measured.off, `${name}, ${size} px`).toBeLessThanOrEqual(1);
+        expect(measured.height, `${name}, ${size} px`).toBe(height);
+      }
+    }
+  });
+
+  test('a dir changed on the page turns the shadows of the fixed columns at once', async ({ page }) => {
+    await openCase(page, 'scroll-x');
+    const side = () => page.locator('thead th').nth(1).evaluate((element) => Math.sign(new DOMMatrix(getComputedStyle(element, '::after').transform).m41));
+    await expect.poll(side).toBe(1);
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    await expect.poll(side).toBe(-1);
+  });
+});

@@ -1,7 +1,7 @@
 // The columns of a table (specs/table.md, T2, T3, T5, T13, T14, T24): their keys, the tree of groups, the leaves and the rows
 // of the header. No Svelte, no DOM.
 import { EXPAND_COLUMN, SELECTION_COLUMN } from './constants.js';
-import type { TableColumnGroupType, TableColumnsType, TableColumnType, TableFixed } from './types.js';
+import type { TableCellAttributes, TableColumnGroupType, TableColumnsType, TableColumnType, TableFixed } from './types.js';
 
 export type ColumnKind = 'data' | 'selection' | 'expand';
 
@@ -24,6 +24,8 @@ export interface LeafColumn<T> {
 
 export interface HeaderCell<T> {
   node: ColumnNode<T>;
+  /** What the column's `onHeaderCell` gave. */
+  given: TableCellAttributes;
   colSpan: number;
   rowSpan: number;
   /** The first and the last leaf under the cell. */
@@ -58,6 +60,14 @@ function ownKey<T>(column: AnyColumn<T>, place: string): string {
     return Array.isArray(dataIndex) ? dataIndex.join('.') : String(dataIndex);
   }
   return `__column-${place}`;
+}
+
+/** A span among the attributes of a cell, in either spelling. */
+export function spanOf(attributes: TableCellAttributes | undefined, name: 'colSpan' | 'rowSpan'): number | undefined {
+  if (!attributes) return undefined;
+  const lower = name === 'colSpan' ? attributes.colspan : attributes.rowspan;
+  const value = attributes[name] ?? lower;
+  return value === undefined || value === null ? undefined : Number(value);
 }
 
 /** The given props of the column win over the shared ones (`column` of the table). */
@@ -101,7 +111,14 @@ export function buildColumnTree<T>(columns: TableColumnsType<T>, options: Column
     return { key, kind, column: given.column, fixed: given.fixed, children: undefined };
   };
 
-  const walk = (list: TableColumnsType<T>, prefix: string, inherited: 'start' | 'end' | undefined): ColumnNode<T>[] => {
+  // A column that is not drawn takes its key all the same: the key of a column does not depend on what is drawn, or its sort
+  // and its filter would be looked up under the key of another column (T13).
+  const walk = (
+    list: TableColumnsType<T>,
+    prefix: string,
+    inherited: 'start' | 'end' | undefined,
+    drawn: boolean
+  ): ColumnNode<T>[] => {
     const nodes: ColumnNode<T>[] = [];
     list.forEach((item, index) => {
       const place = prefix ? `${prefix}-${index}` : String(index);
@@ -116,27 +133,22 @@ export function buildColumnTree<T>(columns: TableColumnsType<T>, options: Column
         return;
       }
       const column = item as AnyColumn<T>;
-      if (!visible(column)) return;
       const fixed = normalizeFixed(column.fixed) ?? inherited;
       if (isGroup(column)) {
-        const children = walk(column.children, place, fixed);
-        if (children.length === 0) return;
-        nodes.push({ key: unique(ownKey(column, place), place), kind: 'data', column, fixed, children });
+        const children = walk(column.children, place, fixed, drawn && visible(column));
+        const key = unique(ownKey(column, place), place);
+        if (children.length > 0) nodes.push({ key, kind: 'data', column, fixed, children });
         return;
       }
       const merged = withShared(column, options.shared);
-      nodes.push({
-        key: unique(ownKey(merged, place), place),
-        kind: 'data',
-        column: merged,
-        fixed: normalizeFixed(merged.fixed) ?? fixed,
-        children: undefined
-      });
+      const key = unique(ownKey(merged, place), place);
+      if (!drawn || !visible(merged)) return;
+      nodes.push({ key, kind: 'data', column: merged, fixed: normalizeFixed(merged.fixed) ?? fixed, children: undefined });
     });
     return nodes;
   };
 
-  const tree = walk(columns, '', undefined);
+  const tree = walk(columns, '', undefined, true);
   // The columns of the table that the app did not place stand at the start: expand, then selection.
   const front: ColumnNode<T>[] = [];
   if (options.expand && !expandPlaced) front.push(special('expand')!);
@@ -176,7 +188,7 @@ function depthOf<T>(nodes: readonly ColumnNode<T>[]): number {
 
 /**
  * The rows of the header (T3): a group spans the leaves under it, a leaf spans the rows below it. A leaf's `colSpan` widens
- * its header cell over the next ones; a cell with `colSpan` 0 is not drawn (T5).
+ * its header cell over the next ones; the spans its `onHeaderCell` gives win; a cell with a span of 0 is not drawn (T5).
  */
 export function headerRowsOf<T>(nodes: readonly ColumnNode<T>[]): HeaderCell<T>[][] {
   const depth = depthOf(nodes);
@@ -185,19 +197,22 @@ export function headerRowsOf<T>(nodes: readonly ColumnNode<T>[]): HeaderCell<T>[
   const walk = (list: readonly ColumnNode<T>[], level: number) => {
     for (const node of list) {
       const first = leaf;
+      const given: TableCellAttributes = node.column.onHeaderCell?.(node.column) ?? {};
       if (node.children) {
         walk(node.children, level + 1);
-        rows[level].push({ node, colSpan: leaf - first, rowSpan: 1, first, last: leaf - 1 });
+        const colSpan = spanOf(given, 'colSpan') ?? leaf - first;
+        rows[level].push({ node, given, colSpan, rowSpan: spanOf(given, 'rowSpan') ?? 1, first, last: leaf - 1 });
       } else {
         leaf++;
-        const own = (node.column as TableColumnType<T>).colSpan;
+        const own = spanOf(given, 'colSpan') ?? (node.column as TableColumnType<T>).colSpan;
         const colSpan = typeof own === 'number' && own >= 0 ? own : 1;
-        rows[level].push({ node, colSpan, rowSpan: depth - level, first, last: first + Math.max(colSpan, 1) - 1 });
+        const rowSpan = spanOf(given, 'rowSpan') ?? depth - level;
+        rows[level].push({ node, given, colSpan, rowSpan, first, last: first + Math.max(colSpan, 1) - 1 });
       }
     }
   };
   walk(nodes, 0);
-  return rows.map((row) => row.filter((cell) => cell.colSpan > 0));
+  return rows.map((row) => row.filter((cell) => cell.colSpan > 0 && cell.rowSpan > 0));
 }
 
 /** The leaf columns in the order of the tree, a flat list for `onHeaderRow`. */

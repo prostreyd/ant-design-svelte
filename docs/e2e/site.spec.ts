@@ -6568,6 +6568,20 @@ test.describe('Table page', () => {
     expect(box!.y - panel!.y).toBeGreaterThanOrEqual(4);
   });
 
+  test('on a phone a link of the Basic example that takes two lines begins at the start of its cell', { tag: '@chromium' }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, 'components/table/');
+    const link = demoOf(page, 'Basic').getByRole('button', { name: 'Invite John Brown' });
+    const lines = await link.evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const start = button.getBoundingClientRect().left;
+      return [...range.getClientRects()].filter((line) => line.width > 1).map((line) => Math.round(line.left - start));
+    });
+    expect(lines.length).toBeGreaterThan(1);
+    expect(new Set(lines)).toEqual(new Set([0]));
+  });
+
   test('Edit in the fixed columns example is a link that tells which row', async ({ page }) => {
     await open(page, 'components/table/');
     const demo = demoOf(page, 'Fixed columns and header');

@@ -6,6 +6,8 @@ interface Override<V> {
   /** The value the app gave when the user changed it. */
   from: unknown;
   value: V;
+  /** The app has given another value since: the change is over, also when the app comes back to the value of `from`. */
+  over: boolean;
 }
 
 /**
@@ -25,7 +27,11 @@ export class FollowedValues<V> {
    */
   get(name: string, given: V | undefined, start: () => V): V {
     const override = this.#overrides[name];
-    if (override && Object.is(override.from, given)) return override.value;
+    if (override && !override.over) {
+      if (Object.is(override.from, given)) return override.value;
+      // A note on the change itself, not a state: whoever reads the value depends on `given` already.
+      override.over = true;
+    }
     if (given !== undefined) return given;
     if (!this.#starts.has(name)) this.#starts.set(name, untrack(start));
     return this.#starts.get(name)!;
@@ -40,7 +46,7 @@ export class FollowedValues<V> {
 
   /** The user's change of `name`, made while the app gives `given`. */
   set(name: string, given: V | undefined, value: V): void {
-    this.#overrides = { ...this.#overrides, [name]: { from: given, value } };
+    this.#overrides = { ...this.#overrides, [name]: { from: given, value, over: false } };
   }
 }
 

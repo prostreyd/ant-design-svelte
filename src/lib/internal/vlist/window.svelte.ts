@@ -3,7 +3,7 @@
 // rows (specs/table.md, V1 to V7). Created while a component is created: it runs an effect of that component.
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
-import { alignedScroll, drawnRows, rowAt, rowOffsets, rowRange, type DrawnRow, type RowAlign, type RowKey } from './geometry.js';
+import { alignedScroll, drawnRows, rowAt, rowOffsets, rowRange, type DrawnRow, type RowKey, type WindowAlign } from './geometry.js';
 
 /** The rows drawn past each edge of the view, counted in estimated rows. */
 const MARGIN_ROWS = 5;
@@ -42,7 +42,7 @@ function sameRows(a: readonly RowKey[], b: readonly RowKey[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
-type Aim = { id: RowKey; align: 'top' | 'bottom'; offset: number };
+type Aim = { id: RowKey; align: Exclude<WindowAlign, 'auto'>; offset: number };
 type Shown = { ids: readonly RowKey[]; offsets: readonly number[] };
 
 /** Holds the options before the fields of the window are made, which read them. */
@@ -273,7 +273,7 @@ export class VirtualWindow<T> extends WithOptions<T> {
   }
 
   /** Scrolls the area to a row given by `key` or `index` (VL8). Without a height there is no area to scroll. */
-  scrollTo({ key, index, align = 'auto', offset = 0 }: { key?: RowKey; index?: number; align?: RowAlign; offset?: number }): void {
+  scrollTo({ key, index, align = 'auto', offset = 0 }: { key?: RowKey; index?: number; align?: WindowAlign; offset?: number }): void {
     const at = index ?? (key === undefined ? undefined : this.indexById.get(key));
     const scroller = this.options.scroller();
     if (this.area === undefined || !scroller || at === undefined || this.ids[at] === undefined) return;

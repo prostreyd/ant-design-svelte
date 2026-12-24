@@ -141,6 +141,132 @@ describe('a tree of values (filterMode tree)', () => {
   });
 });
 
+describe('a tree of values with a search (T19, T21)', () => {
+  const search = async (value: string) => {
+    await fireEvent.input(screen.getByRole('textbox', { name: 'Search in filters' }), { target: { value } });
+    await tick();
+  };
+  const check = (name: string) => fireEvent.click(screen.getByRole('treeitem', { name }).querySelector('.ads-tree-checkbox')!);
+  const state = (name: string) => screen.getByRole('treeitem', { name }).getAttribute('aria-checked');
+  const all = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all items' });
+  const ok = () => fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  const start = async (column: object = {}) => {
+    const onchange = vi.fn();
+    await show({ filters: groups, filterMode: 'tree', filterSearch: true, ...column }, { onchange });
+    await open();
+    return () => onchange.mock.calls.map((call) => call[1].color);
+  };
+
+  it('the only child in sight is chosen without its parent, whose other child is hidden', async () => {
+    const applied = await start();
+    await search('yel');
+    await check('Yellow');
+    expect([state('Warm'), state('Yellow')]).toEqual(['mixed', 'true']);
+    await ok();
+    expect(applied()).toEqual([['Yellow']]);
+  });
+
+  it('a press on the parent chooses what is in sight under it, and a second one takes it back', async () => {
+    const applied = await start({ defaultFilteredValue: ['Red'] });
+    await search('yel');
+    await check('Warm');
+    expect(state('Yellow')).toBe('true');
+    await check('Warm');
+    expect(state('Yellow')).toBe('false');
+    await search('');
+    expect([state('Warm'), state('Yellow'), state('Red')]).toEqual(['mixed', 'false', 'true']);
+    await check('Yellow');
+    await ok();
+    expect(applied()).toEqual([['warm', 'Yellow', 'Red']]);
+  });
+
+  it('"Select all items" chooses and clears what the search shows; the rest stays as it was', async () => {
+    const applied = await start({ defaultFilteredValue: ['Purple'] });
+    expect(all().indeterminate).toBe(true);
+    await search('e');
+    // Yellow and Red are in sight, and Purple.
+    await fireEvent.click(all());
+    expect(all().checked).toBe(true);
+    await search('red');
+    expect(all().checked).toBe(true);
+    await fireEvent.click(all());
+    expect([all().checked, all().indeterminate]).toEqual([false, false]);
+    await ok();
+    expect(applied()).toEqual([['Yellow', 'Purple']]);
+  });
+
+  it('a search, "Select all items" and OK apply the found values only', async () => {
+    const applied = await start();
+    await search('yel');
+    await fireEvent.click(all());
+    await ok();
+    expect(applied()).toEqual([['Yellow']]);
+  });
+});
+
+describe('a panel the app opens, and values it gives while the panel is open (T19)', () => {
+  const colors = groups.slice(1).concat([{ text: 'Red', value: 'Red' }]) as object[];
+  const checked = () => screen.getAllByRole('menuitemcheckbox').map((item) => item.getAttribute('aria-checked'));
+  const column = (more: object) => ({
+    columns: [
+      { title: 'Name', dataIndex: 'name' },
+      { title: 'Color', dataIndex: 'color', filters: colors, onFilter: (value: unknown, record: Item) => record.color === value, ...more }
+    ]
+  });
+
+  it.each([true, false])('opened by filterDropdownProps.open (from the start: %s) it shows what is applied; OK changes nothing', async (from) => {
+    const onchange = vi.fn();
+    const props = (isOpen: boolean) => column({ defaultFilteredValue: ['Red'], filterDropdownProps: { open: isOpen } });
+    const view = await show({}, { onchange, ...props(from) });
+    await view.rerender(props(true) as never);
+    expect(checked()).toEqual(['false', 'true']);
+    await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(names()).toEqual(['Cherry']);
+  });
+
+  it('a value given while the panel is open is shown and stays when the panel closes, until the user chooses', async () => {
+    const onchange = vi.fn();
+    const view = await show({}, { onchange, ...column({ filteredValue: null }) });
+    await open();
+    await view.rerender(column({ filteredValue: ['Red'] }) as never);
+    expect(checked()).toEqual(['false', 'true']);
+    await fireEvent.keyDown(screen.getByRole('menuitemcheckbox', { name: 'Red' }), { key: 'Escape' });
+    await tick();
+    expect(onchange).not.toHaveBeenCalled();
+    expect(names()).toEqual(['Cherry']);
+
+    // What the user chose is not lost to a value of the app.
+    await open();
+    await fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Purple' }));
+    await view.rerender(column({ filteredValue: null }) as never);
+    expect(checked()).toEqual(['true', 'true']);
+  });
+
+  it('a filter of the user the app took and then took back is gone (Q3 B)', async () => {
+    const view = await show({}, column({ filteredValue: null }));
+    await open();
+    await fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Red' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    await view.rerender(column({ filteredValue: ['Red'] }) as never);
+    expect(names()).toEqual(['Cherry']);
+    await view.rerender(column({ filteredValue: null }) as never);
+    expect(names()).toEqual(['Banana', 'Cherry', 'Plum']);
+  });
+
+  it('filterDropdownProps.container takes the panel, else the container of the table', async () => {
+    const [own, shared] = [document.createElement('div'), document.createElement('div')];
+    document.body.append(own, shared);
+    const view = await show({}, { container: shared, ...column({ filterDropdownProps: { container: own } }) });
+    await open();
+    expect(own.querySelector('.ads-table-filter-dropdown')).not.toBeNull();
+    view.unmount();
+    await show({}, { container: shared, ...column({}) });
+    await open();
+    expect(shared.querySelector('.ads-table-filter-dropdown')).not.toBeNull();
+  });
+});
+
 describe("the app's own panel (filterDropdown)", () => {
   let props: TableFilterDropdownProps<Item> | undefined;
   const panel = createRawSnippet((get: () => TableFilterDropdownProps<Item>) => ({

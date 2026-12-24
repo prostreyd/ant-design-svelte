@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Table from '../src/lib/Table/Table.svelte';
+import TableNested from './fixtures/TableNested.svelte';
+import TableSummaryHarness from './fixtures/TableSummaryHarness.svelte';
 import TableMarkupHarness from './fixtures/TableMarkupHarness.svelte';
 import TableBareRow from './fixtures/TableBareRow.svelte';
 import TableTitleOrigin from './fixtures/TableTitleOrigin.svelte';
@@ -114,10 +116,84 @@ describe('measuring (T24)', () => {
     expect(table.classList.contains('ads-table-ping-end')).toBe(false);
   });
 
+  it.each([
+    // The area is 600 px wide, the columns fixed at its sides 100 and 50 px, and 4 px are left for the focus ring.
+    ['ltr', 90, 140, 186],
+    ['ltr', 500, 590, 244],
+    ['ltr', 200, 300, 200],
+    ['ltr', 200, 900, 296],
+    ['rtl', 30, 80, 176],
+    ['rtl', 480, 540, 244]
+  ] as const)('%s: a control the keys reach at %i to %i px comes out from under a fixed column', async (dir, left, right, scrolled) => {
+    direction(dir);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const width = this.matches('th:first-child') ? 100 : this.matches('th:last-child') ? 50 : 600;
+      return (this.tagName === 'INPUT' ? { left, right } : { left: 0, right: width, width, height: 40 }) as DOMRect;
+    });
+    const field = createRawSnippet(() => ({ render: () => '<input>' }));
+    const end = { title: 'End', key: 'end', dataIndex: 'age', fixed: 'end', render: field };
+    const { container, rerender } = await show({ columns: [{ ...columns[0], fixed: 'start', render: field }, { title: 'Mid', key: 'mid', render: field }, end] });
+    const area = container.querySelector<HTMLElement>('.ads-table-content')!;
+    const metrics = scrollable(area, { scrollLeft: 200, scrollWidth: 1000, clientWidth: 600 });
+    await fireEvent.scroll(area);
+    const inputs = container.querySelectorAll<HTMLInputElement>('tbody tr:first-child input');
+    const focused = async (element: HTMLElement) => {
+      metrics.scrollLeft = 200;
+      element.focus();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return metrics.scrollLeft;
+    };
+    // A fixed cell is never covered.
+    expect(await focused(inputs[0])).toBe(200);
+    expect(await focused(inputs[1])).toBe(scrolled);
+    // The pointer sees what it presses.
+    inputs[1].blur();
+    vi.spyOn(inputs[1], 'matches').mockReturnValue(false);
+    expect(await focused(inputs[1])).toBe(200);
+    // The area itself, and a control in the content of an open row, stand under no column.
+    area.tabIndex = 0;
+    expect(await focused(area)).toBe(200);
+    await rerender({ expandable: { expandedRowRender: field, defaultExpandAllRows: true, expandedRowKeys: ['1'] } } as never);
+    expect(await focused(container.querySelector<HTMLInputElement>('.ads-table-expanded-row input')!)).toBe(200);
+  });
+
   it('without a header the first row is measured; a right-to-left page turns the shadows', async () => {
     direction('rtl');
     const { container } = await show({ showHeader: false, columns: [{ ...columns[0], fixed: true }, columns[1]] });
     expect(container.querySelector('.ads-table')!.classList.contains('ads-table-rtl')).toBe(true);
+  });
+
+  it('a dir that changes on the page turns the shadows of the fixed columns; without them nothing is watched', async () => {
+    const { container, rerender } = await show({ columns: [{ ...columns[0], fixed: true }, columns[1]] });
+    const table = container.querySelector('.ads-table')!;
+    expect(table.classList.contains('ads-table-rtl')).toBe(false);
+    direction('rtl');
+    document.documentElement.dir = 'rtl';
+    await vi.waitFor(() => expect(table.classList.contains('ads-table-rtl')).toBe(true));
+    document.documentElement.removeAttribute('dir');
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    await rerender({ columns } as never);
+    expect(observe).not.toHaveBeenCalled();
+  });
+
+  it('the size of a cell is the one of the layout, which a transform of an ancestor does not scale', async () => {
+    const original = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element: Element, pseudo?: string | null) =>
+      element.tagName === 'TH' ? ({ width: '120.5px' } as CSSStyleDeclaration) : original(element, pseudo)
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 24, height: 10 } as DOMRect);
+    const { container } = await show({ columns: [{ ...columns[0], fixed: true }, { ...columns[1], fixed: true }] });
+    expect(container.querySelectorAll<HTMLElement>('tbody td')[1].style.insetInlineStart).toBe('120.5px');
+  });
+
+  it('the words of a table without rows are no wider than the area it is seen in (T30)', async () => {
+    const { container } = await show({ dataSource: [], scroll: { x: 1400 } });
+    const area = container.querySelector('.ads-table-content')!;
+    const words = container.querySelector<HTMLElement>('.ads-table-placeholder-content')!;
+    expect(words.style.maxWidth).toBe('');
+    scrollable(area, { scrollWidth: 1400, clientWidth: 390 });
+    await fireEvent.scroll(area);
+    expect(words.style.maxWidth).toBe('calc(390px - 2 * var(--_cell-padding-inline))');
   });
 
   it('without an observer of sizes the table still draws', async () => {
@@ -223,6 +299,9 @@ describe('virtual rows (V1 to V7)', () => {
     table.scrollTo({ key: 'k100', align: 'start' });
     expect((area as HTMLElement).scrollTop).toBe(2800);
     table.scrollTo({ key: 'k100', align: 'end' });
+    expect((area as HTMLElement).scrollTop).toBe(2548);
+    table.scrollTo({ key: 'k100', align: 'center' });
+    expect((area as HTMLElement).scrollTop).toBe(2674);
     table.scrollTo({ index: 10, offset: 4 });
     table.scrollTo({ index: 10 });
     expect((area as HTMLElement).scrollTop).toBeGreaterThanOrEqual(0);
@@ -246,6 +325,33 @@ describe('virtual rows (V1 to V7)', () => {
     expect(container.querySelector('tbody > tr[data-row-key="k1"]')).not.toBeNull();
     await fireEvent.focusIn(container.querySelector('tbody')!);
   });
+
+  it('the focus in a table inside an open row keeps the open row (V5)', async () => {
+    const { container } = render(TableNested, { props: { virtual: true, scroll: { y: 280 } } });
+    await tick();
+    const box = container.querySelector<HTMLInputElement>('[aria-label="Inner"] tbody input')!;
+    box.focus();
+    await fireEvent.focusIn(box);
+    const area = container.querySelector('.ads-table-content')!;
+    scrollable(area, { scrollTop: 4000, clientHeight: 280 });
+    await fireEvent.scroll(area);
+    await tick();
+    expect(document.activeElement).toBe(box);
+    expect(box.isConnected).toBe(true);
+  });
+
+  it('forceRender: the closed content stays with its row and is no row of the list; opened, it is the same content', async () => {
+    const content = createRawSnippet((info: () => { record: Person }) => ({ render: () => `<input aria-label="${info().record.name}">` }));
+    const { container } = await show({ dataSource: many(200), virtual: true, scroll: { y: 280 }, pagination: false, expandable: { expandedRowRender: content, forceRender: true } });
+    expect(container.querySelector('table')!.getAttribute('aria-rowcount')).toBe('201');
+    const rows = [...container.querySelectorAll<HTMLTableRowElement>('tbody > tr')].slice(0, 4);
+    expect(rows.map((row) => [row.hidden, row.getAttribute('aria-rowindex')])).toEqual([[false, '2'], [true, null], [false, '3'], [true, null]]);
+    const field = container.querySelector<HTMLInputElement>('input[aria-label="N0"]')!;
+    field.value = 'typed';
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Expand row' })[0]);
+    expect(container.querySelector('input[aria-label="N0"]')).toBe(field);
+    expect(rows.slice(0, 3).map((row) => [row.hidden, row.getAttribute('aria-rowindex')])).toEqual([[false, '2'], [false, '3'], [false, '4']]);
+  });
 });
 
 describe('scrollTo without a virtual list', () => {
@@ -262,6 +368,17 @@ describe('scrollTo without a virtual list', () => {
     table.scrollTo({ index: 0, align: 'start' });
     table.scrollTo({ index: 0 });
     expect(into.mock.calls.map((call) => call[0].block)).toEqual(['end', 'start', 'nearest']);
+  });
+
+  it('goes to the row of its own table, not to one with the same key inside an open row', async () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.textContent!.trim());
+    };
+    const { component } = render(TableNested, {});
+    await tick();
+    (component as unknown as { go(key: string): void }).go('2');
+    expect(seen).toEqual(['Outer 2']);
   });
 
   it('a row drawn by a component that drops its attributes cannot be found', async () => {
@@ -357,7 +474,8 @@ describe('the rarer forms of the props', () => {
         { dataIndex: 'name', sorter: (a: Person, b: Person) => a.name.localeCompare(b.name), sortIcon, ellipsis: { showTitle: false } },
         { title: 'Age', dataIndex: 'age', sorter: true, showSorterTooltip: { target: 'sorter-icon' }, ellipsis: true, minWidth: 60 },
         { title: 'R', key: 'r', dataIndex: 'name', sorter: true, showSorterTooltip: false, ellipsis: true, render: name },
-        { title: 'C', key: 'c', dataIndex: 'age', ellipsis: true, customRender: () => null }
+        { title: 'C', key: 'c', dataIndex: 'age', ellipsis: true, customRender: () => null },
+        { title: 'D', key: 'd', dataIndex: 'age', ellipsis: true, customRender: ({ value }: { value: unknown }) => `${value} years` }
       ]
     });
     expect(container.querySelector('thead th i')!.textContent).toBe('null');
@@ -368,6 +486,9 @@ describe('the rarer forms of the props', () => {
     expect((container.querySelectorAll('thead th')[1] as HTMLElement).style.minWidth).toBe('60px');
     expect(cells[2].hasAttribute('title')).toBe(false);
     expect(cells[3].textContent?.trim()).toBe('');
+    expect(cells[3].hasAttribute('title')).toBe(false);
+    // The text of `customRender` is what the cell cuts (T26).
+    expect([cells[4].textContent?.trim(), cells[4].getAttribute('title')]).toEqual(['32 years', '32 years']);
     await fireEvent.click(screen.getByRole('button', { name: 'Age' }));
     await fireEvent.click(screen.getByRole('button', { name: 'R' }));
   });
@@ -417,6 +538,24 @@ describe('the rarer forms of the props', () => {
       if (part) expect(cell.classList.contains(`ads-table-summary-fixed-${part}`)).toBe(true);
       document.body.innerHTML = '';
     }
+  });
+
+  it('with scroll.y the top rows of a summary go before the records, and the rows at one edge stack (T33)', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 100, height: 40 } as DOMRect);
+    const parts = () =>
+      [...document.querySelectorAll('table > :not(colgroup, thead)')].map((part) => [...part.querySelectorAll('td')].map((cell) => cell.textContent!.trim()));
+    const insets = () =>
+      Object.fromEntries([...document.querySelectorAll<HTMLElement>('.ads-table-summary td')].map((cell) => [cell.textContent, cell.style.getPropertyValue('--_summary-inset')]));
+    const { rerender } = render(TableSummaryHarness, { props: { scroll: { y: 300 } } });
+    await tick();
+    expect(parts()).toEqual([['First', 'Second'], ['Ann'], ['Both', 'Total', 'Balance']]);
+    expect(insets()).toEqual({ First: '', Second: '40px', Both: '', Total: '40px', Balance: '' });
+    // A summary that is not at the top any more, or a table that does not scroll, has every row after the records.
+    await rerender({ top: 'bottom' });
+    await tick();
+    expect(parts()).toEqual([['Ann'], ['First', 'Second', 'Both', 'Total', 'Balance']]);
+    await rerender({ top: 'top', scroll: undefined });
+    expect(parts()).toEqual([['Ann'], ['First', 'Second', 'Both', 'Total', 'Balance']]);
   });
 
   it('a filter of a column with a snippet title and a text dataIndex is named by the dataIndex', async () => {
@@ -605,6 +744,19 @@ describe('found by the site test (axe)', () => {
     expect(area.getAttribute('tabindex')).toBe('0');
     expect(area.getAttribute('role')).toBe('group');
     expect(screen.getByRole('group', { name: 'People' })).toBe(area);
+  });
+
+  it.each([
+    [{ title: 'Staff' }, 'Staff'],
+    [{}, '']
+  ])('the scroll area of a table with %o has the name "%s", not the texts of the cells (A11)', async (props, name) => {
+    const { container } = await show({ scroll: { y: 100 }, ...props });
+    const area = container.querySelector<HTMLElement>('.ads-table-content')!;
+    Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => 300 });
+    await fireEvent.scroll(area);
+    expect(area).toHaveAttribute('role', 'group');
+    expect(area).toHaveAccessibleName(name);
+    if (name) expect(screen.getByRole('table')).toHaveAccessibleName(name);
   });
 
   it('every Pagination of a page has a name of its own', async () => {

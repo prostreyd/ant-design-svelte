@@ -9,6 +9,7 @@ import { SELECTION_ALL, SELECTION_INVERT, SELECTION_NONE } from '../src/lib/Tabl
 import TableExpandIcon from './fixtures/TableExpandIcon.svelte';
 import TableMarkupHarness from './fixtures/TableMarkupHarness.svelte';
 import TablePartHarness from './fixtures/TablePartHarness.svelte';
+import TableTag from './fixtures/TableTag.svelte';
 
 interface Person {
   key: string;
@@ -291,6 +292,33 @@ describe('the other props', () => {
     expect(cells[1].classList.contains('ads-table-cell-align-center')).toBe(true);
   });
 
+  it.each([
+    [{ hidden: true }, { hidden: false }],
+    [{ responsive: ['xxxl'] }, { responsive: [] }]
+  ])('column gives %o too: only the column that says otherwise is drawn', async (shared, own) => {
+    await show({ column: shared, columns: [columns[0], { ...columns[1], ...own }] });
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.trim())).toEqual(['Age']);
+  });
+
+  it('title and scope from onCell and onHeaderCell reach the cells; without them the table writes its own', async () => {
+    const cell = () => ({ title: 'Full', scope: 'row' });
+    await show({
+      columns: [
+        { ...columns[0], rowScope: 'row', ellipsis: true, onCell: () => ({ title: 'Full' }), onHeaderCell: () => ({ scope: 'colgroup', title: 'Head' }) },
+        { ...columns[1], onCell: cell }
+      ]
+    });
+    const [name, age] = document.querySelectorAll('tbody > tr:first-child > *');
+    expect([name.getAttribute('title'), name.getAttribute('scope')]).toEqual(['Full', 'row']);
+    expect([age.getAttribute('title'), age.getAttribute('scope')]).toEqual(['Full', 'row']);
+    expect([...document.querySelectorAll('th[scope^="col"]')].map((th) => [th.getAttribute('scope'), th.getAttribute('title')])).toEqual([['colgroup', 'Head'], ['col', null]]);
+  });
+
+  it('colSpan from onHeaderCell spans the header cell; 0 removes the next one (T5)', async () => {
+    await show({ columns: [{ ...columns[0], onHeaderCell: () => ({ colSpan: 2 }) }, { ...columns[1], onHeaderCell: () => ({ colSpan: 0 }) }] });
+    expect(screen.getAllByRole('columnheader').map((header) => [header.textContent?.trim(), header.getAttribute('colspan')])).toEqual([['Name', '2']]);
+  });
+
   it('rowClassName, onRow and onHeaderRow', async () => {
     const click = vi.fn();
     await show({
@@ -399,6 +427,21 @@ describe('the other props', () => {
     expect(onresizecolumn).toHaveBeenCalledWith(105, expect.objectContaining({ dataIndex: 'name' }));
     await fireEvent.keyDown(handle, { key: 'Home' });
     expect(handle.getAttribute('aria-valuenow')).toBe('50');
+    // At the least width nothing changes, and nothing is reported.
+    await fireEvent.keyDown(handle, { key: 'Home' });
+    await fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onresizecolumn.mock.calls.map((call) => call[0])).toEqual([105, 50]);
+  });
+
+  it('a width the user gave, the app took and then took back is gone (R1)', async () => {
+    const given = (width: number) => ({ columns: [{ ...columns[0], width, resizable: true }] });
+    const view = await show(given(100));
+    const width = () => document.querySelector('col')!.style.width;
+    await fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowRight' });
+    expect(width()).toBe('110px');
+    await view.rerender(given(110) as never);
+    await view.rerender(given(100) as never);
+    expect(width()).toBe('100px');
   });
 
   it('sticky makes the header stick to the page', async () => {
@@ -450,6 +493,22 @@ describe('more of the behavior', () => {
     // The harness draws a `tr` by default; the attributes of the table reach it.
     const own = container.querySelector('[data-custom="yes"]')!;
     expect(own.getAttribute('aria-label')).toBe('Own');
+  });
+
+  it('a table of the app gets the id, the size and the row count; virtual rows are drawn in it', async () => {
+    const many = Array.from({ length: 200 }, (_, index) => ({ key: String(index), name: `N${index}`, age: index }));
+    const { container } = await show({ components: { table: TableTag }, dataSource: many, pagination: false, virtual: true, scroll: { x: 1700, y: 100 } });
+    const table = container.querySelector('table')!;
+    expect(table.style.width).toBe('1700px');
+    expect(table.style.tableLayout).toBe('fixed');
+    expect(table.getAttribute('aria-rowcount')).toBe('201');
+    expect(table.id).not.toBe('');
+    expect(bodyTexts()[0]).toEqual(['N0', '0']);
+    expect(bodyTexts().length).toBeLessThan(60);
+    document.body.innerHTML = '';
+    // A component that draws no table at all does not break the page.
+    await show({ components: { table: TablePartHarness }, dataSource: many, pagination: false, virtual: true, scroll: { y: 100 } });
+    expect(bodyTexts()[0]).toEqual(['N0', '0']);
   });
 
   it('a drag of the resize handle with the pointer changes the width (R1)', async () => {

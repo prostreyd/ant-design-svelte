@@ -79,6 +79,11 @@ describe('drawnRows', () => {
 
 describe('alignedScroll', () => {
   // A view of 100 px at the position 200: it shows 200 to 300.
+  it('puts a row in the middle of the view, not above the start of the list', () => {
+    expect(alignedScroll(500, 20, 200, 100, 'center')).toBe(460);
+    expect(alignedScroll(10, 20, 200, 100, 'center')).toBe(0);
+  });
+
   it('VL8: at the top and at the bottom of the view, with the offset between', () => {
     expect(alignedScroll(500, 20, 200, 100, 'top')).toBe(500);
     expect(alignedScroll(500, 20, 200, 100, 'bottom')).toBe(420);

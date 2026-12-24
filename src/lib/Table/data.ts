@@ -50,6 +50,30 @@ export function multipleOf<T>(sorter: TableColumnSorter<T> | undefined): number 
   return sorter && typeof sorter === 'object' && typeof sorter.multiple === 'number' ? sorter.multiple : undefined;
 }
 
+/**
+ * A record of the data with its key and its child records. Sorting and filtering put these in another order and leave the
+ * records alone: a copy of a record loses what its class keeps (fields made with `$state`), and a key asked for again in
+ * another order may be another one (`rowKey` with the index).
+ */
+export interface RecordNode<T> {
+  record: T;
+  key: TableKey;
+  children: readonly RecordNode<T>[] | undefined;
+}
+
+/** The records of the nodes as the app gets them: its own objects, a parent whose child records changed as a copy. */
+export function recordsOf<T>(nodes: readonly RecordNode<T>[], childrenName: string): T[] {
+  return nodes.map(({ record, children }) => {
+    const own = childrenOf(record, childrenName);
+    if (!own || !children) return record;
+    const next = recordsOf(children, childrenName);
+    if (next.length === own.length && next.every((child, index) => child === own[index])) return record;
+    // An object of a class cannot be copied field by field: it is given as it is.
+    const prototype = Object.getPrototypeOf(record);
+    return prototype === Object.prototype || prototype === null ? { ...record, [childrenName]: next } : record;
+  });
+}
+
 export interface ActiveSorter<T> {
   column: TableColumnType<T>;
   order: TableSortDirection;
@@ -59,31 +83,26 @@ export interface ActiveSorter<T> {
  * Sorts the records by the sorters, the first one first (T6, T7). The sort is stable, the children of tree data are sorted
  * among themselves and stay under their parent (T8). Sorters without a comparison change nothing (a server sorts).
  */
-export function sortRecords<T>(records: readonly T[], sorters: readonly ActiveSorter<T>[], childrenName: string): T[] {
+export function sortRecords<T>(nodes: readonly RecordNode<T>[], sorters: readonly ActiveSorter<T>[]): readonly RecordNode<T>[] {
   const comparisons = sorters
     .map((sorter) => ({ compare: compareOf(sorter.column.sorter), order: sorter.order }))
     .filter((entry): entry is { compare: (a: T, b: T, order: TableSortDirection) => number; order: TableSortDirection } =>
       Boolean(entry.compare)
     );
-  if (comparisons.length === 0) return [...records];
+  if (comparisons.length === 0) return nodes;
 
-  const sortLevel = (list: readonly T[]): T[] => {
-    const sorted = list
-      .map((record, index) => ({ record, index }))
+  const sortLevel = (list: readonly RecordNode<T>[]): RecordNode<T>[] =>
+    list
+      .map((node, index) => ({ node, index }))
       .sort((a, b) => {
         for (const { compare, order } of comparisons) {
-          const result = compare(a.record, b.record, order);
+          const result = compare(a.node.record, b.node.record, order);
           if (result) return order === 'descend' ? -result : result;
         }
         return a.index - b.index;
       })
-      .map(({ record }) => record);
-    return sorted.map((record) => {
-      const children = childrenOf(record, childrenName);
-      return children && children.length > 0 ? ({ ...record, [childrenName]: sortLevel(children) } as T) : record;
-    });
-  };
-  return sortLevel(records);
+      .map(({ node }) => (node.children ? { ...node, children: sortLevel(node.children) } : node));
+  return sortLevel(nodes);
 }
 
 export interface ActiveFilter<T> {
@@ -96,26 +115,21 @@ export interface ActiveFilter<T> {
  * values. With tree data a record also stays when one of the records under it is accepted, with only those branches
  * (specs/table.md, T8). Filters without `onFilter` change nothing (a server filters).
  */
-export function filterRecords<T>(records: readonly T[], filters: readonly ActiveFilter<T>[], childrenName: string): T[] {
+export function filterRecords<T>(nodes: readonly RecordNode<T>[], filters: readonly ActiveFilter<T>[]): readonly RecordNode<T>[] {
   const active = filters.filter((filter) => typeof filter.column.onFilter === 'function' && filter.values.length > 0);
-  if (active.length === 0) return [...records];
+  if (active.length === 0) return nodes;
   const accepts = (record: T) =>
     active.every((filter) => filter.values.some((value) => filter.column.onFilter!(value, record)));
 
-  const filterLevel = (list: readonly T[]): T[] => {
-    const kept: T[] = [];
-    for (const record of list) {
-      const children = childrenOf(record, childrenName);
-      const keptChildren = children && children.length > 0 ? filterLevel(children) : undefined;
-      if (accepts(record)) {
-        kept.push(keptChildren && keptChildren.length !== children!.length ? ({ ...record, [childrenName]: keptChildren } as T) : record);
-      } else if (keptChildren && keptChildren.length > 0) {
-        kept.push({ ...record, [childrenName]: keptChildren } as T);
-      }
+  const filterLevel = (list: readonly RecordNode<T>[]): RecordNode<T>[] => {
+    const kept: RecordNode<T>[] = [];
+    for (const node of list) {
+      const children = node.children && filterLevel(node.children);
+      if (accepts(node.record) || (children && children.length > 0)) kept.push(children ? { ...node, children } : node);
     }
     return kept;
   };
-  return filterLevel(records);
+  return filterLevel(nodes);
 }
 
 /** The number of pages, at least 1. */
@@ -124,22 +138,13 @@ export function pageCount(total: number, pageSize: number): number {
 }
 
 /** The records of a page. */
-export function pageOf<T>(records: readonly T[], current: number, pageSize: number): T[] {
+export function pageOf<T>(records: readonly T[], current: number, pageSize: number): readonly T[] {
   const size = Math.max(1, pageSize);
   const start = (current - 1) * size;
   return records.slice(start, start + size);
 }
 
 /** Every record of tree data, each before its children. */
-export function flattenAll<T>(records: readonly T[], childrenName: string): T[] {
-  const all: T[] = [];
-  const walk = (list: readonly T[]) => {
-    for (const record of list) {
-      all.push(record);
-      const children = childrenOf(record, childrenName);
-      if (children) walk(children);
-    }
-  };
-  walk(records);
-  return all;
+export function flattenAll<T>(nodes: readonly RecordNode<T>[]): RecordNode<T>[] {
+  return nodes.flatMap((node) => (node.children ? [node, ...flattenAll(node.children)] : [node]));
 }

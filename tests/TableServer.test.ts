@@ -21,12 +21,13 @@ const columns = [
 ];
 
 describe('Table on the server', () => {
-  const [plain, markup, virtual, selected, separated] = renderOnServer([
+  const [plain, markup, virtual, selected, separated, summary] = renderOnServer([
     { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, 'aria-label': 'People' } },
     { file: 'tests/fixtures/TableMarkupHarness.svelte', props: {} },
     { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, virtual: true, scroll: { y: 200 }, pagination: false } },
     { file: 'src/lib/Table/Table.svelte', props: { dataSource, columns, rowSelection: { defaultSelectedRowKeys: ['1'] } } },
-    { file: 'tests/fixtures/TableRowIdsHarness.svelte', props: {} }
+    { file: 'tests/fixtures/TableRowIdsHarness.svelte', props: {} },
+    { file: 'tests/fixtures/TableSummaryHarness.svelte', props: { scroll: { y: 300 } } }
   ]);
 
   it('the header and the ten rows of the first page are in the HTML', () => {
@@ -44,6 +45,12 @@ describe('Table on the server', () => {
     expect(markup).toContain('Ann');
     expect(markup).toContain('Total');
     expect(markup).toContain('70');
+  });
+
+  it('the rows of a fixed summary are in the HTML once, the top ones too, where they are written (T33)', () => {
+    const host = document.createElement('div');
+    host.innerHTML = summary;
+    expect([...host.querySelectorAll('td')].map((cell) => cell.textContent!.trim())).toEqual(['Ann', 'First', 'Second', 'Both', 'Total', 'Balance']);
   });
 
   it('a virtual table draws the first rows only', () => {

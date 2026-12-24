@@ -6,6 +6,9 @@ export type RowKey = string | number;
 /** Where `scrollTo` puts the row: at the top of the view, at its bottom, or as little a move as shows it. */
 export type RowAlign = 'top' | 'bottom' | 'auto';
 
+/** And in the middle of the view, which only the Table offers. */
+export type WindowAlign = RowAlign | 'center';
+
 /** The top of every row and, last, the height of them all. */
 export function rowOffsets(count: number, heightAt: (index: number) => number): number[] {
   const offsets = [0];
@@ -77,11 +80,12 @@ export function alignedScroll(
   size: number,
   scrollTop: number,
   view: number,
-  align: RowAlign,
+  align: WindowAlign,
   offset = 0
 ): number | null {
   const atTop = Math.max(0, top - offset);
   const atBottom = Math.max(0, top + size - view + offset);
+  if (align === 'center') return Math.max(0, top - (view - size) / 2);
   if (align === 'top') return atTop;
   if (align === 'bottom') return atBottom;
   if (top - offset < scrollTop) return atTop;

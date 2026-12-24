@@ -37,7 +37,7 @@ const row = (name: string, type: string, def: string, en: string, ru: string, zh
 export const apiRows: ApiRow[] = [
   row('dataSource', 'readonly T[]', '[]', 'The records.', 'Записи.', '数据记录。'),
   row('columns', 'TableColumnsType<T>', '—', 'The columns, groups and the markers <code>SELECTION_COLUMN</code>, <code>EXPAND_COLUMN</code>. Without it, the <code>TableColumn</code> markup.', 'Колонки, группы и метки <code>SELECTION_COLUMN</code>, <code>EXPAND_COLUMN</code>. Без него — разметка <code>TableColumn</code>.', '列、列分组及标记 <code>SELECTION_COLUMN</code>、<code>EXPAND_COLUMN</code>。未设置时使用 <code>TableColumn</code> 标签。'),
-  row('rowKey', 'string | (record, index) => string | number', "'key'", 'The key of a record. A missing or repeated key warns while developing.', 'Ключ записи. Отсутствующий или повторный ключ даёт предупреждение при разработке.', '记录的 key。缺失或重复时在开发环境警告。'),
+  row('rowKey', 'string | (record, index) => string | number', "'key'", 'The key of a record; <code>index</code> is its place in <code>dataSource</code>. A missing or repeated key warns while developing.', 'Ключ записи; <code>index</code> — её место в <code>dataSource</code>. Отсутствующий или повторный ключ даёт предупреждение при разработке.', '记录的 key；<code>index</code> 为其在 <code>dataSource</code> 中的位置。缺失或重复时在开发环境警告。'),
   row('size', "'large' | 'medium' | 'middle' | 'small'", "'large'", 'The padding of the cells. <code>middle</code> is accepted for <code>medium</code>.', 'Отступы ячеек. <code>middle</code> принимается как <code>medium</code>.', '单元格内边距。<code>middle</code> 等同 <code>medium</code>。'),
   row('bordered', 'boolean', 'false', 'Lines around every cell.', 'Линии вокруг каждой ячейки.', '显示所有单元格边框。'),
   row('showHeader', 'boolean', 'true', 'Draws the header.', 'Рисовать шапку.', '是否显示表头。'),
@@ -59,7 +59,7 @@ export const apiRows: ApiRow[] = [
   row('onRow', '(record, index) => attributes', '—', 'Attributes and handlers of a row (<code>onclick</code>, …).', 'Атрибуты и обработчики строки (<code>onclick</code> и др.).', '行的属性与事件（<code>onclick</code> 等）。'),
   row('onHeaderRow', '(columns, index) => attributes', '—', 'Attributes of a header row.', 'Атрибуты строки шапки.', '表头行的属性。'),
   row('column', 'Partial<TableColumnType<T>>', '—', 'Props every column gets unless it sets them.', 'Пропсы, которые получает каждая колонка, если не задала свои.', '所有列共享的属性，列自身设置优先。'),
-  row('components', 'TableComponents', '—', 'Svelte components instead of the table, header and body parts, and <code>ExpandIcon</code>.', 'Компоненты Svelte вместо частей таблицы, шапки и тела, и <code>ExpandIcon</code>.', '用 Svelte 组件替换表格、表头、表体部分以及 <code>ExpandIcon</code>。'),
+  row('components', 'TableComponents', '—', 'Svelte components instead of the table, header and body parts, and <code>ExpandIcon</code>. A part passes the attributes it gets to its element.', 'Компоненты Svelte вместо частей таблицы, шапки и тела, и <code>ExpandIcon</code>. Часть передаёт полученные атрибуты своему элементу.', '用 Svelte 组件替换表格、表头、表体部分以及 <code>ExpandIcon</code>。组件需将收到的属性传给自己的元素。'),
   row('container', 'HTMLElement | (anchor) => HTMLElement', '—', 'Where the filter panels and the selection menu go (React <code>getPopupContainer</code>).', 'Куда переносятся панели фильтров и меню выбора (в React <code>getPopupContainer</code>).', '筛选面板和选择菜单的挂载位置（React 中的 <code>getPopupContainer</code>）。'),
   row('locale', 'Partial<TableLocale>', '—', 'The texts (below).', 'Тексты (ниже).', '文案（见下）。'),
   row('virtual', 'boolean', 'false', 'With a numeric <code>scroll.y</code>, only the rows near the view are in the page.', 'С числовым <code>scroll.y</code> в странице только строки рядом с видимой областью.', '配合数值 <code>scroll.y</code> 只渲染可视区域附近的行。'),
@@ -82,7 +82,7 @@ export const columnRows: ApiRow[] = [
   row('align', "'left' | 'right' | 'center'", "'left'", 'The alignment of the cells.', 'Выравнивание ячеек.', '单元格对齐方式。'),
   row('class', 'string', '—', 'A class on the cells.', 'Класс ячеек.', '单元格类名。'),
   row('fixed', "boolean | 'start' | 'end' | 'left' | 'right'", '—', 'Keeps the column at an edge. Fixed columns that would take more than half of the width of the table (a phone) scroll with the others.', 'Закрепляет колонку у края. Закреплённые колонки, которые заняли бы больше половины ширины таблицы (телефон), прокручиваются вместе с остальными.', '将列固定在边缘。若固定列会占据表格一半以上的宽度（手机），则与其他列一起滚动。'),
-  row('onHeaderCell', '(column) => attributes', '—', 'Attributes of the header cell.', 'Атрибуты ячейки шапки.', '表头单元格属性。'),
+  row('onHeaderCell', '(column) => attributes', '—', 'Attributes of the header cell, <code>colSpan</code> and <code>rowSpan</code> included.', 'Атрибуты ячейки шапки, включая <code>colSpan</code> и <code>rowSpan</code>.', '表头单元格属性，包括 <code>colSpan</code> 与 <code>rowSpan</code>。'),
   row('responsive', 'Breakpoint[]', '—', 'Shown only at these breakpoints.', 'Показывается только на этих точках ширины.', '仅在这些断点显示。'),
   row('hidden', 'boolean', 'false', 'Not drawn; its sort and filter still work.', 'Не рисуется; её сортировка и фильтр продолжают работать.', '不渲染，但排序与筛选仍生效。'),
   row('dataIndex', 'string | number | (string | number)[]', '—', 'The field of the record; an array is a path.', 'Поле записи; массив — путь.', '记录字段，数组表示路径。'),
@@ -106,7 +106,7 @@ export const columnRows: ApiRow[] = [
   row('onFilter', '(value, record) => boolean', '—', 'Whether a record stays for a value.', 'Остаётся ли запись для значения.', '判断记录是否保留。'),
   row('filterMultiple', 'boolean', 'true', '<code>false</code>: one value.', '<code>false</code> — одно значение.', '<code>false</code> 时单选。'),
   row('filterMode', "'menu' | 'tree'", "'menu'", 'A menu or a tree of values.', 'Меню или дерево значений.', '菜单或树形筛选。'),
-  row('filterSearch', 'boolean | (input, item) => boolean', 'false', 'A search field in the panel.', 'Поиск в панели.', '筛选面板中的搜索框。'),
+  row('filterSearch', 'boolean | (input, item) => boolean', 'false', 'A search field in the panel. While a search is on, a choice ("Select all items" of a tree too) touches only what it shows.', 'Поиск в панели. Пока он включён, выбор (и «Выбрать всё» у дерева) касается только найденного.', '筛选面板中的搜索框。搜索时，选择操作（包括树形筛选的“全选”）只影响搜索结果。'),
   row('filteredValue', 'TableFilterKey[] | null', '—', 'The applied values: the starting ones, followed.', 'Применённые значения: начальные, таблица следует за ними.', '已应用的筛选值：初始值并跟随变化。'),
   row('defaultFilteredValue', 'TableFilterKey[] | null', '—', 'The starting values only.', 'Только начальные значения.', '仅初始筛选值。'),
   row('filtered', 'boolean', 'false', 'Shows the icon active (for an own panel).', 'Показывает значок активным (для своей панели).', '强制显示为已筛选（用于自定义面板）。'),
@@ -138,7 +138,7 @@ export const selectionRows: ApiRow[] = [
 ];
 
 export const expandableRows: ApiRow[] = [
-  row('expandedRowRender', 'Snippet<[TableExpandInfo<T>]>', '—', 'Draws the row of details.', 'Рисует строку подробностей.', '绘制展开行内容。'),
+  row('expandedRowRender', 'Snippet<[TableExpandInfo<T>]>', '—', 'Draws the row of details. With it the child records are not drawn.', 'Рисует строку подробностей. Вложенные записи с ним не рисуются.', '绘制展开行内容。使用后不再渲染子记录。'),
   row('expandedRowKeys', 'TableKey[]', '—', 'The open keys: the starting ones, followed.', 'Раскрытые ключи: начальные, таблица следует за ними.', '展开的 key：初始值并跟随变化。'),
   row('defaultExpandedRowKeys', 'TableKey[]', '—', 'The starting keys only.', 'Только начальные ключи.', '仅初始展开。'),
   row('defaultExpandAllRows', 'boolean', 'false', 'Open everything at the start.', 'Раскрыть всё в начале.', '初始展开全部。'),

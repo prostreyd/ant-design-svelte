@@ -39,6 +39,7 @@ Name the table with `aria-label`, or with `title`.
 - `rowSelection`, `expandable` and `pagination` are objects, as in Ant Design. A value given there (`selectedRowKeys`,
   `expandedRowKeys`, `current`, a column's `sortOrder` and `filteredValue`) is the starting one and is followed when it
   changes; the callbacks report the user's changes. The `default…` names are accepted too.
+- The rows of `TableSummary fixed="top"` stand under the header, those of `fixed` at the bottom, while the body scrolls (`scroll.y`).
 - `scroll.y` keeps the header above a body that scrolls; `fixed` keeps columns at an edge; `sticky` keeps the header at the top
   of the page; `virtual` with a numeric `scroll.y` draws only the rows in view.
 - `resizable` columns change their width with the pointer or, focused, with the arrows.

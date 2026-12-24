@@ -40,7 +40,7 @@ above the view keeps the row in its place either way (VL4).
 | `minWidth` | the least width of the content |
 | other attributes, `class`, `style`, `onscroll` | go to the scroll area |
 
-Methods: `scrollTo({ key? | index?, align?: 'top' | 'bottom' | 'auto', offset? })` (nothing without a `height`), `element()`.
+Methods: `scrollTo({ key? | index?, align?: 'top' | 'bottom' | 'auto', offset? })` (nothing without a `height`; the window the Table uses also takes `'center'`), `element()`.
 
 ## Requirements
 

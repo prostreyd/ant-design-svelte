@@ -165,7 +165,7 @@ The generic parameter `T` is the type of a record (`<script generics="T">`).
 |---|---|---|---|
 | `dataSource` | `readonly T[]` | `[]` | The records. |
 | `columns` | `TableColumnsType<T>` | none | The columns (`TableColumn<T> \| TableColumnGroup<T> \| SELECTION_COLUMN \| EXPAND_COLUMN`). Without it, the `TableColumn` markup is used. |
-| `rowKey` | `string \| ((record: T, index: number) => string \| number)` | `'key'` | The key of a record. A missing or repeated key warns once in development and the row falls back to its index (T4). |
+| `rowKey` | `string \| ((record: T, index: number) => string \| number)` | `'key'` | The key of a record; `index` is its place in the data (T4). A missing or repeated key warns once in development and the row falls back to its index (T4). |
 | `size` | `'large' \| 'medium' \| 'middle' \| 'small'` | `'large'` | The padding of the cells. |
 | `bordered` | `boolean` | `false` | Lines around every cell and the table. |
 | `showHeader` | `boolean` | `true` | |
@@ -185,7 +185,7 @@ The generic parameter `T` is the type of a record (`<script generics="T">`).
 | `rowHoverable` | `boolean` | `true` | Rows light up under the pointer. |
 | `onRow`, `onHeaderRow` | `(record, index) => HTMLAttributes<HTMLTableRowElement>`; `(columns, index) => …` | none | Attributes and handlers of a row (`onclick`, `ondblclick`, …). |
 | `column` | `Partial<TableColumn<T>>` | none | Props every column gets unless it sets them. |
-| `components` | `TableComponents` | none | Svelte components instead of the `table`, header and body `wrapper`, `row`, `cell`, and `ExpandIcon`. |
+| `components` | `TableComponents` | none | Svelte components instead of the `table`, header and body `wrapper`, `row`, `cell`, and `ExpandIcon`. A part passes the attributes it gets to its element: the `table` gets its `id`, size and layout this way. |
 | `container` | `HTMLElement \| ((anchor) => HTMLElement)` | `document.body` | Where the filter panels and the selection menu go (React `getPopupContainer`; the name of Dropdown and Select here). |
 | `locale` | `Partial<TableLocale>` | English | The texts (below). |
 | `virtual` | `boolean` | `false` | With a numeric `scroll.y`, only the rows near the view are in the page (V1 to V6). |
@@ -214,7 +214,7 @@ Sorting: `sorter`, `sortOrder` (`'ascend' | 'descend' | null`), `defaultSortOrde
 Filtering: `filters` (`{ text, value, children? }[]`), `onFilter(value, record) => boolean`, `filterMultiple` (`true`),
 `filterMode` (`'menu' | 'tree'`), `filterSearch` (`boolean | (input, filter) => boolean`), `filteredValue`,
 `defaultFilteredValue`, `filtered`, `filterResetToDefaultFilteredValue`, `filterOnClose` (`true`), `filterIcon`,
-`filterDropdown`, `filterDropdownProps` (Dropdown's props).
+`filterDropdown`, `filterDropdownProps` (Dropdown's props; its `container` wins over the one of the table).
 
 `TableColumnGroup`: `title`, `children` (columns), and the look props of a header (`align`, `class`, `fixed`, `onHeaderCell`).
 
@@ -242,7 +242,9 @@ Each value can be given in two ways, as in React: **`x`** (`selectedRowKeys`, `e
 `filteredValue`, `pagination.current`, `pagination.pageSize`) is the starting value **and is followed** when the app gives
 another one; **`defaultX`** (`defaultSelectedRowKeys`, `defaultExpandedRowKeys`, `defaultSortOrder`, `defaultFilteredValue`,
 `pagination.defaultCurrent`, `pagination.defaultPageSize`) is only the starting value, used when `x` is not given, never
-followed. The user's changes take effect at once and are reported by the callbacks; an app that wants to refuse one gives
+followed. The one who spoke last is shown: once the app gives a value other than the one it gave before the user's change, that
+change is over, also when the app comes back to the old value (page 1, the user goes to 3, the app takes 3 and then gives 1).
+The user's changes take effect at once and are reported by the callbacks; an app that wants to refuse one gives
 the old value back. `sortOrder: null` and `filteredValue: null` mean "none" and are followed too; `undefined` means "not
 given".
 
@@ -261,11 +263,14 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **T2** `columns` or the markup, not both: with `columns` given, the markup is ignored and development warns.
 - **T3** Grouped headers: a group spans its leaves, the header gets as many rows as the deepest group, a leaf spans the rows
   below it.
-- **T4** Keys: `rowKey`; missing or repeated keys warn once in development, the row is still drawn (by its index).
-- **T5** `colSpan` / `rowSpan` from `onCell` (and the header `colSpan`); a cell with `0` is not drawn.
+- **T4** Keys: `rowKey`; missing or repeated keys warn once in development, the row is still drawn (by its index), each with its own
+  record. The index a `rowKey` function gets is the place of the record in the data (among its siblings in tree data), so a key
+  stays the same on every page and after a sort or a filter.
+- **T5** `colSpan` / `rowSpan` from `onCell` and `onHeaderCell` (and the header `colSpan`, which `onHeaderCell` wins over); a cell with `0` is not drawn.
 - **T6** Sorting by a click (or Enter, Space) on a sortable header goes through `sortDirections`, then back to unsorted. A
   function sorter sorts the data here; `true` only reports (`onchange`) for a server.
 - **T7** Several sorters (`multiple`): every one is kept, applied by priority; a column without `multiple` clears the others.
+  A new `sortOrder` of the app does the same with what the user, or a `defaultSortOrder`, sorted by; orders the app gives stay.
 - **T8** Sorting and filtering are stable and keep tree children under their parent (children are sorted among themselves).
 - **T9** Filtering: the panel lists `filters` (checkboxes, radios with `filterMultiple: false`, a tree with `filterMode:
   'tree'`), OK applies, Reset clears; `onFilter` decides each record; the filtered column's icon is highlighted.
@@ -274,38 +279,52 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   mode: the data is the page). `pageSize` 10. `placement` puts one or more Paginations.
 - **T12** A change of `columns` drops sort and filter states of columns that are gone (React #59763).
 - **T13** `defaultSortOrder`, `sortOrder`, `filteredValue` work on a grouping column's leaves and on columns hidden by
-  `responsive` or `hidden` (React #59611, #58008, #59198).
+  `responsive` or `hidden` (React #59611, #58008, #59198). A column that is not drawn keeps its key, so of two columns with one
+  `dataIndex` (one for a phone, one for a wide screen) the one in sight sorts and filters.
 - **T14** `responsive` hides a column below its breakpoints (public `Breakpoints` of Grid); `hidden` always.
 - **T15** `onchange` once per user action, with the full state (`currentDataSource` is the sorted, filtered data before paging).
 - **T16** Selection: a checkbox (or radio) per row; the header box selects the changeable rows of the page and is
-  indeterminate when some are selected; disabled rows keep their state.
+  indeterminate when some are selected; disabled rows keep their state. In a disabled Form or ConfigProvider the header box and
+  the menu of `selections` are disabled as the rows are, unless a row has a `disabled: false` of its own.
 - **T17** Shift + click on a row checkbox selects the range from the last one clicked (React and Vue).
 - **T18** Selection with tree data: `checkStrictly: false` links parents and children (the logic of Tree's check passing).
-- **T19** The filter panel opens with the current applied values every time (React #58657); closing it without OK applies
+  Inverting turns over the records without children; the parents follow them.
+- **T19** The filter panel opens with the current applied values every time (React #58657), also when the app opens it, and follows
+  them until the user chooses something; closing it without OK applies
   when `filterOnClose` (React default) and discards otherwise.
 - **T20** Expansion: a button in the expand column toggles the row of `expandedRowRender`; `rowExpandable` hides it;
-  `expandRowByClick` toggles by a click on the row (not on its controls).
+  `expandRowByClick` toggles by a click on the row (not on its controls). With `expandedRowRender` the child records of tree data
+  are no rows: they have no button and take no part in the selection.
 - **T21** `filterSearch` filters the panel's items by the text as typed (React #59735: a function gets it unchanged).
+  While a search is on, a choice is about what it shows (decided by the maintainer on 2026-12-25): "Select all items" of a tree
+  checks and clears the found values only, its box tells their state, a press on a parent takes its children in sight, and a
+  parent is chosen only when every value under it is. What was chosen before and is hidden stays.
 - **T22** Tree data: children rows indented by `indentSize` per level, the expand button in the first column.
 - **T23** `scroll.y`: the body scrolls under a header that stays; `scroll.x`: the table scrolls sideways.
 - **T24** Fixed columns stay at their edge while scrolling sideways, with a shadow when content is under them; several fixed
-  columns stack.
+  columns stack. Their widths are those of the layout, so a dialog that zooms in while the table is measured changes nothing; the
+  shadows turn with a `dir` that changes on the page.
 - **T24a** Fixed columns that would take more than half of the width the table is seen in are not fixed: they scroll with the
   others, so a phone shows the columns that scroll (found on 320 px, decided by the maintainer on 2026-12-09; React fixes
   them whatever the width). Nothing changes before the area is measured (a server render fixes them).
 - **T25** `sticky`: the header sticks to the viewport (or `container`) with `offsetHeader`; the horizontal bar sticks to the
-  bottom with `offsetScroll`.
-- **T26** `ellipsis`: one line cut with "…"; `showTitle` (default) adds the full text as `title`.
+  bottom with `offsetScroll`. A table inside an open row takes nothing from the one around it: neither the place of its header nor
+  its lines, hover, corners and shadows.
+- **T26** `ellipsis`: one line cut with "…"; `showTitle` (default) adds the full text as `title`, of `customRender` too; a `title`
+  from `onCell` wins. In the header the title is cut, before the icons.
 - **T27** `selections`: SELECTION_ALL selects every changeable record of the data (children of tree data included, disabled
   rows on other pages not, React #59342, #58843); SELECTION_INVERT inverts the page; SELECTION_NONE clears all.
 - **T28** `preserveSelectedRowKeys` keeps keys of records gone from the data; callbacks get the rows they still know (React
   #59449).
 - **T29** `loading` keeps the table in place and its size (no jump).
-- **T30** No data: the empty row with `Empty` (simple), as wide as the table and its scroll area. With no records there is no Pagination either (as React, observed 2026-12-09).
+- **T30** No data: the empty row with `Empty` (simple), as wide as the table and its scroll area; its
+  words (and those of `error`) stay in the part of a wide table that is in sight. With no records there is no Pagination either (as React, observed 2026-12-09).
 - **T31** `scrollToFirstRowOnChange`: the body goes to the top after a page, sort or filter change, without animation when
   the user asks for reduced motion.
 - **T32** `rowHoverable: false`: no hover color.
-- **T33** `summary` draws what it returns, `0` included (React #60045); `TableSummary fixed` sticks it with `scroll.y`.
+- **T33** `summary` draws what it returns, `0` included (React #60045); `TableSummary fixed` sticks it with `scroll.y`:
+  `fixed="top"` under the header, before the records, and `fixed` at the bottom; several rows stack. A server draws the top rows
+  after the records, where they are written; the page moves them when it starts.
 - **T34** Server render: the table, header and the rows of the page; nothing measured on the server; no error at hydration.
 - **T35** One `<table>` in every mode: the header and body columns are the same cells, no second table, no hidden measuring
   row (React #54910, #57342, #59963, #60045).
@@ -316,9 +335,10 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 
 - **R1** Column resizing (Vue): a column with `resizable` and a numeric `width` gets a handle at the end of its header
   cell. Dragging it (mouse, pen, touch) changes the width at once, between `minWidth` (else 50 px, Vue's default) and
-  `maxWidth` (else no limit); `onresizecolumn(width, column)` reports each change. The new width is kept by the table and
+  `maxWidth` (else no limit); `onresizecolumn(width, column)` reports each change, and nothing at a width that stays (the least one). The new width is kept by the table and
   replaced when the app gives the column another `width`. `minWidth` keeps its React meaning as well: the column is never
   narrower in an automatic layout. A double click does nothing (no auto-fit in Vue).
+  The handle of the last column lies inside its cell, so that it gives the table nothing to scroll.
 - **R2** The handle works from the keyboard (A10). Resizing never sorts the column and never selects text.
 
 ### Virtual (Q1 B, React)
@@ -333,9 +353,12 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   maintainer on 2026-12-09 after the review).
 - **V3** The layout is `fixed` (column widths cannot follow rows that are not drawn); columns without a width share the rest.
 - **V4** Fixed columns, the sticky header, tree data, expanded rows, selection and the summary work as without `virtual`.
+- **V4a** The closed content that `forceRender` keeps in the page is drawn with its row and is no row of the list: it takes no room
+  and is not counted.
 - **V5** The focused row and the row being resized stay in the page when scrolled away (focus is never lost).
 - **V6** The table carries `aria-rowcount` (header rows + all rows of the page) and every drawn row `aria-rowindex`.
-- **V7** `scrollTo({ index | key, align, offset })` ends at the row even when the heights above were estimates.
+- **V7** `scrollTo({ index | key, align, offset })` ends at the row even when the heights above were estimates; it stops beside a
+  header or a summary that stays, not under it (virtual or not).
 - The arithmetic and the keeping of the place come from `internal/vlist` (VL3 to VL8): its windowing logic is taken out of
   `VirtualList.svelte` into a part both use, so the Table does not copy it ([vlist.md](vlist.md)); `Tree` keeps its tests.
 
@@ -361,7 +384,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   column title, with `aria-valuenow` (the width), `aria-valuemin`, `aria-valuemax`; Left and Right change the width by 10 px
   (Shift: 50 px), Home and End go to the least and greatest width (the APG window splitter).
 - **A11** A scroll area that scrolls (`scroll`, or a table wider than its place) takes the keyboard focus (`tabindex="0"`,
-  `role="group"`, named by the table), so that the arrows scroll it even when it holds no control (axe
+  `role="group"`, with the name of the table; none when the table has none), its ring around the area, so that the arrows scroll it even when it holds no control (axe
   `scrollable-region-focusable`, found by the site test on 2026-12-09). An area that does not scroll is no Tab stop.
 - **A12** The Pagination of a table is named after the table (`Pagination: People`), with its number when there are two, so
   that the landmarks of a page with several tables differ (axe `landmark-unique`). `pagination['aria-label']` wins.
@@ -369,6 +392,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   "Expand row", in text a screen reader reads and the page does not show (axe `empty-table-header`).
 - **A14** On a touch screen the hint of sorting does not open for a tap: a tap leaves the focus on the button and the hint
   would cover the table until a tap elsewhere. The mouse and the keyboard show it as before (decided 2026-12-09).
+- **A15** A control reached by Tab or Shift + Tab is not under what stays over the rows: the header (`scroll.y`, `sticky`), a fixed
+  summary, a fixed column (WCAG 2.4.11).
 - **A9** Focus is not lost when sorting, filtering, paging or expanding: the control that was pressed keeps it (or, when its row
   is gone, the table's first control).
 
@@ -457,7 +482,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 | Row | Status | Where |
 |---|---|---|
 | WAI-ARIA | test | `tests/TableA11y.test.ts` (axe-core on every mode; A1 to A5, A10, V6 against the APG table and sortable table), `e2e/table.spec.ts` (keys of sorting, the filter and resizing, focus) |
-| Forced colors | test | `e2e/forced-colors.spec.ts` (the Table case, three engines: a selected row, the active caret and the expand mark keep a system color) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Table case, three engines: a selected row, under the mouse too, the active caret, the expand mark and the focus of a resize handle keep a system color) |
 | IME | n/a | the only text field is the filter search, an `Input` with its own IME tests; the Table acts on its text, never on Enter |
 | Touch | test | `e2e/table-touch.chromium.spec.ts` (emulated touch, Chromium: taps sort, select, filter and expand; a touch drag resizes). A real device is **not checked** |
 | Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit): `e2e/table.spec.ts` |
@@ -471,7 +496,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 filter panel), `tests/TableLayout.test.ts` (measuring, sticky headers, virtual rows, `scrollTo`, resizing, the rarer forms of the
 props: jsdom is given the widths, scroll positions and the direction), `tests/tableCore.test.ts` (`columns.ts`, `data.ts`, the
 followed values), `tests/TableA11y.test.ts`, `tests/TableServer.test.ts` (T34), `tests/docs/table-page.test.ts` (the page
-against the sources), `e2e/table.spec.ts`, `e2e/table-touch.chromium.spec.ts`, the Table case of `e2e/forced-colors.spec.ts`.
+against the sources), `e2e/table.spec.ts`, `e2e/table-touch.chromium.spec.ts`, the Table cases of `e2e/forced-colors.spec.ts`.
 Unit coverage of `src/lib/Table/` on 2026-12-09: 100 % of the branches, 99.8 % of the lines (the threshold of the library is
 100 % of the branches).
 
@@ -532,3 +557,18 @@ checked**.
   are long.
 - **Left as it is:** a word longer than its column makes a table without a fixed layout wider, in a cell and in an expanded row.
 - **Ids of rows** (`data-row-id`) join their parts with U+E000; a NUL stood there until 2026-12-24 and is not allowed in HTML (`tests/TableServer.test.ts`).
+
+## Implementation notes (2026-12-25): sorting out the found faults
+
+- **The records are held as nodes** (the record, its key, its child records), made once from the data; sorting, filtering and
+  paging put the nodes in another order. The rows are drawn from the nodes: no record is looked up by a key that another may have,
+  and none is copied, which lost the `$state` fields of a class. `onchange`, `title`, `footer` and `summary` still get a copy of a
+  parent whose children were sorted or filtered; a record of a class, which cannot be copied, is given as it is, with all its
+  children.
+- **A `dir` is watched** with an observer of the attribute on the document while the table has fixed columns: nothing is resized
+  when it changes.
+- **What covers the rows** (the header, a fixed summary) is a `scroll-margin` of the rows and of what is in them. Fixed columns are
+  not: Chromium leaves a control where it is when a part of it is in sight, whatever its margin, so the area is scrolled in the
+  next frame.
+- **The styles that a prop of one table turns on** go by the way from its root to its own cells, so `components.table` has to draw
+  the `<table>` as its root element to get them.

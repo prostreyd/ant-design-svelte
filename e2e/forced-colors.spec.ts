@@ -673,6 +673,18 @@ test.describe('Forced colors: the Tree', () => {
 });
 
 test.describe('Forced colors: the Table', () => {
+  /** A color of the system as the browser writes it. */
+  const systemColor = (page: Page, name: string) =>
+    page.evaluate((color) => {
+      const probe = document.createElement('i');
+      probe.style.setProperty('forced-color-adjust', 'none');
+      probe.style.backgroundColor = color;
+      document.body.append(probe);
+      const written = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return written;
+    }, name);
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/#table');
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
@@ -695,6 +707,30 @@ test.describe('Forced colors: the Table', () => {
     const expand = page.getByTestId('expand').getByRole('button', { name: 'Expand row' }).first();
     const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await computed(expand, 'background-color', '::before')).not.toBe(canvas);
+  });
+
+  test('a selected row keeps its colors under the mouse', async ({ page }) => {
+    const row = page.getByTestId('basic').locator('tbody > tr').first();
+    const cell = row.locator('td').nth(1);
+    await row.getByRole('checkbox').check();
+    await page.mouse.move(0, 0);
+    const highlight = await systemColor(page, 'Highlight');
+    const text = await systemColor(page, 'HighlightText');
+    await expect(cell).toHaveCSS('background-color', highlight);
+    await cell.hover();
+    expect(await row.evaluate((element) => element.matches(':hover'))).toBe(true);
+    // Past the transition of the hover: the colors have to be these when it is over.
+    await page.waitForTimeout(400);
+    await expect(cell).toHaveCSS('background-color', highlight);
+    await expect(cell).toHaveCSS('color', text);
+  });
+
+  test('the resize handle shows its focus in a system color, and at rest it paints nothing', async ({ page }) => {
+    const handle = page.getByTestId('resize').getByRole('separator').first();
+    expect(await computed(handle, 'background-color', '::after')).toBe('rgba(0, 0, 0, 0)');
+    const highlight = await systemColor(page, 'Highlight');
+    await handle.focus();
+    await expect.poll(() => computed(handle, 'background-color', '::after')).toBe(highlight);
   });
 });
 

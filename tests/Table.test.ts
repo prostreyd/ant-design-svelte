@@ -3,6 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Table from '../src/lib/Table/Table.svelte';
+import ConfigWrap from './fixtures/ConfigWrap.svelte';
+import { StateRecord } from './fixtures/StateRecord.svelte.js';
 import type { TableColumnsType } from '../src/lib/Table/types';
 
 interface Person {
@@ -151,14 +153,43 @@ describe('keys (T4)', () => {
   it('a missing key warns once and the rows are still drawn', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await show({ dataSource: [{ name: 'A', age: 1 }, { name: 'B', age: 2 }] });
-    expect(bodyRows()).toHaveLength(2);
+    expect(bodyRows()).toEqual([['A', '1', ''], ['B', '2', '']]);
     expect(warn.mock.calls.filter(([message]) => String(message).includes('no key'))).toHaveLength(1);
+  });
+
+  it('without keys a row selected on the second page reports its own record', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onchange = vi.fn();
+    const dataSource = Array.from({ length: 12 }, (_, index) => ({ name: `N${index}` }));
+    await show({ dataSource, rowSelection: { onchange } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+    await fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[1]);
+    expect(onchange.mock.calls[0][1]).toEqual([{ name: 'N11' }]);
+  });
+
+  it('rowKey gets the place in the data, so a key stays the same on every page and after a sort', async () => {
+    const dataSource = Array.from({ length: 12 }, (_, index) => ({ name: `N${index}`, age: 12 - index }));
+    const columns = [{ title: 'Name', dataIndex: 'name' }, { title: 'Age', dataIndex: 'age', sorter: (a: Person, b: Person) => a.age - b.age }];
+    for (const rowKey of [(_: Person, index: number) => index, (record: Person, index: number) => `${record.name}-${index}`]) {
+      await show({ dataSource, columns, rowKey });
+      const keys = () => [...document.querySelectorAll('tbody > tr')].map((row) => row.getAttribute('data-row-key'));
+      await fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+      expect(bodyRows()).toEqual([['N10', '2'], ['N11', '1']]);
+      expect(keys()).toEqual([rowKey(dataSource[10] as Person, 10), rowKey(dataSource[11] as Person, 11)].map(String));
+      await fireEvent.click(screen.getByRole('button', { name: 'Age' }));
+      expect(bodyRows().slice(0, 2)).toEqual([['N11', '1'], ['N10', '2']]);
+      expect(keys()[0]).toBe(String(rowKey(dataSource[11] as Person, 11)));
+      document.body.innerHTML = '';
+    }
   });
 
   it('a repeated key warns and both rows are drawn', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await show({ dataSource: [{ key: 'x', name: 'A', age: 1 }, { key: 'x', name: 'B', age: 2 }] });
-    expect(bodyRows()).toHaveLength(2);
+    const onselect = vi.fn();
+    await show({ dataSource: [{ key: 'x', name: 'A', age: 1 }, { key: 'x', name: 'B', age: 2 }], rowSelection: { onselect } });
+    expect(bodyRows()).toEqual([['', 'A', '1', ''], ['', 'B', '2', '']]);
+    await fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[1]);
+    expect(onselect.mock.calls[0][0]).toEqual({ key: 'x', name: 'B', age: 2 });
     expect(warn.mock.calls.some(([message]) => String(message).includes('two records'))).toBe(true);
   });
 });
@@ -308,6 +339,78 @@ describe('sorting (T6, T7, A2)', () => {
     expect(names()).toEqual(['Jim', 'John', 'Joe']);
   });
 
+  it('a sort of the user the app took and then took back is gone (Q3 B)', async () => {
+    const given = (sortOrder: unknown) => ({ columns: [sortable[0], { ...sortable[1], sortOrder }] }) as never;
+    const view = await show(given(null));
+    await fireEvent.click(sortButton());
+    await view.rerender(given('ascend'));
+    expect(names()).toEqual(['Joe', 'John', 'Jim']);
+    await view.rerender(given(null));
+    expect(names()).toEqual(['John', 'Jim', 'Joe']);
+  });
+
+  it('a sortOrder the app gives takes the place of an earlier sort of another column (T7)', async () => {
+    const onchange = vi.fn();
+    const byName = (a: Person, b: Person) => a.name.localeCompare(b.name);
+    const byAge = (a: Person, b: Person) => a.age - b.age;
+    const given = (sortOrder: unknown, multiple?: number) => ({
+      onchange,
+      columns: [
+        { title: 'Name', dataIndex: 'name', sorter: multiple ? { compare: byName, multiple } : byName },
+        { title: 'Age', dataIndex: 'age', sorter: multiple ? { compare: byAge, multiple: 1 } : byAge, sortOrder }
+      ]
+    });
+    const sorted = () => screen.getAllByRole('columnheader').map((header) => header.getAttribute('aria-sort'));
+    const view = await show(given(undefined));
+    await fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(names()).toEqual(['Jim', 'Joe', 'John']);
+    await view.rerender(given('ascend') as never);
+    expect(names()).toEqual(['Joe', 'John', 'Jim']);
+    expect(sorted()).toEqual([null, 'ascending']);
+    expect(onchange).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    // With `multiple` on both, both stay.
+    const several = await show(given(undefined, 2));
+    await fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await several.rerender(given('ascend', 2) as never);
+    expect(sorted()).toEqual(['ascending', 'ascending']);
+  });
+
+  it('two orders the app gives at once both stay', async () => {
+    const byName = (a: Person, b: Person) => a.name.localeCompare(b.name);
+    const given = (sortOrder: unknown) => ({ columns: [{ title: 'Name', dataIndex: 'name', sorter: byName, sortOrder }, { ...sortable[1], sortOrder }] });
+    const view = await show(given(null));
+    await view.rerender(given('ascend') as never);
+    expect(screen.getAllByRole('columnheader').map((header) => header.getAttribute('aria-sort'))).toEqual(['ascending', 'ascending']);
+  });
+
+  it.each([{ hidden: true }, { responsive: ['xxxl'] }])('two columns of one dataIndex, the first with %o: the one in sight sorts and filters', async (off) => {
+    await show({
+      columns: [
+        { title: 'Short', dataIndex: 'age', ...off },
+        { title: 'Age', dataIndex: 'age', sorter: (a: Person, b: Person) => a.age - b.age, filters: [{ text: 'Over 30', value: 30 }], onFilter: (value: number, record: Person) => record.age > value }
+      ]
+    });
+    await fireEvent.click(sortButton());
+    expect(bodyRows()).toEqual([['28'], ['32'], ['42']]);
+    await fireEvent.click(screen.getByRole('button', { name: 'Filter menu: Age' }));
+    await tick();
+    await fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Over 30' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(bodyRows()).toEqual([['32'], ['42']]);
+  });
+
+  it('tree records of a class with $state fields are drawn after a sort and after a filter', async () => {
+    const dataSource = [new StateRecord('p', 'P', [new StateRecord('b', 'B'), new StateRecord('a', 'A')]), new StateRecord('q', 'Q')];
+    const column = { title: 'Name', dataIndex: 'name', sorter: (a: Person, b: Person) => a.name.localeCompare(b.name), onFilter: (value: unknown, record: Person) => record.name === value, filters: [{ text: 'A', value: 'A' }] };
+    const view = await show({ dataSource, columns: [column], expandable: { defaultExpandAllRows: true } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(bodyRows()).toEqual([['P'], ['A'], ['B'], ['Q']]);
+    await view.rerender({ columns: [{ ...column, filteredValue: ['A'] }] } as never);
+    expect(bodyRows()).toEqual([['P'], ['A']]);
+  });
+
   it('children of tree data are sorted among themselves under their parent (T8)', async () => {
     const data: Person[] = [
       { key: 'p', name: 'Parent', age: 50, children: [{ key: 'c1', name: 'Old', age: 30 }, { key: 'c2', name: 'Young', age: 10 }] },
@@ -356,6 +459,25 @@ describe('pages (T10, T11)', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Age' }));
     expect(bodyRows()[0][0]).toBe('N0');
+  });
+
+  it('a page or a page size of the user the app took and then took back is gone (Q3 B)', async () => {
+    const view = await show({ dataSource: many(30), pagination: { current: 1 } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+    await view.rerender({ pagination: { current: 3 } } as never);
+    expect(bodyRows()[0][0]).toBe('N20');
+    await view.rerender({ pagination: { current: 1 } } as never);
+    expect(bodyRows()[0][0]).toBe('N0');
+    view.unmount();
+
+    const sized = await show({ dataSource: many(30), pagination: { pageSize: 10, showSizeChanger: true } });
+    await fireEvent.mouseDown(screen.getByRole('combobox'));
+    await fireEvent.click(screen.getByRole('combobox'));
+    await fireEvent.click(await screen.findByText('20 / page'));
+    await sized.rerender({ pagination: { pageSize: 20, showSizeChanger: true } } as never);
+    expect(bodyRows()).toHaveLength(20);
+    await sized.rerender({ pagination: { pageSize: 10, showSizeChanger: true } } as never);
+    expect(bodyRows().map((cells) => cells[0])).toEqual(many(10).map((record) => record.name));
   });
 
   it('defaultCurrent is the starting page', async () => {
@@ -429,6 +551,45 @@ describe('selection (T16, T17, A5)', () => {
     expect(boxes()[3].checked).toBe(true);
   });
 
+  it('a selection of the user the app took and then took back is gone, also with the same array or with none (Q3 B)', async () => {
+    const chosen = () => boxes().slice(1).map((box) => box.checked);
+    const first = ['1'];
+    const view = await show({ rowSelection: { selectedRowKeys: first } });
+    await fireEvent.click(boxes()[2]);
+    expect(chosen()).toEqual([true, true, false]);
+    await view.rerender({ rowSelection: { selectedRowKeys: ['1', '2'] } });
+    await view.rerender({ rowSelection: { selectedRowKeys: first } });
+    expect(chosen()).toEqual([true, false, false]);
+    view.unmount();
+
+    const none = await show({ rowSelection: {} });
+    await fireEvent.click(boxes()[3]);
+    await none.rerender({ rowSelection: { selectedRowKeys: ['2'] } });
+    await none.rerender({ rowSelection: { selectedRowKeys: undefined } });
+    expect(chosen()).toEqual([false, false, false]);
+  });
+
+  it.each([
+    ['ConfigProvider', { config: { componentDisabled: true } }],
+    ['Form', { form: { disabled: true } }]
+  ])('in a disabled %s the header box and the menu of choices are disabled as the rows are', async (_name, around) => {
+    const table = (rowSelection: object) => ({ props: { component: Table as never, props: { dataSource: people(), columns: basicColumns, rowSelection: { selections: true, ...rowSelection } }, ...around } });
+    const view = render(ConfigWrap, table({}));
+    await tick();
+    expect(boxes().map((box) => box.disabled)).toEqual([true, true, true, true]);
+    expect(screen.getByRole('button', { name: 'Selection menu' })).toBeDisabled();
+    view.unmount();
+
+    // A row with a `disabled` of its own takes part: the box of the page selects that row alone.
+    const onchange = vi.fn();
+    render(ConfigWrap, table({ onchange, getCheckboxProps: (record: Person) => (record.key === '2' ? { disabled: false } : {}) }));
+    await tick();
+    expect(boxes().map((box) => box.disabled)).toEqual([false, true, false, true]);
+    expect(screen.getByRole('button', { name: 'Selection menu' })).toBeEnabled();
+    await fireEvent.click(boxes()[0]);
+    expect(onchange.mock.calls[0][0]).toEqual(['2']);
+  });
+
   it('a given array the app does not change: a click still takes effect at once (Q3 B, the value is not wrapped)', async () => {
     const onchange = vi.fn();
     const selectedRowKeys: string[] = [];
@@ -451,6 +612,24 @@ describe('selection (T16, T17, A5)', () => {
     await show({ dataSource: data, rowSelection: { checkStrictly: false, onchange }, expandable: { defaultExpandAllRows: true } });
     await fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0]);
     expect(onchange.mock.calls[0][0]).toEqual(['p', 'c1', 'c2']);
+  });
+
+  it.each([
+    [['c1'], ['c2', 'q']],
+    [['p'], ['q']],
+    [[], ['p', 'c1', 'c2', 'q']],
+    [['q'], ['p', 'c1', 'c2']]
+  ])('linked tree data: inverting %j gives %j (T18, T27)', async (defaultSelectedRowKeys, inverted) => {
+    const onchange = vi.fn();
+    const data: Person[] = [
+      { key: 'p', name: 'Parent', age: 50, children: [{ key: 'c1', name: 'A', age: 1 }, { key: 'c2', name: 'B', age: 2 }] },
+      { key: 'q', name: 'Other', age: 3 }
+    ];
+    await show({ dataSource: data, rowSelection: { checkStrictly: false, selections: true, defaultSelectedRowKeys, onchange } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Selection menu' }));
+    await tick();
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Invert current page' }));
+    expect(onchange.mock.calls[0][0]).toEqual(inverted);
   });
 });
 
@@ -497,6 +676,26 @@ describe('expansion (T20, T22, A4)', () => {
     expect(bodyRows().map((cells) => cells[0])).toEqual(['Parent', 'Child']);
     const indent = document.querySelectorAll<HTMLElement>('.ads-table-row-indent')[1];
     expect(indent.style.paddingInlineStart).toBe('15px');
+  });
+
+  it('an expansion of the user the app took and then took back is gone (Q3 B)', async () => {
+    const data: Person[] = [{ key: 'p', name: 'Parent', age: 50, children: [{ key: 'c', name: 'Child', age: 1 }] }];
+    const none: string[] = [];
+    const view = await show({ dataSource: data, expandable: { expandedRowKeys: none } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Expand row' }));
+    await view.rerender({ expandable: { expandedRowKeys: ['p'] } });
+    expect(bodyRows().map((cells) => cells[0])).toEqual(['Parent', 'Child']);
+    await view.rerender({ expandable: { expandedRowKeys: none } });
+    expect(bodyRows().map((cells) => cells[0])).toEqual(['Parent']);
+  });
+
+  it('with expandedRowRender the child records are no rows: one button in a row, and the page is what is in sight', async () => {
+    const onchange = vi.fn();
+    const data: Person[] = [{ key: 'p', name: 'Parent', age: 50, children: [{ key: 'c', name: 'Child', age: 1 }] }, { key: 'q', name: 'Other', age: 2 }];
+    await show({ dataSource: data, expandable: { expandedRowRender: content }, rowSelection: { onchange } });
+    expect(within(document.querySelector<HTMLElement>('tbody > tr')!).getAllByRole('button')).toHaveLength(1);
+    await fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }));
+    expect(onchange.mock.calls[0][0]).toEqual(['p', 'q']);
   });
 
   it('showExpandAll opens every row of the page', async () => {

@@ -22,7 +22,7 @@
   import { buildModel, type TreeSource } from '../internal/tree-core/model.js';
   import { VirtualWindow } from '../internal/vlist/window.svelte.js';
   import { createAttachmentKey } from 'svelte/attachments';
-  import { completeChecked, orderedKeys, toggleChecked } from '../internal/tree-core/check.js';
+  import { completeChecked, orderedKeys, takesPart, toggleChecked } from '../internal/tree-core/check.js';
   import { rowsBetween } from '../internal/tree-core/move.js';
   import type { MenuItems } from '../Menu/types.js';
   import Pagination from '../Pagination/Pagination.svelte';
@@ -37,6 +37,7 @@
     fixedOffsets,
     headerRowsOf,
     leavesOf,
+    spanOf,
     type HeaderCell,
     type LeafColumn
   } from './columns.js';
@@ -50,14 +51,17 @@
     multipleOf,
     pageCount,
     pageOf,
+    recordsOf,
     sortRecords,
     valueAt,
     type ActiveFilter,
-    type ActiveSorter
+    type ActiveSorter,
+    type RecordNode
   } from './data.js';
   import FilterPanel from './FilterPanel.svelte';
   import { FollowedValue, FollowedValues } from './followed.svelte.js';
   import { TABLE_LOCALE } from './locale.js';
+  import TableSummaryTop from './TableSummaryTop.svelte';
   import type {
     TableCellAttributes,
     TableColumnGroupType,
@@ -199,7 +203,8 @@
   const indentSize = $derived(expandable?.indentSize ?? 15);
   const rowExpandMode = $derived(expandable?.expandedRowRender !== undefined);
   const showExpandColumn = $derived(rowExpandMode && expandable?.showExpandColumn !== false);
-  const isTree = $derived(dataSource.some((record) => (childrenOf(record, childrenName)?.length ?? 0) > 0));
+  /** With `expandedRowRender` a row opens its details: the child records are drawn nowhere, so the data is no tree. */
+  const isTree = $derived(!rowExpandMode && dataSource.some((record) => (childrenOf(record, childrenName)?.length ?? 0) > 0));
 
   const selectionColumn = $derived.by((): TableColumnType<T> | undefined => {
     if (!rowSelection) return undefined;
@@ -256,30 +261,29 @@
     return `__row-${place}`;
   }
 
-  interface RecordInfo {
-    record: T;
-    key: TableKey;
-    parent: TableKey | undefined;
-    children: TableKey[];
-  }
-
-  /** Every record of the data by key, the original objects (not the sorted copies). */
-  const known = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
-    const byKey = new Map<TableKey, RecordInfo>();
-    const walk = (list: readonly T[], parent: TableKey | undefined, prefix: string): TableKey[] =>
+  /**
+   * The records with their keys, in the order of the data. The index `rowKey` gets is the place in the data, so a key stays
+   * the same when the records are sorted, filtered or cut into pages.
+   */
+  const nodes = $derived.by(() => {
+    const walk = (list: readonly T[], prefix: string): RecordNode<T>[] =>
       list.map((record, index) => {
         const place = prefix ? `${prefix}-${index}` : String(index);
-        const key = recordKey(record, index, place);
-        if (byKey.has(key)) warnOnce(`two records have the key "${String(key)}"; keys must be unique (T4).`);
-        const info: RecordInfo = { record, key, parent, children: [] };
-        if (!byKey.has(key)) byKey.set(key, info);
-        const kids = childrenOf(record, childrenName);
-        if (kids) info.children = walk(kids, key, place);
-        return key;
+        const kids = isTree ? childrenOf(record, childrenName) : undefined;
+        return { record, key: recordKey(record, index, place), children: kids && walk(kids, place) };
       });
-    walk(dataSource, undefined, '');
-    return byKey;
+    return walk(dataSource, '');
+  });
+
+  /** Every record of the data by key, in the order of the data; of two with one key, the first. */
+  const known = $derived.by(() => {
+    const all = flattenAll(nodes);
+    // The last one given to a map stays, so the list is given backwards.
+    const firsts = new Map([...all].reverse().map((node) => [node.key, node]));
+    for (const node of all) {
+      if (firsts.get(node.key) !== node) warnOnce(`two records have the key "${String(node.key)}"; keys must be unique (T4).`);
+    }
+    return new Map(all.filter((node) => firsts.get(node.key) === node).map((node) => [node.key, node]));
   });
 
   // Records seen once stay known for the callbacks of a kept selection (React #59449). Not reactive: a cache.
@@ -344,9 +348,31 @@
     return result;
   });
 
-  const processed = $derived(
-    sortRecords(filterRecords(dataSource, activeFilters, childrenName), activeSorters, childrenName)
-  );
+  const processed = $derived(sortRecords(filterRecords(nodes, activeFilters), activeSorters));
+
+  /**
+   * A new `sortOrder` of the app is a sort of its own: without `multiple` it takes the place of what the user, or a starting
+   * order, sorted by before (T7). An order the app itself gives another column stays.
+   */
+  let givenOrders: Map<string, TableSortOrder | undefined> | undefined;
+  $effect.pre(() => {
+    const before = givenOrders;
+    givenOrders = new Map(stateColumns.map((leaf) => [leaf.key, leaf.column.sortOrder]));
+    if (!before) return;
+    const fresh = stateColumns.filter((leaf) => leaf.column.sortOrder && leaf.column.sortOrder !== before.get(leaf.key));
+    untrack(() => {
+      for (const leaf of fresh) clearOtherSorts(leaf, (other) => orderOf(other) !== other.column.sortOrder);
+    });
+  });
+
+  /** One sort at a time, but for the columns that have `multiple` (T7). */
+  function clearOtherSorts(leaf: LeafColumn<T>, clears: (other: LeafColumn<T>) => boolean = () => true): void {
+    const many = multipleOf(leaf.column.sorter) !== undefined;
+    for (const other of stateColumns) {
+      if (other.key === leaf.key || orderOf(other) === null || !clears(other)) continue;
+      if (!(many && multipleOf(other.column.sorter) !== undefined)) sortValues.set(other.key, other.column.sortOrder, null);
+    }
+  }
 
   // ---- Pages -----------------------------------------------------------------------------------------------------
 
@@ -371,7 +397,9 @@
   const current = $derived(paging ? Math.min(countFrom1(pageValue.current, 1), pageCount(total, pageSize)) : 1);
   /** A failure the app reports: it takes the place of the records and of the pages (T36). An empty string is none. */
   const failed = $derived(error !== undefined && error !== '');
-  const pageData = $derived(failed ? [] : !paging || serverPage ? processed : pageOf(processed, current, pageSize));
+  const pageNodes = $derived(failed ? [] : !paging || serverPage ? processed : pageOf(processed, current, pageSize));
+  /** The records of the page, for the title, the footer and the summary. */
+  const pageData = $derived(recordsOf(pageNodes, childrenName));
 
   const placements = $derived.by((): TablePaginationPlacement[] => {
     // No records, no pages: React draws no Pagination under an empty table (observed 2026-12-09).
@@ -386,13 +414,13 @@
     () => expandable?.expandedRowKeys,
     () =>
       expandable?.defaultExpandedRowKeys ??
-      (expandable?.defaultExpandAllRows ? [...known.values()].filter((info) => canExpand(info.record)).map((info) => info.key) : [])
+      (expandable?.defaultExpandAllRows ? [...known.values()].filter(canExpand).map((node) => node.key) : [])
   );
   const expandedSet = $derived(new Set(expandedValue.current));
 
-  function canExpand(record: T): boolean {
+  function canExpand({ record, children: kids }: RecordNode<T>): boolean {
     if (rowExpandMode) return expandable?.rowExpandable ? expandable.rowExpandable(record) : true;
-    return (childrenOf(record, childrenName)?.length ?? 0) > 0;
+    return (kids?.length ?? 0) > 0;
   }
 
   interface Row {
@@ -417,28 +445,27 @@
     const result: Row[] = [];
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lives for this one computation
     const ids = new Set<string>();
-    const walk = (list: readonly T[], level: number, prefix: string) => {
-      list.forEach((processedRecord, index) => {
+    const walk = (list: readonly RecordNode<T>[], level: number, prefix: string) => {
+      list.forEach((node, index) => {
+        const { record, key, children: kids } = node;
         const place = prefix ? `${prefix}-${index}` : String(index);
-        const key = recordKey(processedRecord, index, place);
         let id = `${typeof key}:${String(key)}`;
         if (ids.has(id)) id = `${id}${ID_SEPARATOR}${place}`;
         ids.add(id);
-        // The app's own object, not the sorted copy; a record without a key of its own has only its place, which sorting
-        // changes, so it is drawn as it comes.
-        const record = keyOf(processedRecord, index, rowKey) === undefined ? processedRecord : known.get(key)!.record;
-        const kids = childrenOf(processedRecord, childrenName);
         const hasChildren = (kids?.length ?? 0) > 0;
         const expanded = expandedSet.has(key);
-        result.push({ record, key, id, level, index, expandable: canExpand(processedRecord), expanded, hasChildren });
-        if (!rowExpandMode && hasChildren && expanded) walk(kids!, level + 1, place);
+        result.push({ record, key, id, level, index, expandable: canExpand(node), expanded, hasChildren });
+        if (hasChildren && expanded) walk(kids!, level + 1, place);
       });
     };
-    walk(pageData, 0, '');
+    walk(pageNodes, 0, '');
     return result;
   });
 
-  /** What the body draws, in order: rows, and the expanded content after its row. */
+  /**
+   * What the body draws, in order: rows, and the expanded content after its row. The closed content `forceRender` keeps in the
+   * page has no height: the window of a virtual table does not count it, it is drawn with its row (`closedContent`).
+   */
   interface Item {
     id: string;
     row: Row;
@@ -449,12 +476,17 @@
     const list: Item[] = [];
     for (const row of rows) {
       list.push({ id: row.id, row, expandedContent: false });
-      if (rowExpandMode && row.expandable && (row.expanded || expandable?.forceRender)) {
+      if (rowExpandMode && row.expandable && (row.expanded || (expandable?.forceRender && !windowed))) {
         list.push({ id: `${row.id}${ID_SEPARATOR}expanded`, row, expandedContent: true });
       }
     }
     return list;
   });
+
+  const closedContent = (row: Row): Item[] =>
+    expandable?.forceRender && rowExpandMode && row.expandable && !row.expanded
+      ? [{ id: `${row.id}${ID_SEPARATOR}expanded`, row, expandedContent: true }]
+      : [];
 
   // ---- Selection -------------------------------------------------------------------------------------------------
 
@@ -471,22 +503,22 @@
     for (const [key, info] of known) map.set(key, rowSelection.getCheckboxProps(info.record) ?? {});
     return map;
   });
-  const disabledKey = (key: TableKey) => Boolean(boxProps.get(key)?.disabled);
+  /** As the box of the row is: its own `disabled`, else the one of the providers above (C1). */
+  const disabledKey = (key: TableKey) => pick(boxProps.get(key)?.disabled, config.current.componentDisabled, false);
+  /** The providers disable the selection and no record of the data takes itself out of it. */
+  const selectionOff = $derived(Boolean(config.current.componentDisabled) && [...known.keys()].every(disabledKey));
 
   /** Parents and children selected together (`checkStrictly: false` with tree data, T18). */
   const linked = $derived(Boolean(rowSelection) && rowSelection?.checkStrictly === false && isTree && !radio);
   const model = $derived.by(() => {
     if (!linked) return undefined;
-    const toSource = (record: T, index: number, place: string): TreeSource => {
-      const key = recordKey(record, index, place);
-      const kids = childrenOf(record, childrenName);
-      return {
-        key,
-        disabled: disabledKey(key),
-        children: kids?.map((child, childIndex) => toSource(child, childIndex, `${place}-${childIndex}`))
-      };
-    };
-    return buildModel(dataSource.map((record, index) => toSource(record, index, String(index))));
+    // A form that is disabled still shows what is selected: only a record's own `disabled` parts it from its parent.
+    const toSource = ({ key, children: kids }: RecordNode<T>): TreeSource => ({
+      key,
+      disabled: boxProps.get(key)?.disabled,
+      children: kids?.map(toSource)
+    });
+    return buildModel(nodes.map(toSource));
   });
 
   const checkState = $derived.by(() => {
@@ -496,11 +528,7 @@
   });
 
   /** Every record of the page, children included, in the order of the page. */
-  const pageRecords = $derived.by(() => {
-    const all = flattenAll(pageData, childrenName);
-    return all.map((record, index) => recordKey(record, index, `page-${index}`));
-  });
-  const pageKeys = $derived(rowSelection && isTree ? pageRecords : rows.map((row) => row.key));
+  const pageKeys = $derived(flattenAll(pageNodes).map((node) => node.key));
   const changeablePage = $derived(pageKeys.filter((key) => !disabledKey(key)));
   const allPageSelected = $derived(changeablePage.length > 0 && changeablePage.every((key) => checkState.checked.has(key)));
   const somePageSelected = $derived(
@@ -593,7 +621,8 @@
       // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
       const next = new Set(checkState.checked);
       for (const key of changeablePage) {
-        if (next.has(key)) next.delete(key);
+        // A linked parent is what its children are: turned over itself, it would check them all again (T18).
+        if (next.has(key) || model?.byKey.get(key)!.children.some(takesPart)) next.delete(key);
         else next.add(key);
       }
       commitSelection(orderedOrPlain(next), 'invert');
@@ -662,7 +691,7 @@
 
   function emitChange(action: 'paginate' | 'sort' | 'filter'): void {
     onchange?.({ current, pageSize, total }, filtersRecord, sorterResult(), {
-      currentDataSource: [...processed],
+      currentDataSource: recordsOf(processed, childrenName),
       action
     });
     if (scroll?.scrollToFirstRowOnChange) contentElement!.scrollTop = 0;
@@ -673,11 +702,7 @@
     const now = orderOf(leaf);
     const at = now ? directions.indexOf(now) : -1;
     const next: TableSortOrder = directions[at + 1] ?? null;
-    const many = multipleOf(leaf.column.sorter) !== undefined;
-    for (const other of stateColumns) {
-      if (other.key === leaf.key || orderOf(other) === null) continue;
-      if (!(many && multipleOf(other.column.sorter) !== undefined)) sortValues.set(other.key, other.column.sortOrder, null);
-    }
+    clearOtherSorts(leaf);
     sortValues.set(leaf.key, leaf.column.sortOrder, next);
     if (paging) pageValue.current = 1;
     emitChange('sort');
@@ -701,12 +726,20 @@
   let rootElement: HTMLDivElement | undefined = $state();
   let contentElement: HTMLDivElement | undefined = $state();
   let tableElement: HTMLTableElement | undefined = $state();
+  // A table drawn by the app (`components.table`) is found where it stands.
+  $effect(() => {
+    if (components?.table) tableElement = contentElement!.querySelector('table') ?? undefined;
+  });
 
   /** Widths of the leaf columns as drawn, px. */
   let measured: number[] = $state([]);
   /** The top of each header row, px, for a header that sticks. */
   let headTops: number[] = $state([]);
   let headHeight = $state(0);
+  /** The rows of a fixed summary, each with the height of those between it and its edge, px: they stack (T33). */
+  let summaryInsets: ReadonlyMap<Element, number> = $state.raw(new Map());
+  let summaryTopHeight = $state(0);
+  let summaryBottomHeight = $state(0);
 
   const resizedWidths = new FollowedValues<number | undefined>();
   function widthOf(leaf: LeafColumn<T>): number | string | undefined {
@@ -732,11 +765,11 @@
    * Fixed columns that would take more than half of the area are not fixed: on a phone they would hide every column that
    * scrolls (found on 320 px, 2026-12-09). They scroll with the others; nothing is fixed before the area is measured.
    */
-  const fixingOff = $derived.by(() => {
-    if (!hasFixed || areaWidth === 0) return false;
-    const fixedWidth = leaves.reduce((sum, leaf, index) => sum + (leaf.fixed ? measured[index] || givenWidths[index] : 0), 0);
-    return fixedWidth > areaWidth / 2;
-  });
+  const fixingOff = $derived(hasFixed && areaWidth > 0 && fixedWidth('start') + fixedWidth('end') > areaWidth / 2);
+  /** The width of the columns fixed at one side, px. */
+  function fixedWidth(side: 'start' | 'end'): number {
+    return leaves.reduce((sum, leaf, index) => sum + (leaf.fixed === side ? measured[index] || givenWidths[index] : 0), 0);
+  }
   const lastStart = $derived(leaves.reduce((last, leaf, index) => (leaf.fixed === 'start' ? index : last), -1));
   const firstEnd = $derived(leaves.findIndex((leaf) => leaf.fixed === 'end'));
 
@@ -760,7 +793,7 @@
   let scrollLeft = $state(0);
   /** The area scrolls: it takes the keyboard focus, so that the keys can scroll it (WCAG 2.1.1). */
   let scrollable = $state(false);
-  /** The writing direction, read when the table is measured: the shadows of fixed columns face the other way. */
+  /** The writing direction, read when the table is measured and when a `dir` changes: the shadows of fixed columns face the other way. */
   let rtl = $state(false);
   let scrollMax = $state(0);
   const pingStart = $derived(Math.abs(scrollLeft) > 0.5);
@@ -776,6 +809,38 @@
     if (stickyBar) stickyBar.scrollLeft = content.scrollLeft;
   }
 
+  /**
+   * A size in the layout, px. A transform of an ancestor (a dialog that zooms in) does not scale it, as it does the box on the
+   * screen, and the fraction of a pixel is kept, as `offsetWidth` does not.
+   */
+  function layoutSize(element: HTMLElement, side: 'width' | 'height'): number {
+    const size = parseFloat(getComputedStyle(element)[side]);
+    return Number.isNaN(size) ? element.getBoundingClientRect()[side] : size;
+  }
+
+  /** The heights of the rows that stick to one edge, `rows` from that edge on. */
+  function stackSummary(rows: HTMLElement[], insets: Map<Element, number>): number {
+    let height = 0;
+    for (const row of rows) {
+      insets.set(row, height);
+      height += layoutSize(row, 'height');
+    }
+    return height;
+  }
+
+  function measureSummary(table: HTMLTableElement): void {
+    const rowsAt = (edge: 'top' | 'bottom') =>
+      [...table.querySelectorAll<HTMLElement>(':scope > .ads-table-summary > tr')].filter((row) =>
+        row.querySelector(`:scope > .ads-table-summary-fixed-${edge}`)
+      );
+    const insets = new Map<Element, number>();
+    summaryTopHeight = stackSummary(rowsAt('top'), insets);
+    summaryBottomHeight = stackSummary(rowsAt('bottom').reverse(), insets);
+    if (insets.size !== summaryInsets.size || [...insets].some(([row, inset]) => summaryInsets.get(row) !== inset)) {
+      summaryInsets = insets;
+    }
+  }
+
   function measure(): void {
     if (!tableElement) return;
     const next: number[] = [];
@@ -784,7 +849,7 @@
     );
     for (const cell of cells) {
       const index = Number(cell.dataset.leaf);
-      if (Number(cell.getAttribute('colspan') ?? 1) === 1) next[index] = cell.getBoundingClientRect().width;
+      if (Number(cell.getAttribute('colspan') ?? 1) === 1) next[index] = layoutSize(cell, 'width');
     }
     if (next.length !== measured.length || next.some((width, index) => Math.abs(width - measured[index]) > 0.25)) {
       measured = next;
@@ -794,13 +859,26 @@
     let top = 0;
     for (const row of headRows) {
       tops.push(top);
-      top += row.getBoundingClientRect().height;
+      top += layoutSize(row, 'height');
     }
     if (tops.join() !== headTops.join()) headTops = tops;
     if (Math.abs(top - headHeight) > 0.25) headHeight = top;
-    rtl = getComputedStyle(tableElement).direction === 'rtl';
+    measureSummary(tableElement);
+    readDirection();
     readScroll();
   }
+
+  function readDirection(): void {
+    rtl = getComputedStyle(rootElement!).direction === 'rtl';
+  }
+
+  // A `dir` that changes on the page, or on a ConfigProvider, resizes nothing: the shadows would stay on the old side.
+  $effect(() => {
+    if (!hasFixed) return;
+    const observer = new MutationObserver(readDirection);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'], subtree: true });
+    return () => observer.disconnect();
+  });
 
   $effect(() => {
     if (!tableElement || typeof ResizeObserver === 'undefined') return;
@@ -815,8 +893,43 @@
     void leaves;
     void items;
     void showHeader;
+    void summary;
+    void topSummaries;
     untrack(() => measure());
   });
+
+  // ---- What covers the rows: the header, a fixed summary, fixed columns -----------------------------------------
+
+  /** The room of the focus ring beside a fixed column, px. */
+  const RING = 4;
+
+  /**
+   * A control the keys reach may stop under a fixed column: sideways a browser scrolls only to what is out of the area, and
+   * Chromium leaves it even when a part is in sight, whatever `scroll-margin` says. Read in the next frame, after its scroll.
+   */
+  function uncoverFocus(event: FocusEvent): void {
+    const target = event.target as HTMLElement;
+    if (!hasFixed || fixingOff || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      let cell = target.closest('.ads-table-cell');
+      // The cell of this table: the control may be in a table inside an open row, over which no fixed column stands.
+      while (cell && cell.closest('table') !== tableElement) cell = cell.parentElement!.closest('.ads-table-cell');
+      if (!cell || cell.matches('.ads-table-cell-fix, .ads-table-expanded-row > *')) return;
+      const content = contentElement!;
+      const box = target.getBoundingClientRect();
+      const areaLeft = content.getBoundingClientRect().left;
+      const left = areaLeft + fixedWidth(rtl ? 'end' : 'start') + RING;
+      const right = areaLeft + content.clientWidth - fixedWidth(rtl ? 'start' : 'end') - RING;
+      if (box.left < left) content.scrollLeft += box.left - left;
+      else if (box.right > right) content.scrollLeft += Math.min(box.right - right, box.left - left);
+    });
+  }
+
+  /** The px at each edge of the view where the rows go under a header, or a summary, that stays. */
+  const coveredTop = $derived(
+    scrollY !== undefined ? headHeight + summaryTopHeight : pageSticky ? headHeight + (stickyOptions!.offsetHeader ?? 0) : 0
+  );
+  const coveredBottom = $derived(scrollY !== undefined || pageSticky ? summaryBottomHeight : 0);
 
   // ---- A header that sticks to the page while the table scrolls sideways ----------------------------------------
 
@@ -872,17 +985,27 @@
     keep: () => (focusedId === undefined ? [] : [focusedId]),
     scroller: () => contentElement,
     // Asked only by the effects of the window, once the table is in the page.
-    rowElements: () => [...tableElement!.querySelectorAll<HTMLElement>(':scope > tbody > tr[data-vlist-index]')],
-    origin: () => (showHeader ? headHeight : 0),
+    rowElements: () => [...(tableElement?.querySelectorAll<HTMLElement>(':scope > tbody > tr[data-vlist-index]') ?? [])],
+    origin: () => coveredTop + coveredBottom,
     // A sort or a filter shows the same place of the list, not the row that was at the top.
     anchor: 'position'
   });
   const windowed = $derived(view.windowed);
   const watchRow = createAttachmentKey();
+  /** The rows of the window in the page, each with its place in the list, and after it its closed content, which has none. */
+  const drawnItems = $derived(
+    view.drawn.rows.flatMap(({ index, before }): { item: Item; at: number | undefined; before: number }[] => {
+      const item = items[index];
+      const closed = item.expandedContent ? [] : closedContent(item.row);
+      return [{ item, at: index, before }, ...closed.map((content) => ({ item: content, at: undefined, before: 0 }))];
+    })
+  );
 
   function trackFocus(event: FocusEvent): void {
-    const row = (event.target as Element | null)?.closest<HTMLElement>('tbody > tr[data-row-id]');
-    focusedId = row?.dataset.rowId;
+    // The row of this table: the focus may be in a table inside an open row.
+    let node = event.target as HTMLElement | null;
+    while (node && node.parentElement !== event.currentTarget) node = node.parentElement;
+    focusedId = node?.dataset.rowId;
   }
 
   // ---- Cells -----------------------------------------------------------------------------------------------------
@@ -910,7 +1033,19 @@
     return { class: undefined, style: undefined };
   }
 
+  /** The rows of `TableSummary fixed="top"`: they stand under the header, not after the records (T33). */
+  let topSummaries: readonly { content: Snippet }[] = $state.raw([]);
+
   setSummaryTable({
+    get raises() {
+      return scrollY !== undefined;
+    },
+    raise(content) {
+      const entry = { content };
+      untrack(() => (topSummaries = [...topSummaries, entry]));
+      return () => untrack(() => (topSummaries = topSummaries.filter((each) => each !== entry)));
+    },
+    inset: (row) => summaryInsets.get(row),
     cell: (index, colSpan) => fixedCell(index, Math.min(leaves.length - 1, index + Math.max(1, colSpan) - 1))
   });
 
@@ -924,19 +1059,20 @@
     return { on: true, showTitle: typeof ellipsis === 'object' ? ellipsis.showTitle !== false : true };
   }
 
+  /** The text a cut cell shows, in full (T26). What a `render` draws is no text. */
+  function cellText({ record, index }: Row, { column }: LeafColumn<T>): string | undefined {
+    if (column.render) return undefined;
+    const value = valueAt(record, column.dataIndex);
+    const shown = column.customRender ? column.customRender({ value, record, index, column }) : value;
+    return typeof shown === 'string' || typeof shown === 'number' ? String(shown) : undefined;
+  }
+
   /** The text of a title, for names. */
   function titleText(column: TableColumnType<T> | TableColumnGroupType<T>): string {
     const own = column.title;
     if (typeof own === 'string' || typeof own === 'number') return String(own);
     const dataIndex = (column as TableColumnType<T>).dataIndex;
     return typeof dataIndex === 'string' ? dataIndex : '';
-  }
-
-  function spanOf(attributes: TableCellAttributes | undefined, name: 'colSpan' | 'rowSpan'): number | undefined {
-    if (!attributes) return undefined;
-    const lower = name === 'colSpan' ? attributes.colspan : attributes.rowspan;
-    const value = attributes[name] ?? lower;
-    return value === undefined || value === null ? undefined : Number(value);
   }
 
   function cellAttributes(attributes: TableCellAttributes | undefined): Record<string, unknown> {
@@ -991,8 +1127,9 @@
     return typeof width === 'number' ? width : Math.round(measured[index] ?? 0);
   }
 
-  function resizeTo(leaf: LeafColumn<T>, width: number): void {
+  function resizeTo(leaf: LeafColumn<T>, index: number, width: number): void {
     const next = Math.round(Math.min(maxOf(leaf), Math.max(minOf(leaf), width)));
+    if (next === currentWidth(leaf, index)) return;
     const given = leaf.column.width;
     resizedWidths.set(leaf.key, typeof given === 'number' ? given : undefined, next);
     onresizecolumn?.(next, leaf.column);
@@ -1010,7 +1147,7 @@
     const startWidth = currentWidth(leaf, index);
     const direction = rootElement && getComputedStyle(rootElement).direction === 'rtl' ? -1 : 1;
     resizing = leaf.key;
-    const move = (moved: PointerEvent) => resizeTo(leaf, startWidth + (moved.clientX - startX) * direction);
+    const move = (moved: PointerEvent) => resizeTo(leaf, index, startWidth + (moved.clientX - startX) * direction);
     const end = () => {
       resizing = undefined;
       handle.removeEventListener('pointermove', move);
@@ -1033,7 +1170,7 @@
     else if (event.key === 'End' && Number.isFinite(maxOf(leaf))) next = maxOf(leaf);
     if (next === undefined) return;
     event.preventDefault();
-    resizeTo(leaf, next);
+    resizeTo(leaf, index, next);
   }
 
   // ---- Rows: events ----------------------------------------------------------------------------------------------
@@ -1061,18 +1198,18 @@
     const row = rows.find((each) => each.key === key);
     if (!row) return;
     if (windowed) {
-      const align = options.align === 'start' ? 'top' : options.align === 'end' ? 'bottom' : 'auto';
+      const align = options.align === 'start' ? 'top' : options.align === 'end' ? 'bottom' : options.align === 'center' ? 'center' : 'auto';
       view.scrollTo({ key: row.id, align: options.offset !== undefined ? 'top' : align, offset: options.offset ?? 0 });
       return;
     }
-    const element = tableElement?.querySelector<HTMLElement>(`tbody > tr[data-row-id="${CSS.escape(row.id)}"]`);
+    const element = tableElement?.querySelector<HTMLElement>(`:scope > tbody > tr[data-row-id="${CSS.escape(row.id)}"]`);
     if (!element) return;
     if (scrollY === undefined) {
       element.scrollIntoView({ block: options.align === 'center' ? 'center' : options.align === 'end' ? 'end' : options.align === 'start' ? 'start' : 'nearest' });
       return;
     }
-    const top = element.offsetTop - headHeight;
-    const visible = content.clientHeight - headHeight;
+    const top = element.offsetTop - coveredTop;
+    const visible = content.clientHeight - coveredTop - coveredBottom;
     const size = element.offsetHeight;
     const align = options.align ?? 'nearest';
     let position = content.scrollTop;
@@ -1112,6 +1249,25 @@
   const tableWidth = $derived(
     scrollX === undefined ? undefined : scrollX === true ? 'auto' : cssLength(scrollX)
   );
+  /** The attributes of the `<table>`, also of one drawn by the app. */
+  const tableAttributes = $derived({
+    ...tableAria,
+    id: tableId,
+    'aria-labelledby': (tableAria['aria-labelledby'] as string | undefined) ?? labelledBy,
+    'aria-busy': spinning ? ('true' as const) : undefined,
+    'aria-rowcount': windowed ? headerRowCount + items.length : undefined,
+    style: styleText({
+      'table-layout': layout,
+      width: tableWidth ?? '',
+      // Always written: a table inside an open row does not take those of the table around it.
+      '--ads-table-sticky-top': `${pageSticky && !stickyShifted ? (stickyOptions!.offsetHeader ?? 0) : 0}px`,
+      '--ads-table-head-shift': `${stickyShifted ? headShift : 0}px`,
+      '--ads-table-head-height': `${headHeight}px`,
+      // Written only when something covers the rows: a table inside an open row is under the header of the one around it.
+      '--_covered-top': coveredTop > 0 ? `${coveredTop}px` : '',
+      '--_covered-bottom': coveredBottom > 0 ? `${coveredBottom}px` : ''
+    })
+  });
   const contentStyle = $derived(
     styleText(
       scrollY !== undefined && `max-height: ${cssLength(scrollY)}`,
@@ -1253,7 +1409,7 @@
                 onclick: ({ key }) => runSelection(selectionItems[Number(key)])
               }}
             >
-              <button type="button" class="ads-table-selection-down" aria-label={locale.selectionMenu}><DownOutlined /></button>
+              <button type="button" class="ads-table-selection-down" disabled={selectionOff} aria-label={locale.selectionMenu}><DownOutlined /></button>
             </Dropdown>
           </span>
         {/if}
@@ -1320,6 +1476,8 @@
           />
         {/if}
       </div>
+    {:else if column.ellipsis}
+      <span class="ads-table-column-title">{@render titleContent(column)}</span>
     {:else}
       {@render titleContent(column)}
     {/if}
@@ -1328,7 +1486,7 @@
       <!-- A focusable separator is a control in WAI-ARIA (the window splitter pattern, A10). -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <span
-        class={classList('ads-table-resize-handle', resizing === leaf.key && 'ads-table-resize-handle-active')}
+        class={classList('ads-table-resize-handle', resizing === leaf.key && 'ads-table-resize-handle-active', cell.last === leaves.length - 1 && 'ads-table-resize-handle-last')}
         role="separator"
         aria-orientation="vertical"
         tabindex="0"
@@ -1372,7 +1530,7 @@
         {#each row as cell (cell.node.key)}
           {@const node = cell.node}
           {@const column = node.column}
-          {@const given = column.onHeaderCell?.(column) ?? {}}
+          {@const given = cell.given}
           {@const fixed = fixedCell(cell.first, cell.last)}
           {@const leafColumn = node.children ? undefined : (column as TableColumnType<T>)}
           {@const order = leafColumn?.sorter ? orderOf(leaves[cell.first]) : null}
@@ -1384,8 +1542,8 @@
               ...cellAttributes(given),
               colspan: cell.colSpan > 1 ? cell.colSpan : undefined,
               rowspan: cell.rowSpan > 1 ? cell.rowSpan : undefined,
-              scope: node.children || cell.colSpan > 1 ? 'colgroup' : 'col',
-              'aria-sort': order === 'ascend' ? 'ascending' : order === 'descend' ? 'descending' : undefined,
+              scope: given.scope ?? (node.children || cell.colSpan > 1 ? 'colgroup' : 'col'),
+              'aria-sort': order === 'ascend' ? 'ascending' : order === 'descend' ? 'descending' : given['aria-sort'],
               'data-leaf': node.children ? undefined : cell.first,
               class: classList(
                 'ads-table-cell',
@@ -1507,7 +1665,6 @@
         {@const last = Math.min(leaves.length - 1, index + Math.max(1, colSpan ?? 1) - 1)}
         {@const fixed = fixedCell(index, last)}
         {@const ellipsis = leaf.kind === 'data' ? ellipsisOf(leaf.column) : { on: false, showTitle: false }}
-        {@const value = leaf.kind === 'data' ? valueAt(row.record, leaf.column.dataIndex) : undefined}
         {@render part(
           components?.body?.cell,
           leaf.column.rowScope ? 'th' : 'td',
@@ -1515,12 +1672,9 @@
             ...cellAttributes(given),
             colspan: colSpan !== undefined && colSpan > 1 ? colSpan : undefined,
             rowspan: rowSpan !== undefined && rowSpan > 1 ? rowSpan : undefined,
-            scope: leaf.column.rowScope,
+            scope: leaf.column.rowScope ?? given?.scope,
             'data-leaf': index,
-            title:
-              ellipsis.showTitle && (typeof value === 'string' || typeof value === 'number') && !leaf.column.render && !leaf.column.customRender
-                ? String(value)
-                : undefined,
+            title: given?.title ?? (ellipsis.showTitle ? cellText(row, leaf) : undefined),
             class: classList(
               'ads-table-cell',
               fixed.class,
@@ -1558,9 +1712,7 @@
       ...attributes,
       'data-row-key': String(row.key),
       'data-row-id': row.id,
-      'data-vlist-index': at,
-      'aria-rowindex': at !== undefined ? headerRowCount + at + 1 : undefined,
-      ...(at !== undefined ? { [watchRow]: view.watched } : {}),
+      ...(at !== undefined ? { 'data-vlist-index': at, 'aria-rowindex': headerRowCount + at + 1, [watchRow]: view.watched } : {}),
       class: classList(
         'ads-table-row',
         `ads-table-row-level-${row.level}`,
@@ -1610,27 +1762,33 @@
     {#if items.length === 0}
       <tr class="ads-table-placeholder">
         <td class="ads-table-cell" colspan={columnCount}>
-          {#if failed}
-            <!-- An alert: the failure is said when it comes, wherever the focus is. -->
-            <div class="ads-table-error" role="alert">
-              {#if typeof error === 'string'}{error}{:else}{@render error!()}{/if}
-            </div>
-          {:else if emptyGiven}
-            {#if typeof locale.emptyText === 'string'}{locale.emptyText}{:else}{@render locale.emptyText()}{/if}
-          {:else if renderEmpty}
-            {@render renderEmpty('Table')}
-          {:else}
-            <Empty image="simple" description={locale.emptyText as string} />
-          {/if}
+          <!-- In the part of a wide table that is seen, wherever it is scrolled. -->
+          <div
+            class="ads-table-placeholder-content"
+            style:max-width={areaWidth > 0 ? `calc(${areaWidth}px - 2 * var(--_cell-padding-inline))` : undefined}
+          >
+            {#if failed}
+              <!-- An alert: the failure is said when it comes, wherever the focus is. -->
+              <div class="ads-table-error" role="alert">
+                {#if typeof error === 'string'}{error}{:else}{@render error!()}{/if}
+              </div>
+            {:else if emptyGiven}
+              {#if typeof locale.emptyText === 'string'}{locale.emptyText}{:else}{@render locale.emptyText()}{/if}
+            {:else if renderEmpty}
+              {@render renderEmpty('Table')}
+            {:else}
+              <Empty image="simple" description={locale.emptyText as string} />
+            {/if}
+          </div>
         </td>
       </tr>
     {:else if windowed}
-      {#each view.drawn.rows as { index, before } (items[index].id)}
+      {#each drawnItems as { item, at, before } (item.id)}
         {#if before > 0}{@render spacer(before)}{/if}
-        {#if items[index].expandedContent}
-          {@render expandedRow(items[index].row, index)}
+        {#if item.expandedContent}
+          {@render expandedRow(item.row, at)}
         {:else}
-          {@render bodyRow(items[index].row, index)}
+          {@render bodyRow(item.row, at)}
         {/if}
       {/each}
       {#if view.drawn.after > 0}{@render spacer(view.drawn.after)}{/if}
@@ -1664,6 +1822,11 @@
       {/each}
     </colgroup>
     {#if showHeader}{@render header()}{/if}
+    {#if topSummaries.length > 0}
+      <tbody class="ads-table-summary">
+        {#each topSummaries as entry (entry)}<TableSummaryTop content={entry.content} />{/each}
+      </tbody>
+    {/if}
     {@render body()}
     {#if summary}
       <tfoot class="ads-table-summary">{@render summary(pageData)}</tfoot>
@@ -1671,27 +1834,9 @@
   {/snippet}
   {#if components?.table}
     {@const Custom = components.table as import('svelte').Component<Record<string, unknown>>}
-    <Custom
-      {...tableAria}
-      aria-labelledby={tableAria['aria-labelledby'] ?? labelledBy}
-      aria-busy={spinning ? 'true' : undefined}>{@render tableContent()}</Custom
-    >
+    <Custom {...tableAttributes}>{@render tableContent()}</Custom>
   {:else}
-    <table
-      bind:this={tableElement}
-      id={tableId}
-      {...tableAria}
-      aria-labelledby={(tableAria['aria-labelledby'] as string | undefined) ?? labelledBy}
-      aria-busy={spinning ? 'true' : undefined}
-      aria-rowcount={windowed ? headerRowCount + items.length : undefined}
-      style:table-layout={layout}
-      style:width={tableWidth}
-      style:--ads-table-sticky-top={pageSticky && !stickyShifted ? `${stickyOptions?.offsetHeader ?? 0}px` : undefined}
-      style:--ads-table-head-shift={stickyShifted ? `${headShift}px` : undefined}
-      style:--ads-table-head-height={`${headHeight}px`}
-    >
-      {@render tableContent()}
-    </table>
+    <table bind:this={tableElement} {...tableAttributes}>{@render tableContent()}</table>
   {/if}
 {/snippet}
 
@@ -1762,8 +1907,10 @@
           style={contentStyle}
           tabindex={scrollable ? 0 : undefined}
           role={scrollable ? 'group' : undefined}
-          aria-labelledby={scrollable ? tableId : undefined}
+          aria-label={scrollable ? (tableAria['aria-label'] as string | undefined) : undefined}
+          aria-labelledby={scrollable ? tableAttributes['aria-labelledby'] : undefined}
           onscroll={handleContentScroll}
+          onfocusin={uncoverFocus}
           {@attach view.userInput}
         >
           {@render tableElementSnippet()}
@@ -1809,6 +1956,10 @@
     border-radius: var(--ads-table-radius) var(--ads-table-radius) 0 0;
     --_cell-padding-block: var(--ads-table-cell-padding-block);
     --_cell-padding-inline: var(--ads-table-cell-padding-inline);
+    /* Of the fixed columns. Written on every table, so that one inside an open row does not take those of the table around it. */
+    --_shadow-side: 1;
+    --_shadow-start: none;
+    --_shadow-end: none;
   }
 
   .ads-table-medium {
@@ -1856,7 +2007,7 @@
     overflow-y: hidden;
   }
 
-  table {
+  .ads-table-content > :global(table) {
     width: 100%;
     min-width: 100%;
     border-collapse: separate;
@@ -1871,7 +2022,7 @@
     border-radius: var(--ads-table-radius) var(--ads-table-radius) 0 0;
   }
 
-  .ads-table-has-title .ads-table-container {
+  .ads-table-has-title > .ads-table-container {
     border-start-start-radius: 0;
     border-start-end-radius: 0;
   }
@@ -1884,7 +2035,11 @@
     border-radius: 0 0 var(--ads-table-radius) var(--ads-table-radius);
   }
 
-  /* ---- Cells: also the parts drawn by the app (components, summary) ---- */
+  /*
+   * ---- Cells: also the parts drawn by the app (components, summary) ----
+   * What a prop of one table does (`bordered`, `rowHoverable`, `title`, `sticky`) is told by the way from its root down to its
+   * own cells: an open row may hold another table. `:where` keeps the weight of the selectors as it is without the way.
+   */
 
   .ads-table :global(.ads-table-cell) {
     position: relative;
@@ -1903,7 +2058,7 @@
   }
 
   /* The thin line between header cells of a table without borders. */
-  .ads-table:not(.ads-table-bordered) :global(thead > tr > .ads-table-cell:not(:last-child)::before) {
+  .ads-table:not(.ads-table-bordered) > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > thead > tr > .ads-table-cell:not(:last-child)::before) {
     position: absolute;
     top: 50%;
     inset-inline-end: 0;
@@ -1922,8 +2077,8 @@
     border-start-end-radius: var(--ads-table-radius);
   }
 
-  .ads-table-has-title :global(thead > tr:first-child > .ads-table-cell:first-child),
-  .ads-table-has-title :global(thead > tr:first-child > .ads-table-cell:last-child) {
+  .ads-table-has-title > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > thead > tr:first-child > .ads-table-cell:first-child),
+  .ads-table-has-title > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > thead > tr:first-child > .ads-table-cell:last-child) {
     border-radius: 0;
   }
 
@@ -1940,7 +2095,7 @@
     transition: background-color var(--ads-motion-duration) ease;
   }
 
-  .ads-table-hoverable :global(tbody > tr.ads-table-row:hover > .ads-table-cell) {
+  .ads-table-hoverable > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > tbody > tr.ads-table-row:hover > .ads-table-cell) {
     background: var(--ads-table-row-hover-bg);
   }
 
@@ -1952,7 +2107,7 @@
     background: var(--ads-table-row-selected-bg);
   }
 
-  .ads-table-hoverable :global(tbody > tr.ads-table-row-selected:hover > .ads-table-cell) {
+  .ads-table-hoverable > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > tbody > tr.ads-table-row-selected:hover > .ads-table-cell) {
     background: var(--ads-table-row-selected-hover-bg);
   }
 
@@ -1961,15 +2116,20 @@
   }
 
   .ads-table :global(.ads-table-placeholder > .ads-table-cell) {
-    color: var(--ads-color-text-disabled);
+    color: var(--ads-empty-description-color);
     text-align: center;
+  }
+
+  .ads-table-placeholder-content {
+    position: sticky;
+    inset-inline-start: var(--_cell-padding-inline);
   }
 
   .ads-table-error {
     color: var(--ads-color-danger-text);
   }
 
-  .ads-table-hoverable :global(tbody > tr.ads-table-placeholder:hover > .ads-table-cell) {
+  .ads-table-hoverable > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > tbody > tr.ads-table-placeholder:hover > .ads-table-cell) {
     background: var(--ads-table-bg);
   }
 
@@ -1989,23 +2149,34 @@
     word-break: keep-all;
   }
 
+  /* A header cell cuts its title, not itself: the icons after the title and the resize handle on the edge stay whole. */
+  .ads-table :global(thead > tr > .ads-table-cell-ellipsis) {
+    overflow: visible;
+  }
+
+  .ads-table :global(thead > tr > .ads-table-cell-ellipsis .ads-table-column-title) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* ---- Borders ---- */
 
-  .ads-table-bordered .ads-table-container {
+  .ads-table-bordered > .ads-table-container {
     border-inline-start: var(--ads-border-width) solid var(--ads-table-border-color);
     border-top: var(--ads-border-width) solid var(--ads-table-border-color);
   }
 
-  .ads-table-bordered :global(.ads-table-cell) {
+  .ads-table-bordered > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > :where(*) > :where(tr) > .ads-table-cell) {
     border-inline-end: var(--ads-border-width) solid var(--ads-table-border-color);
   }
 
-  .ads-table-bordered .ads-table-title {
+  .ads-table-bordered > .ads-table-title {
     border: var(--ads-border-width) solid var(--ads-table-border-color);
     border-bottom: 0;
   }
 
-  .ads-table-bordered .ads-table-footer {
+  .ads-table-bordered > .ads-table-footer {
     border: var(--ads-border-width) solid var(--ads-table-border-color);
     border-top: 0;
   }
@@ -2017,20 +2188,25 @@
     z-index: 2;
   }
 
-  .ads-table-sticky-shifted :global(thead > tr > .ads-table-cell) {
+  /* A row, or a control in a cell, that is brought into view does not stop under the header or a summary that stays. */
+  :global(:where(.ads-table-tbody > tr, .ads-table-tbody > tr *)) {
+    scroll-margin-block: var(--_covered-top, 0px) var(--_covered-bottom, 0px);
+  }
+
+  .ads-table-sticky-shifted > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > thead > tr > .ads-table-cell) {
     z-index: 3;
     transform: translateY(var(--ads-table-head-shift, 0px));
   }
 
   .ads-table :global(.ads-table-summary-fixed-bottom) {
     position: sticky;
-    bottom: 0;
+    bottom: var(--_summary-inset, 0px);
     z-index: 2;
   }
 
   .ads-table :global(.ads-table-summary-fixed-top) {
     position: sticky;
-    top: var(--ads-table-head-height, 0px);
+    top: calc(var(--ads-table-head-height, 0px) + var(--_summary-inset, 0px));
     z-index: 2;
   }
 
@@ -2058,36 +2234,26 @@
 
   .ads-table :global(.ads-table-cell-fix-start-last::after) {
     inset-inline-end: 0;
-    transform: translateX(100%);
+    box-shadow: var(--_shadow-start);
+    transform: translateX(calc(var(--_shadow-side) * 100%));
   }
 
   .ads-table :global(.ads-table-cell-fix-end-first::after) {
     inset-inline-start: 0;
-    transform: translateX(-100%);
+    box-shadow: var(--_shadow-end);
+    transform: translateX(calc(var(--_shadow-side) * -100%));
   }
 
-  .ads-table-ping-start :global(.ads-table-cell-fix-start-last::after) {
-    box-shadow: inset 10px 0 8px -8px var(--ads-table-fixed-shadow);
+  .ads-table-rtl {
+    --_shadow-side: -1;
   }
 
-  .ads-table-ping-end :global(.ads-table-cell-fix-end-first::after) {
-    box-shadow: inset -10px 0 8px -8px var(--ads-table-fixed-shadow);
+  .ads-table-ping-start {
+    --_shadow-start: inset calc(var(--_shadow-side) * 10px) 0 8px -8px var(--ads-table-fixed-shadow);
   }
 
-  .ads-table-rtl :global(.ads-table-cell-fix-start-last::after) {
-    transform: translateX(-100%);
-  }
-
-  .ads-table-rtl :global(.ads-table-cell-fix-end-first::after) {
-    transform: translateX(100%);
-  }
-
-  .ads-table-rtl.ads-table-ping-start :global(.ads-table-cell-fix-start-last::after) {
-    box-shadow: inset -10px 0 8px -8px var(--ads-table-fixed-shadow);
-  }
-
-  .ads-table-rtl.ads-table-ping-end :global(.ads-table-cell-fix-end-first::after) {
-    box-shadow: inset 10px 0 8px -8px var(--ads-table-fixed-shadow);
+  .ads-table-ping-end {
+    --_shadow-end: inset calc(var(--_shadow-side) * -10px) 0 8px -8px var(--ads-table-fixed-shadow);
   }
 
   /* ---- Sorting ---- */
@@ -2182,7 +2348,8 @@
     align-items: center;
     align-self: stretch;
     padding: 0 4px;
-    margin: -4px calc(-1 * var(--_cell-padding-inline) / 2) -4px 4px;
+    margin-block: -4px;
+    margin-inline: 4px calc(-1 * var(--_cell-padding-inline) / 2);
     font-size: var(--ads-table-filter-icon-size);
     color: var(--ads-table-sorter-color);
     cursor: pointer;
@@ -2213,8 +2380,16 @@
     text-align: center;
   }
 
-  /* The box stands at the top of the line, not on its baseline: the row keeps the height of a row of text. */
+  /*
+   * The box stands at the top of the line, not on its baseline: the row keeps the height of a row of text. Its own line is the
+   * one of the table, so the box is in the middle of it whatever the size of the text.
+   */
   .ads-table :global(.ads-table-selection-box) {
+    --ads-checkbox-font-size: var(--ads-table-font-size);
+    --ads-checkbox-line-height: var(--ads-table-line-height);
+    --ads-radio-font-size: var(--ads-table-font-size);
+    --ads-radio-line-height: var(--ads-table-line-height);
+
     vertical-align: top;
   }
 
@@ -2222,6 +2397,7 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    vertical-align: top;
   }
 
   .ads-table-selection-extra {
@@ -2246,7 +2422,12 @@
     border-radius: var(--ads-radius-sm, 4px);
   }
 
-  .ads-table-selection-down:hover {
+  .ads-table-selection-down:disabled {
+    color: var(--ads-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ads-table-selection-down:not(:disabled):hover {
     color: var(--ads-color-text-secondary);
   }
 
@@ -2360,6 +2541,16 @@
     transition: background-color var(--ads-motion-duration);
   }
 
+  /* Of the last column it stays in the cell: past the edge it would give the table something to scroll. */
+  .ads-table-resize-handle-last {
+    inset-inline-end: 0;
+  }
+
+  .ads-table-resize-handle-last::after {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+
   .ads-table-resize-handle:hover::after,
   .ads-table-resize-handle-active::after,
   .ads-table-resize-handle:focus-visible::after {
@@ -2385,7 +2576,8 @@
 
   .ads-table-content:focus-visible {
     outline: var(--ads-focus-outline-width) solid var(--ads-color-focus-outline);
-    outline-offset: calc(-1 * var(--ads-focus-outline-width));
+    /* Around the area: the cells that stay would lie over a ring inside it. */
+    outline-offset: 0;
   }
 
   /* ---- Pagination ---- */
@@ -2397,7 +2589,8 @@
   /* ---- Forced colors: states that are shown by a fill keep a mark ---- */
 
   @media (forced-colors: active) {
-    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell) {
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell),
+    .ads-table-hoverable > :global(:where(.ads-table-container) > :where(.ads-table-content) > :where(table) > tbody > tr.ads-table-row-selected:hover > .ads-table-cell) {
       background: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
@@ -2411,6 +2604,17 @@
     .ads-table :global(.ads-table-filter-trigger-active) {
       color: Highlight;
       forced-color-adjust: none;
+    }
+
+    /* At rest it paints nothing, not the canvas either: that would cut the border under it. */
+    .ads-table-resize-handle::after {
+      forced-color-adjust: none;
+    }
+
+    .ads-table-resize-handle:hover::after,
+    .ads-table-resize-handle-active::after,
+    .ads-table-resize-handle:focus-visible::after {
+      background: Highlight;
     }
 
     .ads-table-row-expand-icon::before,

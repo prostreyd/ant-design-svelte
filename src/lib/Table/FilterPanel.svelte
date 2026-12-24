@@ -19,6 +19,8 @@
   import Tree from '../Tree/Tree.svelte';
   import Checkbox from '../Checkbox/Checkbox.svelte';
   import { classList } from '../internal/semantic.js';
+  import { completeChecked, orderedKeys, toggleChecked } from '../internal/tree-core/check.js';
+  import { buildModel, type TreeSource } from '../internal/tree-core/model.js';
   import type { TreeDataNode, TreeKey } from '../Tree/types.js';
   import type {
     TableColumnFilterItem,
@@ -103,6 +105,26 @@
   let draft: TableFilterKey[] = $state([]);
   let search = $state('');
 
+  /** The user chose something that is not applied yet: a value the app gives meanwhile does not replace it. */
+  let touched = false;
+  let wasOpen = false;
+  // Every opening starts from what is applied now (React #58657), also when the app opens the panel; and until the user
+  // chooses, the panel follows what is applied, or closing it would put the old values back.
+  $effect.pre(() => {
+    const now = applied ?? [];
+    const opened = open && !wasOpen;
+    wasOpen = open;
+    if (!open || (touched && !opened)) return;
+    draft = [...now];
+    touched = false;
+    if (opened) search = '';
+  });
+
+  function setDraft(values: readonly TableFilterKey[]): void {
+    draft = [...values];
+    touched = true;
+  }
+
   const isFiltered = $derived(Boolean(column.filtered) || (applied !== null && applied.length > 0));
 
   const sameValues = (a: readonly TableFilterKey[], b: readonly TableFilterKey[]) =>
@@ -117,11 +139,6 @@
 
   function setOpen(next: boolean): void {
     if (next === open) return;
-    // Every opening starts from what is applied now (React #58657).
-    if (next) {
-      draft = [...(applied ?? [])];
-      search = '';
-    }
     ownOpen = next;
     dropdownProps.onopenchange?.(next, { source: 'trigger' });
   }
@@ -152,6 +169,7 @@
 
   function confirm(options: { closeDropdown?: boolean } = {}): void {
     apply(draft);
+    touched = false;
     if (options.closeDropdown !== false) closeFromPanel();
   }
 
@@ -160,7 +178,7 @@
   );
 
   function reset(): void {
-    draft = [...resetValues];
+    setDraft(resetValues);
     search = '';
   }
 
@@ -198,10 +216,11 @@
     const value = byKey.get(key)!.item.value;
     // A menu of one value never deselects: a choice replaces the other.
     if (!multiple) {
-      draft = [value];
+      setDraft([value]);
       return;
     }
-    draft = on ? [...draft.filter((each) => !Object.is(each, value)), value] : draft.filter((each) => !Object.is(each, value));
+    const others = draft.filter((each) => !Object.is(each, value));
+    setDraft(on ? [...others, value] : others);
   }
 
   // ---- The tree -------------------------------------------------------------------------------------------------
@@ -216,12 +235,33 @@
     return walk(shown);
   });
 
-  const allKeys = $derived([...byKey.keys()]);
-  const allChecked = $derived(allKeys.length > 0 && allKeys.every((key) => draftKeys.includes(key)));
-  const someChecked = $derived(draftKeys.length > 0 && !allChecked);
+  // The checks are counted on all the values, not on those the search shows: a parent is checked only when everything under
+  // it is, also what the search hides (T19, T21).
+  const model = $derived.by(() => {
+    const walk = (list: readonly Entry[]): TreeSource[] =>
+      list.map((entry) => ({ key: entry.key, children: entry.children && walk(entry.children) }));
+    return buildModel(walk(entries));
+  });
+  const checkState = $derived(completeChecked(model, draftKeys));
 
-  function checkAll(on: boolean): void {
-    draft = on ? valuesOf(allKeys) : [];
+  /** The ends of the branches in sight: what a press on a parent, or on "Select all items", is about. */
+  const endsOf = (list: readonly Entry[]): string[] =>
+    list.flatMap((entry) => (entry.children ? endsOf(entry.children) : [entry.key]));
+  const shownEnds = $derived(endsOf(shown));
+  const allChecked = $derived(shownEnds.every((key) => checkState.checked.has(key)));
+  const someChecked = $derived(!allChecked && shownEnds.some((key) => checkState.checked.has(key)));
+
+  function check(keys: readonly string[], on: boolean): void {
+    let next: Set<TreeKey> = checkState.checked;
+    for (const key of keys) next = toggleChecked(next, model.byKey.get(key)!, on);
+    setDraft(valuesOf(orderedKeys(model, completeChecked(model, next).checked, []).map(String)));
+  }
+
+  /** A press on a node: all that is shown under it, or nothing of it when all of that is checked already. */
+  function checkNode(key: string): void {
+    const inBranch = (each: string) => each === key || each.startsWith(`${key}-`);
+    const ends = shownEnds.filter(inBranch);
+    check(ends, !ends.every((end) => checkState.checked.has(end)));
   }
 
   // ---- The app's panel ------------------------------------------------------------------------------------------
@@ -230,11 +270,11 @@
     get selectedKeys() {
       return draft;
     },
-    setSelectedKeys: (keys) => (draft = [...keys]),
+    setSelectedKeys: (keys) => setDraft(keys),
     confirm: (options) => confirm(options),
     clearFilters: (options = {}) => {
-      draft = [];
-      if (options.confirm !== false) apply([]);
+      setDraft([]);
+      if (options.confirm !== false) confirm({ closeDropdown: false });
       if (options.closeDropdown !== false) closeFromPanel();
     },
     close: () => closeFromPanel(),
@@ -257,7 +297,11 @@
     <span class={multiple ? 'ads-table-filter-box' : 'ads-table-filter-radio'}>
       {#if multiple}<CheckboxBox {checked} />{:else}<RadioBox {checked} />{/if}
     </span>
-    {#if typeof entry.item.text === 'string'}{entry.item.text}{:else}{@render entry.item.text()}{/if}
+    {#if typeof entry.item.text === 'string'}
+      <span class="ads-table-filter-text" title={entry.item.text}>{entry.item.text}</span>
+    {:else}
+      {@render entry.item.text()}
+    {/if}
   </span>
 {/snippet}
 
@@ -299,7 +343,7 @@
         <div class="ads-table-filter-tree">
           {#if multiple}
             <div class="ads-table-filter-check-all">
-              <Checkbox checked={allChecked} indeterminate={someChecked} onchange={(on) => checkAll(on)}>
+              <Checkbox checked={allChecked} indeterminate={someChecked} onchange={(on) => check(shownEnds, on)}>
                 {locale.filterCheckAll}
               </Checkbox>
             </div>
@@ -311,10 +355,11 @@
             aria-label={label}
             checkable={multiple}
             selectable={!multiple}
-            checkedKeys={multiple ? draftKeys : undefined}
+            checkStrictly
+            checkedKeys={{ checked: [...checkState.checked], halfChecked: [...checkState.half] }}
             selectedKeys={multiple ? undefined : draftKeys}
-            oncheck={(keys) => (draft = valuesOf((keys as TreeKey[]).map(String)))}
-            onselect={(keys: TreeKey[]) => (draft = valuesOf(keys.map(String)))}
+            oncheck={(_, info) => checkNode(String(info.node.key))}
+            onselect={(keys: TreeKey[]) => setDraft(valuesOf(keys.map(String)))}
           />
         </div>
       {:else}
@@ -342,7 +387,7 @@
   placement="bottomRight"
   {...dropdownProps}
   trigger={['click']}
-  {container}
+  container={dropdownProps.container ?? container}
   popupRender={panel}
   bind:open={() => open, (next) => (next ? setOpen(true) : undefined)}
   onopenchange={(next, info) => {
@@ -395,9 +440,15 @@
   }
 
   .ads-table-filter-item {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .ads-table-filter-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ads-table-filter-box {
