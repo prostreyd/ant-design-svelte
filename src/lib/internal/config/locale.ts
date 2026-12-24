@@ -6,6 +6,7 @@
  * The sections are plain texts, so that this file imports no component. A component reads its section and lays its own
  * prop over it (C1); what the section leaves out stays English.
  */
+import { isProduction } from '../env.js';
 import type { DatePickerLocale } from '../picker-core/locale.js';
 
 export interface LocaleSections {
@@ -78,6 +79,21 @@ export type Locale = DatePickerLocale & LocaleSections;
 /** The section of one component in the language of the providers above, or `undefined`. */
 export function localeSection<K extends keyof LocaleSections>(locale: unknown, name: K): LocaleSections[K] | undefined {
   return (locale as LocaleSections | undefined)?.[name];
+}
+
+/**
+ * The language of a picker: its own `locale`, else the one of the providers above, else English. What is not a language
+ * package (`null` while it loads, `{}`) throws outside production and counts as not given in production, like any wrong value.
+ */
+export function pickLocale(component: string, own: unknown, provided: unknown, fallback: DatePickerLocale): DatePickerLocale {
+  if (own !== undefined) {
+    const given = own as Partial<DatePickerLocale> | null;
+    if (given?.texts && given.patterns) return given as DatePickerLocale;
+    if (!isProduction()) {
+      throw new RangeError(`${component} locale must be a language package, such as the ones of svelte-ant-design/locales.`);
+    }
+  }
+  return pickerLocale(provided) ?? fallback;
 }
 
 /** The language of the providers above when it can drive a picker (it has a calendar), else `undefined`. */

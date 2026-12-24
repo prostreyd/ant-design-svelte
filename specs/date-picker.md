@@ -255,6 +255,8 @@ the field said no value; the month drowned the name of the dialog (D10).
 
 ## Language (D6)
 
+A `locale` that is not a language package throws outside production and is ignored in production (`specs/time-picker.md`, L3).
+
 `locale` is an object the library ships: `import ru from 'svelte-ant-design/locales/ru'` (`en` is the default, `ru` and
 `zh-cn` in v1.0). It holds the names and the first day of the week (from the locale data of `dayjs`, inside the adapter) and the
 texts of the component ("Today", "OK", the names of the buttons, the placeholders). A consumer builds another one from the same

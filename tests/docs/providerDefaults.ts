@@ -1,10 +1,11 @@
 /**
  * The default of a prop that a ConfigProvider (or a Form) can give (specs/config-provider.md, C1, C7, C8): the component
  * destructures it as `undefined` and takes, in order, its own value, the provider's, and a fallback written in the
- * source. The fallback is the default the page documents. Three forms are read:
+ * source. The fallback is the default the page documents. Four forms are read:
  *
  *   const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
  *   const size = $derived(sizeProp ?? fromList(config.current.componentSize, SIZES) ?? 'medium');
+ *   const locale = $derived(pickLocale('TimePicker', localeOwn, config.current.locale, en));
  *   size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium'
  */
 export function providerFallbacks(source: string): Map<string, { value: string; inline: boolean }> {
@@ -13,6 +14,9 @@ export function providerFallbacks(source: string): Map<string, { value: string; 
     // The prop is named by the first argument (`variantOwn` is the prop `variant`) or by the constant.
     const prop = /^(\w+?)(?:Own|Prop)$/.exec(match[2]!)?.[1] ?? match[1]!;
     found.set(prop, { value: match[3]!.trim(), inline: false });
+  }
+  for (const match of source.matchAll(/const locale = \$derived\(pickLocale\([^;]*, (\w+)\)\);/g)) {
+    found.set('locale', { value: match[1]!, inline: false });
   }
   for (const match of source.matchAll(/const (\w+) = \$derived\(\s*\w+ \?\? (?:\(\w+\?\.\w+ as typeof \w+\) \?\? )?fromList\([^)]*\) \?\? ('[\w-]+')\s*\);/g)) {
     found.set(match[1]!, { value: match[2]!, inline: false });

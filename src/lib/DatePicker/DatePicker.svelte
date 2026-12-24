@@ -1,5 +1,5 @@
 <script lang="ts" generics="Multiple extends boolean = false">
-  import { pickerLocale } from '../internal/config/locale.js';
+  import { pickLocale } from '../internal/config/locale.js';
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { readConfig } from '../internal/config/context.svelte.js';
   import { fromList, pick } from '../internal/config/merge.js';
@@ -111,7 +111,7 @@
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
   // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
-  const locale = $derived(pick(localeOwn, pickerLocale(config.current.locale), en));
+  const locale = $derived(pickLocale('DatePicker', localeOwn, config.current.locale, en));
   // The look of the `datePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
   const preset = $derived(config.current.components.datePicker as PresetLook | undefined);
   // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).

@@ -172,7 +172,7 @@ describe('ConfigProvider: every component takes the settings, or says why not', 
     const localeTests = read('tests/ConfigProviderLocale.test.ts') + read('e2e/config-provider.spec.ts');
     // A part is checked with its whole: the hosts with the calls they draw, FormItem with its Form.
     const CHECKED_AS: Record<string, string> = { MessageHost: 'Message', NotificationHost: 'Notification', FormItem: 'Form' };
-    const readers = exported.filter(({ file }) => /localeSection\(|pickerLocale\(/.test(read(file)));
+    const readers = exported.filter(({ file }) => /localeSection\(|pickLocale\(/.test(read(file)));
     const covered = (name: string) => new RegExp(`\\b${CHECKED_AS[name] ?? name}\\b`).test(localeTests);
     expect(readers.filter(({ name }) => !covered(name)).map(({ name }) => name)).toEqual([]);
   });

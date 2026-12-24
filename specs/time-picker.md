@@ -207,6 +207,8 @@ either), and for the Enter that chooses a number it says only the key.
   **optional** block for the time (placeholder, name of the dialog, the two ends); a locale of a consumer without it still type
   checks and falls back to English.
 - **L2.** AM and PM are written as the calendar of the locale writes them.
+- **L3.** A `locale` that is not a language package (`null`, `{}`, no `texts` or no `patterns`) throws a `RangeError` outside production; in production
+  the language of the providers above, else English, is used. The same for DatePicker (its D6). Tests: `tests/pickerLocale.test.ts`.
 
 ## Public record (checked 2026-12-01) and what it asks of us
 
