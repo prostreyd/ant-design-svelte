@@ -675,6 +675,8 @@ Honest notes on the page: not checked with a real screen reader; touch not check
 - **Attributes beyond the sketch.** `data-ads-key` on every item and title, `data-ads-top` on the entries of a bar, `data-ads-more` on
   the "…" entry. An entry that is hidden (not fitting a bar, a closed inline submenu) has `inert` **and** `data-ads-hidden`:
   `inert` is a property in jsdom and unknown in the browsers of the floor, so the keyboard code reads the attribute.
+  The key of the "…" entry starts with a private use character (U+E000), which no key of an application does; a NUL stood there
+  until 2026-12-24 and is not allowed in HTML (`tests/MenuServer.test.ts`).
 - **Inline submenus are always in the page**, closed ones hidden by `visibility` and `inert`; the height animates with
   `grid-template-rows` from `0fr` to `1fr` (no animation at Chromium 90, which does not know it; the state is right). So
   `forceSubMenuRender` concerns popups only, which are built at the first opening unless forced (primitive option `forceMount`).

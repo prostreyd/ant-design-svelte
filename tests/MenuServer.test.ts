@@ -78,4 +78,15 @@ describe('Menu on the server', () => {
     expect(empty).toContain('ads-menu-root');
     expect(empty).not.toContain('role="menu"');
   });
+
+  it('the HTML has no control character, and a parser gives back the key of the "…" item as it was written', () => {
+    // A NUL is not allowed in HTML: a parser reads U+FFFD in its place, and tools take the page for a binary file.
+    for (const html of [vertical, horizontal, inline, collapsed, byMarkup]) expect(html).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
+    const written = /data-ads-key="([^"]*ads-menu-overflow)"/.exec(horizontal!)?.[1];
+    const host = document.createElement('div');
+    host.innerHTML = horizontal!;
+    expect(host.querySelector<HTMLElement>('[data-ads-more] > [data-ads-key]')?.dataset.adsKey).toBe(written);
+    // It is still not a key that an application would write.
+    expect(written).not.toBe('ads-menu-overflow');
+  });
 });

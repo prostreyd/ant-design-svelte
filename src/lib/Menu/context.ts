@@ -104,8 +104,12 @@ export function getParentRegistration(): ContainerRegistration | undefined {
 
 // ---- What the lists of the menu read from it ------------------------------------------------------------
 
-/** The key of the "…" item of a horizontal menu: it behaves like a submenu that holds the items that did not fit. */
-export const OVERFLOW_KEY = '\u0000ads-menu-overflow';
+/**
+ * The key of the "…" item of a horizontal menu: it behaves like a submenu that holds the items that did not fit. The first
+ * character is of the private use area, so that no key of an application is the same. It goes into the HTML, where a control
+ * character is not allowed.
+ */
+export const OVERFLOW_KEY = '\uE000ads-menu-overflow';
 
 /** The part of a Menu that its lists use. Created by `Menu.svelte`; every member is read when it is needed, so it is reactive. */
 export interface MenuRuntime {
