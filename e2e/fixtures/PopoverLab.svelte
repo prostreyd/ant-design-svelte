@@ -77,7 +77,8 @@
     </Popover>
   </Tooltip>
 
-  <input data-testid="typing" aria-label="Another field" />
+  <!-- As narrow as the stand on a phone: a field is wider in some fonts, and the page would scroll sideways. -->
+  <input data-testid="typing" aria-label="Another field" style="box-sizing: border-box; width: 80px" />
   <Popover title="Filter" content={withAutofocus} trigger={['hover', 'click']}>
     <Button data-testid="auto-hover">Filter</Button>
   </Popover>
