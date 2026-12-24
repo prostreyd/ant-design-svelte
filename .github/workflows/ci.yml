@@ -101,10 +101,8 @@ jobs:
         include:
           - { engine: chromium, shard: 1/2 }
           - { engine: chromium, shard: 2/2 }
-          - { engine: firefox, shard: 1/4 }
-          - { engine: firefox, shard: 2/4 }
-          - { engine: firefox, shard: 3/4 }
-          - { engine: firefox, shard: 4/4 }
+          - { engine: firefox, shard: 1/2 }
+          - { engine: firefox, shard: 2/2 }
           - { engine: webkit, shard: 1/2 }
           - { engine: webkit, shard: 2/2 }
     # The official image of Playwright: the three browsers and all their system packages are already in it, so a job downloads
@@ -114,7 +112,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     # Runners vary: on 2026-12-24 one of three parts of Firefox took over 25 minutes with every test green, and Chromium in one part
-    # had taken 23. So they have four and two. A part that the limit stops with no test red needs more parts, not only another run.
+    # had taken 23. The same day the tests got built stands instead of the development server (vite.stands.config.ts), and the four parts
+    # of Firefox took 4 to 6 minutes, so it has two again: an account runs 20 jobs at once, and a release needs some for Orca. A part
+    # that the limit stops with no test red needs more parts, not only another run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
