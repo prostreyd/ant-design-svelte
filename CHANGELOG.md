@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- The browser tests of the library open stands that are built once for a run, not the development server, which sent every module
+  as a request of its own on every page. The tests are the same and take about half the time. A server that already runs on the
+  port is used only with `E2E_REUSE=1`.
+
 ## [0.36.0] - 2026-12-24
 
 ### Added

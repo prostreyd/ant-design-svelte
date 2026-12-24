@@ -163,7 +163,7 @@ describe('a change in the browser tests of the library', () => {
     expect(plan(['e2e/select.spec.ts']).lib.specs).toEqual(['e2e/select.spec.ts']);
   });
 
-  it.each(['e2e/fixtures/SelectLab.svelte', 'e2e/main.ts', 'playwright.config.ts', 'vite.e2e.config.ts'])('the shared part %s: all of them, and none of the site', (file) => {
+  it.each(['e2e/fixtures/SelectLab.svelte', 'e2e/main.ts', 'playwright.config.ts', 'vite.e2e.config.ts', 'vite.stands.config.ts'])('the shared part %s: all of them, and none of the site', (file) => {
     const result = plan([file]);
     expect(result.lib.all).toBe(true);
     expect(runsDocs(result)).toBe(false);

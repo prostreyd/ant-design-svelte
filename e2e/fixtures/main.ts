@@ -1,7 +1,8 @@
 import '$lib/tokens.css';
 // The contrast tests need the accessible colors: the default light tokens are Ant Design's own and do not
-// reach WCAG AA for text (see tokens-accessible.css).
-import '$lib/tokens-accessible.css';
+// reach WCAG AA for text (see tokens-accessible.css). In a <style> of its own, below, so that a test can take it out.
+import accessibleTokens from '$lib/tokens-accessible.css?inline';
+import { isProduction } from '$lib/internal/env';
 import { fontsReady } from './font';
 import { mount } from 'svelte';
 import App from './App.svelte';
@@ -55,6 +56,14 @@ import TableLab from './TableLab.svelte';
 import TableSpeechLab from './TableSpeechLab.svelte';
 import FieldClickLab from './FieldClickLab.svelte';
 import RoomLab from './RoomLab.svelte';
+
+const accessible = document.createElement('style');
+accessible.dataset.stand = 'tokens-accessible';
+accessible.textContent = accessibleTokens;
+document.head.append(accessible);
+
+// What the library takes this build for (e2e/stand-build.spec.ts).
+document.documentElement.dataset.standBuild = isProduction() ? 'production' : 'development';
 
 const target = document.getElementById('app');
 if (!target) {

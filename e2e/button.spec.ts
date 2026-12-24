@@ -616,7 +616,7 @@ test.describe('Button default colors (tokens.css alone)', () => {
     await page.goto('/');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const removed = await page.evaluate(() => {
-      const style = document.querySelector('style[data-vite-dev-id$="tokens-accessible.css"]');
+      const style = document.querySelector('style[data-stand="tokens-accessible"]');
       style?.remove();
       return Boolean(style);
     });
