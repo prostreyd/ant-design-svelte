@@ -111,8 +111,17 @@ test('TimePicker: a long content of cellRender keeps to its row', async ({ page 
   expect(faults).toEqual({ oneLine: true, overflow: 'hidden' });
 });
 
-test('a chosen radio button can be read in forced colors', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'only Chromium emulates forced colors');
+test('a chosen radio button can be read in forced colors', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
-  await expect(page.getByTestId('forced').locator('.ads-radio-button-checked')).toHaveCSS('forced-color-adjust', 'none');
+  const chosen = page.getByTestId('forced').locator('.ads-radio-button-checked');
+  await expect
+    .poll(() =>
+      chosen.evaluate((element) => {
+        const { color, backgroundColor } = getComputedStyle(element);
+        return color !== backgroundColor;
+      })
+    )
+    .toBe(true);
+  // Without it the system draws a plate of its own behind the text. WebKit does not know the property and draws no plate.
+  if (await page.evaluate(() => CSS.supports('forced-color-adjust', 'none'))) await expect(chosen).toHaveCSS('forced-color-adjust', 'none');
 });
