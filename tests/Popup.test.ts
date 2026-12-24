@@ -886,3 +886,88 @@ describe('Popup: in the space of its anchor (R3, decision 13)', () => {
     expect(panelOf()!.style.maxWidth).toBe('1000px');
   });
 });
+
+describe('Popup: in a box that clips it (K1 to K5)', () => {
+  /** A box of 300 x 200 px at 350, 250: the anchor (400, 300, 100 x 40) has 46 px above it and 106 px below. */
+  function clippingBox(size: { width: number; height: number } = { width: 300, height: 200 }): HTMLElement {
+    const box = document.createElement('section');
+    box.style.cssText = 'position: relative; overflow-x: hidden; overflow-y: hidden';
+    box.getBoundingClientRect = () => ({ left: 350, top: 250, width: size.width, height: size.height }) as DOMRect;
+    Object.defineProperty(box, 'clientWidth', { get: () => size.width });
+    Object.defineProperty(box, 'clientHeight', { get: () => size.height });
+    document.body.append(box);
+    return box;
+  }
+  const spill = (scrollWidth: number, clientWidth: number) => {
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) { return this.classList.contains('ads-popup-frame') ? scrollWidth : 0; });
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) { return this.classList.contains('ads-popup-frame') ? clientWidth : 0; });
+  };
+
+  it('flips at the edge of the box and is not wider than it', async () => {
+    await mountOpen({ container: clippingBox(), placement: 'top' });
+    expect(frameOf()).toHaveAttribute('data-placement', 'bottom');
+    expect(panelOf()!.style.maxWidth).toBe('300px');
+  });
+
+  it('in the body the window is the area, and no style of the body is asked for (K2)', async () => {
+    const asked = vi.spyOn(window, 'getComputedStyle');
+    await mountOpen({ placement: 'top', point: { x: 400, y: 300 } });
+    expect(asked.mock.calls.some(([element]) => element === document.body)).toBe(false);
+    expect(panelOf()!.style.maxWidth).toBe('1000px');
+  });
+
+  it('content that cannot shrink gets the width it needs, up to the window, and keeps it', async () => {
+    // The panel is 200 px wide in this file; its content needs 150 px more than the frame has.
+    spill(350, 200);
+    const box = clippingBox();
+    await mountOpen({ container: box });
+    expect(panelOf()!.style.maxWidth).toBe('350px');
+    vi.restoreAllMocks();
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    expect(panelOf()!.style.maxWidth).toBe('350px');
+  });
+
+  it('never past the window; an arrow beside the frame is not content', async () => {
+    spill(2000, 200);
+    const view = await mountOpen({ container: clippingBox() });
+    expect(panelOf()!.style.maxWidth).toBe('1000px');
+    view.unmount();
+    vi.restoreAllMocks();
+    spill(208, 200);
+    await mountOpen({ container: clippingBox(), arrow: true });
+    expect(panelOf()!.style.maxWidth).toBe('300px');
+  });
+
+  it('is placed again at once when it gives the box a scrollbar', async () => {
+    const size = { width: 300, height: 200 };
+    const box = clippingBox(size);
+    // The first look at the box is before the placement, the next ones after it.
+    let looks = 0;
+    box.getBoundingClientRect = () => {
+      if (++looks > 1) size.width = 285;
+      return { left: 350, top: 250, width: 300, height: 200 } as DOMRect;
+    };
+    await mountOpen({ container: box });
+    expect(panelOf()!.style.maxWidth).toBe('285px');
+  });
+
+  it('watches the boxes that clip it, each once, and lets go of those it left (K4)', async () => {
+    const calls: Array<[string, unknown]> = [];
+    class FakeObserver {
+      observe = (target: unknown) => void calls.push(['observe', target]);
+      unobserve = (target: unknown) => void calls.push(['unobserve', target]);
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeObserver);
+    const [first, second] = [clippingBox(), clippingBox()];
+    await mountOpen({ container: first, swapTo: second });
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    expect(calls.filter(([, target]) => target === first)).toEqual([['observe', first]]);
+    await fireEvent.click(screen.getByTestId('swap-container'));
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() => expect(calls).toContainEqual(['unobserve', first]));
+    expect(calls).toContainEqual(['observe', second]);
+  });
+});

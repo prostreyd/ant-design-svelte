@@ -42,7 +42,7 @@ then the default of the library. A `Form` is a provider of `disabled`, `size` an
 | `componentSize` | `'small' \| 'medium' \| 'middle' \| 'large'` | The size of the components without a `size` of their own; a size a component does not have leaves its default. |
 | `componentDisabled` | `boolean` | Disables the fields and buttons without a `disabled` of their own. |
 | `theme` | `{ token?, algorithm?, inherit? }` | `token`: `colorPrimary`, `colorError`, `colorLink`, `borderRadius`, `fontSize`, `fontFamily`, `controlHeight`, `motion`. `algorithm`: `'default'` or `'dark'` (or an array). `inherit: false` starts from the library defaults. |
-| `container` | `HTMLElement \| ((anchor?: HTMLElement) => HTMLElement)` | Where popups, dialogs, drawers and notices go. A panel is kept inside the window, not inside the visible part of a scrolled container: in a box with `overflow` it can open past what the box shows. |
+| `container` | `HTMLElement \| ((anchor?: HTMLElement) => HTMLElement)` | Where popups, dialogs, drawers and notices go. In a box with `overflow` a panel is kept inside what the box shows; one higher than the box is cut. |
 | `renderEmpty` | `Snippet<[componentName: string]>` | The empty state of Select and Table. |
 | `virtual` | `boolean` | `false` turns off the virtual lists of Tree and Table. |
 | `popupMatchSelectWidth` | `boolean \| number` | The default of Select. |

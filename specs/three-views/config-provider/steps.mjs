@@ -22,6 +22,14 @@ const inside = async (section) => {
   });
   must(out === 0, `${out} element(s) past the frame`);
 };
+/** Whether the panel is wholly in what the box shows of its content. */
+const shownWhole = (box, panel) =>
+  box.evaluate((element, selector) => {
+    const own = element.getBoundingClientRect();
+    const [left, top] = [own.left + element.clientLeft, own.top + element.clientTop];
+    const r = [...element.querySelectorAll(selector)].find((one) => one.getClientRects().length)?.getBoundingClientRect();
+    return Boolean(r) && r.left >= left - 1 && r.top >= top - 1 && r.right <= left + element.clientWidth + 1 && r.bottom <= top + element.clientHeight + 1;
+  }, panel);
 const providers = (section) => live(section).locator('.ads-config-provider');
 
 const look = (block) => ({ block, views: TWO, run: ({ section }) => inside(section) });
@@ -184,6 +192,23 @@ export default {
   'container-4': rtl('container'),
   'container-5': forced('container'),
   'container-6': zoom('container'),
+  'container-7': press('container', async ({ page, section }) => {
+    const box = live(section).locator('.box');
+    const combobox = box.getByRole('combobox', { name: 'Region' });
+    await combobox.click();
+    // The field goes to the top edge of the box and the list stays with it, in sight.
+    await box.evaluate((element) => { element.scrollTop = 14; });
+    await page.waitForTimeout(200);
+    must(await shownWhole(box, '.ads-popup-dropdown'), 'the list left what the box shows after a scroll');
+    await page.keyboard.press('Escape');
+    await box.evaluate((element) => { element.scrollTop = 50; });
+    await box.getByRole('button', { name: 'Hint' }).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await box.evaluate((element) => { element.scrollTop = 50; });
+    await page.waitForTimeout(400);
+    must(await shownWhole(box, '.ads-popup-tooltip'), 'the box clips the tip of a button at its top');
+  }),
 
   'keys-1': look('keys'),
   'keys-2': press('keys', async ({ section }) => {
@@ -322,6 +347,7 @@ export default {
   }),
   'p-container-2': code(`  <div class="box" bind:this={box} style="position: relative; height: 120px; overflow: auto">\n    <ConfigProvider container={() => box ?? document.body}>\n      <Tooltip title="Tip" open>\n        <button type="button">Help</button>\n      </Tooltip>\n    </ConfigProvider>\n  </div>`, '  let box = $state<HTMLElement>();\n', 'ConfigProvider, Tooltip', async ({ scope }) => {
     must(await scope.locator('.ads-popup:visible').last().evaluate((el) => Boolean(el.closest('.box'))), 'not in the box');
+    must(await shownWhole(scope.locator('.box'), '.ads-popup'), 'the box clips the tip');
   }),
   'p-container-3': code(`  <div class="box" bind:this={box} style="position: relative; height: 120px; overflow: auto">\n    <ConfigProvider container={box}>\n      <Select open container={() => document.body} value="a" options={[{ label: 'A', value: 'a' }]} aria-label="Pick" />\n    </ConfigProvider>\n  </div>`, '  let box = $state<HTMLElement>();\n', 'ConfigProvider, Select', async ({ scope }) => {
     must(!(await scope.locator('.ads-popup:visible').last().evaluate((el) => Boolean(el.closest('.box')))), 'the own container lost');
