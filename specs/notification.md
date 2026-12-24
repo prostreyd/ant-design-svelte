@@ -140,6 +140,8 @@ notification, the click on the box is not called for a click on the close button
 - **`stack`.** D1. Past the threshold the notifications of a place lie behind the newest; hover or focus opens the pile and holds
   every timer; the geometry is mirrored for the bottom places and the left and right ones (the offsets point the same way as the
   list grows). The buried ones are `inert`. The pile is a part shared with `Message` (D7).
+  A pile taller than the window that opens at a bottom place shows its end (2026-12-24): the newest stays under the pointer, and the focus
+  that opened the pile stays in view. Before, the place was scrolled to its oldest row and the newest left the screen.
 - **A long list.** D5.
 - **Size.** The box is 384 px wide (the public token `width`) and never wider than the window minus its margins; a long word
   breaks. The height follows the content. This holds in a pile too (fixed 2026-12-04: on a screen of 320 px a collapsed pile
@@ -188,7 +190,7 @@ notification, the click on the box is not called for a click on the close button
 | Progress strip | absolute at the bottom, 8 px in from both sides, 2 px high, radius 8 px, track `rgba(0,0,0,.04)`, fill `linear-gradient(90deg, #69b1ff, #1677ff)` (the public token). |
 | Pile | past the threshold the newest is at scale 1; the one behind it is lowered 8 px and scaled 0.94; the next 16 px and 0.88; the ones behind that keep the 0.88 and go on 8 px lower each, **with no opacity** (so they cannot be seen). The first three rows can be seen. At the bottom places the same mirrored (raised 8 px each; origin at the top edge of the row; at the top places the origin is the bottom edge). The same numbers as `Message`. Hover on the list opens it (a plain list, gap 16); nothing is said for the focus (ours is added). |
 | Motion | 0.2 s, opacity 0 to 1 with a slide of **64 px**: from the right at the right places, from the left at the left places, from above at `top`, from below at `bottom`; the exit is the same backwards. |
-| Tall list | the layer of a place scrolls (`overflow: auto`). **Ours** scrolls the same, but the motion and the hidden rows of a pile never make it scroll: the content of the place clips what hangs out of it. |
+| Tall list | the layer of a place scrolls (`overflow: auto`). **Ours** scrolls the same, but the motion and the hidden rows of a pile never make it scroll: the content of the place clips what hangs out of it. A place that has something to scroll takes the pointer itself (2026-12-24): WebKit does not scroll by the wheel an area with `pointer-events: none`. It covers the page beside its boxes only then. |
 
 The class names of the demo give the parts `root`, `icon`, `section`, `title`, `description`, `actions`, `close`, `progress` and, for the
 host, `list`, `listContent` (P10 confirmed). The dark theme is not measured: it takes the dark values of `Message` (box `#1f1f1f`,

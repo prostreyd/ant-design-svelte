@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { classList, styleText } from '../internal/semantic.js';
   import { createPile } from '../internal/pile/pile.svelte.js';
   import NotificationItem from './NotificationItem.svelte';
@@ -24,6 +25,14 @@
   // rows are in the order they are drawn, so the reading order and the Tab order are the drawn order.
   const rows = $derived(bottom ? records : [...records].reverse());
 
+  let list = $state<HTMLElement | null>(null);
+
+  // A pile that opens at a bottom place shows its end, where the newest stands: it stays under the pointer, or keeps the focus that
+  // opened the pile in view. Above the pile, so that its rows slide to where they are after the scroll.
+  $effect(() => {
+    if (!pile.piled && bottom && list && untrack(() => collapsed)) list.scrollTop = list.scrollHeight;
+  });
+
   // The pile (specs/overlay.md, `pile/`): the pointer or the focus opens it, the timers wait while it is open, the rows slide when
   // it opens or closes. One pile for each place, so the pointer in one place opens that place only. The look is the CSS below and
   // in `NotificationItem.svelte`.
@@ -37,7 +46,6 @@
 
   // A list that is taller than the window scrolls. At a bottom place the newest stands at the end, so the end is kept in view
   // while a new row comes in (its slot grows during the motion, so it is kept for the length of it).
-  let list = $state<HTMLElement | null>(null);
   let seen = 0;
   $effect(() => {
     const count = records.length;
@@ -60,10 +68,21 @@
     pin();
     return () => cancelAnimationFrame(frame);
   });
+
+  // WebKit does not scroll by the wheel a list that takes no pointer itself, so one that has something to scroll takes it. The others
+  // stay out of the way of the page. Without `ResizeObserver` (an old engine, a test environment) none does.
+  let scrolls = $state(false);
+  $effect(() => {
+    const element = list;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => (scrolls = element.scrollHeight > element.clientHeight));
+    for (const target of [element, ...element.children]) observer.observe(target);
+    return () => observer.disconnect();
+  });
 </script>
 
 <div
-  class={classList('ads-notification-list', settings.classNames.list)}
+  class={classList('ads-notification-list', scrolls && 'ads-notification-list-scrolls', settings.classNames.list)}
   style={styleText(`--ads-notification-edge: ${edgeStyle}`, settings.styles.list)}
   data-placement={placement}
   bind:this={list}
@@ -72,6 +91,7 @@
     class={classList(
       'ads-notification-list-content',
       stacked && 'ads-notification-stack',
+      collapsed && 'ads-notification-pile',
       piled && 'ads-notification-piled',
       settings.classNames.listContent
     )}
@@ -107,6 +127,10 @@
     pointer-events: none;
   }
 
+  .ads-notification-list-scrolls {
+    pointer-events: auto;
+  }
+
   .ads-notification-list[data-placement^='top'] {
     inset-block-start: 0;
   }
@@ -123,6 +147,14 @@
     box-sizing: border-box;
     padding-inline: var(--ads-notification-margin);
     overflow: hidden;
+    /* Also in a list that scrolls: the pointer beside the boxes does not hold a pile open. */
+    pointer-events: none;
+  }
+
+  /* A layer of its own for the icons of a pile, collapsed or open: WebKit keeps the mask of an icon at the size it had in the pile, and cut
+     its edge off when the pile opened. */
+  .ads-notification-list-content.ads-notification-pile :global(.ads-notification-svg) {
+    will-change: transform;
   }
 
   .ads-notification-list[data-placement^='top'] .ads-notification-list-content {

@@ -493,6 +493,55 @@ test.describe('the pile (stack)', () => {
     expect(await rect(boxes(page).first())).toEqual(before);
   });
 
+  for (const placement of ['bottomRight', 'bottom', 'bottomLeft']) {
+    test(`${placement}: a pile taller than the window opens at its end, so the newest stays under the pointer`, async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 400 });
+      await pile(page, 8, { placement });
+      // A new row keeps the end in view for 400 ms by itself: the pile opens after that.
+      await page.waitForTimeout(600);
+      const newest = boxes(page).last();
+      const before = await rect(newest);
+      await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+      await expect(place(page, placement).locator('.ads-notification-piled')).toHaveCount(0);
+      await expect.poll(() => place(page, placement).evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
+      await expect(newest).toContainText('m8');
+      expect(await rect(newest)).toEqual(before);
+    });
+  }
+
+  test('bottomRight: Tab to the newest of a pile taller than the window keeps the focused button in view', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 400 });
+    await pile(page, 8, { placement: 'bottomRight' });
+    await page.waitForTimeout(600);
+    const button = boxes(page).last().locator('.ads-notification-close');
+    await button.focus();
+    await expect(place(page, 'bottomRight').locator('.ads-notification-piled')).toHaveCount(0);
+    await settle(page);
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  });
+
+  for (const placement of ['topRight', 'bottomRight']) {
+    test(`${placement}: the wheel scrolls an open pile taller than the window`, async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 400 });
+      await pile(page, 8, { placement });
+      await page.waitForTimeout(600);
+      const newest = await rect(placement === 'topRight' ? boxes(page).first() : boxes(page).last());
+      await page.mouse.move(newest.x + newest.width / 2, newest.y + newest.height / 2);
+      await expect(place(page, placement).locator('.ads-notification-piled')).toHaveCount(0);
+      await settle(page);
+      const top = () => place(page, placement).evaluate((element) => element.scrollTop);
+      const start = await top();
+      await page.mouse.wheel(0, placement === 'topRight' ? 150 : -150);
+      await expect.poll(async () => Math.abs((await top()) - start)).toBeGreaterThan(100);
+    });
+  }
+
+  test('a click beside the boxes reaches the page while the list has nothing to scroll', async ({ page }) => {
+    await pile(page, 3);
+    await expect(place(page, 'topRight')).toHaveCSS('pointer-events', 'none');
+  });
+
   test('stack: false keeps a plain list however many there are', async ({ page }) => {
     await call(page, 'config', { stack: false });
     await pile(page, 6);

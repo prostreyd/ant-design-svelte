@@ -1165,6 +1165,55 @@ describe('stack', () => {
     expect(document.querySelector('.ads-notification-piled')).not.toBeNull();
   });
 
+  it('a pile that opens at a bottom place shows its end, at a top place it stays where it is', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    for (const [placement, top] of [['bottomRight', 900], ['topRight', 0]] as const) {
+      await open(4, { placement });
+      const list = content(placement).parentElement!;
+      list.scrollTop = 0;
+      pointer(content(placement), 'pointerenter');
+      await tick();
+      expect(list.scrollTop, placement).toBe(top);
+      notification.destroy();
+      await tick();
+    }
+  });
+
+  it('a list that has something to scroll takes the pointer, for the wheel in WebKit; one that has not does not', async () => {
+    const seen: { change: () => void; targets: Element[]; stopped: boolean }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        entry = { change: () => {}, targets: [] as Element[], stopped: false };
+        constructor(change: () => void) {
+          this.entry.change = change;
+          seen.push(this.entry);
+        }
+        observe(element: Element) {
+          this.entry.targets.push(element);
+        }
+        unobserve() {}
+        disconnect() {
+          this.entry.stopped = true;
+        }
+      }
+    );
+    const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    await open(1);
+    const list = content().parentElement!;
+    const own = seen.find((one) => one.targets.includes(list))!;
+    expect(own.targets).toEqual([list, content()]);
+    own.change();
+    await tick();
+    expect(list).toHaveClass('ads-notification-list-scrolls');
+    height.mockReturnValue(0);
+    own.change();
+    await tick();
+    expect(list).not.toHaveClass('ads-notification-list-scrolls');
+    notification.destroy();
+    await vi.waitFor(() => expect(own.stopped).toBe(true));
+  });
+
   it('a touch does not open the pile', async () => {
     await open(4);
     pointer(content(), 'pointerenter', 'touch');

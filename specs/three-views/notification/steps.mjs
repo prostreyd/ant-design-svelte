@@ -297,5 +297,12 @@ longDrawing('o-icon-long', 'icon (option)', 'icon', 'icon: LONG');
 longDrawing('o-closeicon-long', 'closeIcon (option)', 'closeIcon', 'closeIcon: LONG');
 longDrawing('s-closeicon-long', 'closeIcon (setting)', 'closeIcon', '', '{ closeIcon: LONG }');
 
+own('s-stack-bottom', 'stack (setting)', 'many-items, long-text', 'Sixteen tall notices at the bottom, more than fit, the pointer on the pile', 'the pile opens at its end: the newest stays on the screen, under the pointer', { ...show(Array.from({ length: 16 }, (_, i) => `notification.info({ title: 'Notice ${i + 1}', description: LONG, duration: 0, placement: 'bottomRight' } as never);`), { config: '{ stack: true }', wait: 900, run: async ({ section, scope }) => {
+  await scope.locator(SHOWN, { hasText: 'Notice 16' }).hover();
+  await pause(section, 900);
+  const seen = await scope.locator(SHOWN, { hasText: 'Notice 16' }).evaluate((one) => { const r = one.getBoundingClientRect(); return r.top >= -1 && r.bottom <= innerHeight + 1 && one.matches(':hover'); });
+  must(seen, 'the newest notice left the pointer');
+} }), views: ['1024-light', '1440-dark'] });
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));
