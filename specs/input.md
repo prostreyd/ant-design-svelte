@@ -218,6 +218,14 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
   the prop after every edit. The `InputOTP` cells behave the same.
 - **Form reset.** `form.reset()` is followed one task later by writing the state back to the input; the state is
   the truth and the parent resets it in `onreset` (the Checkbox rule).
+- **Typed before hydration** (2026-12-24). The HTML of a server can be typed into before its scripts run. The text stays on the screen
+  while the page hydrates, and once the field is mounted it is taken as one edit: the field sends itself the `input` event that had no
+  listener, so `value`, `oninput`, `onchange`, the clipping, a refusal and a `Form` see it as any other edit. The caret stays where it was. A field
+  nobody touched sends nothing. `InputPassword`, `InputSearch`, `InputTextArea` and the cells of `InputOTP` do the same; `InputOTP` moves
+  the focus to the next cell only while the focus is in it. Before, the state was written over the text and the text was lost, in
+  all three engines (a plain `<input bind:value>` of Svelte keeps it). To find its control the component marks the element around it
+  with an `id` in the HTML of the server; hydration takes it off (`src/lib/internal/early.ts`). Tests: `tests/early.test.ts`,
+  `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way"). Not covered: a composition (IME) that is open while the page hydrates.
 - **Clear button.** Shown only while `value` is non-empty, not disabled, not read-only. `mousedown` on it does not
   take focus from the input; after the click the input is focused. Enter or Space on the focused button clicks it.
   Hidden with `visibility`, so it is out of the Tab order and the accessibility tree while hidden and the layout

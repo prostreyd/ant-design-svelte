@@ -2,9 +2,10 @@
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { readConfig } from '../internal/config/context.svelte.js';
   import { fromList, pick } from '../internal/config/merge.js';
-  import type { Snippet } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import type { InputFocusOptions, InputProps } from './types.js';
   import { getCompact, setCompact } from '../internal/compact/context.js';
+  import { earlyMark, earlyText } from '../internal/early.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import {
@@ -72,6 +73,15 @@
   // Whether an IME composition is open: the edits are reported as they come, but the text is not cut,
   // written back or taken for an Enter until the composition ends.
   let composing = false;
+
+  // Before the first render: what the user typed into the HTML of the server stays on the screen, and is taken as an edit once
+  // the component listens (specs/input.md, "Typed before hydration").
+  let early = $state(earlyText(countId));
+  onMount(() => {
+    if (early === undefined) return;
+    input?.dispatchEvent(new Event('input', { bubbles: true }));
+    early = undefined;
+  });
 
   // The text; a value that is not a string (`null`, from a loose caller) is empty.
   const text = $derived(value ?? '');
@@ -200,6 +210,7 @@
   <!-- The press handler only moves the focus to the input, which the keyboard reaches by itself. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <span
+    id={earlyMark(countId)}
     class={classList('ads-input', lookClass, extraClass)}
     style={extraStyle}
     onmousedown={(event) => focusFromBox(event, input, disabled)}
@@ -215,7 +226,7 @@
       {type}
       class={classList('ads-input-input', classNames?.input)}
       style={styleText(styles?.input)}
-      value={text}
+      value={early ?? text}
       {disabled}
       {readonly}
       {maxlength}

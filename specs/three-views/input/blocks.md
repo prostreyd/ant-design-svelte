@@ -79,5 +79,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B12** (outside the examples, every width): in a right-to-left page the count "0 / 20" read "20 / 0". Test:
   `e2e/input.spec.ts` ("right-to-left: the count reads "3 / 20", with the count on the left", red before the fix).
   Also tried: the count of the text area.
+- **B13** (every width): in a page drawn on the server a text typed before the scripts had run was lost. It is kept and reaches the binding. Test: `docs/e2e/site.spec.ts`
+  ("Input, InputPassword, InputSearch, InputTextArea and InputOTP keep what was typed", red before the fix) and `tests/early.test.ts`.
+  Also tried: a text deleted, a parent that refuses the edit, a number, a color, a count with a limit, a field in a Form, and Checkbox, which had the same fault.
 
-<!-- three-views stamp: date=2026-12-23 component=5a0801b6bcf7 sections=fc786ecf9668 basic=07c3aaf6f1ed sizes=97da105c0937 variants=653714f76f77 status=0bb1ee4d8d53 disabled=5321c45d18e7 affixes=1ed866f2d3ef addons=dacd6823512c clear=0028201bfe41 count=fbc1ed807b1b count-config=eb5c030629b6 controlled=86fb2ec7c966 textarea=f1c9e6db6e4f autosize=6f2e11dcfeee password=cc60244f447b search=2665a2d0819d otp=eb48c38a6c59 otp-options=768ffa0a7f25 semantic=0f86d52a9d6e labels=471e9d160aa7 native=fa273db4be23 #api=fc786ecf9668 #methods=fc786ecf9668 #tokens=fc786ecf9668 -->
+<!-- three-views stamp: date=2026-12-24 component=595721e32a64 sections=fc786ecf9668 basic=07c3aaf6f1ed sizes=97da105c0937 variants=653714f76f77 status=0bb1ee4d8d53 disabled=5321c45d18e7 affixes=1ed866f2d3ef addons=dacd6823512c clear=0028201bfe41 count=fbc1ed807b1b count-config=eb5c030629b6 controlled=86fb2ec7c966 textarea=f1c9e6db6e4f autosize=6f2e11dcfeee password=cc60244f447b search=2665a2d0819d otp=eb48c38a6c59 otp-options=768ffa0a7f25 semantic=0f86d52a9d6e labels=471e9d160aa7 native=fa273db4be23 #api=fc786ecf9668 #methods=fc786ecf9668 #tokens=fc786ecf9668 -->

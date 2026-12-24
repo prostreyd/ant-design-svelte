@@ -26,6 +26,8 @@ function renderOnServer(cases: Array<{ file: string; props: Record<string, unkno
 function normalized(html: string): string {
   const host = document.createElement('div');
   host.innerHTML = html.replace(/<!--.*?-->/g, '');
+  // The mark around a field is in the HTML of a server only, and hydration takes it off (specs/input.md, "Typed before hydration").
+  for (const element of host.querySelectorAll('[id$="-early"]')) element.removeAttribute('id');
   for (const element of host.querySelectorAll('*')) {
     const attributes = [...element.attributes].map((attribute) => [attribute.name, attribute.value] as const);
     for (const [name] of attributes) element.removeAttribute(name);

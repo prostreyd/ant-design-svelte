@@ -2,10 +2,11 @@
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { readConfig } from '../internal/config/context.svelte.js';
   import { pick } from '../internal/config/merge.js';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { CheckboxProps } from './types.js';
   import CheckboxBox from '../internal/checkbox-box/CheckboxBox.svelte';
   import { getCheckboxGroup } from './context.js';
+  import { earlyChecked, earlyMark } from '../internal/early.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
 
@@ -51,6 +52,16 @@
   if (group) onDestroy(group.register(() => value));
 
   let input: HTMLInputElement | undefined = $state();
+
+  // Before the first render: a box the user checked in the HTML of the server stays as it is, and is taken as a toggle once the
+  // component listens (specs/checkbox.md, "Checked before hydration").
+  const uid = $props.id();
+  let early = $state(earlyChecked(uid));
+  onMount(() => {
+    if (early === undefined) return;
+    input?.dispatchEvent(new Event('change', { bubbles: true }));
+    early = undefined;
+  });
 
   const isChecked = $derived(member ? group!.isChecked(value!) : checked);
   const isDisabled = $derived(disabled || Boolean(group?.disabled));
@@ -126,13 +137,13 @@
   box, invisible, so the focus ring and the hit area are those of a real control.
 -->
 <label class={rootClass} style={rootStyle} {title}>
-  <span class="ads-checkbox-control">
+  <span id={earlyMark(uid)} class="ads-checkbox-control">
     <input
       {...rest}
       bind:this={input}
       type="checkbox"
       class="ads-checkbox-input"
-      checked={isChecked}
+      checked={early ?? isChecked}
       {indeterminate}
       disabled={isDisabled}
       name={inputName}

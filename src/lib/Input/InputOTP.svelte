@@ -47,6 +47,7 @@
   // The cells are not part of a compact block around them (specs/space.md, C10).
   setCompact(undefined);
 
+  let group: HTMLElement | undefined = $state();
   let cells: Array<ReturnType<typeof Input> | undefined> = $state([]);
   // Whether an IME composition is open in a cell: its text is taken when the composition ends.
   let composing = false;
@@ -112,9 +113,12 @@
     focusCell(added.length === 0 ? at : target);
   }
 
-  // After the render, so a cell whose character just changed is selected with its new text.
+  // After the render, so a cell whose character just changed is selected with its new text. Focus only moves inside the group: a code
+  // typed before hydration is taken when the user may be in another field already.
   function focusCell(index: number): void {
-    void tick().then(() => cells[Math.max(0, Math.min(index, count - 1))]?.focus({ cursor: 'all' }));
+    void tick().then(() => {
+      if (group?.contains(document.activeElement)) cells[Math.max(0, Math.min(index, count - 1))]?.focus({ cursor: 'all' });
+    });
   }
 
   function handleCellChange(index: number, raw: string): void {
@@ -200,6 +204,7 @@
 -->
 <div
   {...rest}
+  bind:this={group}
   role="group"
   class={classList('ads-input-otp', customClass, classNames?.root)}
   style={styleText(customStyle, styles?.root)}

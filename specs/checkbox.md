@@ -88,6 +88,10 @@ Checkbox:
   group's `value`) is the truth: a reset does not clear a checkbox by itself, and the parent resets its state in
   `onreset`. This keeps the view and the state from drifting apart; the alternative (making the DOM the truth, as
   `bind:checked` on a plain input does) would need the group to take its `value` from the DOM.
+- **Checked before hydration** (2026-12-24). A box the user checked or cleared in the HTML of a server stays as it is while the page hydrates and
+  is then taken as one toggle, with the `change` event that had no listener: the state, the group and `onchange` get it, and a parent can
+  refuse it. Before, the mark was lost. The same way as in `Input` (specs/input.md, "Typed before hydration"). Tests: `tests/early.test.ts`,
+  `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way").
 - A fully controlled checkbox (the parent may refuse or delay a change) uses a function binding:
   `bind:checked={() => on, (next) => confirm(next)}`. After every user toggle the component
   reads the prop back and writes it to the input, so a refused change is reverted in the view

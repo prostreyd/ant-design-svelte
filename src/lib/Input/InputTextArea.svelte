@@ -2,9 +2,10 @@
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { readConfig } from '../internal/config/context.svelte.js';
   import { fromList, pick } from '../internal/config/merge.js';
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { InputFocusOptions, InputTextAreaProps } from './types.js';
   import { getCompact } from '../internal/compact/context.js';
+  import { earlyMark, earlyText } from '../internal/early.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import {
@@ -69,6 +70,14 @@
   let fitted: { height: number; scroll: boolean } | undefined = $state();
   // Whether an IME composition is open (see Input).
   let composing = false;
+
+  // What the user typed into the HTML of the server (see Input).
+  let early = $state(earlyText(countId));
+  onMount(() => {
+    if (early === undefined) return;
+    area?.dispatchEvent(new Event('input', { bubbles: true }));
+    early = undefined;
+  });
 
   const text = $derived(value ?? '');
 
@@ -248,6 +257,7 @@
 <!-- The press handler only moves the focus to the textarea, which the keyboard reaches by itself. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span
+  id={earlyMark(countId)}
   class={rootClass}
   style={styleText(customStyle, styles?.root)}
   onmousedown={(event) => focusFromBox(event, area, disabled)}
@@ -262,7 +272,7 @@
       classNames?.textarea
     )}
     style={areaStyle}
-    value={text}
+    value={early ?? text}
     rows={autoSize ? 1 : rows}
     {disabled}
     {readonly}

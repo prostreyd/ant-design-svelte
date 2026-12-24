@@ -29,5 +29,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   Test: `e2e/labels.spec.ts` ("checkbox: a long text stays in its place", "checkbox-group: a long text stays in its place"); red before the fix. Also tried: a sentence, an empty text, Hebrew, an emoji, sixty options.
 - **B2** (`layout`, 768 and 1100 px): the columns were narrower than "Wednesday", so its last letters stood in a second line. The columns are wider now. Test:
   `docs/e2e/site.spec.ts` ("the days of the Checkbox layout are not broken at"); red before the fix. Also tried: 320 px, two columns.
+- **B3** (every width): in a page drawn on the server a box checked before the scripts had run lost its mark. It is kept and reaches the binding. Test: `docs/e2e/site.spec.ts` ("a Checkbox,
+  alone and in a group, keeps the mark, and its box shows it", red before the fix) and `tests/early.test.ts`.
+  Also tried: a box nobody touched, a parent that refuses the change, a group, the fields of Input, which had the same fault.
 
-<!-- three-views stamp: date=2026-12-23 component=4beabb5b460b sections=8aafe7ad946d basic=23ee926a4c33 disabled=b18252a1c185 controlled=0094edda6ebd check-all=ebeeacfcf317 group=6d83bf78b0e8 layout=c76b4346d245 semantic=8af67fdc9765 labels=41cdca3d9b4e native=15b1b1e19231 #api=8aafe7ad946d #api-group=8aafe7ad946d #methods=8aafe7ad946d #tokens=8aafe7ad946d -->
+<!-- three-views stamp: date=2026-12-24 component=af258aa8cca7 sections=8aafe7ad946d basic=23ee926a4c33 disabled=b18252a1c185 controlled=0094edda6ebd check-all=ebeeacfcf317 group=6d83bf78b0e8 layout=c76b4346d245 semantic=8af67fdc9765 labels=41cdca3d9b4e native=15b1b1e19231 #api=8aafe7ad946d #api-group=8aafe7ad946d #methods=8aafe7ad946d #tokens=8aafe7ad946d -->
