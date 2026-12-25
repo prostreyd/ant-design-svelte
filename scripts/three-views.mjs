@@ -43,17 +43,32 @@ export const CASES_HEADER = ['Id', 'Level', 'Covers', 'Case', 'Expected', 'Resul
 /** A record from before the places has no last column, and a row without a place may leave its last cell out. */
 const isCaseRow = (cells) => cells.length === CASES_HEADER.length || cells.length === CASES_HEADER.length - 1;
 /**
- * The place of a scenario in the queue, from three ratings of what happens if it breaks: the harm, how often users come to it, and
- * how easy the fault is to repeat. The letter and the digit tell all three.
+ * The place of a scenario in the queue and the four marks it comes from, `A4 (H1 F2 R1 S2)`: what happens if the scenario breaks.
+ * In every mark 1 matters most.
  *
- *   harm    often          sometimes      rarely        (each: easy, middling, hard to repeat)
- *   high    A1 A2 A3       A4 A5 A6       B7 B8 B9
- *   medium  B1 B2 B3       B4 B5 B6       C4 C5 C6
- *   low     C1 C2 C3       D1 D2 D3       D4 D5 D6
+ *   H harm: 1 high, 2 medium, 3 low            F frequency: 1 often, 2 sometimes, 3 rarely
+ *   R to repeat: 1 easy, 2 middling, 3 hard    S notice: 1 silent (nobody would see the fault), 2 loud
  *
- * A fault that nobody would notice goes one letter up: `B7 → A`; in A, which has none above, `A4 silent`.
+ *         F1             F2             F3            (each: R1, R2, R3)
+ *   H1    A1 A2 A3       A4 A5 A6       B7 B8 B9
+ *   H2    B1 B2 B3       B4 B5 B6       C4 C5 C6
+ *   H3    C1 C2 C3       D1 D2 D3       D4 D5 D6
+ *
+ * A silent fault goes one letter up: `B7 → A (H1 F3 R1 S1)`. In A, which has none above, S1 alone tells it.
  */
-const PLACE = /^(?:A[1-6](?: silent)?|B[1-9](?: → A)?|C[1-6](?: → B)?|D[1-6](?: → C)?)$/;
+const PLACES = [['A1', 'A4', 'B7'], ['B1', 'B4', 'C4'], ['C1', 'D1', 'D4']];
+const MARKS = /\(H([1-3]) F([1-3]) R([1-3]) S([12])\)$/;
+/** The components whose places may still be short, as `B7 → A` or `A4 silent`: their check began before the marks. Nobody joins them. */
+const SHORT = { components: ['select'], place: /^(?:A[1-6](?: silent)?|B[1-9](?: → A)?|C[1-6](?: → B)?|D[1-6](?: → C)?)$/ };
+/** The place that the marks at the end of a cell give, written in full; `null` when the four marks are not there. */
+export function placeOf(cell) {
+  const marks = MARKS.exec(cell);
+  if (!marks) return null;
+  const [harm, frequency, repeat, notice] = marks.slice(1).map(Number);
+  const [letter, first] = PLACES[harm - 1][frequency - 1];
+  const up = notice === 1 && letter !== 'A' ? ` → ${'ABC'['BCD'.indexOf(letter)]}` : '';
+  return `${letter}${Number(first) + repeat - 1}${up} ${marks[0]}`;
+}
 /**
  * How many scenarios of a component may be without a place: the ones written before the places came. A number only goes
  * down, as the scenarios are rated; a component that is not here rates every one.
@@ -542,8 +557,10 @@ export function checkCases(markdown, { page, lists, faults, steps, keys = null, 
         if (!faults.has(id)) errors.push(`${at}: ${id} is not described under "${FOUND}" of blocks.md`);
       }
     }
-    if (row.place && !PLACE.test(row.place)) {
-      errors.push(`${at}: the place "${row.place}" is none of A1 to D6, a silent fault as \`B7 → A\` or \`A4 silent\` (see PLACE)`);
+    if (row.place && !(SHORT.components.includes(component) && SHORT.place.test(row.place))) {
+      const place = placeOf(row.place);
+      if (!place) errors.push(`${at}: the place "${row.place}" has no four marks, as \`A4 (H1 F2 R1 S2)\` (see PLACES)`);
+      else if (place !== row.place) errors.push(`${at}: the place "${row.place}" is not the one of its marks, \`${place}\` (see PLACES)`);
     }
     if (steps === null) continue;
     const step = steps[row.id];
@@ -574,7 +591,7 @@ export function checkCases(markdown, { page, lists, faults, steps, keys = null, 
   const allowed = Object.hasOwn(UNPLACED, component) ? UNPLACED[component] : 0;
   if (unplaced.length > allowed) {
     const which = allowed ? `at most ${allowed} written before the places may be` : unplaced.join(', ');
-    errors.push(`${unplaced.length} scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): ${which}`);
+    errors.push(`${unplaced.length} scenarios without a "Place" (as \`A4 (H1 F2 R1 S2)\`: harm, how often, how easy to repeat, silent or loud): ${which}`);
   }
   if (steps === null) errors.push(`${FILES.steps} is missing: the steps of the scenarios`);
   else for (const id of Object.keys(steps)) if (!seen.has(id)) errors.push(`${FILES.steps} has steps for ${id}, which is not a scenario of cases.md`);
@@ -728,8 +745,9 @@ export function casesTemplate(name) {
     '`steps.mjs`; `npm run three-views:cases` runs them in the ten views, makes a sheet of pictures per scenario, to be',
     'looked at, and writes `ok` and the line of runs at the end. `Result` is `ok` or the number of a fault described under',
     '"Found" of `blocks.md`; no fault found is a fine result. `Place` says how much it matters when the scenario breaks, A1',
-    '(first) to D6 (last): the harm, how often users come to it and how easy the fault is to repeat (PLACE in the script).',
-    'A fault that nobody would notice goes one letter up: `B7 → A`, `A4 silent`.',
+    '(first) to D6 (last), and why, 1 being what matters most: `H` harm, `F` how often users come to it, `R` how easy the fault',
+    'is to repeat, `S1` silent or `S2` loud. A silent one goes one letter up: `A4 (H1 F2 R1 S2)`, `B7 → A (H1 F3 R1 S1)`',
+    '(PLACES in the script).',
     '',
     `| ${CASES_HEADER.join(' | ')} |`,
     `| ${CASES_HEADER.map(() => '---').join(' | ')} |`,
