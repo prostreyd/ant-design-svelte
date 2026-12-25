@@ -6,7 +6,7 @@
   import { waitForLeave } from '../anim/leave.js';
   import { setCompact } from '../compact/context.js';
   import { resolveOption } from '../options.js';
-  import { portal, resolveContainer } from '../portal/portal.svelte.js';
+  import { createPortal, resolveContainer } from '../portal/portal.svelte.js';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
   import { registerLayer } from './layers.js';
   import { visibleArea, type VisibleArea } from './area.js';
@@ -249,6 +249,7 @@
   // The owner's container, else the one of the providers above (ConfigProvider `container`), else the body.
   const target = () =>
     shown ? resolveContainer(container ?? (config.current.container as PopupContainer | undefined), anchorElement) : null;
+  const layerPortal = createPortal(target);
 
   $effect(() => {
     if (panel) panel.style.zIndex = zIndex === undefined ? '' : String(zIndex);
@@ -460,6 +461,8 @@
     // A panel that is shown again is still `hidden` here: it would measure nothing and stand at the wrong place until the next
     // frame. The attribute is taken off now, as the markup is about to do.
     panel.hidden = false;
+    // Before the placement: it is measured where the panel will stand, and the owner scrolls the content in `onplacement`.
+    layerPortal.move();
     update();
   });
 
@@ -539,7 +542,7 @@
     hidden={!shown || away}
     data-ads-overlay-keep=""
     bind:this={panel}
-    {@attach portal(target)}
+    {@attach layerPortal.attach}
   >
     <div
       {...rest}

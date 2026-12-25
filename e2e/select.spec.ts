@@ -853,3 +853,139 @@ test.describe('Select with little room', () => {
     expect(await computed(page.getByTestId('placeholder'), 'color')).toBe(await resolveToken(page, 'color', '--ads-input-placeholder'));
   });
 });
+
+test.describe('Select in the surroundings that a test sets', () => {
+  type Patch = { scene?: string; props?: Record<string, unknown>; value?: unknown; width?: string };
+  const set = (page: Page, patch: Patch) =>
+    page.evaluate((next) => (window as unknown as { __selectCases: { set(patch: unknown): void } }).__selectCases.set(next), patch);
+  const field = (page: Page) => page.getByTestId('field');
+  const option = (page: Page, name: string) => panelOf(page).getByRole('option', { name, exact: true });
+  const names = (count: number) => Array.from({ length: count }, (_, index) => `Option ${index}`);
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#select-cases');
+    // The other stand is a hash away: the page is not loaded anew by itself.
+    await page.reload();
+    await expect(field(page)).toBeVisible();
+  });
+
+  test('the selected option is in view each time the list opens, not only the first one', async ({ page }) => {
+    await set(page, { props: { options: names(60) }, value: 'Option 40' });
+    for (let opening = 1; opening <= 3; opening++) {
+      await field(page).click();
+      await expect(option(page, 'Option 40'), `opening ${opening}`).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toBeHidden();
+    }
+  });
+
+  for (const scene of ['modal', 'drawer']) {
+    test(`a low screen: every option of a list opened in a ${scene} can be brought into view`, async ({ page }) => {
+      await page.setViewportSize({ width: 667, height: 375 });
+      await set(page, { scene, props: { options: names(20) } });
+      for (const name of ['first', 'second', 'third']) {
+        await page.getByTestId(name).click();
+        for (const [key, text] of [['End', 'Option 19'], ['Home', 'Option 0']] as const) {
+          await page.keyboard.press(key);
+          await expect(option(page, text), `${name}, ${key}`).toBeInViewport({ ratio: 1 });
+        }
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('listbox')).toBeHidden();
+      }
+    });
+  }
+
+  test('the focus comes back to the field when an input of the panel had it and the list closes', async ({ page }) => {
+    await set(page, { scene: 'panel' });
+    const inside = panelOf(page).getByLabel('New item');
+    await field(page).click();
+    await inside.click();
+    await option(page, 'Beta').click();
+    await expect(page.getByTestId('value')).toHaveText('"Beta"');
+    await expect(field(page)).toBeFocused();
+
+    await field(page).click();
+    await inside.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(field(page)).toBeFocused();
+    await expect(page.getByTestId('blurs')).toHaveText('0');
+
+    // A press elsewhere takes the focus along.
+    await field(page).click();
+    await inside.click();
+    await page.getByRole('button', { name: 'Before' }).click();
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(field(page)).not.toBeFocused();
+    await expect(page.getByTestId('blurs')).toHaveText('1');
+  });
+
+  test('a press on the label of a FormItem puts the focus in a field that does not search', async ({ page }) => {
+    await set(page, { scene: 'form' });
+    await page.locator('label', { hasText: 'Letter' }).click();
+    await expect(field(page)).toBeFocused();
+    await expect(page.getByRole('listbox')).toBeHidden();
+  });
+
+  test('the arrow keys go on while the pointer rests on the list that they scroll', async ({ page }) => {
+    await set(page, { props: { options: names(60) } });
+    await field(page).click();
+    await option(page, 'Option 3').hover();
+    const seen: string[] = [];
+    for (let index = 4; index < 18; index++) {
+      await page.keyboard.press('ArrowDown');
+      // A calm rhythm: WebKit sends a mouse move of its own some time after the scroll, and that must change nothing.
+      await page.waitForTimeout(200);
+      seen.push((await panelOf(page).locator('.ads-select-option-active').innerText()).trim());
+    }
+    expect(seen).toEqual(names(18).slice(4));
+    // The pointer that does move takes the highlight again.
+    const under = (await optionsOf(page).nth(15).boundingBox())!;
+    await page.mouse.move(under.x + 20, under.y + under.height / 2);
+    await expect(optionsOf(page).nth(15)).toHaveClass(/ads-select-option-active/);
+  });
+
+  test('a list opened with the keyboard under a resting pointer keeps the highlight on the selected option', async ({ page }) => {
+    await set(page, { props: { options: names(60) }, value: 'Option 40' });
+    await field(page).click();
+    const middle = await box(panelOf(page));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    // Each opening scrolls the list to the selected option, and WebKit answers with a mouse move of its own.
+    await page.mouse.move(middle.x + 40, middle.y + middle.height / 2);
+    for (let opening = 1; opening <= 2; opening++) {
+      await page.keyboard.press('Enter');
+      await expect(option(page, 'Option 40')).toBeInViewport({ ratio: 1 });
+      await page.waitForTimeout(300);
+      await expect(option(page, 'Option 40'), `opening ${opening}`).toHaveClass(/ads-select-option-active/);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('listbox')).toBeHidden();
+      await expect(page.getByTestId('value')).toHaveText('"Option 40"');
+    }
+  });
+
+  test('a small field with tags and a prefix has the height of its size', async ({ page }) => {
+    for (const [size, height] of [['small', 24], ['medium', 32], ['large', 40]] as const) {
+      for (const mode of ['multiple', 'tags']) {
+        await set(page, { props: { mode, size, prefix: 'P', suffix: 'S', options: ['Alpha'] }, value: ['Alpha'] });
+        await expect(rootOf(field(page))).toHaveClass(new RegExp(`ads-select-${size}`));
+        expect((await box(rootOf(field(page)))).height, `${size} ${mode}`).toBe(height);
+      }
+    }
+  });
+
+  test('choosing the longest option does not change the width of the list', async ({ page }) => {
+    const long = 'International Business and Management Studies, evening course';
+    for (const mode of ['default', 'multiple']) {
+      await set(page, { width: '160px', props: { mode, options: ['Alpha', long] }, value: undefined });
+      await field(page).click();
+      const before = (await box(panelOf(page))).width;
+      await option(page, long).click();
+      if (mode === 'default') await field(page).click();
+      await expect(option(page, long)).toHaveAttribute('aria-selected', 'true');
+      expect((await box(panelOf(page))).width, mode).toBe(before);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toBeHidden();
+    }
+  });
+});

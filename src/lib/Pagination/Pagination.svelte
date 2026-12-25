@@ -16,6 +16,8 @@
   import LeftOutlined from '../Icon/icons/LeftOutlined.svelte';
   import RightOutlined from '../Icon/icons/RightOutlined.svelte';
   import { setCompact } from '../internal/compact/context.js';
+  import { earlyMark } from '../internal/early.js';
+  import { createEarlyEdit, onceBound } from '../internal/earlyEdit.svelte.js';
   import { isProduction } from '../internal/env.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
@@ -243,6 +245,17 @@
     return () => node.removeEventListener('keydown', stop);
   }
 
+  // What was typed into the fields before hydration (R7, R9).
+  const uid = $props.id();
+  let simpleField: HTMLInputElement | undefined = $state();
+  let jumpField: HTMLInputElement | undefined = $state();
+  const earlyDraft = createEarlyEdit(`${uid}-simple`, () => simpleField);
+  const earlyJump = createEarlyEdit(`${uid}-jump`, () => jumpField);
+  onceBound(() => {
+    earlyDraft.take();
+    earlyJump.take();
+  });
+
   // The quick jumper (R7).
   let jumpText = $state('');
   // A control of this Pagination is being pressed: it wins over a page that is typed but not applied.
@@ -395,7 +408,7 @@
       {/if}
       {@render edge('prev')}
       {#if isSimple}
-        <li class="ads-pagination-simple-pager" title={showTitle ? `${shown}/${pages}` : undefined}>
+        <li id={earlyMark(`${uid}-simple`)} class="ads-pagination-simple-pager" title={showTitle ? `${shown}/${pages}` : undefined}>
           {#if readOnly}
             <span class="ads-pagination-simple-current">{shown}</span>
           {:else}
@@ -406,7 +419,8 @@
               autocomplete="off"
               size="3"
               aria-label={texts.page}
-              value={draft ?? String(shown)}
+              bind:this={simpleField}
+              value={earlyDraft.text ?? draft ?? String(shown)}
               {disabled}
               oninput={takeDraft}
               oncompositionend={takeDraft}
@@ -464,7 +478,7 @@
             </div>
           {/if}
           {#if withJumper}
-            <div class="ads-pagination-quick-jumper">
+            <div id={earlyMark(`${uid}-jump`)} class="ads-pagination-quick-jumper">
               <span>{texts.jumpTo}</span>
               <input
                 class="ads-pagination-field"
@@ -472,7 +486,8 @@
                 inputmode="numeric"
                 autocomplete="off"
                 aria-label={texts.jumpTo}
-                value={jumpText}
+                bind:this={jumpField}
+                value={earlyJump.text ?? jumpText}
                 {disabled}
                 oninput={takeJump}
                 oncompositionend={takeJump}

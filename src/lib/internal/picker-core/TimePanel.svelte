@@ -144,6 +144,13 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  // A panel that opens again was moved in the page, and a move puts every column back to its beginning.
+  $effect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(scrollToTime);
+    return () => cancelAnimationFrame(frame);
+  });
+
   async function focusItem(column: TimeColumn, value: number): Promise<void> {
     moved = { ...moved, [column]: value };
     await tick();

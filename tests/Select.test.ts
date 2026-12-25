@@ -650,7 +650,7 @@ describe('Select: disabled, status, variant, size', () => {
       vi.stubEnv('NODE_ENV', 'production');
       const view = render(Select, { props: { ...named, options: OPTIONS, open: true, listHeight } });
       await tick();
-      expect(document.querySelector('.ads-select-list')).toHaveStyle({ maxHeight: '256px' });
+      expect(document.querySelector<HTMLElement>('.ads-select-list')!.style.maxHeight).toMatch(/^min\(256px, /);
       view.unmount();
       vi.unstubAllEnvs();
     }
@@ -826,6 +826,26 @@ describe('Select: ARIA', () => {
     expect(combobox()).toHaveFocus();
     await user.click(combobox());
     expect(listbox()).toHaveAccessibleName('Native label');
+  });
+
+  it('a click on the label focuses the field also when aria-labelledby or aria-label names it (a FormItem does)', async () => {
+    const user = userEvent.setup();
+    document.body.insertAdjacentHTML('beforeend', '<label for="mine" id="form-label">Letter</label><label for="other">Other</label>');
+    const { rerender } = render(Select, { props: { options: OPTIONS, id: 'mine', 'aria-labelledby': 'form-label' } });
+    expect(combobox()).toHaveAttribute('aria-labelledby', 'form-label');
+    await user.click(screen.getByText('Letter'));
+    expect(combobox()).toHaveFocus();
+    expect(combobox()).toHaveAttribute('aria-labelledby', 'form-label');
+    combobox().blur();
+    await user.click(screen.getByText('Other'));
+    expect(combobox()).not.toHaveFocus();
+    await rerender({ id: 'other', 'aria-labelledby': undefined, 'aria-label': 'By label' });
+    combobox().focus();
+    combobox().blur();
+    await user.click(screen.getByText('Other'));
+    expect(combobox()).toHaveFocus();
+    expect(combobox()).toHaveAccessibleName('By label');
+    expect(combobox()).not.toHaveAttribute('aria-labelledby');
   });
 
   it('a label that already has an id keeps it', () => {

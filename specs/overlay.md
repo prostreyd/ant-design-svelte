@@ -52,6 +52,9 @@ the scroll lock and `inert` follow MDN. API inspired by Ant Design (MIT); the im
 - **P4.** When the owner is destroyed the element is removed from wherever it is (Svelte removes only the nodes it knows, and
   this one was moved out of them).
 - **P5.** Nothing is touched on the server (an attachment does not run there).
+- **P6.** A move takes the scroll position from everything in the element. An owner that scrolls its content, or measures it, as it
+  opens makes the move first: `createPortal(target)` gives the attachment and `move()`, which does now what is still to be done
+  (2026-12-25; `Popup` calls it before it places its panel).
 
 ### Anim (`anim/`)
 

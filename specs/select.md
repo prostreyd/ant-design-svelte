@@ -109,7 +109,7 @@ development. With a non-empty `options` the children of `Select` are ignored (th
 | `onopenchange` | `(open: boolean) => void` | — | Called once per change of the open state caused by the user, not for a change made by the parent. |
 | `placement` | `'bottomLeft' \| 'bottomRight' \| 'topLeft' \| 'topRight'` | `'bottomLeft'` | Preferred side of the panel; it flips at the edge (popup R2). |
 | `popupMatchSelectWidth` | `boolean \| number` | `true` | `true`: the panel is at least as wide as the field (popup R5, a minimum); a number: that width in px, but never narrower than the field; `false`: the width of its content. |
-| `listHeight` | `number` | `256` | Maximum height of the list in px; it scrolls beyond that. Anything but a number above 0 throws while developing and means 256 in production (2026-12-23). |
+| `listHeight` | `number` | `256` | Maximum height of the list in px; it scrolls beyond that. On a low screen the list is only as high as the room on its side of the field, down to 120px (2026-12-25). Anything but a number above 0 throws while developing and means 256 in production (2026-12-23). |
 | `container` | `HTMLElement \| ((anchor: HTMLElement \| null) => HTMLElement)` | `document.body` | Passed to the popup (popup R10). A Select inside another popup passes the parent of its field. React and Vue name it `getPopupContainer`. |
 | `popupRender` | `Snippet<[list: Snippet]>` | — | Wraps the list with custom content (React 5.25.0, Vue `dropdownRender`). Clicks in the added content must not blur the field (popup R12): the panel stops that by default. |
 | `defaultActiveFirstOption` | `boolean` | `true` | Highlight the first option when the list opens or the filter changes. |
@@ -155,7 +155,8 @@ they throw a `RangeError` in development and tests and fall back to the default 
   typed text as the first item of the list, which would add a row the list does not otherwise have).
 - **`tokenSeparators`.** `multiple`/`tags` only: typing or pasting `Lucy,Jack` with `,` as a separator
   turns each part into a value (an existing option's value, or a new tag in `tags`; in `multiple` a part
-  that matches no option is dropped).
+  that matches no option is dropped). A separator typed inside an IME composition is a part of it (the space between two
+  syllables); the text is split when the composition ends (2026-12-25).
 - **Tags.** Each selected value is a tag with a remove button. The remove button is not in the Tab order
   and has an accessible name (`Remove <label>`, English); with the field focused, Backspace on an empty
   search text removes the last tag (ours; common, not documented by Ant Design). A press on a remove
@@ -195,15 +196,18 @@ they throw a `RangeError` in development and tests and fall back to the default 
   removed.
 - **Focus** stays in the field the whole time: the panel never takes it, and a press inside the panel is
   stopped from blurring the field (popup R12). The active option is shown by `aria-activedescendant`. It
-  is scrolled into view when the arrow keys move it (browsers do not do this for
-  `aria-activedescendant`).
+  is scrolled into view when the arrow keys move it, and each time the list opens (browsers do not do this for
+  `aria-activedescendant`). An input of the consumer in `popupRender` can take the focus; when the list then closes by a
+  choice or by Escape, the focus goes back to the field, without `onfocus` or `onblur` (2026-12-25). After a press outside or
+  Tab it goes where the user sent it.
 - **Closing.** Outside press, Escape, Tab, selecting in single mode, and blur close the list. `onopenchange`
   is called once per change.
 - **Loading** shows the spinner in the place of the suffix (the arrow, a custom `suffix`, or the
   hidden slot of `suffix={null}`): the state has to be visible (ours).
 - **Selected mark.** The check mark of a selected option is shown in `multiple`/`tags` (as in the three
-  libraries); in single mode only when `menuItemSelectedIcon` is given. Its slot is always reserved, so a
-  selection never changes the width of the list.
+  libraries); in single mode only when `menuItemSelectedIcon` is given. Its slot is always reserved, and so is the room for
+  the bold text of a selected option, so a selection never changes the width of the list. An option drawn by a snippet
+  (`optionRender`, `label`, `children`) has no such copy of its text: there a bold text can make the list wider.
 - **Clear.** The button keeps its place in the layout and is hidden with `visibility` while there is
   nothing to clear, so the field does not change size when it appears (the Input rule).
 - **Width.** The field fills its container like `Input` (`width: 100%`); a consumer sets the width with
@@ -215,7 +219,7 @@ they throw a `RangeError` in development and tests and fall back to the default 
   `maxTagCount="responsive"` it keeps one row (T1).
 - **Reactivity.** Changing `options`, `value`, `mode`, `size`, `disabled`, `loading` or a snippet
   re-renders correctly; changing `options` while the list is open keeps the active option when it still
-  exists.
+  exists. When there was none (the options came later), the option an opening would highlight is highlighted.
 - **RTL.** The layout mirrors (logical properties); `placement` mirrors with it (popup R15).
 
 ## A11y
@@ -236,9 +240,9 @@ each other are marked.
 - **Name.** An accessible name is **required** and comes from the consumer: `<label for={id}>`,
   `aria-labelledby` or `aria-label` (the `id` is forwarded to the combobox element). The placeholder is not
   a name. A group's name is its label. A `<div>` is not labelable, so a `<label for>` does not name it
-  natively: when the field is not searchable and has neither `aria-label` nor `aria-labelledby`, the labels
-  that point at its `id` are found when the field mounts and when it takes focus, and the field refers to
-  them by `aria-labelledby` (a label without an `id` gets one); a click on such a label focuses the field.
+  natively: when the field is not searchable, the labels that point at its `id` are found when the field mounts and when
+  it takes focus, and a click on such a label focuses the field, also in a `FormItem` (`specs/form.md`). Without
+  `aria-label` and `aria-labelledby` the field also refers to them by `aria-labelledby` (a label without an `id` gets one).
   The listbox of the panel takes the name of the field (`aria-label`, `aria-labelledby`, the found labels,
   or the field itself for a native `<label for>` of the `<input>`), because an unnamed listbox is a
   violation.
@@ -280,7 +284,8 @@ each other are marked.
   searching, one visually hidden live line in the panel (`aria-live="polite"` and `aria-atomic="true"`, with no
   `role="status"`, see the implementation notes) says how many options match (`3 results`, or
   what `resultsText` returns; decision 11), or, when nothing matches, the empty-result text (`No data`, the
-  `notFoundContent` text, read from the element, so a snippet works). The visible empty-result text is not a live
+  `notFoundContent` text, read from the element, so a snippet works; a `popupRender` that does not draw the list has no such
+  element, and the line says the number, 0). The visible empty-result text is not a live
   region of its own: a text that appears together with the panel (the list opens empty on the first key that matches
   nothing) is not announced by a live region, so the status line carries it. The line is empty while the list is
   closed or the search text is empty, it is written 300 ms after the list stopped changing (so a fast typist hears the
@@ -288,8 +293,9 @@ each other are marked.
   until the composition ends.
 - **Forced colors** (Windows High Contrast, `forced-colors: active`; found on the Switch and the Checkbox on
   2026-11-12, where a state drawn only with a background disappeared): the system replaces backgrounds. The panel
-  has a 1px border in this mode, the active option takes `Highlight` and `HighlightText`, the selected option
-  keeps a mark drawn with a border and is not told apart by its background alone, a disabled option uses `GrayText`,
+  has a 1px border in this mode, the active option takes `Highlight` and `HighlightText` (and opts out of the color adjustment:
+  Chromium draws a plate of the page color behind a forced text, and the text was not seen on it), the selected option
+  keeps a mark drawn with a border, which no other option shows, a disabled option and a disabled field (text, border, arrow) use `GrayText`,
   and the arrow, search, clear and remove icons are drawn with `ButtonText` (an icon drawn as a background or a
   mask would vanish). Tested like the Switch and the Checkbox.
 - **Required and assistive technology notes.** `aria-required="true"` passes through the native attributes to the
@@ -563,8 +569,8 @@ The methods `focus()` and `blur()` are in the API table of the page and have no 
 | Row | Status | Where |
 |---|---|---|
 | WAI-ARIA | test | `tests/Select.test.ts`, `tests/SelectSearch.test.ts`, `tests/SelectMultiple.test.ts` (against the combobox and listbox patterns of the APG: roles, states, keys, axe; see A11y) |
-| Forced colors | test | `e2e/forced-colors.spec.ts` (the Select cases, three engines): the focused field, the panel, the active, selected and disabled options, a tag |
-| IME | test | `tests/SelectSearch.test.ts` (composition events in jsdom: Enter selects nothing, nothing is announced until the end). Not driven in a browser; a real input method is **not checked** |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Select cases, three engines): the focused field, the panel, the active, selected and disabled options, a disabled field, a tag |
+| IME | test | `tests/SelectSearch.test.ts` (composition events in jsdom: Enter selects nothing, nothing is announced until the end, the Enter that Safari sends after the end, the separators); `e2e/select-ime.chromium.spec.ts` (a real composition in Chromium). A real input method is **not checked** |
 | Touch | test | `e2e/select.spec.ts` (emulated touch, three engines): a tap opens, picks and closes, a scroll does not close. A real touch device is **not checked** |
 | Browsers | test | `e2e/select.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: the Select checks (`selectPage` in `scripts/floor/smoke.cjs`): the sizes, the panel under and above the field, a pick, the keys, the search; and the CSS audit |
@@ -764,6 +770,27 @@ The faults and their tests are in `specs/three-views/select/blocks.md`; every ch
   room, so a row of tags that is full is not followed by an empty one; it gets its row when something is typed.
 - **Tags of a small field** draw the tails of the letters (g, p, y) past the line of the text, which is as high as the tag;
   the height of the tag does not change (`internal/tags`, so in DatePicker too).
+
+## Implementation notes (2026-12-25): faults found by a check of the released component
+
+What each one was, its test, and which way of designing tests would have found it (rule 9.1).
+
+| Fault | Test | Would have been found by |
+|---|---|---|
+| Text typed into the search before hydration was lost. It is now taken as one edit, as in Input (`specs/input.md`, "Typed before hydration"): the text stays and the list opens while the user is in the field; when the user has left it, the text is dropped, as on every leaving. | `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way") | states: before and after hydration |
+| Opened again, the list stood at its beginning and not at the selected option: the panel is moved in the page on each opening, which takes the scroll position. | `e2e/select.spec.ts` ("each time the list opens") | states: open, close, open |
+| On a low screen, in a Modal or a Drawer, the end of the list was past the screen and could not be reached. | `e2e/select.spec.ts` ("a low screen") | boundaries: a room lower than `listHeight` |
+| Options that came to an open list were not highlighted, and Enter chose nothing. | `tests/SelectSearch.test.ts` ("options that come later") | states: open and empty, then open with options |
+| A choice or Escape from an input in the panel dropped the focus to the page. | `tests/SelectPopup.test.ts`, `e2e/select.spec.ts` ("the focus comes back") | decision table: where the focus is, by what the list closes |
+| A click on the label of a `FormItem` did not focus a field that does not search. | `tests/Select.test.ts`, `e2e/select.spec.ts` ("the label of a FormItem") | combinations: the ways to name a field, with and without search |
+| WebKit sends a mouse move after a scroll, which gave the highlight back to the option under a resting pointer. A move with the place of the last one after the list has scrolled the highlight into view changes nothing; so does the first move over a list that scrolled as it opened. | `tests/SelectSearch.test.ts`, `e2e/select.spec.ts` ("resting pointer", "pointer rests") | combinations: keyboard and pointer at once |
+| In Safari the Enter that ends a composition comes after its end and chose an option (`keyCode` 229). | `tests/SelectSearch.test.ts` ("IME composition") | states: right after the end of a composition |
+| A separator inside a composition was taken at once and made tags of half-typed syllables. | `tests/SelectSearch.test.ts`, `e2e/select-ime.chromium.spec.ts` | combinations: `tokenSeparators` with a composition |
+| The composition handlers of the consumer were not called. | `tests/SelectSearch.test.ts` | value groups: every handler of the input |
+| `popupRender` without the list and a search with no match threw. | `tests/SelectSearch.test.ts` | combinations: `popupRender` with a search |
+| Forced colors: the text of the active option was a blank box, every option had the bar of a selected one, a disabled field looked like a working one. | `e2e/forced-colors.spec.ts` | value groups: every state, looked at and not only computed |
+| A small field with tags and a `prefix` was 30px high, not 24. | `e2e/select.spec.ts` ("the height of its size") | combinations: size, mode, prefix |
+| Choosing the longest option widened the list by its bold text. | `e2e/select.spec.ts` ("the longest option") | boundaries: the option that sets the width |
 
 ## Dependencies
 

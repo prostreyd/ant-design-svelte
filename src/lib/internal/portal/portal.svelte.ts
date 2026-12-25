@@ -30,21 +30,39 @@ export function resolveContainer<Args extends unknown[]>(container: PortalContai
  * ```
  */
 export function portal(target: () => HTMLElement | null | undefined): Attachment<HTMLElement> {
-  return (element) => {
-    let placed: HTMLElement | null = null;
-    const place = (next: HTMLElement | null | undefined) => {
-      if (!next) {
-        placed = null;
-      } else if (placed !== next) {
-        next.appendChild(element);
-        placed = next;
-      }
-    };
-    // The first placement is made now, not in an effect: an effect of the owner that runs after this attachment (it opens a
-    // layer and puts everything outside it out of reach) has to find the element where it will stay.
-    place(untrack(target));
-    // The attachment runs once; the nested effect is the one that follows `target`.
-    $effect(() => place(target()));
-    return () => element.remove();
+  return createPortal(target).attach;
+}
+
+/**
+ * The same for an owner that goes on with the element after the move: `move` makes the move now if it is still to come. A
+ * move takes the scroll position from everything in the element, so the owner calls it before it places and scrolls.
+ */
+export function createPortal(target: () => HTMLElement | null | undefined): { attach: Attachment<HTMLElement>; move: () => void } {
+  let element: HTMLElement | null = null;
+  let placed: HTMLElement | null = null;
+  const move = () => {
+    const next = target();
+    if (!next) {
+      placed = null;
+    } else if (element && placed !== next) {
+      next.appendChild(element);
+      placed = next;
+    }
+  };
+  return {
+    move,
+    attach: (node) => {
+      element = node;
+      placed = null;
+      // The first placement is made now, not in an effect: an effect of the owner that runs after this attachment (it opens a
+      // layer and puts everything outside it out of reach) has to find the element where it will stay.
+      untrack(move);
+      // The attachment runs once; the nested effect is the one that follows `target`.
+      $effect(move);
+      return () => {
+        node.remove();
+        element = null;
+      };
+    }
   };
 }

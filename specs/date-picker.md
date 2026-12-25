@@ -348,6 +348,15 @@ is in `internal/picker-core` holds for `TimePicker` and `TimeRangePicker` too.
 - **Not changed.** A panel with a time is 510 to 560px high on a phone; with less room above and under the field the page scrolls
   to the rest of it. A range with seconds does not fit a field at 320 and 390px: a format without seconds does.
 
+## Implementation notes (2026-12-25)
+
+- **The columns at the chosen time on every opening.** Opened a second time, they stood at their beginning: the panel is moved in the
+  page on each opening, which takes the scroll position from the columns (`specs/overlay.md`, P6). Test: `e2e/date-picker.spec.ts`
+  ("each time the panel opens").
+- **Typed before hydration.** A text typed into the field before the scripts ran is taken as one edit, as in Input (`specs/input.md`,
+  "Typed before hydration"): while the user is in the field it stays there and the panel opens; when the user has left, a valid text
+  becomes the value (a range: both ends, as one change). Before, it was lost. Tests: `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way").
+
 ## Dependencies
 
 | What | How | State |

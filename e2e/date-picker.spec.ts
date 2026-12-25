@@ -337,6 +337,15 @@ test.describe('a time (T1 to T4, A4)', () => {
     expect((await box(dialog(page).locator('.ads-picker-footer'))).width).toBeCloseTo(calendar.width + time.width, 0);
   });
 
+  test('T1: the columns stand at the chosen time each time the panel opens, not only the first one', async ({ page }) => {
+    for (let opening = 1; opening <= 3; opening++) {
+      await page.getByTestId('moment').click();
+      for (const name of ['Hour', 'Minute', 'Second']) await expect.poll(() => offset(page, name), { message: `${name}, opening ${opening}` }).toBe(0);
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden();
+    }
+  });
+
   test('T1: the last number of a column can stand at its top', async ({ page }) => {
     await page.getByTestId('moment').click();
     await column(page, 'Hour').getByRole('option', { name: '23', exact: true }).click();

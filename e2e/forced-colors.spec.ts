@@ -212,13 +212,57 @@ test.describe('Select in forced colors', () => {
     expect(await computed(active, 'color')).not.toBe(await computed(plain, 'color'));
     expect(await computed(plain, 'background-color')).not.toBe(await computed(active, 'background-color'));
     expect(await computed(options.nth(3), 'color')).not.toBe(await computed(plain, 'color'));
+    // No option is selected yet: there is a bar on none of them.
+    expect(await computed(plain, 'border-inline-start-color')).toBe(canvas);
     await page.keyboard.press('Escape');
     await page.getByTestId('set-sad').click();
     await page.getByTestId('single').click();
     const selected = panelOf(page).getByRole('option').nth(1);
     const unselected = panelOf(page).getByRole('option').nth(2);
-    expect(await computed(selected, 'border-inline-start-color')).not.toBe(await computed(unselected, 'border-inline-start-color'));
+    // The selected option is highlighted as the list opens: its bar is seen on the highlight, and so is its mark.
+    expect(await computed(selected, 'border-inline-start-color')).not.toBe(await computed(selected, 'background-color'));
     expect(await computed(selected, 'border-inline-start-width')).toBe('3px');
+    await page.keyboard.press('ArrowDown');
+    await expect(unselected).toHaveClass(/ads-select-option-active/);
+    expect(await computed(selected, 'border-inline-start-color')).not.toBe(canvas);
+    expect(await computed(unselected, 'border-inline-start-color')).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('the text of the highlighted option is seen: it is opted out of the backplate of the browser', async ({ page }) => {
+    await page.getByTestId('single').click();
+    // Chromium paints a page-colored plate behind a forced text; on it a text of that color is a blank box, with no edges of letters.
+    const area = (await panelOf(page).getByRole('option').nth(0).locator('.ads-select-option-content').boundingBox())!;
+    const picture = (await page.screenshot({ clip: { ...area, width: 40 } })).toString('base64');
+    const shades = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      return new Set(new Uint32Array(context.getImageData(0, 0, image.width, image.height).data.buffer)).size;
+    }, picture);
+    expect(shades).toBeGreaterThan(8);
+  });
+
+  test('a disabled field is gray: its text, its border and its arrow', async ({ page }) => {
+    const gray = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.color = 'GrayText';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    for (const id of ['disabled-select', 'disabled-multi']) {
+      const root = rootOf(page.getByTestId(id));
+      expect(await computed(root, 'border-top-color'), id).toBe(gray);
+      expect(await computed(root.locator('.ads-select-item, .ads-select-tag-text').first(), 'color'), id).toBe(gray);
+      expect(await computed(root.locator('.ads-select-suffix'), 'color'), id).toBe(gray);
+    }
+    expect(await computed(rootOf(page.getByTestId('size-medium')), 'border-top-color')).not.toBe(gray);
   });
 
   test('a tag is outlined, so it is a visible chip without its background', async ({ page }) => {

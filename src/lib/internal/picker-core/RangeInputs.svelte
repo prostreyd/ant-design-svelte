@@ -5,6 +5,7 @@
    */
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
+  import { onceBound } from '../earlyEdit.svelte.js';
   import Icon from '../icons/Icon.svelte';
   import { classList } from '../semantic.js';
   import PickerInput from './PickerInput.svelte';
@@ -22,11 +23,20 @@
   }
 
   let { marked, separator, input, element, onelement }: Props = $props();
+
+  const fields = $state<PickerInput[]>([]);
+
+  // What was typed before hydration goes to the ends in the order of the user: the one that has the focus was the last.
+  onceBound(() => {
+    const edited = ([0, 1] as const).filter((end) => fields[end].edited());
+    if (edited.length === 2 && element(0) === document.activeElement) edited.reverse();
+    edited.forEach((end, index) => fields[end].takeEarly(index === edited.length - 1));
+  });
 </script>
 
 {#snippet endInput(end: End)}
   <span class={classList('ads-picker-end', marked === end && 'ads-picker-end-active')}>
-    <PickerInput {...input(end)} bind:element={() => element(end), (node) => onelement(end, node)} />
+    <PickerInput bind:this={fields[end]} paired {...input(end)} bind:element={() => element(end), (node) => onelement(end, node)} />
   </span>
 {/snippet}
 

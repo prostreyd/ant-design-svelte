@@ -1,6 +1,8 @@
 <script lang="ts">
   /* An input of a picker field: it takes the font and the line of the frame around it (PickerField). */
   import type { HTMLInputAttributes } from 'svelte/elements';
+  import { EARLY_ATTRIBUTE, earlyMark } from '../early.js';
+  import { createEarlyEdit, onceBound } from '../earlyEdit.svelte.js';
   import { classList } from '../semantic.js';
 
   type Props = HTMLInputAttributes & {
@@ -10,16 +12,28 @@
      * it takes the focus, so the value is also given as a description (specs/date-picker.md, D10).
      */
     description?: string;
+    /** One of two fields: the one around them gives what was typed before hydration to both (RangeInputs). */
+    paired?: boolean;
   };
 
-  let { element = $bindable(), class: customClass, description = '', 'aria-describedby': describedby, ...rest }: Props = $props();
+  let { element = $bindable(), class: customClass, description = '', paired = false, value, 'aria-describedby': describedby, ...rest }: Props = $props();
 
   const uid = $props.id();
+
+  // What was typed before hydration (specs/date-picker.md, "Typed before hydration").
+  const early = createEarlyEdit(uid, () => element);
+  // svelte-ignore state_referenced_locally
+  if (!paired) onceBound(early.take);
+
+  /** Whether something was typed before hydration and is not taken yet. */
+  export const edited = () => early.text !== undefined;
+  export const takeEarly = early.take;
+
   const descriptionId = `${uid}-value`;
   const describedBy = $derived([describedby, description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined);
 </script>
 
-<input {...rest} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
+<input {...rest} {...{ [EARLY_ATTRIBUTE]: earlyMark(uid) }} value={early.text ?? value} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
 
 <style>
   .ads-picker-input {

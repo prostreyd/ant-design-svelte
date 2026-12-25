@@ -309,6 +309,64 @@ describe('Select search: IME composition', () => {
   });
 });
 
+describe('Select search: IME composition and what the application hears of it', () => {
+  it('the Enter that ends a composition in Safari (after compositionend, keyCode 229) selects nothing', async () => {
+    const user = userEvent.setup();
+    const onchange = vi.fn();
+    render(Select, { props: { ...named, showSearch: true, options: ['東京', '東京都'], onchange } });
+    await user.click(input());
+    await fireEvent.compositionStart(input());
+    await typeText('東京');
+    await fireEvent.compositionEnd(input());
+    await fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(onchange).not.toHaveBeenCalled();
+    await fireEvent.keyDown(input(), { key: 'Enter', keyCode: 13 });
+    expect(onchange.mock.calls).toEqual([['東京', { value: '東京', label: '東京' }]]);
+  });
+
+  it('a separator splits nothing during a composition; the text is split when it ends', async () => {
+    const user = userEvent.setup();
+    const onchange = vi.fn();
+    render(Select, { props: { ...named, mode: 'tags', tokenSeparators: [' '], options: [], onchange } });
+    await user.click(input());
+    await fireEvent.compositionStart(input());
+    for (const text of ['ni', 'ni ', 'ni hao']) await typeText(text);
+    expect(onchange).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('ni hao');
+    await fireEvent.compositionEnd(input());
+    expect(onchange.mock.calls.map(([value]) => value)).toEqual([['ni', 'hao']]);
+    expect(input()).toHaveValue('');
+  });
+
+  it('a composition that ends without a separator, or in a single field, leaves the text', async () => {
+    const user = userEvent.setup();
+    const onchange = vi.fn();
+    const { rerender } = render(Select, { props: { ...named, mode: 'tags', tokenSeparators: [' '], options: [], onchange } });
+    await user.click(input());
+    await fireEvent.compositionStart(input());
+    await typeText('你好');
+    await fireEvent.compositionEnd(input());
+    expect(input()).toHaveValue('你好');
+    await rerender({ mode: 'default', showSearch: true });
+    await fireEvent.compositionStart(input());
+    await typeText('你 好');
+    await fireEvent.compositionEnd(input());
+    expect(input()).toHaveValue('你 好');
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('oncompositionstart and oncompositionend of the application are called', async () => {
+    const oncompositionstart = vi.fn();
+    const oncompositionend = vi.fn();
+    render(Select, { props: { ...searching, oncompositionstart, oncompositionend } });
+    await fireEvent.compositionStart(input());
+    expect(oncompositionstart).toHaveBeenCalledTimes(1);
+    expect(oncompositionend).not.toHaveBeenCalled();
+    await fireEvent.compositionEnd(input());
+    expect(oncompositionend).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Select search: the announcement of the number of matches', () => {
   const settle = async () => {
     vi.advanceTimersByTime(300);
@@ -408,6 +466,18 @@ describe('Select search: the announcement of the number of matches', () => {
     await typeText('zzz');
     await settle();
     expect(live().textContent).toBe('No data');
+  });
+
+  it('a popupRender that does not draw the list: a search without a match announces no results', async () => {
+    vi.useFakeTimers();
+    const popupRender = createRawSnippet(() => ({ render: () => '<i>Loading</i>' }));
+    // The announcement is drawn with the list, so here it is only that nothing fails when the time comes to write it.
+    const resultsText = vi.fn((count: number) => `${count} results`);
+    render(Select, { props: { ...searching, popupRender, resultsText } });
+    await fireEvent.mouseDown(input());
+    await typeText('zzz');
+    await settle();
+    expect(resultsText.mock.calls).toEqual([[0]]);
   });
 
   it('during an IME composition nothing is written until the composition ends', async () => {
@@ -736,6 +806,45 @@ describe('Select keyboard: a field that searches', () => {
   });
 });
 
+describe('Select keyboard: the highlight and options that come later', () => {
+  it('the options come while the list is open: the first one is highlighted and Enter selects it', async () => {
+    const user = userEvent.setup();
+    const onchange = vi.fn();
+    const props = { ...named, showSearch: true, filterOption: false as const, onchange };
+    const { rerender } = render(Select, { props: { ...props, options: [] as typeof OPTIONS } });
+    await user.click(input());
+    await user.keyboard('a');
+    expect(activeOption()).toBeUndefined();
+    await rerender({ ...props, options: OPTIONS });
+    expect(activeOption()).toHaveTextContent('Alpha');
+    await user.keyboard('{Enter}');
+    expect(onchange.mock.calls).toEqual([['a', OPTIONS[0]]]);
+  });
+
+  it('they come to a field with a value: the selected one is highlighted; without defaultActiveFirstOption and a value none is', async () => {
+    const user = userEvent.setup();
+    const first = render(Select, { props: { ...named, value: 'b', options: [] as typeof OPTIONS } });
+    await user.click(combobox());
+    await first.rerender({ options: OPTIONS });
+    expect(activeOption()).toHaveTextContent('Beta');
+    first.unmount();
+    const second = render(Select, { props: { ...named, options: [] as typeof OPTIONS, defaultActiveFirstOption: false } });
+    await user.click(combobox());
+    await second.rerender({ options: OPTIONS });
+    expect(optionTexts()).toHaveLength(OPTIONS.length);
+    expect(activeOption()).toBeUndefined();
+  });
+
+  it('after a tag of its own the first option of the whole list is highlighted', async () => {
+    const user = userEvent.setup();
+    render(Select, { props: { ...named, mode: 'tags', options: OPTIONS } });
+    await user.click(input());
+    await user.keyboard('zzz{Enter}');
+    expect(optionTexts()).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
+    expect(activeOption()).toHaveTextContent('Alpha');
+  });
+});
+
 describe('Select keyboard: the highlight and the pointer', () => {
   it('moving the pointer over an option highlights it; a disabled option is not highlighted; the same option is left alone', async () => {
     const user = userEvent.setup();
@@ -768,6 +877,41 @@ describe('Select keyboard: the highlight and the pointer', () => {
     expect(scrollTop).toBe(96);
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}');
     expect(scrollTop).toBe(0);
+  });
+
+  it('a mouse move that WebKit sends after such a scroll, with the pointer where it was, moves nothing; a real one does', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, index) => ({ value: index, label: `Item ${index}` }));
+    render(Select, { props: { ...named, options: many, listHeight: 96 } });
+    await user.click(combobox());
+    const list = listbox()!;
+    let scrollTop = 0;
+    Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => scrollTop, set: (next: number) => (scrollTop = next) });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 96 });
+    options().forEach((option, index) => {
+      Object.defineProperty(option, 'offsetTop', { configurable: true, value: index * 32 });
+      Object.defineProperty(option, 'offsetHeight', { configurable: true, value: 32 });
+    });
+    const at = { clientX: 20, clientY: 80 };
+    await fireEvent.mouseMove(options()[2], at);
+    expect(activeOption()).toHaveTextContent('Item 2');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(scrollTop).toBe(64);
+    // Twice: the browser may send it more than once.
+    await fireEvent.mouseMove(options()[5], at);
+    await fireEvent.mouseMove(options()[5], at);
+    expect(activeOption()).toHaveTextContent('Item 4');
+    await fireEvent.mouseMove(options()[5], { clientX: 20, clientY: 81 });
+    expect(activeOption()).toHaveTextContent('Item 5');
+    // The next opening scrolls to the selected option: the first move after it may be the browser's, the second is not.
+    await user.keyboard('{Enter}');
+    scrollTop = 0;
+    await user.keyboard('{Enter}');
+    expect(scrollTop).toBe(96);
+    await fireEvent.mouseMove(options()[3], at);
+    expect(activeOption()).toHaveTextContent('Item 5');
+    await fireEvent.mouseMove(options()[3], { clientX: 20, clientY: 81 });
+    expect(activeOption()).toHaveTextContent('Item 3');
   });
 
   it('a highlighted option that is already in view does not scroll the list', async () => {

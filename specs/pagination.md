@@ -401,3 +401,8 @@ The two fields therefore differ on the last page: `999` reports in the quick jum
 Decided by the maintainer after a comparison (public demos and packages run as black boxes, 320 to 768 px): at 320 px with 999 999 pages the "next" control of ours
 was 50 px past the screen, and the large size of React 6.7.4 84 px. A long total that does not fit beside the pages in one line now takes a line of its own. The cost: going to a
 page with longer numbers may add a line. Tests: `e2e/room.spec.ts`.
+
+## Implementation notes (2026-12-25): typed before hydration
+
+A number typed into the jumper or the field of the simple form before the scripts ran stays while the user is in the field, and leads to its page when the user
+has left it, as any other (`specs/input.md`, "Typed before hydration"). Before, it was lost. Tests: `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts`.

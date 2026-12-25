@@ -12,9 +12,18 @@ export function earlyMark(uid: string): string | undefined {
   return typeof document === 'undefined' ? `${uid}-early` : undefined;
 }
 
+/** The attribute that marks the control itself, where the component does not draw the element around it. */
+export const EARLY_ATTRIBUTE = 'data-ads-early';
+
 /** The control that the server rendered for this component; nothing on a server and in a component that is not being hydrated. */
 function serverControl<T extends Element>(uid: string): T | undefined {
   if (typeof document === 'undefined') return undefined;
+  const own = document.querySelector<T>(`[${EARLY_ATTRIBUTE}="${uid}-early"]`);
+  if (own) {
+    // Hydration leaves an attribute it does not know of.
+    own.removeAttribute(EARLY_ATTRIBUTE);
+    return own;
+  }
   const around = document.getElementById(`${uid}-early`);
   // A direct child: a prefix of the consumer may hold a control of its own.
   return ([...(around?.children ?? [])].find((child) => child.matches('input, textarea')) as T | undefined) ?? undefined;

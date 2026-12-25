@@ -71,6 +71,7 @@
       class={classList(
         'ads-message-list-content',
         stacked && 'ads-message-stack',
+        collapsed && 'ads-message-pile',
         piled && 'ads-message-piled',
         settings.classNames.listContent
       )}
@@ -107,5 +108,11 @@
     display: grid;
     justify-items: center;
     align-items: start;
+  }
+
+  /* A layer of its own for the icons of a pile, collapsed or open: WebKit keeps the mask of an icon at the size it had in the pile, and cut
+     its edge off when the pile opened (as in Notification). */
+  .ads-message-list-content.ads-message-pile :global(.ads-message-svg:not(.ads-message-svg-loading)) {
+    will-change: transform;
   }
 </style>

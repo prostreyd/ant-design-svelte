@@ -9,6 +9,8 @@
   import Popup from '../internal/popup/Popup.svelte';
   import { clickable } from '../internal/clickable.js';
   import { getCompact, setCompact } from '../internal/compact/context.js';
+  import { earlyMark } from '../internal/early.js';
+  import { createEarlyEdit, onceBound } from '../internal/earlyEdit.svelte.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
   import SelectionTags from '../internal/tags/SelectionTags.svelte';
@@ -135,6 +137,10 @@
   // In a compact block (specs/space.md) the field is joined; what is written beside it or in its list is not.
   const compact = getCompact();
   setCompact(undefined);
+  // What was typed into the search before hydration (specs/select.md, "Typed before hydration").
+  const early = createEarlyEdit(uid, () => combobox);
+  onceBound(early.take);
+
   const comboboxId = $derived(id ?? `${uid}-combobox`);
   const listId = `${uid}-listbox`;
   const valueId = `${uid}-value`;
@@ -263,12 +269,21 @@
     activeValue = visibleEntries[index].value;
   }
 
+  // WebKit sends a mouse move of its own some time after the list scrolled under a pointer that rests on it. It has the
+  // place of the last real one, and must not take the highlight back from the arrow keys.
+  let pointerAt = '';
+  let scrolledUnder = false;
+  let pointerRests = false;
+
   // The highlight follows the list: while the list is open one option is highlighted whenever there is one to
   // highlight, and it is forgotten when the list closes. A list that changed keeps the highlighted option when
-  // it is still there.
+  // it is still there. A list that had nothing to highlight is asked again when its options change.
   $effect(() => {
+    void visibleEntries;
     if (!popupOpen) {
       activeValue = undefined;
+      pointerAt = '';
+      scrolledUnder = false;
       return;
     }
     if (activeIndex !== -1) return;
@@ -280,21 +295,38 @@
 
   let listElement: HTMLElement | null = $state(null);
 
+  /**
+   * Before the options hear of the move: whether it is one that only the scroll has made. The first move over a list that
+   * scrolled as it opened has nothing to compare with, and is taken for such a one.
+   */
+  function handleListMouseMove(event: MouseEvent): void {
+    const at = `${event.clientX} ${event.clientY}`;
+    pointerRests = scrolledUnder && (pointerAt === '' || at === pointerAt);
+    scrolledUnder = pointerRests;
+    pointerAt = at;
+  }
+
+  function scrollListTo(list: HTMLElement, top: number): void {
+    if (list.scrollTop === top) return;
+    list.scrollTop = top;
+    scrolledUnder = true;
+  }
+
   /** Scrolls the list so that the highlighted option is in view (a browser does not do this for `aria-activedescendant`). */
   function scrollToActive(): void {
     const list = listElement;
     const index = untrack(() => activeIndex);
     if (!list || index < 0) return;
     if (index === 0) {
-      list.scrollTop = 0;
+      scrollListTo(list, 0);
       return;
     }
     // The option is in the list: both are drawn from the same `visibleEntries`, in the same update.
     const element = list.querySelector(`[id="${optionId(index)}"]`) as HTMLElement;
     const top = element.offsetTop;
     const bottom = top + element.offsetHeight;
-    if (top < list.scrollTop) list.scrollTop = top;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    if (top < list.scrollTop) scrollListTo(list, top);
+    else if (bottom > list.scrollTop + list.clientHeight) scrollListTo(list, bottom - list.clientHeight);
   }
 
   $effect(() => {
@@ -308,6 +340,10 @@
   // each change of what the list shows, and once more in the next frame, when the layout has settled. A list that is
   // wrongly taken for one that does not scroll lets the wheel through at its end, which does no harm.
   let listScrolls = $state(false);
+  // What the panel holds besides the list (its padding, the content of `popupRender`), in px. The list leaves room for it
+  // when the screen is low; the start is the padding of a panel with nothing else.
+  let popup: HTMLElement | undefined = $state();
+  let aroundList = $state(8);
   $effect(() => {
     void visibleNodes;
     void popupOpen;
@@ -317,7 +353,11 @@
       listScrolls = false;
       return;
     }
-    const measure = () => (listScrolls = list.scrollHeight > list.clientHeight);
+    const measure = () => {
+      listScrolls = list.scrollHeight > list.clientHeight;
+      // A panel that is not shown yet has no height.
+      if (popup?.offsetHeight) aroundList = popup.offsetHeight - list.offsetHeight;
+    };
     measure();
     const frame = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(frame);
@@ -330,6 +370,12 @@
     if (open === next) return;
     open = next;
     onopenchange?.(next);
+  }
+
+  /** Closes the list on a choice or a dismissal. The focus goes back to the field from an input in the panel (`popupRender`). */
+  function closeList(): void {
+    setOpen(false);
+    if (!popupOpen && panel?.matches(':focus-within')) combobox?.focus();
   }
 
   // Called by the handlers of a field that is not disabled (a disabled field handles nothing).
@@ -375,7 +421,7 @@
         onselect?.(entry.value, entry.data);
         onchange?.(entry.value, entry.data);
       }
-      setOpen(false);
+      closeList();
       return;
     }
     if (selected.includes(entry.value)) removeValue(entry.value);
@@ -466,23 +512,24 @@
     else openList();
   }
 
-  // A `<div>` is not labelable, so a `<label for>` does not name it. The labels that point at the field are found
-  // and the field refers to them by `aria-labelledby`; a click on one focuses the field.
+  // A `<div>` is not labelable, so a `<label for>` does not name it. The labels that point at the field are found, a
+  // click on one focuses the field, and unless the field has a name of its own it refers to them by `aria-labelledby`.
   let labelIds = $state<string | undefined>(undefined);
   const labelClicks: HTMLElement[] = [];
   const focusFromLabel = () => combobox?.focus();
 
   function findLabels(): void {
-    if (searchable || ariaLabel || ariaLabelledby || !id || !root) return;
+    if (searchable || !id || !root) return;
+    const named = Boolean(ariaLabel || ariaLabelledby);
     const found = [...root.ownerDocument.querySelectorAll('label')].filter((label) => label.htmlFor === id);
     found.forEach((label, index) => {
-      if (!label.id) label.id = `${uid}-label-${index}`;
+      if (!named && !label.id) label.id = `${uid}-label-${index}`;
       if (!labelClicks.includes(label)) {
         label.addEventListener('click', focusFromLabel);
         labelClicks.push(label);
       }
     });
-    labelIds = found.length > 0 ? found.map((label) => label.id).join(' ') : undefined;
+    labelIds = !named && found.length > 0 ? found.map((label) => label.id).join(' ') : undefined;
   }
 
   onMount(() => {
@@ -531,7 +578,8 @@
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }): void {
     onkeydown?.(event);
     oninputkeydown?.(event);
-    if (disabled || composing || event.isComposing || event.ctrlKey || event.metaKey) return;
+    // 229: the key belonged to an IME. Safari sends the Enter that ends a composition after it, no longer marked as composing.
+    if (disabled || composing || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) return;
     const key = event.key;
     const modified = event.altKey;
 
@@ -612,16 +660,32 @@
     }
   }
 
+  /** `multiple` and `tags`: turns a text with a separator into values. Returns whether it did. */
+  function splitInput(input: HTMLInputElement): boolean {
+    if (!multi || !hasSeparator(input.value, tokenSeparators)) return false;
+    commitTokens(input.value);
+    // The state may already hold what is left (an empty text), so the field is written back from it.
+    input.value = searchValue;
+    return true;
+  }
+
+  function handleCompositionStart(event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }): void {
+    rest.oncompositionstart?.(event);
+    composing = true;
+  }
+
+  function handleCompositionEnd(event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }): void {
+    rest.oncompositionend?.(event);
+    composing = false;
+    splitInput(event.currentTarget);
+  }
+
   function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
     oninput?.(event);
     const input = event.currentTarget;
     const text = input.value;
-    if (multi && hasSeparator(text, tokenSeparators)) {
-      commitTokens(text);
-      // The state may already hold what is left (an empty text), so the field is written back from it.
-      input.value = searchValue;
-      return;
-    }
+    // A separator inside a composition may be a part of it (the space between two syllables).
+    if (!composing && splitInput(input)) return;
     updateSearch(text);
     navigated = false;
     setActive(entryFor('default'));
@@ -644,11 +708,11 @@
       return;
     }
     // After the list stopped changing, so a fast typist hears the last number only. The empty-result text is read
-    // from its element (it can be a snippet); with no result that element is drawn in the same update.
+    // from its element (it can be a snippet); a `popupRender` that does not draw the list has none, and the number is said.
     const timer = setTimeout(
       () =>
         (announcement =
-          count === 0 ? emptyElement!.textContent!.trim() : (resultsText ?? lang?.resultsText ?? defaultResultsText)(count)),
+          count === 0 && emptyElement ? emptyElement.textContent!.trim() : (resultsText ?? lang?.resultsText ?? defaultResultsText)(count)),
       300
     );
     return () => clearTimeout(timer);
@@ -834,12 +898,16 @@
     use:clickable
     onclick={() => selectEntry(entry)}
     onmousemove={() => {
-      if (activeValue === entry.value || isDisabled) return;
+      if (pointerRests || activeValue === entry.value || isDisabled) return;
       navigated = true;
       activeValue = entry.value;
     }}
   >
-    <span class="ads-select-option-content">
+    <!-- The selected option is bold: a text keeps the room for that in every option (`data-text`). -->
+    <span
+      class="ads-select-option-content"
+      data-text={optionRender || entry.children || typeof entry.label === 'function' ? undefined : entry.text}
+    >
       {#if optionRender}
         {@render optionRender(entry.data, index)}
       {:else if entry.children}
@@ -871,9 +939,10 @@
     aria-label={ariaLabel}
     aria-labelledby={listLabelledBy}
     class={classList('ads-select-list', classNames?.list)}
-    style={styleText(`max-height: ${resolved.listHeight}px`, styles?.list)}
+    style={styleText(`max-height: min(${resolved.listHeight}px, max(120px, calc(var(--ads-popup-available-height, 100vh) - ${aroundList}px)))`, styles?.list)}
     data-scrollable={listScrolls ? '' : undefined}
     bind:this={listElement}
+    onmousemovecapture={handleListMouseMove}
     onscroll={onpopupscroll}
   >
     {#each visibleNodes as node, nodeIndex (nodeIndex)}
@@ -947,21 +1016,21 @@
   <div class={classList('ads-select-content', classNames?.content)} style={styleText(styles?.content)}>
     {#if searchable}
       {@render selection()}
-      <span class={classList('ads-select-search', idleSearch && 'ads-select-search-idle')} data-value={searchValue}>
+      <span id={earlyMark(uid)} class={classList('ads-select-search', idleSearch && 'ads-select-search-idle')} data-value={early.text ?? searchValue}>
         <input
           {...rest}
           {...comboboxAttrs}
           bind:this={combobox}
           type="text"
-          value={searchValue}
+          value={early.text ?? searchValue}
           {disabled}
           {tabindex}
           {autocomplete}
           autocapitalize="off"
           spellcheck="false"
           oninput={handleInput}
-          oncompositionstart={() => (composing = true)}
-          oncompositionend={() => (composing = false)}
+          oncompositionstart={handleCompositionStart}
+          oncompositionend={handleCompositionEnd}
         />
       </span>
       <span hidden id={valueId}>{selectedText}</span>
@@ -1007,12 +1076,13 @@
 </div>
 
 <Popup
-  bind:open={() => popupOpen, setOpen}
+  bind:open={() => popupOpen, closeList}
   bind:panel
   anchor={root ?? null}
   placement={resolved.placement}
   matchWidth={popupMatchSelectWidth}
   adjustAlign
+  fit
   {container}
   layer="dropdown"
   preventBlur
@@ -1021,6 +1091,7 @@
   <div
     class={classList('ads-select-popup', classNames?.popup)}
     style={styleText(styles?.popup)}
+    bind:this={popup}
     onfocusout={handleFocusOut}
   >
     {#if popupRender}
@@ -1272,6 +1343,11 @@
 
   .ads-select-prefix {
     margin-inline-end: var(--ads-input-gap);
+  }
+
+  /* Beside tags the row is as high as a tag, which can be less than a line of text (the small size). */
+  .ads-select-multiple .ads-select-prefix {
+    line-height: min(calc(var(--_fs) * var(--_lh)), var(--_tag-h));
   }
 
   .ads-select-content {
@@ -1575,6 +1651,16 @@
     white-space: nowrap;
   }
 
+  /* An invisible bold copy of the text, of no height: the list is as wide as it will be with this option selected. */
+  .ads-select-option-content[data-text]::after {
+    content: attr(data-text);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    font-weight: var(--ads-select-selected-font-weight);
+    visibility: hidden;
+  }
+
   /* The slot of the mark is always there, so a selection never changes the width of the list. */
   .ads-select-option-state {
     display: flex;
@@ -1660,12 +1746,24 @@
       outline-offset: 1px;
     }
 
+    .ads-select-disabled {
+      border-color: GrayText;
+    }
+
+    .ads-select-disabled,
+    .ads-select-disabled .ads-select-placeholder,
+    .ads-select-single.ads-select-disabled .ads-select-selector-empty,
+    .ads-select-disabled .ads-select-suffix {
+      color: GrayText;
+    }
+
     .ads-select-popup {
       border: 1px solid CanvasText;
     }
 
+    /* The bar has the color of the panel: a transparent border would be painted as the bar of a selected option. */
     .ads-select-option {
-      border-inline-start: 3px solid transparent;
+      border-inline-start: 3px solid Canvas;
       padding-inline-start: calc(var(--ads-select-option-padding-inline) - 3px);
     }
 
@@ -1673,7 +1771,11 @@
       border-inline-start-color: CanvasText;
     }
 
+    /* Chromium puts a plate of the page color behind a forced text, on which this text would not be seen. With no color
+       forced, a transparent bar stays one. */
     .ads-select-option-active {
+      forced-color-adjust: none;
+      border-inline-start-color: transparent;
       background-color: Highlight;
       color: HighlightText;
     }

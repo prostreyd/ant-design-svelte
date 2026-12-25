@@ -2,10 +2,11 @@
   import { joinClass, joinClassNames, joinStyle, joinStyles, type PresetLook } from '../internal/config/look.js';
   import { readConfig } from '../internal/config/context.svelte.js';
   import { pick } from '../internal/config/merge.js';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { RadioValue, RadioButtonProps } from './types.js';
   import { getRadioGroup } from './context.js';
   import { isNone } from './options.js';
+  import { earlyChecked, earlyMark } from '../internal/early.js';
   import { isProduction } from '../internal/env.js';
   import { classList, styleText } from '../internal/semantic.js';
 
@@ -46,6 +47,18 @@
   });
 
   let input: HTMLInputElement | undefined = $state();
+
+  // Before the first render: a radio the user chose in the HTML of the server stays chosen, and is taken as a choice once the component
+  // listens (specs/radio.md, "Chosen before hydration"). The one that lost the mark to it sends nothing, as always; its group knows the
+  // choice, and outside of one its own state follows.
+  const uid = $props.id();
+  let early = $state(earlyChecked(uid));
+  onMount(() => {
+    if (early === undefined) return;
+    if (early) input?.dispatchEvent(new Event('change', { bubbles: true }));
+    else if (!member) checked = false;
+    early = undefined;
+  });
 
   const isChecked = $derived(member ? group!.isChecked(value as RadioValue) : checked);
   const isDisabled = $derived(disabled || Boolean(group?.disabled));
@@ -123,13 +136,13 @@
   order and forms come from the platform. The input covers the whole button, invisible except for its focus
   ring, which it draws itself (no `:has()`, so the ring needs no newer engine).
 -->
-<label class={rootClass} style={rootStyle} {title}>
+<label id={earlyMark(uid)} class={rootClass} style={rootStyle} {title}>
   <input
     {...rest}
     bind:this={input}
     type="radio"
     class="ads-radio-button-input"
-    checked={isChecked}
+    checked={early ?? isChecked}
     disabled={isDisabled}
     name={inputName}
     form={inputForm ?? rest.form}

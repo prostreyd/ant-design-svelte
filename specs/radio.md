@@ -611,3 +611,9 @@ Browser (Playwright, `e2e/radio.spec.ts`, three engines):
 
 - The radio, the button and the group are never wider than their place, and a word longer than it breaks (`e2e/labels.spec.ts`).
 - The chosen button opts out of the color adjustment in forced colors: the system drew a plate behind the text over the selection color.
+
+## Implementation notes (2026-12-25): chosen before hydration
+
+A radio chosen in the HTML of a server stays chosen while the page hydrates and is then taken as one choice: the state, the group and `onchange` get it, and
+a parent can refuse it (as in Checkbox, `specs/checkbox.md`, "Checked before hydration"). Before, the choice was lost. Tests: `tests/earlyEdit.test.ts`,
+`docs/e2e/site.spec.ts`.

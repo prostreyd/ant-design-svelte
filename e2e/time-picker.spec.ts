@@ -151,6 +151,18 @@ test.describe('the columns (T2, T3)', () => {
     await expect.poll(() => focused(page)).toBe('Hour 04');
   });
 
+  test('T2: the columns stand at the chosen time each time the panel opens, not only the first one', async ({ page }) => {
+    for (const id of ['chosen', 'size-medium', 'range-medium']) {
+      for (let opening = 1; opening <= 3; opening++) {
+        await page.getByTestId(id).first().click();
+        const names = id === 'range-medium' ? ['Hour'] : ['Hour', 'Minute'];
+        for (const name of names) await expect.poll(() => offset(page, name), { message: `${id}, ${name}, opening ${opening}` }).toBe(0);
+        await page.keyboard.press('Escape');
+        await expect(dialog(page)).toBeHidden();
+      }
+    }
+  });
+
   test('T2: AM and PM both stay in view, whichever is chosen', async ({ page }) => {
     await page.getByTestId('twelve').click();
     const list = column(page, 'AM or PM');

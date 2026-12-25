@@ -606,3 +606,8 @@ checked: a real screen reader other than Orca, a real touch device, a real Safar
 - API inspired by Ant Design (MIT); the implementation is original for Svelte. The text above is paraphrased from the
   public documentation and changelogs and from measurements of the public demos; no code and no documentation text is
   copied.
+
+## Implementation notes (2026-12-25)
+
+- **The icons of a pile.** WebKit cut the edge off an icon when a pile opened: it kept the mask at the size the icon had in the pile. The icons of a pile have a
+  layer of their own, as in `Notification`. Test: `docs/e2e/site.spec.ts` ("the icons of a pile").

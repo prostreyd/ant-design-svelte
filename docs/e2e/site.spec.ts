@@ -1029,12 +1029,87 @@ test.describe('a page whose scripts are still on the way', () => {
       await expect(label).toHaveClass(were[index] ? /^(?!.*ads-checkbox-checked)/ : /ads-checkbox-checked/);
     }
   });
+
+  test('a Radio, alone, in a group and as a button, keeps the choice', async ({ page }) => {
+    const go = await openHeld(page, 'components/radio/');
+    const kinds = ['.ads-radio-group label.ads-radio', 'label.ads-radio-button'];
+    for (const [index, kind] of kinds.entries()) {
+      const labels = page.locator(`.demo-pre ${kind}`);
+      const at = await labels.evaluateAll((all) => all.findIndex((label) => !label.querySelector('input')!.checked && !label.querySelector('input')!.disabled));
+      await labels.nth(at).click();
+      await labels.nth(at).evaluate((label, id) => label.setAttribute('data-chosen', String(id)), index);
+    }
+    await go();
+    for (const index of kinds.keys()) {
+      const label = page.locator(`[data-chosen="${index}"]`);
+      await awake(label);
+      await expect(label.locator('input')).toBeChecked();
+      await expect(label).toHaveClass(/-checked/);
+      // The one that was chosen before has lost it.
+      expect(await label.locator('input').evaluate((input: HTMLInputElement) => [...document.getElementsByName(input.name)].filter((one) => (one as HTMLInputElement).checked).length)).toBe(1);
+    }
+  });
+
+  /** The first field of a page that can be typed into, with the text typed before the scripts came; `leaves`: the user has gone on. */
+  async function early(page: Page, url: string, selector: string, text: string, leaves: boolean): Promise<Locator> {
+    const go = await openHeld(page, url);
+    const field = page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first();
+    await field.click();
+    await field.fill('');
+    await page.keyboard.type(text);
+    if (leaves) await page.locator('main h1').first().click();
+    await go();
+    await awake(field);
+    return field;
+  }
+
+  for (const [name, url, selector, text] of [
+    ['Select', 'components/select/', '.ads-select input', 'Lu'],
+    ['DatePicker', 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05'],
+    ['TimePicker', 'components/time-picker/', '.ads-picker:not(.ads-picker-range) input', '10:20:30']
+  ] as const) {
+    test(`${name}: the text stays in the field and its panel opens, as when it is typed`, async ({ page }) => {
+      const field = await early(page, url, selector, text, false);
+      await expect(field).toHaveValue(text);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveAttribute('aria-expanded', 'true');
+    });
+  }
+
+  test('DatePicker: a date is taken when the user has left the field, and no panel stays open', async ({ page }) => {
+    const field = await early(page, 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05', true);
+    await expect(field).toHaveValue('2026-05-05');
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.ads-popup:visible')).toHaveCount(0);
+  });
+
+  test('DateRangePicker: both ends are taken', async ({ page }) => {
+    const go = await openHeld(page, 'components/date-picker/');
+    const ends = page.locator('.demo-pre .ads-picker-range').first().locator('input');
+    await ends.nth(0).fill('2026-05-05');
+    await ends.nth(1).fill('2026-05-09');
+    await page.locator('main h1').first().click();
+    await go();
+    await awake(ends.first());
+    await expect(ends.nth(0)).toHaveValue('2026-05-05');
+    await expect(ends.nth(1)).toHaveValue('2026-05-09');
+  });
+
+  test('Pagination: a number in the jumper stays, and leads to its page when the user has left', async ({ page }) => {
+    const selector = '.ads-pagination-quick-jumper input';
+    const field = await early(page, 'components/pagination/', selector, '3', false);
+    const current = field.locator('xpath=ancestor::nav').locator('[aria-current="page"]');
+    await expect(field).toHaveValue('3');
+    await expect(current).not.toHaveText('3');
+    await page.locator('main h1').first().click();
+    await expect(current).toHaveText('3');
+  });
 });
 
-test.describe('Notification: the icons of a pile', () => {
+test.describe('the icons of a pile', () => {
   /** How many dark (colored) pixels the icon has: less than a whole one when a part of it is cut off. */
-  async function area(page: Page, index: number): Promise<number> {
-    const png = (await page.locator('.ads-notification-icon').nth(index).screenshot()).toString('base64');
+  async function area(page: Page, index: number, icon = '.ads-notification-icon'): Promise<number> {
+    const png = (await page.locator(icon).nth(index).screenshot()).toString('base64');
     return page.evaluate(async (data) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
@@ -1050,7 +1125,7 @@ test.describe('Notification: the icons of a pile', () => {
   }
 
   // WebKit kept the mask of an icon at the size it had in the pile, so an open pile showed icons with a cut edge.
-  test('they are whole after the pile has opened', async ({ page }) => {
+  test('Notification: they are whole after the pile has opened', async ({ page }) => {
     await open(page, 'components/notification/');
     const button = page.locator('#example-stack').getByRole('button', { name: 'Open', exact: true });
     // All at once: the older ones are first drawn when they are in the pile already.
@@ -1066,6 +1141,23 @@ test.describe('Notification: the icons of a pile', () => {
     const whole = await area(page, 0);
     expect(whole).toBeGreaterThan(200);
     for (let index = 1; index < 5; index++) expect(await area(page, index), `icon ${index}`).toBeGreaterThan(whole * 0.95);
+  });
+
+  test('Message: they are whole after the pile has opened', async ({ page }) => {
+    await open(page, 'components/message/');
+    const example = page.locator('#example-stack');
+    await example.getByRole('switch').click();
+    await example.getByRole('button', { name: 'Open', exact: true }).evaluate((element: HTMLElement) => {
+      for (let count = 0; count < 5; count++) element.click();
+    });
+    await expect(page.locator('.ads-message-piled')).toHaveCount(1);
+    await page.waitForTimeout(600);
+    await page.locator('.ads-message').first().hover();
+    await expect(page.locator('.ads-message-piled')).toHaveCount(0);
+    await page.waitForTimeout(600);
+    const whole = await area(page, 0, '.ads-message-icon');
+    expect(whole).toBeGreaterThan(80);
+    for (let index = 1; index < 5; index++) expect(await area(page, index, '.ads-message-icon'), `icon ${index}`).toBeGreaterThan(whole * 0.95);
   });
 });
 

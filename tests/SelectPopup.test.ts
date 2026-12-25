@@ -2,7 +2,7 @@
 // layers are tested with the popup primitive itself (Popup.test.ts, popupPlacement.test.ts, popupLayers.test.ts).
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { tick } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Select from '../src/lib/Select/Select.svelte';
 import SelectPanelHarness from './fixtures/SelectPanelHarness.svelte';
@@ -94,15 +94,27 @@ describe('Select panel: the size', () => {
     expect(panelOf().style.minWidth).toBe('');
   });
 
-  it('listHeight: the list is at most that high (256 by default) and scrolls beyond it', async () => {
+  it('listHeight: the list is at most that high (256 by default), or as high as the screen leaves room for, and scrolls beyond it', async () => {
     const first = render(Select, { props: field });
     await openField();
-    expect(listbox()!.style.maxHeight).toBe('256px');
+    expect(listbox()!.style.maxHeight).toBe('min(256px, max(120px, calc(var(--ads-popup-available-height, 100vh) - 8px)))');
     first.unmount();
     document.body.innerHTML = '';
     render(Select, { props: { ...field, listHeight: 120 } });
     await openField();
-    expect(listbox()!.style.maxHeight).toBe('120px');
+    expect(listbox()!.style.maxHeight).toBe('min(120px, max(120px, calc(var(--ads-popup-available-height, 100vh) - 8px)))');
+  });
+
+  it('the list leaves room for what else the panel holds, as high as it is', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return this.classList.contains('ads-select-popup') ? 300 : this.classList.contains('ads-select-list') ? 256 : 0;
+      }
+    });
+    render(SelectPanelHarness, { props: field });
+    await openField();
+    await waitFor(() => expect(listbox()!.style.maxHeight).toBe('min(256px, max(120px, calc(var(--ads-popup-available-height, 100vh) - 44px)))'));
   });
 });
 
@@ -242,6 +254,55 @@ describe('Select panel: popupRender', () => {
     expect(screen.getByLabelText('In panel')).toHaveValue('hello');
     expect(listbox()).not.toBeNull();
     await tick();
+  });
+
+  it('the focus goes from an input of the panel back to the field on a choice and on Escape, with no onblur', async () => {
+    const onblur = vi.fn();
+    render(SelectPanelHarness, { props: { ...named, options: OPTIONS, extra: 'input', onblur } });
+    const user = await openField();
+    await user.click(screen.getByLabelText('In panel'));
+    await user.click(screen.getByRole('option', { name: 'Beta' }));
+    expect(combobox()).toHaveFocus();
+    expect(combobox()).toHaveAttribute('aria-expanded', 'false');
+    await user.click(combobox());
+    await user.click(screen.getByLabelText('In panel'));
+    await user.keyboard('{Escape}');
+    expect(combobox()).toHaveFocus();
+    expect(combobox()).toHaveAttribute('aria-expanded', 'false');
+    expect(onblur).not.toHaveBeenCalled();
+  });
+
+  it('the focus stays in the input of the panel while a choice leaves the list open (multiple)', async () => {
+    render(SelectPanelHarness, { props: { ...named, options: OPTIONS, extra: 'input', mode: 'multiple' } });
+    const user = await openField();
+    await user.click(screen.getByLabelText('In panel'));
+    await user.click(screen.getByRole('option', { name: 'Beta' }));
+    expect(screen.getByLabelText('In panel')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(combobox()).toHaveFocus();
+  });
+
+  it('the focus stays in the input of the panel when the parent refuses to close the list', async () => {
+    const popupRender = createRawSnippet(() => ({ render: () => '<input aria-label="In panel" />' }));
+    const refused = vi.fn();
+    render(Select, {
+      props: {
+        ...named,
+        options: OPTIONS,
+        popupRender,
+        get open() {
+          return true;
+        },
+        set open(next) {
+          refused(next);
+        }
+      }
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText('In panel'));
+    await user.keyboard('{Escape}');
+    expect(refused.mock.calls).toEqual([[false]]);
+    expect(screen.getByLabelText('In panel')).toHaveFocus();
   });
 
   it('a Select inside the panel keeps the outer list open while it is used; Escape closes the inner list first', async () => {
