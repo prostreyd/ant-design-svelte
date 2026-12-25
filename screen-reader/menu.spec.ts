@@ -64,8 +64,11 @@ test('Menu: Orca says the name and the role of a menu, the radio items with thei
   // The title of a group is said with its first item.
   expect(await press('ArrowDown')).toMatch(/Account\. Profile\. radio menu item not selected/);
   expect(await press('ArrowUp')).toMatch(/Products\. collapsed\. opens menu/);
-  // ArrowRight opens the popup of the submenu and the focus goes to its first item.
-  expect(await press('ArrowRight', 1800)).toMatch(/expanded\..*Product one\. radio menu item not selected/);
+  // ArrowRight opens the popup of the submenu and the focus goes to its first item. Whether "expanded" is heard before the
+  // item depends on timing: Orca 51 drops the new state of a submenu when the focus is in a menu by the time
+  // it comes to it. So the state is read from the title here; the word is asserted below, where the focus stays on the title.
+  expect(await press('ArrowRight', 1800)).toMatch(/Product one\. radio menu item not selected/);
+  await expect(item('products')).toHaveAttribute('aria-expanded', 'true');
   expect(await activeKey()).toBe('p1');
   expect(await press('ArrowDown')).toMatch(/Product two\. radio menu item not selected/);
   // The divider is skipped, and the extra text of an item is part of what is said.
