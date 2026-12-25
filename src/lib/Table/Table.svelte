@@ -7,7 +7,7 @@
    * The Table (specs/table.md): rows of records in columns, sorted, filtered, split into pages, selected and expanded, in
    * one native `<table>` whatever scrolls (P2, T35).
    */
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import Checkbox from '../Checkbox/Checkbox.svelte';
   import Dropdown from '../Dropdown/Dropdown.svelte';
   import Empty from '../Empty/Empty.svelte';
@@ -22,7 +22,7 @@
   import { buildModel, type TreeSource } from '../internal/tree-core/model.js';
   import { VirtualWindow } from '../internal/vlist/window.svelte.js';
   import { createAttachmentKey } from 'svelte/attachments';
-  import { completeChecked, orderedKeys, takesPart, toggleChecked } from '../internal/tree-core/check.js';
+  import { completeChecked, orderedKeys, toggleEach } from '../internal/tree-core/check.js';
   import { rowsBetween } from '../internal/tree-core/move.js';
   import type { MenuItems } from '../Menu/types.js';
   import Pagination from '../Pagination/Pagination.svelte';
@@ -53,6 +53,7 @@
     pageOf,
     recordsOf,
     sortRecords,
+    switchKeys,
     valueAt,
     type ActiveFilter,
     type ActiveSorter,
@@ -83,25 +84,25 @@
   } from './types.js';
 
   let {
-    dataSource = [],
+    dataSource: givenData = [],
     columns = undefined,
     rowKey: rowKeyOwn = undefined,
     size: sizeProp = undefined,
     bordered = false,
     showHeader = true,
-    loading = false,
-    error = undefined,
-    title = undefined,
-    footer = undefined,
+    loading: givenLoading = false,
+    error: givenError = undefined,
+    title: givenTitle = undefined,
+    footer: givenFooter = undefined,
     summary = undefined,
     pagination = undefined,
     rowSelection = undefined,
     expandable: expandableOwn = undefined,
     scroll: scrollOwn = undefined,
-    sticky = false,
+    sticky: givenSticky = false,
     tableLayout = undefined,
-    sortDirections = ['ascend', 'descend'],
-    showSorterTooltip = { target: 'full-header' },
+    sortDirections: givenDirections = ['ascend', 'descend'],
+    showSorterTooltip: givenTooltip = { target: 'full-header' },
     rowClassName = undefined,
     rowHoverable = true,
     onRow = undefined,
@@ -123,6 +124,16 @@
     onresizecolumn = undefined,
     ...rest
   }: TableProps<T> = $props();
+
+  // `null` is as not given: an app has it before a server answers (`dataSource`, `error`).
+  const dataSource = $derived(givenData ?? []);
+  const loading = $derived(givenLoading ?? false);
+  const error = $derived(givenError ?? undefined);
+  const title = $derived(givenTitle ?? undefined);
+  const footer = $derived(givenFooter ?? undefined);
+  const sticky = $derived(givenSticky ?? false);
+  const sortDirections = $derived(givenDirections ?? (['ascend', 'descend'] as const));
+  const showSorterTooltip = $derived(givenTooltip ?? true);
 
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
@@ -389,8 +400,8 @@
   const countFrom1 = (value: number, fallback: number): number =>
     Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : fallback;
   const pageSize = $derived(countFrom1(sizeValue.current, 10));
-  /** The total a server gave, when it is a number. */
-  const givenTotal = $derived(Number.isFinite(paging?.total) ? paging!.total : undefined);
+  /** The total a server gave: a number larger than the data. Any other does not count, the pages are cut here (T11). */
+  const givenTotal = $derived(Number.isFinite(paging?.total) && paging!.total! > dataSource.length ? paging!.total : undefined);
   const total = $derived(givenTotal ?? processed.length);
   /** The data is the page itself when a server says there are more records than it gave (T11). */
   const serverPage = $derived(givenTotal !== undefined && processed.length <= pageSize);
@@ -528,9 +539,20 @@
   });
 
   /** Every record of the page, children included, in the order of the page. */
-  const pageKeys = $derived(flattenAll(pageNodes).map((node) => node.key));
+  const pageRecords = $derived(new Map(flattenAll(pageNodes).map((node) => [node.key, node])));
+  const pageKeys = $derived([...pageRecords.keys()]);
   const changeablePage = $derived(pageKeys.filter((key) => !disabledKey(key)));
-  const allPageSelected = $derived(changeablePage.length > 0 && changeablePage.every((key) => checkState.checked.has(key)));
+
+  const changeable = <R extends { key: TableKey }>(records: readonly R[]) => records.filter((each) => !disabledKey(each.key));
+  /** A linked record that stands for all that is under it: no child of it is in sight, or none can change (T18). */
+  const isEnd = (node: RecordNode<T>) =>
+    !node.children?.length || changeable(model!.byKey.get(node.key)!.children).length === 0;
+  /** The ends of a linked branch in sight: what a press on its box is about, so that it changes nothing a filter hides. */
+  const endsOf = (node: RecordNode<T>): TableKey[] =>
+    isEnd(node) ? [node.key] : changeable(node.children!).flatMap(endsOf);
+  /** What the box of the header is about. */
+  const pageTargets = $derived(model ? changeablePage.filter((key) => isEnd(pageRecords.get(key)!)) : changeablePage);
+  const allPageSelected = $derived(pageTargets.length > 0 && pageTargets.every((key) => checkState.checked.has(key)));
   const somePageSelected = $derived(
     !allPageSelected && changeablePage.some((key) => checkState.checked.has(key) || checkState.half.has(key))
   );
@@ -551,34 +573,38 @@
     rowSelection?.onchange?.(keys, selectedRows, { type });
   }
 
-  function selectRow(row: Row, on: boolean, event: Event): void {
+  /** A box shows what the table says: a press that leaves it as it was (a parent partly checked) does not check it by itself. */
+  const stay = () => {};
+
+  /** `keys` checked or unchecked, with what is linked to them. */
+  function changed(keys: readonly TableKey[], on: (key: TableKey) => boolean): TableKey[] {
+    const { checked } = checkState;
+    // Every key of the page has an entity: the model is made from the same records.
+    const next = model ? toggleEach(checked, keys.map((key) => model.byKey.get(key)!), on) : switchKeys(checked, keys, on);
+    return orderedOrPlain(next);
+  }
+
+  function selectRow(row: Row, pressed: boolean, event: Event): void {
     if (radio) {
       lastSelected = row.key;
       commitSelection([row.key], 'single', { record: row.record, selected: true, event });
       return;
     }
-    const checked = checkState.checked;
+    const under = (key: TableKey) => (model ? endsOf(pageRecords.get(key)!) : [key]);
+    // The children in sight are disabled and a filter hides the others: there is nothing to change.
+    if (under(row.key).length === 0) return;
+    // A parent partly checked because of what a filter hides is unchecked when all of it in sight is checked.
+    const on = model ? !under(row.key).every((key) => checkState.checked.has(key)) : pressed;
     if (shiftHeld && lastSelected !== undefined && lastSelected !== row.key && pageKeys.includes(lastSelected)) {
       const range = rowsBetween(pageKeys, lastSelected, row.key).filter((key) => !disabledKey(key));
-      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
-      let next = new Set(checked);
-      if (model) {
-        // Every key of the page has an entity: the model is made from the same records.
-        for (const key of range) next = toggleChecked(next, model.byKey.get(key)!, on);
-      } else {
-        for (const key of range) {
-          if (on) next.add(key);
-          else next.delete(key);
-        }
-      }
       lastSelected = row.key;
-      commitSelection(orderedOrPlain(next), 'multiple');
+      commitSelection(changed(range.flatMap(under), () => on), 'multiple');
       return;
     }
     lastSelected = row.key;
     let next: TableKey[];
     if (model) {
-      next = orderedOrPlain(toggleChecked(checked, model.byKey.get(row.key)!, on));
+      next = changed(under(row.key), () => on);
     } else {
       next = on
         ? [...selectedValue.current.filter((key) => key !== row.key), row.key]
@@ -595,13 +621,7 @@
   }
 
   function selectPage(on: boolean): void {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
-    const next = new Set(checkState.checked);
-    for (const key of changeablePage) {
-      if (on) next.add(key);
-      else next.delete(key);
-    }
-    commitSelection(orderedOrPlain(next), on ? 'all' : 'none');
+    commitSelection(changed(pageTargets, () => on), on ? 'all' : 'none');
   }
 
   const selectionItems = $derived.by((): TableSelectionItem[] => {
@@ -618,14 +638,9 @@
       for (const key of known.keys()) if (!disabledKey(key)) next.add(key);
       commitSelection(orderedOrPlain(next), 'all');
     } else if (item === SELECTION_INVERT) {
-      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a new value, written to state as an array
-      const next = new Set(checkState.checked);
-      for (const key of changeablePage) {
-        // A linked parent is what its children are: turned over itself, it would check them all again (T18).
-        if (next.has(key) || model?.byKey.get(key)!.children.some(takesPart)) next.delete(key);
-        else next.add(key);
-      }
-      commitSelection(orderedOrPlain(next), 'invert');
+      // A linked parent is what its children are: turned over itself, it would check them all again (T18).
+      const { checked } = checkState;
+      commitSelection(changed(pageTargets, (key) => !checked.has(key)), 'invert');
     } else if (item === SELECTION_NONE) {
       commitSelection(
         selectedValue.current.filter((key) => disabledKey(key)),
@@ -748,6 +763,11 @@
     return resizedWidths.get(leaf.key, typeof given === 'number' ? given : undefined, () => undefined) ?? given;
   }
 
+  /** The widths the user gave: a column keeps its own on a narrow screen too, and the table scrolls (R1). */
+  let draggedWidths: Readonly<Record<string, number>> = $state.raw({});
+  /** The width of the column is still the one the user gave, also when the app took it as the `width`. */
+  const isDragged = (leaf: LeafColumn<T>) => draggedWidths[leaf.key] !== undefined && draggedWidths[leaf.key] === widthOf(leaf);
+
   const givenWidths = $derived(leaves.map((leaf) => {
     const width = widthOf(leaf);
     return typeof width === 'number' ? width : 0;
@@ -784,7 +804,12 @@
   const stickyOptions = $derived(typeof sticky === 'object' ? sticky : sticky ? {} : undefined);
   /** The header sticks to the page with CSS when nothing between the table and the page scrolls. */
   const pageSticky = $derived(stickyOptions !== undefined && scrollY === undefined);
-  const stickyShifted = $derived(pageSticky && scrollX !== undefined);
+  /** How far the area can be scrolled sideways, px. */
+  let scrollMax = $state(0);
+  /** Something in the body sticks to the page by CSS, which an area that scrolls would end: a fixed summary, a table in an open row. */
+  let sticksInside = $state(false);
+  /** The table is wider than its place, by `scroll.x` or by itself: its area scrolls, not the page, and the header is moved by hand. */
+  const stickyShifted = $derived(pageSticky && (scrollX !== undefined || (scrollMax > 0.5 && !sticksInside)));
   const hasEllipsis = $derived(leaves.some((leaf) => leaf.column.ellipsis));
   const layout = $derived(
     tableLayout ?? (hasFixed || scrollY !== undefined || hasEllipsis ? 'fixed' : 'auto')
@@ -795,7 +820,6 @@
   let scrollable = $state(false);
   /** The writing direction, read when the table is measured and when a `dir` changes: the shadows of fixed columns face the other way. */
   let rtl = $state(false);
-  let scrollMax = $state(0);
   const pingStart = $derived(Math.abs(scrollLeft) > 0.5);
   const pingEnd = $derived(Math.abs(scrollLeft) < scrollMax - 0.5);
 
@@ -841,6 +865,8 @@
     }
   }
 
+  const STICKS_BY_CSS = '.ads-table-content-visible, :scope > .ads-table-summary > tr > .ads-table-summary-fixed-bottom';
+
   function measure(): void {
     if (!tableElement) return;
     const next: number[] = [];
@@ -864,6 +890,7 @@
     if (tops.join() !== headTops.join()) headTops = tops;
     if (Math.abs(top - headHeight) > 0.25) headHeight = top;
     measureSummary(tableElement);
+    sticksInside = tableElement.querySelector(STICKS_BY_CSS) !== null;
     readDirection();
     readScroll();
   }
@@ -892,6 +919,7 @@
   $effect(() => {
     void leaves;
     void items;
+    void givenWidths;
     void showHeader;
     void summary;
     void topSummaries;
@@ -940,26 +968,43 @@
       return;
     }
     const given = stickyOptions?.container;
-    const scroller = typeof given === 'function' ? given() : given;
-    const target: EventTarget = scroller ?? window;
+    const own = typeof given === 'function' ? given() : given;
+    const around = ancestorsOf(rootElement!);
     const table = tableElement;
     const update = () => {
-      const top = (scroller ? scroller.getBoundingClientRect().top : 0) + (stickyOptions?.offsetHeader ?? 0);
+      // As with CSS the header sticks to the nearest box that scrolls, else to the window. A box may begin to scroll later.
+      const scroller = own ?? around.find((box) => box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY));
+      const top = (scroller ? innerTop(scroller) : 0) + (stickyOptions?.offsetHeader ?? 0);
       const box = table.getBoundingClientRect();
       headShift = Math.max(0, Math.min(top - box.top, box.height - headHeight));
     };
     update();
-    target.addEventListener('scroll', update, { passive: true });
+    // The scroll of a box does not bubble, nor does it leave a shadow root: each box is listened to by itself.
+    const sources = [window, ...around];
+    for (const source of sources) source.addEventListener('scroll', update, { passive: true, capture: true });
     window.addEventListener('resize', update);
     return () => {
-      target.removeEventListener('scroll', update);
+      for (const source of sources) source.removeEventListener('scroll', update, { capture: true });
       window.removeEventListener('resize', update);
     };
   });
 
+  /** The top of what a box shows inside its border and padding, where CSS lets a header stick. */
+  function innerTop(box: HTMLElement): number {
+    return box.getBoundingClientRect().top + box.clientTop + parseFloat(getComputedStyle(box).paddingTop);
+  }
+
+  /** The elements around one below the body, the nearest first, also through a shadow root. */
+  function ancestorsOf(element: HTMLElement): HTMLElement[] {
+    const parentOf = (node: Element) => (node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host) as HTMLElement | undefined;
+    const boxes: HTMLElement[] = [];
+    for (let box = parentOf(element); box && box !== document.body; box = parentOf(box)) boxes.push(box);
+    return boxes;
+  }
+
   /** A horizontal bar that sticks to the bottom while the table is longer than the view (`sticky`, T25). */
   let stickyBar: HTMLDivElement | undefined = $state();
-  const showStickyBar = $derived(stickyOptions !== undefined && scrollX !== undefined && scrollMax > 0);
+  const showStickyBar = $derived(stickyOptions !== undefined && (scrollX !== undefined || stickyShifted) && scrollMax > 0);
   let scrollWidth = $state(0);
   $effect(() => {
     if (showStickyBar) scrollWidth = contentElement!.scrollWidth;
@@ -1124,7 +1169,10 @@
 
   function currentWidth(leaf: LeafColumn<T>, index: number): number {
     const width = widthOf(leaf);
-    return typeof width === 'number' ? width : Math.round(measured[index] ?? 0);
+    const drawn = Math.round(measured[index] ?? 0);
+    if (typeof width !== 'number') return drawn;
+    // A narrow screen squeezes the columns: a drag starts from the width that is seen.
+    return drawn > 0 && !isDragged(leaf) ? Math.min(width, Math.max(minOf(leaf), drawn)) : width;
   }
 
   function resizeTo(leaf: LeafColumn<T>, index: number, width: number): void {
@@ -1132,7 +1180,14 @@
     if (next === currentWidth(leaf, index)) return;
     const given = leaf.column.width;
     resizedWidths.set(leaf.key, typeof given === 'number' ? given : undefined, next);
+    draggedWidths = { ...draggedWidths, [leaf.key]: next };
     onresizecolumn?.(next, leaf.column);
+    // The app may answer with a width of its own, a rounded one: it is the one the user gets.
+    void tick().then(() => {
+      const answered = leaves.find((each) => each.key === leaf.key);
+      const taken = answered && widthOf(answered);
+      if (typeof taken === 'number') draggedWidths = { ...draggedWidths, [leaf.key]: taken };
+    });
   }
 
   let resizing: string | undefined = $state();
@@ -1394,7 +1449,7 @@
           class="ads-table-selection-box"
           aria-label={locale.selectAll}
           {...titleProps}
-          checked={allPageSelected}
+          bind:checked={() => allPageSelected, stay}
           indeterminate={somePageSelected}
           disabled={titleProps.disabled || changeablePage.length === 0}
           onchange={(on) => selectPage(on)}
@@ -1535,6 +1590,8 @@
           {@const leafColumn = node.children ? undefined : (column as TableColumnType<T>)}
           {@const order = leafColumn?.sorter ? orderOf(leaves[cell.first]) : null}
           {@const sticky = scrollY !== undefined || pageSticky}
+          {@const leaf = leaves[cell.first]}
+          {@const minWidth = leafColumn && isDragged(leaf) ? draggedWidths[leaf.key] : leafColumn?.minWidth}
           {@render part(
             components?.header?.cell,
             'th',
@@ -1563,7 +1620,7 @@
               style: styleText(
                 fixed.style,
                 sticky && `top: calc(${headTops[rowIndex] ?? 0}px + var(--ads-table-sticky-top, 0px))`,
-                leafColumn?.minWidth !== undefined && `min-width: ${leafColumn.minWidth}px`,
+                minWidth !== undefined && `min-width: ${minWidth}px`,
                 styles?.header?.cell,
                 given.style as string | undefined
               ),
@@ -1617,7 +1674,7 @@
           class="ads-table-selection-box"
           aria-label={locale.selectRow}
           {...props}
-          {checked}
+          bind:checked={() => checked, stay}
           indeterminate={checkState.half.has(row.key)}
           onchange={(on, event) => selectRow(row, on, event)}
         />
@@ -2594,6 +2651,16 @@
       background: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
+    }
+
+    /* A link and our text keep a color of their own there, which is lost on the fill; buttons and tags have a fill of their own. As
+       the browser does with its colors here, these win over a `style` of the link too. */
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell a:not(.ads-btn, .ads-tag)),
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell a:not(.ads-btn, .ads-tag) :not([class*='ads-'])),
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell :is(.ads-btn-link, .ads-btn-text, .ads-typography)),
+    .ads-table :global(tbody > tr.ads-table-row-selected > .ads-table-cell .ads-typography :is(code, kbd, mark, .ads-typography-action)) {
+      background-color: Highlight !important;
+      color: HighlightText !important;
     }
 
     .ads-table-column-sorter-active {

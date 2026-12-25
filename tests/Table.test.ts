@@ -315,8 +315,8 @@ describe('sorting (T6, T7, A2)', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Chinese' }));
     expect(bodyRows().map((cells) => cells[0])).toEqual(['C', 'A', 'B']);
     const headers = screen.getAllByRole('columnheader');
-    expect(headers[1].getAttribute('aria-sort')).toBe('ascending');
-    expect(headers[2].getAttribute('aria-sort')).toBe('ascending');
+    // Each sorted header says its order (A2).
+    expect(headers.map((header) => header.getAttribute('aria-sort'))).toEqual([null, 'ascending', 'ascending']);
   });
 
   it('a column without multiple clears the other sorts', async () => {
@@ -451,6 +451,26 @@ describe('pages (T10, T11)', () => {
     expect(bodyRows()[0][0]).toBe('N0');
   });
 
+  it.each([
+    ['equal to the data, under a filter that leaves twelve', 30, 12, [10, 2]],
+    ['equal to the data, under a filter that leaves one', 30, 1, [1]],
+    ['less than the data', 5, 30, [10, 10, 10]],
+    ['0 before the server answers again', 0, 30, [10, 10, 10]]
+  ])('a total %s does not count: the pages are those of the records left (T11)', async (_case, total, left, pages) => {
+    const columns = [
+      { title: 'Name', dataIndex: 'name', filters: [{ text: 'First', value: left }], filteredValue: [left], onFilter: (value: number, record: Person) => record.age < value }
+    ];
+    await show({ dataSource: many(30), columns, pagination: { total } });
+    const shown: string[][] = [];
+    for (let page = 1; page <= pages.length; page++) {
+      await fireEvent.click(screen.getByRole('button', { name: `Page ${page}` }));
+      shown.push(bodyRows().map((cells) => cells[0]));
+    }
+    expect(screen.queryByRole('button', { name: `Page ${pages.length + 1}` })).toBeNull();
+    expect(shown.map((names) => names.length)).toEqual(pages);
+    expect(shown.flat()).toEqual(many(left).map((record) => record.name));
+  });
+
   it('sorting goes back to page 1', async () => {
     await show({
       dataSource: many(25),
@@ -459,6 +479,13 @@ describe('pages (T10, T11)', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Age' }));
     expect(bodyRows()[0][0]).toBe('N0');
+  });
+
+  it('a page given again as it was refuses nothing: the user goes on (Q3 B)', async () => {
+    const view = await show({ dataSource: many(30), pagination: { current: 1 } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+    await view.rerender({ pagination: { current: 1 } } as never);
+    expect(bodyRows()[0][0]).toBe('N20');
   });
 
   it('a page or a page size of the user the app took and then took back is gone (Q3 B)', async () => {
@@ -599,6 +626,17 @@ describe('selection (T16, T17, A5)', () => {
     expect(document.querySelectorAll('tr.ads-table-row-selected')).toHaveLength(1);
   });
 
+  it('an app refuses a selection with a new array of the keys it had; the same array refuses nothing (Q3 B)', async () => {
+    const kept = ['1'];
+    const view = await show({ rowSelection: { selectedRowKeys: kept } });
+    await fireEvent.click(boxes()[2]);
+    const checked = () => boxes().slice(1).map((box) => box.checked);
+    await view.rerender({ rowSelection: { selectedRowKeys: kept } } as never);
+    expect(checked()).toEqual([true, true, false]);
+    await view.rerender({ rowSelection: { selectedRowKeys: [...kept] } } as never);
+    expect(checked()).toEqual([true, false, false]);
+  });
+
   it('defaultSelectedRowKeys is the starting value only', async () => {
     await show({ rowSelection: { defaultSelectedRowKeys: ['2'] } });
     expect(boxes()[2].checked).toBe(true);
@@ -612,6 +650,98 @@ describe('selection (T16, T17, A5)', () => {
     await show({ dataSource: data, rowSelection: { checkStrictly: false, onchange }, expandable: { defaultExpandAllRows: true } });
     await fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0]);
     expect(onchange.mock.calls[0][0]).toEqual(['p', 'c1', 'c2']);
+  });
+
+  describe('linked tree data under a filter (T18)', () => {
+    const family = (): Person[] => [
+      { key: 'p', name: 'Parent', age: 50, children: [{ key: 'c1', name: 'A', age: 1 }, { key: 'c2', name: 'B', age: 2 }] },
+      { key: 'q', name: 'Other', age: 3 }
+    ];
+    /** The table with the records of `sight` left by the filter; `press` gives the keys told after each press of a box. */
+    const filtered = async (sight: string[], rowSelection: Record<string, unknown> = {}) => {
+      const onchange = vi.fn();
+      const onselect = vi.fn();
+      await show({
+        dataSource: family(),
+        columns: [{ title: 'Name', dataIndex: 'name', filters: [{ text: 'In sight', value: 1 }], filteredValue: [1], onFilter: (_: unknown, record: Person) => sight.includes(record.key) }],
+        rowSelection: { checkStrictly: false, onchange, onselect, ...rowSelection },
+        expandable: { defaultExpandAllRows: true }
+      });
+      const press = async (place: number, init?: object) => {
+        await fireEvent.click(boxes()[place], init);
+        return onchange.mock.lastCall![0];
+      };
+      /** The header box, then those of the rows. */
+      const state = () => boxes().map((box) => (box.indeterminate ? 'half' : box.checked ? 'on' : 'off'));
+      return { press, state, onselect };
+    };
+
+    it('the box of the header and the box of the parent change the records in sight only, and take them back', async () => {
+      for (const place of [0, 1]) {
+        const { press, state } = await filtered(['c1']);
+        expect(await press(place)).toEqual(['c1']);
+        expect(state()).toEqual(['on', 'half', 'on']);
+        expect(await press(place)).toEqual([]);
+        expect(state()).toEqual(['off', 'off', 'off']);
+        document.body.innerHTML = '';
+      }
+    });
+
+    it('what was selected before and is hidden stays', async () => {
+      const { press, state, onselect } = await filtered(['c1'], { defaultSelectedRowKeys: ['c2'] });
+      expect(state()).toEqual(['half', 'half', 'off']);
+      expect(await press(1)).toEqual(['p', 'c1', 'c2']);
+      expect(state()).toEqual(['on', 'on', 'on']);
+      expect(await press(1)).toEqual(['c2']);
+      expect(onselect.mock.calls.map(([record, selected]) => [record.key, selected])).toEqual([['p', true], ['p', false]]);
+    });
+
+    it('a parent whose children are all hidden stands for all of them', async () => {
+      for (const place of [0, 1]) {
+        const { press, state } = await filtered(['p'], { defaultSelectedRowKeys: ['c2'] });
+        expect(state()).toEqual(['half', 'half']);
+        expect(await press(place)).toEqual(['p', 'c1', 'c2']);
+        expect(state()).toEqual(['on', 'on']);
+        expect(await press(place)).toEqual([]);
+        document.body.innerHTML = '';
+      }
+    });
+
+    it('a Shift range and the inversion of the page leave the hidden records as they are', async () => {
+      const range = await filtered(['c1', 'q']);
+      await range.press(3);
+      expect(await range.press(1, { shiftKey: true })).toEqual(['c1', 'q']);
+      document.body.innerHTML = '';
+
+      const { state } = await filtered(['c1', 'q'], { selections: true, defaultSelectedRowKeys: ['c1', 'c2'] });
+      await fireEvent.click(screen.getByRole('button', { name: 'Selection menu' }));
+      await tick();
+      await fireEvent.click(screen.getByRole('menuitem', { name: 'Invert current page' }));
+      expect(state()).toEqual(['half', 'half', 'off', 'on']);
+    });
+
+    it('a parent whose children in sight are all disabled changes nothing: the others are hidden', async () => {
+      const getCheckboxProps = (record: Person) => ({ disabled: record.key === 'c1' });
+      const { press, state, onselect } = await filtered(['c1', 'q'], { getCheckboxProps, defaultSelectedRowKeys: ['c2'] });
+      expect(state()).toEqual(['half', 'on', 'off', 'off']);
+      await fireEvent.click(boxes()[1]);
+      expect(onselect).not.toHaveBeenCalled();
+      expect(state()).toEqual(['half', 'on', 'off', 'off']);
+      expect(await press(0)).toEqual(['p', 'c2', 'q']);
+      expect(await press(0)).toEqual(['p', 'c2']);
+    });
+
+    it('a parent whose children are all disabled is selected by itself', async () => {
+      const { press } = await filtered(['c1', 'c2'], { getCheckboxProps: (record: Person) => ({ disabled: record.key !== 'p' }) });
+      expect(await press(1)).toEqual(['p']);
+      expect(await press(0)).toEqual([]);
+    });
+
+    it('a disabled child in sight keeps its state', async () => {
+      const { press } = await filtered(['c1', 'c2'], { getCheckboxProps: (record: Person) => ({ disabled: record.key === 'c2' }) });
+      expect(await press(1)).toEqual(['p', 'c1']);
+      expect(await press(1)).toEqual([]);
+    });
   });
 
   it.each([
@@ -705,6 +835,33 @@ describe('expansion (T20, T22, A4)', () => {
     expect(onexpandall).toHaveBeenCalledWith(true);
     expect(screen.getAllByText(/More about/)).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Collapse all rows' })).toBeTruthy();
+  });
+});
+
+describe('null is as not given', () => {
+  const sortable = [{ title: 'Name', dataIndex: 'name', sorter: (a: Person, b: Person) => a.name.localeCompare(b.name) }];
+
+  it('dataSource: no records', async () => {
+    await show({ dataSource: null });
+    expect(bodyRows()).toEqual([]);
+    expect(screen.getByText('No data')).toBeTruthy();
+  });
+
+  it('loading, error, title, footer, sticky: the table without them', async () => {
+    await show({ loading: null, error: null, title: null, footer: null, sticky: null });
+    expect(names()).toEqual(['John', 'Jim', 'Joe']);
+    expect(screen.getByRole('table').hasAttribute('aria-busy')).toBe(false);
+    expect(screen.getByRole('table').hasAttribute('aria-labelledby')).toBe(false);
+    expect(document.querySelector('.ads-table-title, .ads-table-footer, .ads-table-cell-sticky, [role="alert"]')).toBeNull();
+  });
+
+  it('sortDirections, showSorterTooltip: the defaults, a click sorts up and the hint tells the next order', async () => {
+    await show({ columns: sortable, sortDirections: null, showSorterTooltip: null });
+    const button = screen.getByRole('button', { name: 'Name' });
+    await fireEvent.click(button);
+    expect(names()).toEqual(['Jim', 'Joe', 'John']);
+    await fireEvent.focusIn(button);
+    expect((await screen.findByRole('tooltip')).textContent?.trim()).toBe('Click to sort descending');
   });
 });
 

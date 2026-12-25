@@ -1,7 +1,7 @@
 <script lang="ts">
   /* The Table where its parts meet (`/?case=<name>#table-edge`), one case at a time: what stays over the rows, a table inside an
      open row, little room, a dialog that opens with an animation, the direction of writing. `rtl` in the address turns the page. */
-  import { Modal, Table, TableSummary, TableSummaryCell, TableSummaryRow } from '$lib';
+  import { Button, Modal, Table, TableSummary, TableSummaryCell, TableSummaryRow, Tag, TypographyLink, TypographyText } from '$lib';
   import type { TableColumnsType, TableProps } from '$lib/Table/types';
 
   const query = new URLSearchParams(location.search);
@@ -22,6 +22,7 @@
     ...Array.from({ length: 8 }, (_, index) => ({ title: `Column ${index}`, key: index, dataIndex: 'city', width: 180, render: link })),
     { title: 'Last', key: 'last', dataIndex: 'city', width: 90, fixed: 'end' }
   ];
+  const eight: TableColumnsType<Row> = Array.from({ length: 8 }, (_, index) => ({ title: `Column${index}`, key: index, dataIndex: 'city' }));
   const filters = [{ text: 'One', value: 'Row 1' }];
   const byAge = (a: Row, b: Row) => a.age - b.age;
 
@@ -58,16 +59,32 @@
     'filter-long': { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name', filters: [{ text: LONG, value: 1 }, { text: 'Short', value: 2 }] }] },
     icons: { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name', sorter: byAge, filters }, { title: 'Age', dataIndex: 'age' }] },
     boxes: { dataSource: make(3), columns: plain, rowSelection: { selections: true } },
+    squeezed: { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 200, resizable: true }, { title: 'Age', dataIndex: 'age', width: 200, resizable: true }, { title: 'City', dataIndex: 'city' }] },
+    'resize-fixed': { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 150, resizable: true, fixed: 'start' }, { title: 'Age', dataIndex: 'age', width: 120, fixed: 'start' }, { title: 'City', dataIndex: 'city' }], scroll: { x: 1800 } },
+    'sticky-wide': { dataSource: make(40), columns: eight, sticky: true },
+    'sticky-total': { dataSource: make(40), columns: eight, sticky: true, summary: summaryBottom },
+    'sticky-inner': { dataSource: make(20), columns: plain, sticky: true, expandable: { expandedRowRender: innerWide, defaultExpandedRowKeys: [0] } },
+    links: { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name' }, { title: 'Links', key: 'links', render: links }], rowSelection: { defaultSelectedRowKeys: [0] } },
     radios: { dataSource: make(3), columns: plain, rowSelection: { type: 'radio' } }
   };
 </script>
 
 {#snippet link({ value }: { value: unknown })}<button type="button">{value}</button>{/snippet}
+{#snippet links()}
+  <a href="#own" style="color: #1677ff">own <b style="color: #cf1322">bold</b></a>
+  <TypographyText type="secondary" copyable>text</TypographyText>
+  <TypographyText code>code</TypographyText>
+  <TypographyLink href="#ours">ours</TypographyLink>
+  <Button type="link">action</Button>
+  <Button type="primary" href="#button">button</Button>
+  <Tag href="#tag">tag</Tag>
+{/snippet}
 {#snippet details({ record }: { record: Row })}Details of {record.name}{/snippet}
 {#snippet innerFixed()}
   <Table aria-label="Inner" dataSource={make(2)} columns={[{ title: 'Name', dataIndex: 'name', width: 100, fixed: 'start' }, { title: 'City', dataIndex: 'city' }]} pagination={false} rowHoverable={false} />
 {/snippet}
 {#snippet innerLong()}<Table aria-label="Inner" dataSource={make(12)} columns={plain} pagination={false} />{/snippet}
+{#snippet innerWide()}<Table aria-label="Inner" dataSource={make(30)} columns={eight} pagination={false} sticky />{/snippet}
 {#snippet innerScroll()}<Table aria-label="Inner" dataSource={make(12)} columns={plain} scroll={{ y: 120 }} pagination={false} />{/snippet}
 {#snippet rows(names: string[])}
   {#each names as name (name)}
@@ -97,6 +114,8 @@
         pagination={false}
       />
     </Modal>
+  {:else if which === 'sticky-box'}
+    <div id="box" style="height: 300px; overflow: auto; border: 8px solid; padding: 10px"><Table aria-label="Outer" pagination={false} {...cases['sticky-wide']} /></div>
   {:else}
     <Table bind:this={table} aria-label="Outer" pagination={false} {...cases[which]} />
   {/if}

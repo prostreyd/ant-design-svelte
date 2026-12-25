@@ -184,7 +184,7 @@ export type ConfigProviderProps = ConfigProviderComponents & {
   container?: ConfigProviderContainer;
   /** The empty state of Select and Table inside; receives the name of the component that asks. */
   renderEmpty?: Snippet<[componentName: string]>;
-  /** `false` turns the virtual lists of Tree and Table off. */
+  /** `false` turns the virtual list of Tree off. A Table is virtual only by its own `virtual`. */
   virtual?: boolean;
   /** The default `popupMatchSelectWidth` of Select. */
   popupMatchSelectWidth?: boolean | number;

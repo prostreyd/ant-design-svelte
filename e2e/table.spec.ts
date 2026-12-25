@@ -516,6 +516,78 @@ test.describe('the edges of the table', () => {
     }
   });
 
+  test('on a phone the resize handle tells the width that is drawn, and a changed column gets the width asked for (R1, A10)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openCase(page, 'squeezed');
+    const handle = page.getByRole('separator').first();
+    const drawn = async () => String(Math.round((await rect(page.locator('thead th').first())).width));
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    await expect.poll(async () => (await handle.getAttribute('aria-valuenow')) === (await drawn())).toBe(true);
+    const start = Number(await drawn());
+    expect(start).toBeLessThan(200);
+    await handle.focus();
+    for (const [key, change] of [['ArrowRight', 10], ['Shift+ArrowRight', 60], ['Shift+ArrowRight', 110], ['Shift+ArrowRight', 160], ['ArrowLeft', 150]] as const) {
+      await page.keyboard.press(key);
+      await expect(handle).toHaveAttribute('aria-valuenow', String(start + change));
+      await expect.poll(drawn, key).toBe(String(start + change));
+    }
+    expect(await pageWidth()).toBe(390);
+  });
+
+  test('a fixed column stays beside the one before it when that one is resized (T24, R1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await openCase(page, 'resize-fixed');
+    await page.getByRole('separator').focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight');
+    await area(page).evaluate((element) => (element.scrollLeft = 400));
+    const edges = async () => {
+      const [first, second] = [await rect(page.locator('thead th').nth(0)), await rect(page.locator('thead th').nth(1))];
+      return [Math.round(first.width), Math.round(second.x - first.x)];
+    };
+    await expect.poll(edges).toEqual([250, 250]);
+  });
+
+  test('sticky: a table wider than its place scrolls by itself, not the page, and the header stays at the top (T25)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await openCase(page, 'sticky-wide');
+    const head = page.locator('thead th').first();
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await expect.poll(sideways).toBe(0);
+    await page.evaluate(() => scrollTo(0, 700));
+    await expect.poll(async () => Math.round((await rect(head)).y)).toBe(0);
+    await area(page).evaluate((element) => (element.scrollLeft = 100));
+    await expect.poll(async () => Math.round((await rect(head)).x)).toBe(-76);
+    // With room for all the columns the header sticks by CSS, and the area is no Tab stop.
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await expect(area(page)).toHaveClass(/ads-table-content-visible/);
+    await expect(area(page)).not.toHaveAttribute('tabindex');
+    await expect.poll(async () => Math.round((await rect(head)).y)).toBe(0);
+  });
+
+  test('sticky in a box that scrolls: the header of a wide table stays at the top of the box (T25)', async ({ page }) => {
+    for (const width of [390, 1100]) {
+      await page.setViewportSize({ width, height: 600 });
+      await openCase(page, 'sticky-box');
+      await page.locator('#box').evaluate((element) => (element.scrollTop = 500));
+      // Inside the border and the padding, by hand (390 px) and by CSS (1100 px) alike.
+      const top = Math.round((await rect(page.locator('#box'))).y) + 18;
+      await expect.poll(async () => Math.round((await rect(page.locator('thead th').first())).y), String(width)).toBe(top);
+    }
+  });
+
+  test('sticky: a fixed summary, or a table with its own sticky in an open row, still sticks to the page of a phone (T25, T33)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await openCase(page, 'sticky-total');
+    await page.evaluate(() => scrollTo(0, 500));
+    await expect.poll(async () => Math.round((await rect(page.locator('thead th').first())).y)).toBe(0);
+    await expect.poll(async () => Math.round((await rect(page.locator('.ads-table-summary-fixed-bottom').last())).bottom)).toBe(600);
+
+    await openCase(page, 'sticky-inner');
+    await page.evaluate(() => scrollTo(0, 700));
+    await expect.poll(async () => Math.round((await rect(inner(page).locator('thead th').first())).y)).toBe(0);
+  });
+
   test('a long value of the filter menu is cut with an ellipsis and tells its text (T9)', async ({ page }) => {
     await openCase(page, 'filter-long');
     await page.getByRole('button', { name: 'Filter menu: Name' }).click();

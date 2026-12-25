@@ -244,9 +244,13 @@ another one; **`defaultX`** (`defaultSelectedRowKeys`, `defaultExpandedRowKeys`,
 `pagination.defaultCurrent`, `pagination.defaultPageSize`) is only the starting value, used when `x` is not given, never
 followed. The one who spoke last is shown: once the app gives a value other than the one it gave before the user's change, that
 change is over, also when the app comes back to the old value (page 1, the user goes to 3, the app takes 3 and then gives 1).
-The user's changes take effect at once and are reported by the callbacks; an app that wants to refuse one gives
-the old value back. `sortOrder: null` and `filteredValue: null` mean "none" and are followed too; `undefined` means "not
-given".
+The user's changes take effect at once and are reported by the callbacks. The same value given again (a number, a string) is
+no change and refuses nothing (decided on 2026-12-25: a table with `current: 1` and no handler still turns its pages). An app
+that wants to refuse a change takes it, waits and gives the old value back: `page = next; await tick(); page = 1`; for keys
+and filters a new array with the old content is enough. The other way round, an array written in place (`selectedRowKeys:
+['1']`) in an object that is made again for another reason gives the old keys back too, so keep the array in the state.
+Better still is a control that cannot be pressed: `disabled` of Pagination, `getCheckboxProps`. `sortOrder: null` and
+`filteredValue: null` mean "none" and are followed too; `undefined` means "not given".
 
 ### Locale (`TableLocale`, English by default, observed 2026-12-07)
 
@@ -276,7 +280,10 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   'tree'`), OK applies, Reset clears; `onFilter` decides each record; the filtered column's icon is highlighted.
 - **T10** A filter or sort change goes back to page 1; a page out of range after a change goes to the last page.
 - **T11** `pagination`: the data is cut into pages here unless `pagination.total` is set and larger than the data (server
-  mode: the data is the page). `pageSize` 10. `placement` puts one or more Paginations.
+  mode: the data is the page). A `total` that is not larger does not count, also while a filter leaves fewer records: the
+  pages are those of the records left. `total` counts the records of the first level. A `total` larger than the data means a
+  server, so ten records with `total: 100` and a filter that works in the table keep ten pages. `pageSize` 10. `placement`
+  puts one or more Paginations.
 - **T12** A change of `columns` drops sort and filter states of columns that are gone (React #59763).
 - **T13** `defaultSortOrder`, `sortOrder`, `filteredValue` work on a grouping column's leaves and on columns hidden by
   `responsive` or `hidden` (React #59611, #58008, #59198). A column that is not drawn keeps its key, so of two columns with one
@@ -289,6 +296,13 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **T17** Shift + click on a row checkbox selects the range from the last one clicked (React and Vue).
 - **T18** Selection with tree data: `checkStrictly: false` links parents and children (the logic of Tree's check passing).
   Inverting turns over the records without children; the parents follow them.
+  While a filter hides some children, a press is about what is in sight (decided on 2026-12-25, as T21 is for the filter
+  panel): the box of the header, the box of a parent and a Shift range change the records in sight only, what was selected
+  before and is hidden stays, and a parent is selected only when every child is, else it is indeterminate. A press on a
+  parent whose children in sight are all selected takes them back. A parent with no child in sight stands for all that
+  is under it; when its children in sight are all disabled, a press changes nothing. A choice of `selections` written by the
+  app gets the keys of the page, a parent among them: a parent it puts into the selection selects the hidden children too.
+  `SELECTION_ALL` is still about all the data (T27).
 - **T19** The filter panel opens with the current applied values every time (React #58657), also when the app opens it, and follows
   them until the user chooses something; closing it without OK applies
   when `filterOnClose` (React default) and discards otherwise.
@@ -307,11 +321,17 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **T24a** Fixed columns that would take more than half of the width the table is seen in are not fixed: they scroll with the
   others, so a phone shows the columns that scroll (found on 320 px, decided by the maintainer on 2026-12-09; React fixes
   them whatever the width). Nothing changes before the area is measured (a server render fixes them).
-- **T25** `sticky`: the header sticks to the viewport (or `container`) with `offsetHeader`; the horizontal bar sticks to the
-  bottom with `offsetScroll`. A table inside an open row takes nothing from the one around it: neither the place of its header nor
-  its lines, hover, corners and shadows.
+- **T25** `sticky`: the header sticks to the viewport, to the nearest box around the table that scrolls, or to
+  `container`, with `offsetHeader`; the horizontal bar sticks to the bottom with `offsetScroll`. A table wider than its
+  place scrolls by itself, also without `scroll.x`, and does not widen the page. Only a summary fixed at
+  the bottom, or a table with a `sticky` of its own in an open row, keeps such a table as wide as its columns, since both stick
+  to the page: give it `scroll.x`. A table inside an open row takes nothing
+  from the one around it: neither the place of its header nor its lines, hover, corners and shadows.
 - **T26** `ellipsis`: one line cut with "…"; `showTitle` (default) adds the full text as `title`, of `customRender` too; a `title`
   from `onCell` wins. In the header the title is cut, before the icons.
+- **T26a** `null` in `dataSource`, `loading`, `error`, `title`, `footer`, `sticky`, `sortDirections` and
+  `showSorterTooltip` is as not given, without a warning: an app often has it before a server answers. The types still ask
+  for a value, and tell of a `null` where the app is written.
 - **T27** `selections`: SELECTION_ALL selects every changeable record of the data (children of tree data included, disabled
   rows on other pages not, React #59342, #58843); SELECTION_INVERT inverts the page; SELECTION_NONE clears all.
 - **T28** `preserveSelectedRowKeys` keeps keys of records gone from the data; callbacks get the rows they still know (React
@@ -336,9 +356,14 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **R1** Column resizing (Vue): a column with `resizable` and a numeric `width` gets a handle at the end of its header
   cell. Dragging it (mouse, pen, touch) changes the width at once, between `minWidth` (else 50 px, Vue's default) and
   `maxWidth` (else no limit); `onresizecolumn(width, column)` reports each change, and nothing at a width that stays (the least one). The new width is kept by the table and
-  replaced when the app gives the column another `width`. `minWidth` keeps its React meaning as well: the column is never
-  narrower in an automatic layout. A double click does nothing (no auto-fit in Vue).
-  The handle of the last column lies inside its cell, so that it gives the table nothing to scroll.
+  replaced when the app gives the column another `width`. A narrow screen squeezes the columns below their `width`: the
+  handle starts from the width that is drawn, and a column the user changed is never drawn narrower than asked, so the
+  table scrolls (the app can give `scroll.x` to keep every width). When the app answers `onresizecolumn` with a width of its
+  own, a rounded one, that is the width asked for. A width saved and given back on the next visit is a `width` as any other: a
+  narrow screen squeezes it again. Columns stretched by a wide screen are drawn wider than
+  the handle tells. `minWidth` keeps its React meaning as well: the column is never narrower in an automatic layout. A
+  double click does nothing (no auto-fit in Vue). The handle of the last column lies inside its cell, so that it gives the
+  table nothing to scroll.
 - **R2** The handle works from the keyboard (A10). Resizing never sorts the column and never selects text.
 
 ### Virtual (Q1 B, React)
@@ -367,22 +392,25 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 - **A1** A native `<table>` with `<thead>`, `<tbody>`, `<tfoot>` (summary); headers are `<th scope="col">` (`colgroup` for a
   group), `rowScope` gives `<th scope="row">` cells. `aria-label` / `aria-labelledby` reach the `<table>`; `title` labels it
   when nothing else does.
-- **A2** Sorting: a `<button>` inside the `th` holds the title and the carets (the APG sortable table); `aria-sort` on the
-  sorted header only (with several, on the one of the highest priority); the carets hidden; the tooltip's text as the
-  button's description.
+- **A2** Sorting: a `<button>` inside the `th` holds the title and the carets (the APG sortable table); `aria-sort` on
+  each sorted header. ARIA 1.2 says that it should be on one header at a time; with several sorted columns we depart from it
+  (decided on 2026-12-25), because the other sorts would be seen and not heard; their priority is not told. The carets
+  hidden; the tooltip's text as the button's description.
 - **A3** Filter: a `<button>` with the name `filterTitle` + the column title, `aria-haspopup`, `aria-expanded`, **in the Tab
   order** (all three libraries leave it out). Focus goes into the panel when it opens and back to the button when it closes;
   Escape closes.
-- **A4** Expand: a `<button aria-expanded>` named "Expand row" / "Collapse row"; with tree data, rows carry their level in
-  the expand button's description (no `treegrid` role: the table stays a table).
+- **A4** Expand: a `<button aria-expanded>` named "Expand row" / "Collapse row"; with tree data the
+  level of a row is seen by its indent and **not told** to a screen reader (no `treegrid` role: the table stays a table, and
+  `aria-level` is not allowed on its rows). A text for the level is a new key of the locale, not decided yet.
 - **A5** Selection: row checkboxes named "Select row" (the app can give its own `aria-label` through `getCheckboxProps`), the
   header box "Select current page", radios in one group per page; the selection menu a button with `aria-haspopup="menu"`.
 - **A6** `loading`: `aria-busy="true"` on the table.
 - **A7** Selected rows: `aria-selected` is not used (a static table, not a grid); the checkbox carries the state.
 - **A8** No arrow-key grid navigation: the table is static (APG table pattern); its controls are in the Tab order.
 - **A10** The resize handle is `role="separator"`, `aria-orientation="vertical"`, focusable, named "Resize column" + the
-  column title, with `aria-valuenow` (the width), `aria-valuemin`, `aria-valuemax`; Left and Right change the width by 10 px
-  (Shift: 50 px), Home and End go to the least and greatest width (the APG window splitter).
+  column title, with `aria-valuenow` (the width; of a squeezed column the one that is drawn), `aria-valuemin`,
+  `aria-valuemax`; Left and Right change the width by 10 px (Shift: 50 px), Home and End go to the least and greatest
+  width (the APG window splitter).
 - **A11** A scroll area that scrolls (`scroll`, or a table wider than its place) takes the keyboard focus (`tabindex="0"`,
   `role="group"`, with the name of the table; none when the table has none), its ring around the area, so that the arrows scroll it even when it holds no control (axe
   `scrollable-region-focusable`, found by the site test on 2026-12-09). An area that does not scroll is no Tab stop.
@@ -482,7 +510,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 | Row | Status | Where |
 |---|---|---|
 | WAI-ARIA | test | `tests/TableA11y.test.ts` (axe-core on every mode; A1 to A5, A10, V6 against the APG table and sortable table), `e2e/table.spec.ts` (keys of sorting, the filter and resizing, focus) |
-| Forced colors | test | `e2e/forced-colors.spec.ts` (the Table case, three engines: a selected row, under the mouse too, the active caret, the expand mark and the focus of a resize handle keep a system color) |
+| Forced colors | test | `e2e/forced-colors.spec.ts` (the Table case, three engines: a selected row, under the mouse too, and the links and our text in it, the active caret, the expand mark and the focus of a resize handle keep a system color) |
 | IME | n/a | the only text field is the filter search, an `Input` with its own IME tests; the Table acts on its text, never on Enter |
 | Touch | test | `e2e/table-touch.chromium.spec.ts` (emulated touch, Chromium: taps sort, select, filter and expand; a touch drag resizes). A real device is **not checked** |
 | Browsers | test | `npm run test:e2e` (Chromium, Firefox and WebKit): `e2e/table.spec.ts` |
@@ -572,3 +600,11 @@ checked**.
   next frame.
 - **The styles that a prop of one table turns on** go by the way from its root to its own cells, so `components.table` has to draw
   the `<table>` as its root element to get them.
+- **A header that sticks over a table wider than its place** cannot be left to CSS: an area that scrolls sideways is the
+  box its header sticks to. The header is moved by hand then, as with `scroll.x`: inside the border and the padding of the
+  box, as CSS does it. Each box around the table is listened to by itself, since the scroll of a box does not leave a shadow
+  root. With room for all the columns it is CSS again. A fixed summary and a sticky table in an open row would stop sticking,
+  so with them the area does not scroll by itself.
+- **The links and our text of a selected row** in forced colors get the color of its text and its fill, also over a `style`
+  of their own: the row turns the colors of the browser off for all that is in it. Buttons and tags with a fill keep theirs;
+  other components with a color of their own are not covered.

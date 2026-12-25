@@ -39,10 +39,19 @@ Name the table with `aria-label`, or with `title`.
 - `rowSelection`, `expandable` and `pagination` are objects, as in Ant Design. A value given there (`selectedRowKeys`,
   `expandedRowKeys`, `current`, a column's `sortOrder` and `filteredValue`) is the starting one and is followed when it
   changes; the callbacks report the user's changes. The `default…` names are accepted too.
+- The same value given again refuses nothing. To refuse a change, take it and then give the old value back:
+  `page = next; await tick(); page = 1`.
+- `pagination.total` counts only when it is larger than the data: then the data is the page a server gave.
+- `null` in `dataSource`, `loading` or `error` is as not given.
+- With `checkStrictly: false` and a filter, a press selects the records in sight only; what is hidden stays as it was.
 - The rows of `TableSummary fixed="top"` stand under the header, those of `fixed` at the bottom, while the body scrolls (`scroll.y`).
 - `scroll.y` keeps the header above a body that scrolls; `fixed` keeps columns at an edge; `sticky` keeps the header at the top
-  of the page; `virtual` with a numeric `scroll.y` draws only the rows in view.
-- `resizable` columns change their width with the pointer or, focused, with the arrows.
+  of the page, or of the box that scrolls; `virtual` with a numeric `scroll.y` draws only the rows in view.
+- `resizable` columns change their width with the pointer or, focused, with the arrows. With `scroll.x` a narrow screen does not
+  squeeze them; a width you saved and give back is squeezed too.
+- With a summary fixed at the bottom, or a sticky table in an open row, give a wide `sticky` table `scroll.x`: else the page
+  scrolls sideways.
+- The level of a record of tree data is not told to a screen reader.
 
 The full API is on the page of the component and in [`specs/table.md`](../../../specs/table.md).
 

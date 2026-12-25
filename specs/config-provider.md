@@ -106,7 +106,7 @@ font), where popups go, the empty state of lists. Nested providers override the 
 | `theme` | `{ token?, algorithm?, inherit? }` | inherited | Q3 |
 | `container` | `HTMLElement \| ((anchor?: HTMLElement) => HTMLElement)` | inherited; `document.body` | default `container` of popups, Modal, Drawer, Message, Notification |
 | `renderEmpty` | `Snippet<[componentName: string]>` | inherited | the empty state of Select, Table (and later List, Transfer…) |
-| `virtual` | `boolean` | inherited | `false` turns virtual lists off (Tree, Table; our Select has no `virtual`) |
+| `virtual` | `boolean` | inherited | `false` turns the virtual list of Tree off. A Table is virtual only by its own `virtual`, which wins (C1); our Select has no `virtual` |
 | `popupMatchSelectWidth` | `boolean \| number` | inherited | Select (the one component with the prop now) |
 | `variant` | `'outlined' \| 'filled' \| 'borderless' \| 'underlined'` | inherited | the default `variant` of Input, Select, DatePicker, TimePicker |
 | `form` | `{ validateMessages?, requiredMark?, colon?, scrollToFirstError? }` | inherited | defaults of `Form` |

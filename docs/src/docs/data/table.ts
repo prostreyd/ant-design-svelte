@@ -35,7 +35,7 @@ export const demos: DemoMeta[] = [
 const row = (name: string, type: string, def: string, en: string, ru: string, zh: string): ApiRow => ({ name, type, default: def, description: l(en, ru, zh) });
 
 export const apiRows: ApiRow[] = [
-  row('dataSource', 'readonly T[]', '[]', 'The records.', 'Записи.', '数据记录。'),
+  row('dataSource', 'readonly T[]', '[]', 'The records. <code>null</code> is as none.', 'Записи. <code>null</code> — как пустой список.', '数据记录。<code>null</code> 视为空列表。'),
   row('columns', 'TableColumnsType<T>', '—', 'The columns, groups and the markers <code>SELECTION_COLUMN</code>, <code>EXPAND_COLUMN</code>. Without it, the <code>TableColumn</code> markup.', 'Колонки, группы и метки <code>SELECTION_COLUMN</code>, <code>EXPAND_COLUMN</code>. Без него — разметка <code>TableColumn</code>.', '列、列分组及标记 <code>SELECTION_COLUMN</code>、<code>EXPAND_COLUMN</code>。未设置时使用 <code>TableColumn</code> 标签。'),
   row('rowKey', 'string | (record, index) => string | number', "'key'", 'The key of a record; <code>index</code> is its place in <code>dataSource</code>. A missing or repeated key warns while developing.', 'Ключ записи; <code>index</code> — её место в <code>dataSource</code>. Отсутствующий или повторный ключ даёт предупреждение при разработке.', '记录的 key；<code>index</code> 为其在 <code>dataSource</code> 中的位置。缺失或重复时在开发环境警告。'),
   row('size', "'large' | 'medium' | 'middle' | 'small'", "'large'", 'The padding of the cells. <code>middle</code> is accepted for <code>medium</code>.', 'Отступы ячеек. <code>middle</code> принимается как <code>medium</code>.', '单元格内边距。<code>middle</code> 等同 <code>medium</code>。'),
@@ -46,11 +46,11 @@ export const apiRows: ApiRow[] = [
   row('title', 'string | Snippet<[readonly T[]]>', '—', 'Above the table; gets the records of the page and names the table.', 'Над таблицей; получает записи страницы и даёт таблице имя.', '表格上方内容，接收当前页数据并作为表格名称。'),
   row('footer', 'string | Snippet<[readonly T[]]>', '—', 'Below the table.', 'Под таблицей.', '表格下方内容。'),
   row('summary', 'Snippet<[readonly T[]]>', '—', 'Rows at the end: <code>TableSummary</code>, <code>TableSummaryRow</code>, <code>TableSummaryCell</code>.', 'Строки в конце: <code>TableSummary</code>, <code>TableSummaryRow</code>, <code>TableSummaryCell</code>.', '末尾的汇总行：<code>TableSummary</code>、<code>TableSummaryRow</code>、<code>TableSummaryCell</code>。'),
-  row('pagination', 'false | TablePaginationConfig', '—', 'The props of Pagination and <code>placement</code> (below); <code>false</code>: one page.', 'Пропсы Pagination и <code>placement</code> (ниже); <code>false</code> — одна страница.', 'Pagination 的属性与 <code>placement</code>（见下）；<code>false</code> 表示不分页。'),
+  row('pagination', 'false | TablePaginationConfig', '—', 'The props of Pagination and <code>placement</code> (below); <code>false</code>: one page. <code>total</code> counts when it is larger than the data: then the data is the page a server gave.', 'Пропсы Pagination и <code>placement</code> (ниже); <code>false</code> — одна страница. <code>total</code> учитывается, когда он больше числа записей: тогда данные — страница, которую дал сервер.', 'Pagination 的属性与 <code>placement</code>（见下）；<code>false</code> 表示不分页。<code>total</code> 大于数据条数时才生效：此时数据即服务端返回的当前页。'),
   row('rowSelection', 'TableRowSelection<T>', '—', 'Selection of rows (below).', 'Выбор строк (ниже).', '行选择配置（见下）。'),
   row('expandable', 'TableExpandable<T>', '—', 'Expanded rows and tree data (below).', 'Раскрытие строк и данные деревом (ниже).', '展开行与树形数据配置（见下）。'),
   row('scroll', '{ x?, y?, scrollToFirstRowOnChange? }', '—', '<code>y</code>: the greatest height of the body, the header stays; <code>x</code>: the width of the scroll area.', '<code>y</code> — наибольшая высота тела, шапка остаётся; <code>x</code> — ширина области прокрутки.', '<code>y</code>：表体最大高度，表头保持可见；<code>x</code>：滚动区域宽度。'),
-  row('sticky', 'boolean | { offsetHeader?, offsetScroll?, container? }', 'false', 'The header sticks to the top of the page; with <code>scroll.x</code> a bar sticks to the bottom.', 'Шапка прилипает к верху страницы; с <code>scroll.x</code> к низу прилипает полоса прокрутки.', '表头吸附页面顶部；配合 <code>scroll.x</code> 时滚动条吸附底部。'),
+  row('sticky', 'boolean | { offsetHeader?, offsetScroll?, container? }', 'false', 'The header sticks to the top of the page, or of the box that scrolls. A table wider than its place scrolls by itself, and a bar sticks to the bottom; with a fixed summary give <code>scroll.x</code>.', 'Шапка прилипает к верху страницы или блока, который прокручивается. Таблица шире своего места прокручивается сама, а к низу прилипает полоса прокрутки; с закреплённым итогом задайте <code>scroll.x</code>.', '表头吸附在页面或滚动容器的顶部。表格宽于所在区域时自身横向滚动，滚动条吸附底部；若有固定总结栏，请设置 <code>scroll.x</code>。'),
   row('tableLayout', "'auto' | 'fixed'", '—', 'The CSS <code>table-layout</code>; <code>fixed</code> by default with fixed columns, a fixed header or an ellipsis.', 'CSS <code>table-layout</code>; по умолчанию <code>fixed</code> при закреплённых колонках, шапке или многоточии.', 'CSS <code>table-layout</code>；存在固定列、固定表头或省略时默认 <code>fixed</code>。'),
   row('sortDirections', "('ascend' | 'descend')[]", "['ascend', 'descend']", 'The order of the clicks; after the last one, unsorted.', 'Порядок по кликам; после последнего — без сортировки.', '点击排序的顺序，最后一次后取消排序。'),
   row('showSorterTooltip', 'boolean | TooltipProps & { target? }', "{ target: 'full-header' }", 'A Tooltip with the next order.', 'Подсказка Tooltip со следующим порядком.', '用 Tooltip 提示下一种排序。'),
@@ -62,7 +62,7 @@ export const apiRows: ApiRow[] = [
   row('components', 'TableComponents', '—', 'Svelte components instead of the table, header and body parts, and <code>ExpandIcon</code>. A part passes the attributes it gets to its element.', 'Компоненты Svelte вместо частей таблицы, шапки и тела, и <code>ExpandIcon</code>. Часть передаёт полученные атрибуты своему элементу.', '用 Svelte 组件替换表格、表头、表体部分以及 <code>ExpandIcon</code>。组件需将收到的属性传给自己的元素。'),
   row('container', 'HTMLElement | (anchor) => HTMLElement', '—', 'Where the filter panels and the selection menu go (React <code>getPopupContainer</code>).', 'Куда переносятся панели фильтров и меню выбора (в React <code>getPopupContainer</code>).', '筛选面板和选择菜单的挂载位置（React 中的 <code>getPopupContainer</code>）。'),
   row('locale', 'Partial<TableLocale>', '—', 'The texts (below).', 'Тексты (ниже).', '文案（见下）。'),
-  row('virtual', 'boolean', 'false', 'With a numeric <code>scroll.y</code>, only the rows near the view are in the page.', 'С числовым <code>scroll.y</code> в странице только строки рядом с видимой областью.', '配合数值 <code>scroll.y</code> 只渲染可视区域附近的行。'),
+  row('virtual', 'boolean', 'false', 'With a numeric <code>scroll.y</code>, only the rows near the view are in the page. <code>virtual</code> of ConfigProvider does not change it.', 'С числовым <code>scroll.y</code> в странице только строки рядом с видимой областью. <code>virtual</code> у ConfigProvider на это не влияет.', '配合数值 <code>scroll.y</code> 只渲染可视区域附近的行。不受 ConfigProvider 的 <code>virtual</code> 影响。'),
   row('bodyCell', 'Snippet<[TableCellInfo<T>]>', '—', 'Draws every body cell whose column has neither <code>render</code> nor <code>customRender</code> (Vue).', 'Рисует все ячейки тела, у колонок которых нет ни <code>render</code>, ни <code>customRender</code> (как во Vue).', '绘制所有既未设置 <code>render</code> 也未设置 <code>customRender</code> 的列的单元格（同 Vue）。'),
   row('headerCell', 'Snippet<[TableHeaderCellInfo<T>]>', '—', 'Draws every header title that is text (Vue).', 'Рисует все текстовые заголовки колонок (как во Vue).', '绘制所有文本表头（同 Vue）。'),
   row('children', 'Snippet', '—', 'The <code>TableColumn</code> and <code>TableColumnGroup</code> markup.', 'Разметка <code>TableColumn</code> и <code>TableColumnGroup</code>.', '<code>TableColumn</code> 与 <code>TableColumnGroup</code> 标签。'),
@@ -91,7 +91,7 @@ export const columnRows: ApiRow[] = [
   row('width', 'number | string', '—', 'The width.', 'Ширина.', '列宽。'),
   row('minWidth', 'number', '—', 'The least width; 50 px for resizing when not set.', 'Наименьшая ширина; для изменения ширины по умолчанию 50 px.', '最小宽度；调整列宽时默认 50 px。'),
   row('maxWidth', 'number', '—', 'The greatest width a user can resize to.', 'Наибольшая ширина при изменении пользователем.', '用户可调整到的最大宽度。'),
-  row('resizable', 'boolean', 'false', 'A handle at the end of the header changes the width.', 'Ручка в конце заголовка меняет ширину.', '表头末尾的手柄可调整列宽。'),
+  row('resizable', 'boolean', 'false', 'A handle at the end of the header changes the width. A narrow screen squeezes the columns, a saved width too; <code>scroll.x</code> keeps their widths.', 'Ручка в конце заголовка меняет ширину. Узкий экран сжимает колонки, и сохранённую ширину тоже; <code>scroll.x</code> сохраняет их ширину.', '表头末尾的手柄可调整列宽。窄屏会压缩各列，已保存的宽度也不例外；设置 <code>scroll.x</code> 可保持列宽。'),
   row('rowScope', "'row' | 'rowgroup'", '—', 'The cells are row headers.', 'Ячейки — заголовки строк.', '单元格作为行标题。'),
   row('colSpan', 'number', '—', 'How many columns the header spans; 0 removes it.', 'Сколько колонок объединяет заголовок; 0 убирает его.', '表头横跨列数，0 表示不渲染。'),
   row('ellipsis', 'boolean | { showTitle? }', 'false', 'One line with "…"; the text as a title.', 'Одна строка с «…»; текст в подсказке.', '单行省略，完整文本作为 title。'),
@@ -119,7 +119,7 @@ export const columnRows: ApiRow[] = [
 
 export const selectionRows: ApiRow[] = [
   row('type', "'checkbox' | 'radio'", "'checkbox'", 'Several rows or one.', 'Несколько строк или одна.', '多选或单选。'),
-  row('selectedRowKeys', 'TableKey[]', '—', 'The selected keys: the starting ones, followed.', 'Выбранные ключи: начальные, таблица следует за ними.', '选中的 key：初始值并跟随变化。'),
+  row('selectedRowKeys', 'TableKey[]', '—', 'The selected keys: the starting ones, followed. To refuse a choice, give a new array with the old keys.', 'Выбранные ключи: начальные, таблица следует за ними. Чтобы отказать в выборе, передайте новый массив с прежними ключами.', '选中的 key：初始值并跟随变化。如需拒绝选择，请传入包含原有 key 的新数组。'),
   row('defaultSelectedRowKeys', 'TableKey[]', '[]', 'The starting keys only.', 'Только начальные ключи.', '仅初始选中。'),
   row('onchange', "(keys, rows, { type }) => void", '—', 'The selection changed.', 'Выбор изменился.', '选中项变化时调用。'),
   row('onselect', '(record, selected, rows, event) => void', '—', 'One row changed by the user.', 'Пользователь изменил одну строку.', '用户切换某一行时调用。'),
@@ -127,7 +127,7 @@ export const selectionRows: ApiRow[] = [
   row('getTitleCheckboxProps', '() => TableSelectionBoxProps', '—', 'Props of the header box.', 'Пропсы флажка шапки.', '表头复选框属性。'),
   row('selections', 'boolean | TableSelectionItem[]', '—', 'A menu beside the header box; <code>true</code>: the three built-in choices.', 'Меню рядом с флажком шапки; <code>true</code> — три встроенных варианта.', '表头复选框旁的菜单；<code>true</code> 为三个内置选项。'),
   row('hideSelectAll', 'boolean', 'false', 'No header box.', 'Без флажка в шапке.', '隐藏表头全选框。'),
-  row('checkStrictly', 'boolean', 'true', '<code>false</code>: parents and children together.', '<code>false</code> — родители и дети вместе.', '<code>false</code> 时父子联动。'),
+  row('checkStrictly', 'boolean', 'true', '<code>false</code>: parents and children together. Under a filter, only the records in sight.', '<code>false</code> — родители и дети вместе. При фильтре — только видимые записи.', '<code>false</code> 时父子联动；筛选时只影响可见的记录。'),
   row('preserveSelectedRowKeys', 'boolean', 'false', 'Keep keys of records that are gone.', 'Хранить ключи исчезнувших записей.', '保留已不在数据中的 key。'),
   row('columnTitle', 'string | Snippet<[{ origin }]>', '—', 'The header of the column.', 'Заголовок колонки.', '选择列标题。'),
   row('columnWidth', 'number | string', '32px', 'The width of the column; 50 px by default with the menu of <code>selections</code>.', 'Ширина колонки; по умолчанию 50 px, если есть меню <code>selections</code>.', '选择列宽度；带 <code>selections</code> 菜单时默认 50 px。'),
@@ -160,7 +160,7 @@ export const expandableRows: ApiRow[] = [
 
 export const paginationRows: ApiRow[] = [
   row('placement', 'TablePaginationPlacement[]', "['bottomEnd']", 'Where Pagination stands: <code>topStart</code> … <code>bottomEnd</code>, or <code>none</code>.', 'Где стоит Pagination: от <code>topStart</code> до <code>bottomEnd</code> или <code>none</code>.', '分页位置：<code>topStart</code> 至 <code>bottomEnd</code>，或 <code>none</code>。'),
-  row('current', 'number', '—', 'The page: the starting one, followed.', 'Страница: начальная, таблица следует за ней.', '当前页：初始值并跟随变化。'),
+  row('current', 'number', '—', 'The page: the starting one, followed. The same number again refuses nothing: to refuse, take the new page, <code>await tick()</code>, then give the old one.', 'Страница: начальная, таблица следует за ней. То же число ещё раз ничего не отменяет: чтобы отказать, примите новую страницу, <code>await tick()</code>, затем верните прежнюю.', '当前页：初始值并跟随变化。再次传入相同的值不会撤销翻页：如需拒绝，先接受新页，<code>await tick()</code> 后再传回旧值。'),
   row('pageSize', 'number', '—', 'The page size: the starting one, followed.', 'Размер страницы: начальный, таблица следует за ним.', '每页条数：初始值并跟随变化。'),
   row('defaultCurrent', 'number', '1', 'The starting page only.', 'Только начальная страница.', '仅初始页。'),
   row('defaultPageSize', 'number', '10', 'The starting page size only.', 'Только начальный размер страницы.', '仅初始每页条数。')

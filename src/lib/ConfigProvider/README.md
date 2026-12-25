@@ -44,7 +44,7 @@ then the default of the library. A `Form` is a provider of `disabled`, `size` an
 | `theme` | `{ token?, algorithm?, inherit? }` | `token`: `colorPrimary`, `colorError`, `colorLink`, `borderRadius`, `fontSize`, `fontFamily`, `controlHeight`, `motion`. `algorithm`: `'default'` or `'dark'` (or an array). `inherit: false` starts from the library defaults. |
 | `container` | `HTMLElement \| ((anchor?: HTMLElement) => HTMLElement)` | Where popups, dialogs, drawers and notices go. In a box with `overflow` a panel is kept inside what the box shows; one higher than the box is cut. |
 | `renderEmpty` | `Snippet<[componentName: string]>` | The empty state of Select and Table. |
-| `virtual` | `boolean` | `false` turns off the virtual lists of Tree and Table. |
+| `virtual` | `boolean` | `false` turns off the virtual list of Tree. A Table is virtual only by its own `virtual`. |
 | `popupMatchSelectWidth` | `boolean \| number` | The default of Select. |
 | `variant` | `'outlined' \| 'filled' \| 'borderless' \| 'underlined'` | The look of Input, Select, DatePicker and TimePicker without a `variant` of their own. |
 | `children` | `Snippet` | The part of the page. |

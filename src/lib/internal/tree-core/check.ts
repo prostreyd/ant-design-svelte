@@ -45,14 +45,25 @@ export function completeChecked(model: TreeModel, keys: Iterable<TreeKey>): Chec
  * change; when it is unchecked its parents are too, so that they do not check it again.
  */
 export function toggleChecked(checked: ReadonlySet<TreeKey>, entity: TreeEntity, on: boolean): Set<TreeKey> {
+  return toggleEach(checked, [entity], () => on);
+}
+
+/** The same for several nodes, each to its own side, in one pass over the keys. */
+export function toggleEach(
+  checked: ReadonlySet<TreeKey>,
+  entities: Iterable<TreeEntity>,
+  on: (key: TreeKey) => boolean
+): Set<TreeKey> {
   const next = new Set(checked);
-  const set = (node: TreeEntity) => {
-    if (on) next.add(node.key);
+  const set = (node: TreeEntity, side: boolean) => {
+    if (side) next.add(node.key);
     else next.delete(node.key);
-    for (const child of node.children) if (takesPart(child)) set(child);
+    for (const child of node.children) if (takesPart(child)) set(child, side);
   };
-  set(entity);
-  if (!on) {
+  for (const entity of entities) {
+    const side = on(entity.key);
+    set(entity, side);
+    if (side) continue;
     for (let parent = entity.parent; parent && takesPart(parent); parent = parent.parent) next.delete(parent.key);
   }
   return next;

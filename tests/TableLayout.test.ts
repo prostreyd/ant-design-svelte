@@ -247,6 +247,73 @@ describe('a header that sticks (T25)', () => {
     await show({ sticky: { container: () => other }, scroll: { x: 900 } });
     await fireEvent.scroll(other);
   });
+
+  it('a table wider than its place scrolls by itself, and its header follows the nearest box that scrolls, else the window', async () => {
+    const outer = document.createElement('div');
+    outer.style.overflowY = 'auto';
+    outer.style.borderTop = '8px solid';
+    outer.style.paddingTop = '10px';
+    // It may scroll, and has nothing to: the header does not stick to it.
+    const idle = document.createElement('div');
+    idle.style.overflowY = 'auto';
+    const place = document.createElement('div');
+    document.body.append(outer);
+    outer.append(idle);
+    idle.append(place);
+    vi.spyOn(outer, 'getBoundingClientRect').mockReturnValue({ top: 50 } as DOMRect);
+    vi.spyOn(idle, 'getBoundingClientRect').mockReturnValue({ top: 500 } as DOMRect);
+    const metrics = scrollable(outer, { clientHeight: 100 });
+    Object.defineProperty(outer, 'clientTop', { value: 8 });
+    Object.defineProperty(outer, 'scrollHeight', { value: 400 });
+
+    const { container } = render(Table, { target: place, props: { dataSource: people(), columns, sticky: true } as never });
+    const area = container.querySelector('.ads-table-content')!;
+    const table = container.querySelector('table')!;
+    const shift = () => table.style.getPropertyValue('--ads-table-head-shift');
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ top: 20, height: 400 } as DOMRect);
+    await tick();
+    expect(area.classList.contains('ads-table-content-visible')).toBe(true);
+    expect(container.querySelector('.ads-table-sticky-scroll')).toBeNull();
+
+    scrollable(area, { scrollWidth: 900, clientWidth: 300 });
+    await fireEvent.scroll(area);
+    await tick();
+    expect(area.classList.contains('ads-table-content-visible')).toBe(false);
+    expect(container.querySelector('.ads-table-sticky-scroll')).not.toBeNull();
+    // 50 px of the box, 8 px of its border and 10 px of its padding, less the 20 px of the table: as `position: sticky` does.
+    expect(shift()).toBe('48px');
+
+    metrics.clientHeight = 400;
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ top: -15, height: 400 } as DOMRect);
+    await fireEvent.scroll(window);
+    expect(shift()).toBe('15px');
+  });
+
+  it('the header follows a box in a shadow root, one a slot stands in, and one that begins to scroll later', async () => {
+    const [host, frame, box, place] = ['div', 'div', 'div', 'div'].map((tag) => document.createElement(tag));
+    const root = host.attachShadow({ mode: 'open' });
+    // The box is around the slot of `frame`; the table is given to `frame` from outside, itself inside the shadow root of `host`.
+    const inner = frame.attachShadow({ mode: 'open' });
+    box.append(document.createElement('slot'));
+    inner.append(box);
+    root.append(frame);
+    frame.append(place);
+    document.body.append(host);
+    scrollable(box, { clientHeight: 100 });
+    Object.defineProperty(box, 'scrollHeight', { value: 400 });
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ top: 50 } as DOMRect);
+
+    const { container } = render(Table, { target: place, props: { dataSource: people(), columns, sticky: true, scroll: { x: 900 } } as never });
+    await tick();
+    const table = container.querySelector('table')!;
+    const shift = () => table.style.getPropertyValue('--ads-table-head-shift');
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ top: -30, height: 400 } as DOMRect);
+    await fireEvent.scroll(window);
+    expect(shift()).toBe('30px');
+    box.style.overflowY = 'auto';
+    await fireEvent.scroll(box);
+    expect(shift()).toBe('80px');
+  });
 });
 
 describe('virtual rows (V1 to V7)', () => {
@@ -422,6 +489,51 @@ describe('resizing (R1, R2, A10)', () => {
     await fireEvent.pointerMove(handle, { clientX: 40, pointerId: 1 });
     await fireEvent.pointerCancel(handle, { pointerId: 1 });
     expect(onresizecolumn).toHaveBeenLastCalledWith(70, expect.anything());
+  });
+
+  it('a squeezed column tells the width it is drawn at; one the user changed keeps its width, until the app gives another', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 169, height: 40 } as DOMRect);
+    const onresizecolumn = vi.fn();
+    const sized = (width: number) => [{ ...columns[0], width, minWidth: 80, resizable: true }, columns[1]];
+    const { container, rerender } = await show({ columns: sized(200), onresizecolumn });
+    await tick();
+    const handle = screen.getByRole('separator');
+    const header = container.querySelector('th')!;
+    expect([handle.getAttribute('aria-valuenow'), header.style.minWidth]).toEqual(['169', '80px']);
+
+    await fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(onresizecolumn.mock.lastCall![0]).toBe(179);
+    expect([handle.getAttribute('aria-valuenow'), header.style.minWidth]).toEqual(['179', '179px']);
+    // The app takes the width, as the example of the site does.
+    await rerender({ columns: sized(179) } as never);
+    expect([handle.getAttribute('aria-valuenow'), header.style.minWidth]).toEqual(['179', '179px']);
+    await rerender({ columns: sized(300) } as never);
+    expect([handle.getAttribute('aria-valuenow'), header.style.minWidth]).toEqual(['169', '80px']);
+  });
+
+  it('the app answers a resize with a width of its own: that is the one the column keeps', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 169, height: 40 } as DOMRect);
+    const sized = (width: number | string) => [{ ...columns[0], width, resizable: true }, columns[1]];
+    let answer: (width: number) => object[] = (width) => sized(Math.round(width / 25) * 25);
+    const view = await show({ columns: sized(200), onresizecolumn: (width: number) => void view.rerender({ columns: answer(width) } as never) });
+    await tick();
+    const handle = screen.getByRole('separator');
+    const look = () => [handle.getAttribute('aria-valuenow'), view.container.querySelector('th')!.style.minWidth];
+    const press = async () => {
+      await fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true });
+      await tick();
+      await tick();
+    };
+    await press();
+    expect(look()).toEqual(['225', '225px']);
+
+    // A width in words is the app's own business, and a column that is taken away has none.
+    answer = () => sized('50%');
+    await press();
+    expect(look()).toEqual(['169', '']);
+    answer = () => [columns[1]];
+    await press();
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('the keys: Shift for 50 px, Left, right to left, End without a greatest width, other keys', async () => {

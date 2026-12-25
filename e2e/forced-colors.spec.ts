@@ -725,6 +725,23 @@ test.describe('Forced colors: the Table', () => {
     await expect(cell).toHaveCSS('color', text);
   });
 
+  test('the links and our text in a selected row have the color of its text; a button or a tag with a fill of its own keeps its colors', async ({ page }) => {
+    await page.goto('/?case=links#table-edge');
+    const [selected, other] = [page.locator('tbody > tr').first(), page.locator('tbody > tr').nth(1)];
+    await page.mouse.move(0, 0);
+    const [fill, text] = [await systemColor(page, 'Highlight'), await systemColor(page, 'HighlightText')];
+    const lost = ['a[href="#own"]', 'a b', 'a[href="#ours"]', '.ads-btn-link', '.ads-typography-secondary', '.ads-typography-copy', '.ads-typography code'];
+    for (const part of lost) {
+      await expect(selected.locator(part), part).toHaveCSS('color', text);
+      await expect(selected.locator(part), part).toHaveCSS('background-color', fill);
+    }
+    for (const name of ['button', 'tag']) {
+      const link = selected.locator('a').filter({ hasText: name });
+      expect(await computed(link, 'color'), name).not.toBe(await computed(link, 'background-color'));
+    }
+    expect(await computed(other.locator('a').first(), 'background-color')).not.toBe(fill);
+  });
+
   test('the resize handle shows its focus in a system color, and at rest it paints nothing', async ({ page }) => {
     const handle = page.getByTestId('resize').getByRole('separator').first();
     expect(await computed(handle, 'background-color', '::after')).toBe('rgba(0, 0, 0, 0)');

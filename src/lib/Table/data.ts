@@ -148,3 +148,13 @@ export function pageOf<T>(records: readonly T[], current: number, pageSize: numb
 export function flattenAll<T>(nodes: readonly RecordNode<T>[]): RecordNode<T>[] {
   return nodes.flatMap((node) => (node.children ? [node, ...flattenAll(node.children)] : [node]));
 }
+
+/** `checked` with each of `keys` added or taken out, as `on` says. */
+export function switchKeys(checked: ReadonlySet<TableKey>, keys: readonly TableKey[], on: (key: TableKey) => boolean): Set<TableKey> {
+  const next = new Set(checked);
+  for (const key of keys) {
+    if (on(key)) next.add(key);
+    else next.delete(key);
+  }
+  return next;
+}
