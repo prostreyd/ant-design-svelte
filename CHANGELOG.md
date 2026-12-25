@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- The rules for AI assistants say what is tested first: a table of harm, how often users come to a fault and how easy it is to repeat gives
+  it a place from A1 to D6, and a fault nobody would notice goes one letter up. Each new scenario of the check in three views has such a place
+  (`Place` in `cases.md`); `npm run check:docs` asks for it. The scenarios written before are rated one by one.
+
 ## [0.36.3] - 2026-12-25
 
 ### Changed

@@ -39,7 +39,32 @@ export const PAGES = 'docs/src/routes/[[lang=lang]]/components';
 export const RECORDS = 'specs/three-views';
 export const FOUND = '## Found';
 export const FILES = { blocks: 'blocks.md', api: 'api.md', methods: 'methods.md', cases: 'cases.md', steps: 'steps.mjs' };
-export const CASES_HEADER = ['Id', 'Level', 'Covers', 'Case', 'Expected', 'Result'];
+export const CASES_HEADER = ['Id', 'Level', 'Covers', 'Case', 'Expected', 'Result', 'Place'];
+/** A record from before the places has no last column, and a row without a place may leave its last cell out. */
+const isCaseRow = (cells) => cells.length === CASES_HEADER.length || cells.length === CASES_HEADER.length - 1;
+/**
+ * The place of a scenario in the queue, from three ratings of what happens if it breaks: the harm, how often users come to it, and
+ * how easy the fault is to repeat. The letter and the digit tell all three.
+ *
+ *   harm    often          sometimes      rarely        (each: easy, middling, hard to repeat)
+ *   high    A1 A2 A3       A4 A5 A6       B7 B8 B9
+ *   medium  B1 B2 B3       B4 B5 B6       C4 C5 C6
+ *   low     C1 C2 C3       D1 D2 D3       D4 D5 D6
+ *
+ * A fault that nobody would notice goes one letter up: `B7 → A`; in A, which has none above, `A4 silent`.
+ */
+const PLACE = /^(?:A[1-6](?: silent)?|B[1-9](?: → A)?|C[1-6](?: → B)?|D[1-6](?: → C)?)$/;
+/**
+ * How many scenarios of a component may be without a place: the ones written before the places came. A number only goes
+ * down, as the scenarios are rated; a component that is not here rates every one.
+ */
+export const UNPLACED = {
+  alert: 119, badge: 96, button: 142, card: 150, checkbox: 99, 'config-provider': 106, 'date-picker': 268,
+  divider: 69, drawer: 226, dropdown: 152, empty: 73, form: 309, grid: 171, icon: 86, input: 229, menu: 195,
+  message: 189, modal: 269, notification: 237, pagination: 143, popconfirm: 123, popover: 115, radio: 163,
+  select: 220, skeleton: 106, space: 128, spin: 86, switch: 80, table: 474, tabs: 191, tag: 121, 'time-picker': 244,
+  tooltip: 118, tree: 168, typography: 178
+};
 /** The levels of a scenario: the usual use, a use in between, and an attempt to break it. */
 export const LEVELS = ['typical', 'middle', 'edge'];
 
@@ -121,7 +146,7 @@ const PENDING = '?';
  * @typedef {{ table: string, name: string, type?: string }} Item
  * @typedef {{ blocks: string | null, api: string | null, methods: string | null, cases?: string | null }} Files
  * @typedef {{ id: string, level: string, covers: { name: string, table: string | null }[], coversText: string,
- *   what: string, expected: string, result: string }} CaseRow
+ *   what: string, expected: string, result: string, place: string }} CaseRow
  * @typedef {{ blocks: Block[], hashes: Hashes, exists: (path: string) => boolean, component: string,
  *   properties: Item[], methods: Item[], slugs: string[] }} PageFacts
  */
@@ -410,15 +435,15 @@ export function parseCases(markdown) {
     if (cells.every((cell) => /^:?-{3,}:?$/.test(cell))) continue;
     if (!header) {
       header = cells;
-      if (cells.join('|') !== CASES_HEADER.join('|')) problems.push(`the header of the table must be: ${CASES_HEADER.join(' | ')}`);
+      if (!isCaseRow(cells) || cells.some((cell, index) => cell !== CASES_HEADER[index])) problems.push(`the header of the table must be: ${CASES_HEADER.join(' | ')}`);
       continue;
     }
-    if (cells.length !== CASES_HEADER.length) {
-      problems.push(`the scenario "${cells[0]}" has ${cells.length} cells, ${CASES_HEADER.length} are needed`);
+    if (!isCaseRow(cells) || cells.length > header.length) {
+      problems.push(`the scenario "${cells[0]}" has ${cells.length} cells, ${header.length} are needed`);
       continue;
     }
-    const [id, level, covers, what, expected, result] = cells;
-    rows.push({ id: id.replace(/`/g, ''), level, covers: parseCovers(covers), coversText: covers, what, expected, result });
+    const [id, level, covers, what, expected, result, place = ''] = cells;
+    rows.push({ id: id.replace(/`/g, ''), level, covers: parseCovers(covers), coversText: covers, what, expected, result, place });
   }
   if (!header) problems.push('the table of scenarios is missing');
   return { rows, problems };
@@ -517,6 +542,9 @@ export function checkCases(markdown, { page, lists, faults, steps, keys = null, 
         if (!faults.has(id)) errors.push(`${at}: ${id} is not described under "${FOUND}" of blocks.md`);
       }
     }
+    if (row.place && !PLACE.test(row.place)) {
+      errors.push(`${at}: the place "${row.place}" is none of A1 to D6, a silent fault as \`B7 → A\` or \`A4 silent\` (see PLACE)`);
+    }
     if (steps === null) continue;
     const step = steps[row.id];
     const code = typeof step?.code === 'string' ? step.code : null;
@@ -541,6 +569,12 @@ export function checkCases(markdown, { page, lists, faults, steps, keys = null, 
       if (named) for (const attack of proven) tally.attacks.add(attack);
       own.set(key, tally);
     }
+  }
+  const unplaced = rows.filter((row) => !row.place).map((row) => row.id);
+  const allowed = Object.hasOwn(UNPLACED, component) ? UNPLACED[component] : 0;
+  if (unplaced.length > allowed) {
+    const which = allowed ? `at most ${allowed} written before the places may be` : unplaced.join(', ');
+    errors.push(`${unplaced.length} scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): ${which}`);
   }
   if (steps === null) errors.push(`${FILES.steps} is missing: the steps of the scenarios`);
   else for (const id of Object.keys(steps)) if (!seen.has(id)) errors.push(`${FILES.steps} has steps for ${id}, which is not a scenario of cases.md`);
@@ -630,7 +664,7 @@ export function recordRuns(markdown, { passed, failed }) {
     if (!line.trim().startsWith('|')) return line;
     const cells = cellsOf(line);
     const id = (cells[0] ?? '').replace(/`/g, '');
-    if (cells.length !== CASES_HEADER.length) return line;
+    if (!isCaseRow(cells)) return line;
     if (passed.has(id) && !cells[5]) cells[5] = 'ok';
     else if (failed.includes(id) && cells[5] === 'ok') cells[5] = '';
     else return line;
@@ -654,7 +688,7 @@ export function clearResults(markdown, which) {
     if (!line.trim().startsWith('|')) return line;
     const cells = cellsOf(line);
     const id = (cells[0] ?? '').replace(/`/g, '');
-    if (cells.length !== CASES_HEADER.length || !picked.has(id) || !cells[5]) return line;
+    if (!isCaseRow(cells) || !picked.has(id) || !cells[5]) return line;
     emptied.push(id);
     if (cells[5] !== 'ok') return line;
     cells[5] = '';
@@ -693,7 +727,9 @@ export function casesTemplate(name) {
     'example), `value` (api) (a property of a table), `focus` (method); one scenario may cover several. The steps are in',
     '`steps.mjs`; `npm run three-views:cases` runs them in the ten views, makes a sheet of pictures per scenario, to be',
     'looked at, and writes `ok` and the line of runs at the end. `Result` is `ok` or the number of a fault described under',
-    '"Found" of `blocks.md`; no fault found is a fine result.',
+    '"Found" of `blocks.md`; no fault found is a fine result. `Place` says how much it matters when the scenario breaks, A1',
+    '(first) to D6 (last): the harm, how often users come to it and how easy the fault is to repeat (PLACE in the script).',
+    'A fault that nobody would notice goes one letter up: `B7 → A`, `A4 silent`.',
     '',
     `| ${CASES_HEADER.join(' | ')} |`,
     `| ${CASES_HEADER.map(() => '---').join(' | ')} |`,

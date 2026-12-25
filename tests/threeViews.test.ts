@@ -37,6 +37,7 @@ import {
   sourceFolders,
   stamp,
   staleScenario,
+  UNPLACED,
   WIDTHS
 } from '../scripts/three-views.mjs';
 
@@ -473,8 +474,8 @@ describe('three views: the scenarios', () => {
     '| `onchange` | api | not visual | a callback, nothing to see |'
   ].join('\n');
   const methodList = ['| Method | Table | Seen in | Note |', '| --- | --- | --- | --- |', '| `focus` | method | `basic` |  |'].join('\n');
-  const row = (id: string, level: string, covers: string, result = 'ok') =>
-    `| ${id} | ${level} | ${covers} | do something | see something | ${result} |`;
+  const row = (id: string, level: string, covers: string, result = 'ok', place = 'A1') =>
+    `| ${id} | ${level} | ${covers} | do something | see something | ${result} | ${place} |`;
   const all = '`basic`, `value` (api), `focus` (method)';
   const complete = [
     row('basic-1', 'typical', all),
@@ -526,6 +527,41 @@ describe('three views: the scenarios', () => {
 
   it('complete scenarios with their steps pass', () => {
     expect(checkCases(cases(complete), context())).toEqual([]);
+  });
+
+  it('a scenario has a place, A1 to D6; a silent fault goes one letter up', () => {
+    const placed = (place: string) => checkCases(cases([row('basic-1', 'typical', all, 'ok', place), ...complete.slice(1)]), context());
+    for (const place of ['A1', 'A6', 'B9', 'C6', 'D6', 'A4 silent', 'B7 → A', 'C4 → B', 'D1 → C']) expect(placed(place)).toEqual([]);
+    for (const place of ['A7', 'B0', 'C7', 'D7', 'E1', 'A', 'a1', 'B7 silent', 'B7 → C', 'D1 → A', 'A4 → A']) {
+      expect(placed(place)).toEqual([
+        `scenario basic-1: the place "${place}" is none of A1 to D6, a silent fault as \`B7 → A\` or \`A4 silent\` (see PLACE)`
+      ]);
+    }
+    expect(placed('')).toEqual(['1 scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): basic-1']);
+  });
+
+  it('a record from before the places passes, and takes no new scenario without one', () => {
+    const allowed = UNPLACED.table;
+    const old = (rows: number) => {
+      const lines = Array.from({ length: rows }, (_, index) => row(`old-${index}`, 'typical', '`basic`').replace(' A1 |', ''));
+      return [...complete, ...lines];
+    };
+    const steps = { ...allSteps, ...Object.fromEntries(Array.from({ length: allowed + 1 }, (_, index) => [`old-${index}`, run])) };
+    const check = (rows: number, markdown = cases(old(rows))) =>
+      checkCases(markdown, context({ component: 'table', steps })).filter((error: string) => !error.startsWith('steps.mjs has steps'));
+    expect(check(allowed)).toEqual([]);
+    expect(check(allowed + 1)).toEqual([
+      `${allowed + 1} scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): at most ${allowed} written before the places may be`
+    ]);
+    // The table without the last column, as every record had it.
+    const before = cases(complete.map((line) => line.replace(' A1 |', ''))).replace(' Result | Place |', ' Result |').replace(/( ---) \|\n/, '$1\n');
+    expect(check(0, before)).toEqual([]);
+  });
+
+  it('a place is not a part of the run: rating a scenario asks for no new one', () => {
+    const what = { hashes: { component: 'c1', sections: 's1', rows: {} }, steps: allSteps, source: '' };
+    const keys = (place: string) => runKeys(parseCases(cases([row('basic-1', 'typical', all, 'ok', place)])).rows, what);
+    expect(keys('A1')).toEqual(keys(''));
   });
 
   it('an example needs 2 typical, 1 middle and 3 edge scenarios with 3 attacks; a property or a method 1 and 2 with 2', () => {
@@ -678,7 +714,7 @@ describe('three views: the scenarios', () => {
     const ranAll = () => recordRuns(empty, { passed: keys(empty), failed: [] });
 
     it('a run that passed writes ok and the code it passed on; the number of a fault stays', () => {
-      const withFault = empty.replace('| basic-1 | typical | `basic`, `value` (api), `focus` (method) | do something | see something |  |', row('basic-1', 'typical', all, 'B1'));
+      const withFault = empty.replace('| basic-1 | typical | `basic`, `value` (api), `focus` (method) | do something | see something |  | A1 |', row('basic-1', 'typical', all, 'B1'));
       const markdown = recordRuns(withFault, { passed: keys(withFault), failed: [] });
       const results = parseCases(markdown).rows.map((entry: { result: string }) => entry.result);
       expect(results[0]).toBe('B1');
