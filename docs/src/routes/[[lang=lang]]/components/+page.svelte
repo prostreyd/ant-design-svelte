@@ -9,7 +9,7 @@
   import Wireframe from '#docs/components/Wireframe.svelte';
   import { localHref } from '#docs/href';
   import { useT } from '#docs/i18n/use-t';
-  import { componentGroups, type ComponentItem, type SitePath } from '#docs/pages';
+  import { componentGroups, type ComponentItem } from '#docs/pages';
 
   const t = useT();
 
@@ -26,20 +26,10 @@
   const groups = $derived(componentGroups.map((group) => ({ ...group, items: group.items.filter(matches) })).filter((group) => group.items.length));
   const first = $derived(groups.flatMap((group) => group.items).find((item) => item.path));
 
-  function visit(path: SitePath) {
-    void goto(localHref(path), { shallow: true, reset: true });
-  }
-
-  function follow(event: MouseEvent, path?: SitePath) {
-    if (!path || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    visit(path);
-  }
-
   function onkeydown(event: KeyboardEvent) {
     if (event.key === 'Enter' && query.trim() && first?.path) {
       event.preventDefault();
-      visit(first.path);
+      void goto(localHref(first.path));
     } else if (event.key === 'Escape' && query) {
       query = '';
     }
@@ -87,12 +77,7 @@
     {#each group.items as item (item.name)}
       {#if item.path}
         <!-- The whole card is the link. Only the name and a silhouette are drawn; the state is told to a screen reader. -->
-        <a
-          class="card" href={localHref(item.path)} data-component={item.name}
-          onclick={(event) => follow(event, item.path)}
-          data-sveltekit-preload-data="off"
-          data-sveltekit-preload-code="off"
-        >
+        <a class="card" href={localHref(item.path)} data-component={item.name}>
           <span class="pic" aria-hidden="true"><Wireframe name={item.name} tone="ready" /></span>
           <span class="foot"><span class="nm">{item.name}</span><span class="go" aria-hidden="true">→</span></span>
           <span class="sr">{t('tag.ready')}</span>

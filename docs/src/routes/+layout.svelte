@@ -2,10 +2,11 @@
   import 'svelte-ant-design/tokens.css';
   import '#docs/styles/site.css';
 
+  import { untrack } from 'svelte';
   import { on } from 'svelte/events';
   import { onNavigate } from '$app/navigation';
   import { navigating, page } from '$app/state';
-  import { setLoadingPath } from '#docs/navigation';
+  import { currentUrl, setLoadingPath } from '#docs/navigation';
   import { logicalPath, type SitePath } from '#docs/pages';
   import { useT } from '#docs/i18n/use-t';
 
@@ -16,8 +17,8 @@
 
   // Smooth scrolling is for links within a page. Changing pages should start at the
   // destination immediately, even from a card several screens down the catalogue.
-  onNavigate(({ from, to }) => {
-    if (!from || !to || from.url.pathname === to.url.pathname) return;
+  onNavigate(({ to }) => {
+    if (!to || currentUrl().pathname === to.url.pathname) return;
     const style = document.documentElement.style;
     const previous = style.scrollBehavior;
     style.scrollBehavior = 'auto';
@@ -29,7 +30,7 @@
   let jumping = false;
   // In the capture phase: the router may scroll in its own listener right away.
   $effect(() => on(window, 'popstate', () => {
-    if (location.pathname === (page.shallow?.url ?? page.url).pathname) return;
+    if (location.pathname === currentUrl().pathname) return;
     document.documentElement.style.scrollBehavior = 'auto';
     jumping = true;
   }, { capture: true }));
@@ -45,7 +46,7 @@
   $effect(() => {
     const to = navigating.to;
     loading = null;
-    const path = to?.route.id && to.url.pathname !== navigating.from?.url.pathname
+    const path = to?.route.id && to.url.pathname !== untrack(currentUrl).pathname
       ? logicalPath(to.route.id) : articlePath;
     if (!path) return;
     const timer = setTimeout(() => { loading = path; }, 100);

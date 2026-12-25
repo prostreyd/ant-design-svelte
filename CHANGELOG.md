@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- A component page opens as fast from any page of the site (another component, the home page, the documentation, the playground) as from the
+  catalogue: the address and the heading change at once. The site waited for all the code of the page first, long for a heavy one such as `Table`.
+- Back and Forward to and from a component page return to the place where the page was left.
+
 ## [0.36.3] - 2026-12-25
 
 ### Changed

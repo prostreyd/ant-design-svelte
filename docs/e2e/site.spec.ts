@@ -870,15 +870,244 @@ test.describe('component navigation', () => {
     expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
   });
 
-  test('an immediate jump to the last example lands there while previews are still mounting', async ({ page }) => {
+  /** The Table entry of the header search. The search works once the page is hydrated. */
+  async function findTable(page: Page) {
+    const result = page.locator('.sres a[href$="/components/table/"]');
+    await expect(async () => {
+      await page.locator('.search input').fill('');
+      await page.locator('.search input').fill('table');
+      await expect(result).toBeVisible({ timeout: 500 });
+    }).toPass();
+    return result;
+  }
+
+  /** Waits until the scripts of a page that was opened by its address run. */
+  const hydrated = (page: Page) => expect(page.locator('.demo-pre[data-interactive]').first()).toBeVisible({ timeout: 15_000 });
+
+  for (const way of ['the sidebar', 'the search', 'the pager', 'the phone menu'] as const) {
+    test(`from one component to another by ${way}: the address and the heading do not wait for the page`, async ({ page }) => {
+      if (way === 'the phone menu') await page.setViewportSize({ width: 390, height: 844 });
+      const [from, slug, name] = way === 'the pager' ? ['tree', 'table', 'Table'] : ['button', 'table', 'Table'];
+      await open(page, `components/${from}/`);
+      await hydrated(page);
+      const header = await page.locator('header.hdr').elementHandle();
+      const documents: string[] = [];
+      page.on('request', (request) => { if (request.isNavigationRequest()) documents.push(request.url()); });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      // Neither the article nor any code arrives until the address and the heading have been seen.
+      await page.route(`**/components/${slug}/article.bin`, async (route) => { await gate; await route.continue(); });
+      await page.route('**/_app/immutable/**', async (route) => { await gate; await route.continue(); });
+      try {
+        if (way === 'the sidebar') await page.locator(`nav.side a[data-ads-key="/components/${slug}/"]`).click();
+        if (way === 'the search') await (await findTable(page)).click();
+        if (way === 'the pager') await page.locator('.pager a.next').click();
+        if (way === 'the phone menu') {
+          await page.locator('.menu-btn').click();
+          await page.locator(`#mobile-nav a[data-ads-key="/components/${slug}/"]`).click();
+          await expect(page.locator('#mobile-nav')).toBeHidden();
+        }
+        await expect(page).toHaveURL(new RegExp(`/components/${slug}/$`));
+        await expect(page.locator('h1')).toHaveText(name);
+        await expect(page.locator('.article-loading .ads-spin')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      } finally {
+        release();
+      }
+      await hydrated(page);
+      await expect(page.locator('.nav-progress')).toHaveCount(0);
+      await expect(page).toHaveTitle(/^Table/);
+      expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
+      expect(documents).toEqual([]);
+    });
+  }
+
+  test('Back and Forward between components return to the place where each was left', async ({ page }) => {
+    await open(page, 'components/button/');
+    await hydrated(page);
+    const side = (slug: string) => page.locator(`nav.side a[data-ads-key="/components/${slug}/"]`);
+    // The example at the top of the window, and how far it is from the edge.
+    const place = () => page.evaluate(() => {
+      const demo = [...document.querySelectorAll('.demo')].find((el) => el.getBoundingClientRect().bottom > 0);
+      return demo ? `${demo.id} ${Math.round(demo.getBoundingClientRect().top / 4)}` : '';
+    });
+    const scrollTo = async (index: number) => {
+      await page.locator('.demo').nth(index).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      return place();
+    };
+    const button = await scrollTo(4);
+    await side('table').dispatchEvent('click');
+    await expect(page.locator('h1')).toHaveText('Table');
+    await hydrated(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const table = await scrollTo(6);
+    await side('tag').dispatchEvent('click');
+    await expect(page.locator('h1')).toHaveText('Tag');
+    await hydrated(page);
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText('Table');
+    await expect.poll(place).toBe(table);
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText('Button');
+    await expect(page).toHaveURL(/\/components\/button\/$/);
+    await expect.poll(place).toBe(button);
+    await page.goForward();
+    await expect(page.locator('h1')).toHaveText('Table');
+    await expect.poll(place).toBe(table);
+  });
+
+  test('after a move between components the language, the overview and the current page still work', async ({ page }) => {
+    await open(page, 'components/button/');
+    await hydrated(page);
+    const table = page.locator('nav.side a[data-ads-key="/components/table/"]');
+    await table.click();
+    await expect(page.locator('h1')).toHaveText('Table');
+    await hydrated(page);
+    // The page that is open already: its top, and no second entry in the history.
+    const entries = await page.evaluate(() => history.length);
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+    await table.dispatchEvent('click');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+    // Back to the first page by its link, not by the history.
+    await page.locator('nav.side a[data-ads-key="/components/button/"]').click();
+    await expect(page.locator('h1')).toHaveText('Button');
+    await hydrated(page);
+    await table.click();
+    await expect(page.locator('h1')).toHaveText('Table');
+    await page.getByRole('button', { name: /Language/ }).click();
+    await page.getByRole('link', { name: 'Русский' }).click();
+    await expect(page).toHaveURL(/\/ru\/components\/table\/$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+    await expect(page.locator('h1 small')).toHaveText('Таблица');
+    await page.locator('nav.side a[data-ads-key="/components/"]').click();
+    await expect(page).toHaveURL(/\/ru\/components\/$/);
+    await expect(page.locator('a.card').first()).toBeVisible();
+  });
+
+  // Whatever page the reader is on: the rule stands in one place, not at every link.
+  for (const [name, from] of [['the home page', ''], ['the documentation', 'docs/theme/'], ['the playground', 'playground/?example=button/types'], ['a Russian page', 'ru/docs/faq/']] as const) {
+    for (const link of ['the search', 'a plain link'] as const) {
+      test(`from ${name} to a component by ${link}: the address and the heading do not wait, and Back returns to the same place`, async ({ page }) => {
+        await open(page, from);
+        const start = page.url();
+        const found = await findTable(page);
+        const heading = await page.locator('h1').first().textContent();
+        await page.evaluate(() => window.scrollTo({ top: 250, behavior: 'instant' }));
+        const left = await page.evaluate(() => Math.round(window.scrollY));
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/components/table/article.bin', async (route) => { await gate; await route.continue(); });
+        await page.route('**/_app/immutable/**', async (route) => { await gate; await route.continue(); });
+        try {
+          if (link === 'the search') await found.dispatchEvent('click');
+          else {
+            // A link nobody has prepared, as one added to a text later.
+            await found.evaluate((el) => {
+              const plain = document.createElement('a');
+              plain.href = (el as HTMLAnchorElement).href;
+              document.querySelector('#main')!.append(plain);
+              plain.click();
+            });
+          }
+          await expect(page).toHaveURL(/\/components\/table\/$/);
+          await expect(page.locator('h1')).toContainText('Table');
+          await expect(page.locator('nav.side [aria-current="page"]')).toHaveText('Table');
+          await expect(page.locator('header .nav a.active')).toHaveAttribute('href', /\/components\/$/);
+          await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        } finally {
+          release();
+        }
+        await hydrated(page);
+        await expect(page).toHaveTitle(/^Table/);
+        await expect(page.locator('main')).toHaveCount(1);
+        await page.goBack();
+        await expect(page).toHaveURL(start);
+        await expect(page.locator('h1').first()).toHaveText(heading!);
+        await expect(page.locator('.component-article')).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(left);
+        await page.goForward();
+        await expect(page.locator('h1')).toContainText('Table');
+        await hydrated(page);
+        // The same link as the page under the article: it opens that page, not the article.
+        if (from === 'docs/theme/') {
+          await page.locator('header .nav a').first().click();
+          await expect(page).toHaveURL(/\/docs\/$/);
+          await expect(page.locator('.component-article')).toHaveCount(0);
+        }
+      });
+    }
+  }
+
+  test('a link to a heading of a component lands on it, and Back walks through the headings of the article', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'docs/');
+    const found = await findTable(page);
+    await found.evaluate((el) => {
+      const plain = document.createElement('a');
+      plain.href = `${(el as HTMLAnchorElement).href}#api`;
+      document.querySelector('#main')!.append(plain);
+      plain.click();
+    });
+    const top = (id: string) => page.locator(id).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 24));
+    // The columns are in place: the article has its scripts, and the heading stays where it was brought.
+    await expect(page.locator('.demos.packed')).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => top('#api')).toBeLessThan(2);
+    const id = `#example-${tableDemos[2].slug}`;
+    await page.locator(`.toc a[href="${id}"]`).click();
+    await expect.poll(() => top(id)).toBeLessThan(2);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/components\/table\/#api$/);
+    await expect.poll(() => top('#api')).toBeLessThan(2);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/docs\/$/);
+    await expect(page.locator('.component-article')).toHaveCount(0);
+  });
+
+  test('a link to the page itself with another query keeps the place and the example when it asks for it', async ({ page }) => {
+    await open(page, 'docs/');
+    await page.locator('.search input').click();
+    await expect(async () => {
+      await page.locator('.search input').fill('');
+      await page.locator('.search input').fill('pagination');
+      await page.locator('.sres a').first().click({ timeout: 500 });
+    }).toPass();
+    await hydrated(page);
+    const pages = page.getByRole('navigation', { name: 'Pagination with links' });
+    await pages.scrollIntoViewIfNeeded();
+    await expect(pages.locator('xpath=ancestor::*[contains(@class, "demo-pre")]')).toHaveAttribute('data-interactive', '');
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => Math.round(window.scrollY));
+    expect(before).toBeGreaterThan(100);
+    await pages.locator('a[href="?page=3"]').click();
+    await expect(page).toHaveURL(/\/components\/pagination\/\?page=3$/);
+    await expect(pages.locator('xpath=ancestor::*[contains(@class, "field")]').getByRole('status')).toHaveText('Page 3');
+    expect(Math.abs(await page.evaluate(() => Math.round(window.scrollY)) - before)).toBeLessThan(3);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/components\/pagination\/$/);
+    await expect(page.locator('h1')).toContainText('Pagination');
+  });
+
+  /** A link that changes the language as well: such a page is mounted by the router, not taken from its ready HTML. */
+  async function mountedTable(page: Page) {
+    await open(page, 'ru/docs/');
+    // The search answers once the page is hydrated.
+    await findTable(page);
+    await page.locator('.search input').fill('');
+    const link = page.locator('#lang-menu a[hreflang="en"]');
+    await link.evaluate((el) => { (el as HTMLAnchorElement).href = (el as HTMLAnchorElement).href.replace(/docs\/$/, 'components/table/'); });
+    return link;
+  }
+
+  for (const way of ['as ready HTML', 'by the router'] as const) test(`an immediate jump to the last example lands there while previews are still mounting (${way})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open(page, 'components/');
-    // The sidebar uses client routing only after hydration, signalled by catalogue autofocus.
-    await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
+    if (way === 'as ready HTML') await open(page, 'docs/');
+    const result = way === 'as ready HTML' ? await findTable(page) : await mountedTable(page);
     const id = `example-${tableDemos[tableDemos.length - 1].slug}`;
-    await page.evaluate((id) => new Promise<void>((resolve) => {
-      document.querySelector<HTMLAnchorElement>('a[data-ads-key="/components/table/"]')!.click();
+    await result.evaluate((found, id) => new Promise<void>((resolve) => {
+      (found as HTMLAnchorElement).click();
       function jump() {
         const link = document.querySelector<HTMLAnchorElement>(`.toc a[href="#${id}"]`);
         if (!link) return requestAnimationFrame(jump);
@@ -893,14 +1122,11 @@ test.describe('component navigation', () => {
 
   test('the first screen is ready before distant tables and all previews finish without scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, 'components/');
-    // The sidebar uses client routing only after hydration, signalled by catalogue autofocus.
-    await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
-    const table = page.locator('a.card[data-component="Table"]');
-    await table.evaluate((card) => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const result = await mountedTable(page);
+    await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    const firstPaint = await table.evaluate((card) => {
-      card.ownerDocument.querySelector<HTMLAnchorElement>('a[data-ads-key="/components/table/"]')!.click();
+    const firstPaint = await result.evaluate((found) => {
+      (found as HTMLAnchorElement).click();
       return new Promise<{ top: number; visible: number; empty: number; deferred: number }>((resolve) => {
         function sample() {
           const previews = [...document.querySelectorAll('.demos.packed .demo-pre')];

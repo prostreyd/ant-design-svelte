@@ -39,7 +39,8 @@ registry.
    stays in its line.
 2. Add the route `src/routes/[[lang=lang]]/components/<component>/+page.svelte` and an entry in `componentPages` of
    `pages.ts`; in `componentGroups` set the component's `phase` to `'now'` and give it a `path`.
-   The catalogue loads the prerendered article inside the current shell. The shared layout discovers the route,
+   Any link to a component, from any page, loads the prerendered article inside the shell of the components
+   (`[[lang=lang]]/+layout.svelte` takes the navigation over from the router, so a link needs nothing special). The shared layout discovers the route,
    and the build generates a compressed `article.bin` for each language. Use matching `<prefix>.title` and
    `<prefix>.lead` translation keys so that the first screen agrees with the full page. Keep the numbered examples
    and their `?raw` imports in `src/docs/<component>-examples.ts`. Direct visits use the full HTML.
