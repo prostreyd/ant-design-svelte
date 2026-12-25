@@ -1,12 +1,15 @@
 <script lang="ts">
   /* The Table where its parts meet (`/?case=<name>#table-edge`), one case at a time: what stays over the rows, a table inside an
-     open row, little room, a dialog that opens with an animation, the direction of writing. `rtl` in the address turns the page. */
+     open row, little room, a dialog that opens with an animation, the direction of writing. `rtl` in the address turns the page,
+     `size` sets the size of the cases with resizable columns. */
   import { Button, Modal, Table, TableSummary, TableSummaryCell, TableSummaryRow, Tag, TypographyLink, TypographyText } from '$lib';
   import type { TableColumnsType, TableProps } from '$lib/Table/types';
 
   const query = new URLSearchParams(location.search);
   const which = query.get('case') ?? '';
   if (query.has('rtl')) document.documentElement.dir = 'rtl';
+
+  const size = (query.get('size') ?? 'large') as TableProps<Row>['size'];
 
   type Row = { key: number; name: string; age: number; city: string };
   const make = (length: number): Row[] =>
@@ -24,6 +27,11 @@
   ];
   const eight: TableColumnsType<Row> = Array.from({ length: 8 }, (_, index) => ({ title: `Column${index}`, key: index, dataIndex: 'city' }));
   const filters = [{ text: 'One', value: 'Row 1' }];
+  const sized: TableColumnsType<Row> = [
+    { title: 'Name', dataIndex: 'name', width: 200, resizable: true },
+    { title: 'Age', dataIndex: 'age', width: 200, resizable: true, filters },
+    { title: 'City', dataIndex: 'city', width: 200 }
+  ];
   const byAge = (a: Row, b: Row) => a.age - b.age;
 
   let open = $state(false);
@@ -62,6 +70,8 @@
     squeezed: { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 200, resizable: true }, { title: 'Age', dataIndex: 'age', width: 200, resizable: true }, { title: 'City', dataIndex: 'city' }] },
     'resize-fixed': { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 150, resizable: true, fixed: 'start' }, { title: 'Age', dataIndex: 'age', width: 120, fixed: 'start' }, { title: 'City', dataIndex: 'city' }], scroll: { x: 1800 } },
     'sticky-wide': { dataSource: make(40), columns: eight, sticky: true },
+    'resize-sticky': { dataSource: make(40), columns: sized, size, sticky: true },
+    'resize-y': { dataSource: make(40), columns: sized, size, scroll: { y: 300 } },
     'sticky-total': { dataSource: make(40), columns: eight, sticky: true, summary: summaryBottom },
     'sticky-inner': { dataSource: make(20), columns: plain, sticky: true, expandable: { expandedRowRender: innerWide, defaultExpandedRowKeys: [0] } },
     links: { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name' }, { title: 'Links', key: 'links', render: links }], rowSelection: { defaultSelectedRowKeys: [0] } },

@@ -305,7 +305,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   `SELECTION_ALL` is still about all the data (T27).
 - **T19** The filter panel opens with the current applied values every time (React #58657), also when the app opens it, and follows
   them until the user chooses something; closing it without OK applies
-  when `filterOnClose` (React default) and discards otherwise.
+  when `filterOnClose` (React default) and discards otherwise. A panel the app keeps open follows the
+  applied values again after that.
 - **T20** Expansion: a button in the expand column toggles the row of `expandedRowRender`; `rowExpandable` hides it;
   `expandRowByClick` toggles by a click on the row (not on its controls). With `expandedRowRender` the child records of tree data
   are no rows: they have no button and take no part in the selection.
@@ -322,7 +323,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   others, so a phone shows the columns that scroll (found on 320 px, decided by the maintainer on 2026-12-09; React fixes
   them whatever the width). Nothing changes before the area is measured (a server render fixes them).
 - **T25** `sticky`: the header sticks to the viewport, to the nearest box around the table that scrolls, or to
-  `container`, with `offsetHeader`; the horizontal bar sticks to the bottom with `offsetScroll`. A table wider than its
+  `container`, with `offsetHeader`; the horizontal bar sticks to the bottom with `offsetScroll` and is as long as the table, also after a column was
+  made wider. A table wider than its
   place scrolls by itself, also without `scroll.x`, and does not widen the page. Only a summary fixed at
   the bottom, or a table with a `sticky` of its own in an open row, keeps such a table as wide as its columns, since both stick
   to the page: give it `scroll.x`. A table inside an open row takes nothing
@@ -363,7 +365,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   narrow screen squeezes it again. Columns stretched by a wide screen are drawn wider than
   the handle tells. `minWidth` keeps its React meaning as well: the column is never narrower in an automatic layout. A
   double click does nothing (no auto-fit in Vue). The handle of the last column lies inside its cell, so that it gives the
-  table nothing to scroll.
+  table nothing to scroll; so does a handle in a header that stays or in a fixed column, where the next cell would cover half
+  of it.
 - **R2** The handle works from the keyboard (A10). Resizing never sorts the column and never selects text.
 
 ### Virtual (Q1 B, React)

@@ -163,7 +163,10 @@
 
   /** Closing without OK applies the draft, unless the column says not to. */
   function closeKeeping(): void {
-    if (column.filterOnClose !== false) apply(draft);
+    if (column.filterOnClose !== false) {
+      apply(draft);
+      touched = false;
+    }
     setOpen(false);
   }
 

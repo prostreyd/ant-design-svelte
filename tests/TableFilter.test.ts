@@ -243,6 +243,22 @@ describe('a panel the app opens, and values it gives while the panel is open (T1
     expect(checked()).toEqual(['true', 'true']);
   });
 
+  it('a panel the app keeps open follows the app again once a press outside or Escape has applied the choice (T19)', async () => {
+    const onchange = vi.fn();
+    const props = (filteredValue: string[] | null) => column({ filteredValue, filterDropdownProps: { open: true } });
+    const view = await show({}, { onchange, ...props(null) });
+    await fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Red' }));
+    const escape = () => fireEvent.keyDown(screen.getByRole('menuitemcheckbox', { name: 'Red' }), { key: 'Escape' });
+    await escape();
+    expect(onchange).toHaveBeenCalledTimes(1);
+    await view.rerender(props(['Red']) as never);
+    await view.rerender(props(['Purple']) as never);
+    expect(checked()).toEqual(['true', 'false']);
+    await escape();
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(names()).toEqual(['Plum']);
+  });
+
   it('a filter of the user the app took and then took back is gone (Q3 B)', async () => {
     const view = await show({}, column({ filteredValue: null }));
     await open();

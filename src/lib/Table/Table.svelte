@@ -830,7 +830,7 @@
     scrollMax = Math.max(0, content.scrollWidth - content.clientWidth);
     scrollable = scrollMax > 0.5 || content.scrollHeight - content.clientHeight > 0.5;
     areaWidth = content.clientWidth;
-    if (stickyBar) stickyBar.scrollLeft = content.scrollLeft;
+    scrollWidth = content.scrollWidth;
   }
 
   /**
@@ -1006,8 +1006,10 @@
   let stickyBar: HTMLDivElement | undefined = $state();
   const showStickyBar = $derived(stickyOptions !== undefined && (scrollX !== undefined || stickyShifted) && scrollMax > 0);
   let scrollWidth = $state(0);
+  // After the bar has got the width of a table that became wider: a narrower one would stop short and pull the table back.
   $effect(() => {
-    if (showStickyBar) scrollWidth = contentElement!.scrollWidth;
+    void scrollWidth;
+    if (stickyBar) stickyBar.scrollLeft = scrollLeft;
   });
 
   function handleContentScroll(event: Event): void {
@@ -2598,12 +2600,19 @@
     transition: background-color var(--ads-motion-duration);
   }
 
-  /* Of the last column it stays in the cell: past the edge it would give the table something to scroll. */
-  .ads-table-resize-handle-last {
+  /*
+   * Of the last column it stays in the cell: past the edge it would give the table something to scroll. In a header that stays
+   * and in a fixed column too: the next cell would cover the part past the edge. It takes no more than the padding, so it is
+   * not over the icon of the filter.
+   */
+  .ads-table-resize-handle-last,
+  :global(:is(.ads-table-cell-sticky, .ads-table-cell-fix)) > .ads-table-resize-handle {
     inset-inline-end: 0;
+    width: min(10px, var(--_cell-padding-inline));
   }
 
-  .ads-table-resize-handle-last::after {
+  .ads-table-resize-handle-last::after,
+  :global(:is(.ads-table-cell-sticky, .ads-table-cell-fix)) > .ads-table-resize-handle::after {
     inset-inline-start: auto;
     inset-inline-end: 0;
   }

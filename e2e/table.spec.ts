@@ -565,6 +565,43 @@ test.describe('the edges of the table', () => {
     await expect.poll(async () => Math.round((await rect(head)).y)).toBe(0);
   });
 
+  test('sticky: the bar at the bottom reaches the end of a table that got wider (T25, R1)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await openCase(page, 'resize-sticky');
+    await page.getByRole('separator').first().focus();
+    for (let press = 0; press < 6; press++) await page.keyboard.press('Shift+ArrowRight');
+    const bar = page.locator('.ads-table-sticky-scroll');
+    const room = (locator: Locator) => locator.evaluate((element) => element.scrollWidth - element.clientWidth);
+    await expect.poll(() => room(area(page))).toBeGreaterThan(150);
+    const end = await room(area(page));
+    await expect.poll(() => room(bar)).toBe(end);
+    await area(page).evaluate((element) => (element.scrollLeft = 5000));
+    await expect.poll(() => bar.evaluate((element) => Math.round(element.scrollLeft))).toBe(end);
+    expect(await area(page).evaluate((element) => Math.round(element.scrollLeft))).toBe(end);
+  });
+
+  test('the resize handle is pressed on its whole width in a header that stays and in fixed columns, beside the funnel (R1)', async ({ page }) => {
+    for (const [name, width, size] of [['resize-sticky', 1100, 'large'], ['resize-sticky', 390, 'large'], ['resize-y', 1100, 'large'], ['resize-y', 1100, 'small'], ['resize-fixed', 1100, 'large']] as const) {
+      await page.setViewportSize({ width, height: 600 });
+      await openCase(page, name, `&size=${size}`);
+      const handles = page.getByRole('separator');
+      await expect(handles.first()).toBeVisible();
+      const covered = () =>
+        handles.evaluateAll((all) =>
+          all.map((handle) => {
+            const { x, y, width, height } = handle.getBoundingClientRect();
+            const icon = handle.parentElement!.querySelector('.ads-table-filter-trigger svg')?.getBoundingClientRect();
+            return {
+              points: [1, width / 2, width - 1].map((left) => document.elementFromPoint(x + left, y + height / 2) === handle),
+              overIcon: icon !== undefined && icon.right > x + 0.5
+            };
+          })
+        );
+      const free = { points: [true, true, true], overIcon: false };
+      await expect.poll(covered, `${name}, ${width} px, ${size}`).toEqual(name === 'resize-fixed' ? [free] : [free, free]);
+    }
+  });
+
   test('sticky in a box that scrolls: the header of a wide table stays at the top of the box (T25)', async ({ page }) => {
     for (const width of [390, 1100]) {
       await page.setViewportSize({ width, height: 600 });
