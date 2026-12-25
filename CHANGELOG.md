@@ -86,6 +86,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - The rules for AI assistants ask more of the tests: the exact result and not only a count, a test for each pair of functions that
   change the same thing, and a value changed in turn by the app and by the user. A new component with logic also passes mutation
   testing, and the names of its tests start with the number of the item of the specification.
+- The rules for AI assistants say how the cases of the tests are chosen, for every component: groups of values, boundaries, pairs of props,
+  decision tables and changes of state. The specification records them in a section `Test design`. The components that are ready follow one by one.
+  How deep a component and each of its functions are tested follows the risk: how likely a fault is, and how much harm it does.
 - `Checkbox`, `Select`, `Switch` and the popup primitive have a quality matrix in their specifications, so every specification has one. The
   rows of the browsers name the test of the component, not the command that runs all of them.
 - `Table`: how an app refuses a change (`page = next; await tick(); page = 1`), `aria-sort` on each sorted header, and that the level of tree data is not
