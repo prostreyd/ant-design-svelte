@@ -15,13 +15,21 @@
   let articlePath = $state<SitePath | null>(null);
   setLoadingPath({ current: () => loading, article: (path) => { articlePath = path; } });
 
+  // The style is read back at once. `scrollTo(0, 0)` needs no layout, so Chromium and Firefox do not bring the styles up
+  // to date for it: without the read the page still slides to the top, and Back in the middle of it lands a little off.
+  function scrollAtOnce() {
+    const root = document.documentElement;
+    root.style.scrollBehavior = 'auto';
+    void getComputedStyle(root).scrollBehavior;
+  }
+
   // Smooth scrolling is for links within a page. Changing pages should start at the
   // destination immediately, even from a card several screens down the catalogue.
   onNavigate(({ to }) => {
     if (!to || currentUrl().pathname === to.url.pathname) return;
     const style = document.documentElement.style;
     const previous = style.scrollBehavior;
-    style.scrollBehavior = 'auto';
+    scrollAtOnce();
     return () => { style.scrollBehavior = previous; };
   });
 
@@ -31,7 +39,7 @@
   // In the capture phase: the router may scroll in its own listener right away.
   $effect(() => on(window, 'popstate', () => {
     if (location.pathname === currentUrl().pathname) return;
-    document.documentElement.style.scrollBehavior = 'auto';
+    scrollAtOnce();
     jumping = true;
   }, { capture: true }));
   $effect(() => {

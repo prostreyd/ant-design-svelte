@@ -957,6 +957,44 @@ test.describe('component navigation', () => {
     await expect.poll(place).toBe(table);
   });
 
+  test('a move between components puts the page at its place at once: it does not slide to the top', async ({ page }) => {
+    await open(page, 'components/button/');
+    await hydrated(page);
+    const down = () => page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+    // Every position the page is drawn at under the new heading, for longer than a smooth scroll takes. The position is
+    // read only in a frame: a read right before the router scrolls would bring the styles up to date and hide the fault.
+    const positions = (name: string, slug: string | null) => page.evaluate(([name, slug]) => new Promise<number[]>((resolve) => {
+      const seen: number[] = [];
+      const start = performance.now();
+      const look = () => {
+        if (document.querySelector('h1')?.textContent?.trim() === name) seen.push(Math.round(window.scrollY));
+        if (performance.now() - start < 1000) requestAnimationFrame(look);
+        else resolve([...new Set(seen)]);
+      };
+      if (slug) document.querySelector<HTMLElement>(`nav.side a[data-ads-key="/components/${slug}/"]`)!.click();
+      else history.back();
+      requestAnimationFrame(look);
+    }), [name, slug] as const);
+    // The first frame may still show the old place, cut to the height of the new page. Nothing may lie between it and the top.
+    const between = (seen: number[]) => seen.slice(1).filter((y) => y !== 0);
+
+    for (const [name, slug] of [['Table', 'table'], ['Tag', 'tag'], ['Table', 'table'], ['Tag', 'tag']] as const) {
+      await down();
+      const seen = await positions(name, slug);
+      expect(seen.at(-1), `${name}: the top`).toBe(0);
+      expect(between(seen), `${name}: on the way to the top`).toEqual([]);
+      await hydrated(page);
+    }
+    // Back to a page that was left at its top.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await positions('Table', 'table');
+    await hydrated(page);
+    await down();
+    const back = await positions('Tag', null);
+    expect(back.at(-1), 'Back: the top').toBe(0);
+    expect(between(back), 'Back: on the way to the top').toEqual([]);
+  });
+
   test('after a move between components the language, the overview and the current page still work', async ({ page }) => {
     await open(page, 'components/button/');
     await hydrated(page);
