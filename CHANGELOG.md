@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.3] - 2026-12-25
+
 ### Changed
 
 - `Table`: a `pagination.total` that is not larger than the data does not count, also while a filter leaves fewer records. The table showed the same
