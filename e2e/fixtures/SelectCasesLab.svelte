@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The Select with the props and in the surroundings that a test sets: alone, with an input in its panel, in a Form, in a Modal or a Drawer.
+  // The Select with the props and in the surroundings that a test sets: alone, with an input in its panel, in a Form, in a Modal or a Drawer,
+  // in places that take the width of their content.
   import type { Snippet } from 'svelte';
-  import { Drawer, Form, FormItem, Modal, Select, type SelectProps, type SelectValue } from '$lib';
+  import { Drawer, Form, FormItem, Input, Modal, Select, type SelectProps, type SelectValue } from '$lib';
 
-  type Scene = 'field' | 'panel' | 'form' | 'modal' | 'drawer';
+  type Scene = 'field' | 'panel' | 'form' | 'modal' | 'drawer' | 'places';
 
   let scene = $state<Scene>('field');
   let props = $state.raw<SelectProps>({ options: ['Alpha', 'Beta', 'Delta'] });
@@ -34,6 +35,10 @@
   {/each}
 {/snippet}
 
+{#snippet field()}
+  <Select aria-label="Letter" {...props} {value} />
+{/snippet}
+
 <main style="padding: 24px; width: {width}; font-family: var(--ads-font-family)">
   {#if scene === 'form'}
     <Form {model}>
@@ -47,6 +52,12 @@
     <Modal open title="Modal">{@render three()}</Modal>
   {:else if scene === 'drawer'}
     <Drawer open title="Drawer">{@render three()}</Drawer>
+  {:else if scene === 'places'}
+    <div data-testid="grows" style="display: flex"><span>Label</span><div style="flex: 1">{@render field()}</div></div>
+    <div data-testid="column" style="display: grid; grid-template-columns: 1fr 1fr">{@render field()}<span>Next</span></div>
+    <table style="width: 100%"><tbody><tr><td>Label</td><td data-testid="cell">{@render field()}</td></tr></tbody></table>
+    <div data-testid="filters" style="display: flex; gap: 8px"><div>{@render field()}</div><Input aria-label="Name" /></div>
+    <div data-testid="content"><Select aria-label="Letter" {...props} {value} style="width: auto" /></div>
   {:else}
     <!-- Above the field, where the list does not cover it. -->
     <button type="button">Before</button>

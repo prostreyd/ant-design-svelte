@@ -249,6 +249,17 @@ describe('Select: options', () => {
     await user.click(combobox());
     expect(optionTexts()).toEqual(['OK']);
   });
+
+  it('options null is an empty list, and the options that come later are listed', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(Select, { props: { ...named, options: null as never, value: 'a' } });
+    expect(part('item')).toHaveTextContent('a');
+    await user.click(combobox());
+    expect(emptyText()).toHaveTextContent('No data');
+    await rerender({ options: OPTIONS });
+    expect(optionTexts()).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
+    expect(part('item')).toHaveTextContent('Alpha');
+  });
 });
 
 describe('Select: choosing a value', () => {
@@ -704,8 +715,52 @@ describe('Select: disabled, status, variant, size', () => {
     expect(root()).toHaveClass('ads-select-single');
   });
 
+  it('null is not a value of mode, placement and listHeight: it throws like any wrong one', () => {
+    for (const name of ['mode', 'placement', 'listHeight']) {
+      expect(() => render(Select, { props: { ...named, options: OPTIONS, [name]: null } }), name).toThrow(RangeError);
+    }
+  });
+
   it('placement: an invalid one throws (production: bottomLeft)', () => {
     expect(() => render(Select, { props: { ...named, options: OPTIONS, placement: 'bad' as never } })).toThrow(RangeError);
+  });
+});
+
+describe('Select: null is as not given', () => {
+  const field = { ...named, options: OPTIONS, value: 'a', menuItemSelectedIcon: undefined };
+
+  it('placeholder: no placeholder', () => {
+    render(Select, { props: { ...named, options: OPTIONS, placeholder: null as never } });
+    expect(part('placeholder')).toBeNull();
+  });
+
+  it('loadingIcon: the spinner', () => {
+    render(Select, { props: { ...field, loading: true, loadingIcon: null as never } });
+    expect(part('suffix')?.querySelector('.ads-select-icon-loading')).not.toBeNull();
+  });
+
+  it('menuItemSelectedIcon: no mark in the single mode', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(Select, { props: field });
+    await user.click(combobox());
+    const usual = optionNamed('Alpha').querySelectorAll('svg').length;
+    unmount();
+    render(Select, { props: { ...field, menuItemSelectedIcon: null as never } });
+    await user.click(combobox());
+    expect(optionNamed('Alpha').querySelectorAll('svg')).toHaveLength(usual);
+    expect(usual).toBe(0);
+  });
+
+  it('allowClear.clearIcon: the usual icon', () => {
+    render(Select, { props: { ...field, allowClear: { clearIcon: null as never } } });
+    expect(part('clear')?.querySelector('.ads-icon-clear')).not.toBeNull();
+  });
+
+  it('notFoundContent: the usual text', async () => {
+    const user = userEvent.setup();
+    render(Select, { props: { ...named, options: [], notFoundContent: null as never } });
+    await user.click(combobox());
+    expect(emptyText()).toHaveTextContent('No data');
   });
 });
 

@@ -150,9 +150,16 @@ they throw a `RangeError` in development and tests and fall back to the default 
   `optionFilterProp`. When nothing matches, the panel shows `notFoundContent` (a screen reader hears the
   same text from the status line, see A11y). **On close or blur the search text is cleared and the selected label
   shows again** (single mode) (ours; no library documents it). In `tags` mode, Enter adds the typed text
-  as a value (an existing option when its text or value is equal), **unless the user moved the highlight
+  as a value (an existing option when it matches, see "Typed text" below), **unless the user moved the highlight
   to an option with the arrow keys or the pointer: then Enter selects that option** (ours; React lists the
   typed text as the first item of the list, which would add a row the list does not otherwise have).
+- **Typed text** (2026-12-25). Enter in `tags` and a separator choose the same option: the one whose text or value is exactly
+  the typed text, or else the one whose text differs only in the case of the letters. So `beta` chooses `Beta` and makes no second
+  tag beside it; with both `IT` and `it` in the list each is reached by its exact text. Among options that differ only in the case
+  one that is not disabled goes first; when all are disabled, nothing is added. The case of a `value` always counts. A tag
+  that differs from the text of an option only in the case of its letters cannot be typed (ours; in black box `antd` 6 and
+  `ant-design-vue` 4 make a second tag: they show the typed text as the first row of the list, and we have no such row). Until
+  then Enter wanted the exact case and a separator did not.
 - **`tokenSeparators`.** `multiple`/`tags` only: typing or pasting `Lucy,Jack` with `,` as a separator
   turns each part into a value (an existing option's value, or a new tag in `tags`; in `multiple` a part
   that matches no option is dropped). A separator typed inside an IME composition is a part of it (the space between two
@@ -208,11 +215,20 @@ they throw a `RangeError` in development and tests and fall back to the default 
   libraries); in single mode only when `menuItemSelectedIcon` is given. Its slot is always reserved, and so is the room for
   the bold text of a selected option, so a selection never changes the width of the list. An option drawn by a snippet
   (`optionRender`, `label`, `children`) has no such copy of its text: there a bold text can make the list wider.
+- **Highlight on a selected option** (2026-12-25). A selected option under the highlight has a layer of the color of its own
+  text (8%) over its background, for the keys and for the pointer: the option Enter acts on is seen also among selected ones, and
+  it still looks selected. The layer comes from the text color and not from `--ads-select-option-active-bg`, so it is seen on any
+  `--ads-select-option-selected-bg`, and an opaque active color of an app cannot hide the selected one.
 - **Clear.** The button keeps its place in the layout and is hidden with `visibility` while there is
   nothing to clear, so the field does not change size when it appears (the Input rule).
 - **Width.** The field fills its container like `Input` (`width: 100%`); a consumer sets the width with
   `class` or `style` (ours; Ant Design sizes the field by its content, which makes it grow and shrink with
-  the selected label, against the rule below).
+  the selected label, against the rule below). Where the place takes its width from what is in it (`flex: 1`, a `1fr` column, a
+  table cell), the plain text of a single field, a value or a placeholder, asks for at most 10em (2026-12-25): a text of a usual
+  length stays whole beside an `Input`, and a longer one is cut with an ellipsis and does not widen the page. With `width: auto`
+  the field is as wide as its text, up to the room. Three things still hold their whole width: tags (`maxTagTextLength` cuts
+  them), a label drawn by a snippet, and a text with a look of its own (`classNames` or `styles` for `item` or `placeholder`);
+  there `min-width: 0` on the element around the field helps. In a compact block the value stays whole (specs/space.md, C15).
 - **Layout.** The field never changes size when it opens, closes or selects. Single mode: a long label is
   cut with an ellipsis, it never widens the field. `multiple`/`tags`: the field grows in height as tags
   wrap, never below the height of its size, and neighbours move only for that reason. With
@@ -419,6 +435,13 @@ and the token's value was not read). Colors for the accessible set are our own, 
 | `size`, `status`, `variant`, `placement` | string unions | string unions / boolean | string unions | string unions | `size` aliases as Input |
 | `fieldNames` | object | object | — | object | none |
 | `classNames` / `styles` | object or function | — | — | object | the function form not taken (the Switch rule) |
+
+**`null`** (2026-12-25) is outside these types, but an app often holds it until a server answers. It is as not given for `options`,
+`placeholder`, `searchValue`, `optionFilterProp`, `maxTagPlaceholder`, `maxTagTextLength`, `maxCount`, `tokenSeparators`,
+`notFoundContent`, `loadingIcon`, `menuItemSelectedIcon`, `removeIcon`, `allowClear.clearIcon`, `autoClearSearchValue` and
+`defaultActiveFirstOption` (before, most of them threw, and
+`maxCount={null}` let nothing be chosen). `suffix={null}` still hides the arrow and `value={null}` is "nothing". `mode`,
+`placement` and `listHeight` are checked, and `null` there is a wrong value (`RangeError` while developing).
 
 ## Deprecation check (rule 5.3)
 
@@ -790,6 +813,10 @@ What each one was, its test, and which way of designing tests would have found i
 | `popupRender` without the list and a search with no match threw. | `tests/SelectSearch.test.ts` | combinations: `popupRender` with a search |
 | Forced colors: the text of the active option was a blank box, every option had the bar of a selected one, a disabled field looked like a working one. | `e2e/forced-colors.spec.ts` | value groups: every state, looked at and not only computed |
 | A small field with tags and a `prefix` was 30px high, not 24. | `e2e/select.spec.ts` ("the height of its size") | combinations: size, mode, prefix |
+| `null` in a prop that an app fills later (`options={null}`) threw, and `maxCount={null}` let nothing be chosen. | `tests/Select.test.ts`, `tests/SelectSearch.test.ts` ("null is as not given"), `tests/SelectMultiple.test.ts`, `tests/SelectMarkup.test.ts` | value groups: no value, and `null`, for each prop |
+| The highlight could not be told from a selected option it stood on. | `e2e/select.spec.ts` ("the highlight is seen on a selected option", "keeps the colors an app gives") | combinations: highlighted and selected |
+| Enter made a tag `beta` beside the option `Beta`, a separator chose `Beta`. | `tests/SelectMultiple.test.ts` ("typed text in another letter case") | decision table: how the text is entered, by how it matches |
+| A long value or placeholder widened the field in a place sized by its content, and the page scrolled sideways. | `e2e/select.spec.ts` ("a long value or placeholder", "a value of a usual length", "the width of its content") | combinations: the text and the place around the field |
 | Choosing the longest option widened the list by its bold text. | `e2e/select.spec.ts` ("the longest option") | boundaries: the option that sets the width |
 
 ## Dependencies

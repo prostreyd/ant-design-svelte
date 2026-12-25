@@ -188,6 +188,33 @@ describe('Select search: filtering', () => {
     expect(optionTexts()).toEqual(['Beta']);
   });
 
+  it('null is as not given: searchValue is an empty text, optionFilterProp is the label', async () => {
+    const user = userEvent.setup();
+    const onsearch = vi.fn();
+    const { rerender } = render(Select, { props: { ...searching, searchValue: null as never, optionFilterProp: null as never, onsearch } });
+    expect(input()).toHaveValue('');
+    expect(onsearch).not.toHaveBeenCalled();
+    await user.click(input());
+    await user.keyboard('bet');
+    expect(optionTexts()).toEqual(['Beta']);
+    await rerender({ searchValue: null as never });
+    expect(input()).toHaveValue('');
+    expect(optionTexts()).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
+  });
+
+  it('null is as not given: the first match is highlighted, and a choice clears the search text', async () => {
+    const user = userEvent.setup();
+    const onselect = vi.fn();
+    render(Select, {
+      props: { ...searching, mode: 'multiple', defaultActiveFirstOption: null as never, autoClearSearchValue: null as never, onselect }
+    });
+    await user.click(input());
+    await user.keyboard('bet{Enter}');
+    expect(onselect.mock.calls.map(([value]) => value)).toEqual(['b']);
+    expect(input()).toHaveValue('');
+    expect(optionTexts()).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
+  });
+
   it('filterOption: a function decides; false leaves the list as given', async () => {
     const user = userEvent.setup();
     const filterOption = vi.fn((text: string, option: { value: string }) => option.value === text);

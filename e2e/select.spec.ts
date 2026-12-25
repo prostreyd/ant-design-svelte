@@ -988,4 +988,130 @@ test.describe('Select in the surroundings that a test sets', () => {
       await expect(page.getByRole('listbox')).toBeHidden();
     }
   });
+
+  // What the eye gets: the pixel at the free end of a row, so that any way to paint it counts.
+  const shade = async (page: Page, name: string) => {
+    const row = (await option(page, name).boundingBox())!;
+    const png = (await page.screenshot({ clip: { x: row.x + row.width / 2, y: row.y + row.height / 2, width: 1, height: 1 } })).toString('base64');
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    }, png);
+  };
+  const distance = (a: number[], b: number[]) => Math.max(...a.map((channel, index) => Math.abs(channel - b[index])));
+
+  test('the highlight is seen on a selected option, moved by the keys and by the pointer, in both themes', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+      await set(page, { width: '400px', props: { mode: 'multiple', options: ['Alpha', 'Beta', 'Gamma', 'Delta'] }, value: ['Beta', 'Gamma'] });
+      await field(page).focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'Alpha')).toHaveClass(/ads-select-option-active/);
+      const highlight = distance(await shade(page, 'Alpha'), await shade(page, 'Delta'));
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'Beta')).toHaveClass(/ads-select-option-active/);
+      // At least as far from the other selected options as the highlight of an option that is not selected is from the rest.
+      expect(distance(await shade(page, 'Beta'), await shade(page, 'Gamma')), `${theme}, keys`).toBeGreaterThanOrEqual(highlight - 1);
+      // Still seen as selected.
+      expect(distance(await shade(page, 'Beta'), await shade(page, 'Alpha')), `${theme}, selected`).toBeGreaterThanOrEqual(8);
+      await option(page, 'Gamma').hover({ position: { x: 20, y: 10 } });
+      await expect(option(page, 'Gamma')).toHaveClass(/ads-select-option-active/);
+      expect(distance(await shade(page, 'Gamma'), await shade(page, 'Beta')), `${theme}, pointer`).toBeGreaterThanOrEqual(highlight - 1);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toBeHidden();
+    }
+  });
+
+  test('the highlight on a selected option keeps the colors an app gives that option', async ({ page }) => {
+    await page.addStyleTag({
+      content: ':root { --ads-select-option-selected-bg: #1677ff; --ads-select-option-selected-color: #fff; --ads-select-option-active-bg: #f0f0f0; }'
+    });
+    await set(page, { width: '400px', props: { mode: 'multiple', options: ['Alpha', 'Beta', 'Gamma'] }, value: ['Alpha', 'Beta'] });
+    await field(page).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'Alpha')).toHaveClass(/ads-select-option-active/);
+    const [active, resting] = [await shade(page, 'Alpha'), await shade(page, 'Beta')];
+    expect(resting).toEqual([22, 119, 255]);
+    // White over the blue at 8%: seen, and still the blue on which white text reads.
+    expect(distance(active, [41, 130, 255])).toBeLessThanOrEqual(2);
+  });
+
+  test('a long value or placeholder does not widen the field, its place or the page', async ({ page }) => {
+    const long = 'International Business and Management Studies, evening course';
+    // Longer than the 10em a field asks for, so a still longer text must change nothing.
+    const medium = 'International Business School';
+    const cases: Array<[string, Record<string, unknown>, 'value' | 'placeholder']> = [
+      ['single', {}, 'value'],
+      ['with a search', { showSearch: true }, 'value'],
+      ['with a prefix', { prefix: 'P', allowClear: true }, 'value'],
+      ['large', { size: 'large' }, 'value'],
+      ['placeholder', {}, 'placeholder'],
+      ['placeholder of a search', { showSearch: true }, 'placeholder']
+    ];
+    await page.setViewportSize({ width: 360, height: 800 });
+    const root = page.getByTestId('grows').locator('.ads-select');
+    const widths = () =>
+      page.evaluate(() => [
+        ...['grows', 'column', 'filters'].map((id) => Math.round(document.querySelector(`[data-testid="${id}"] .ads-select`)!.getBoundingClientRect().width)),
+        document.documentElement.scrollWidth
+      ]);
+    for (const [name, props, kind] of cases) {
+      const show = async (text: string) => {
+        const placeholder = kind === 'placeholder' ? text : undefined;
+        await set(page, { scene: 'places', width: 'auto', props: { options: [medium, long], ...props, placeholder }, value: kind === 'value' ? text : undefined });
+        await expect(root.locator(kind === 'value' ? '.ads-select-item' : '.ads-select-placeholder')).toHaveText(text);
+      };
+      await show(medium);
+      const before = await widths();
+      expect(before[3], `${name}: the page`).toBe(360);
+      await show(long);
+      // A table gives a column with a long text more of its own room, as with any text, but the page keeps its width.
+      expect(await widths(), name).toEqual(before);
+    }
+  });
+
+  /** How many pixels of a text its box does not show. The text of a single field is inline, so the box is the part around it. */
+  const missing = (text: Locator) =>
+    text.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const place = element.closest('.ads-select-tag-text, .ads-select-content')!;
+      return range.getBoundingClientRect().width - place.getBoundingClientRect().width;
+    });
+
+  test('a value of a usual length stays whole beside an input that wants the whole row', async ({ page }) => {
+    for (const width of [300, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      await set(page, { scene: 'places', width: 'auto', props: { options: ['Medium value'] }, value: 'Medium value' });
+      const text = page.getByTestId('filters').locator('.ads-select-item');
+      await expect(text).toHaveText('Medium value');
+      expect(await missing(text), `${width}px`).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  test('a field with the width of its content is as wide as its text, up to the room there is', async ({ page }) => {
+    const long = 'International Business and Management Studies, evening course';
+    const root = page.getByTestId('content').locator('.ads-select');
+    for (const mode of ['default', 'multiple']) {
+      const valueOf = (text: string) => (mode === 'multiple' ? [text] : text);
+      await page.setViewportSize({ width: 800, height: 800 });
+      await set(page, { scene: 'places', width: 'auto', props: { mode, options: ['Beta', long] }, value: valueOf('Beta') });
+      await expect(root).toContainText('Beta');
+      expect((await box(root)).width, mode).toBeLessThan(100);
+      await set(page, { value: valueOf(long) });
+      await expect(root).toContainText('International');
+      expect(await missing(root.locator(mode === 'multiple' ? '.ads-select-tag-text' : '.ads-select-item')), `${mode}: the text is whole`).toBeLessThanOrEqual(0.5);
+      // One row: a tag does not wrap for want of a pixel.
+      expect((await box(root)).height, mode).toBe(32);
+    }
+    // A single field gives way in a narrow place; a tag keeps its width, as in every field with tags.
+    await set(page, { props: { options: ['Beta', long] }, value: long });
+    await page.setViewportSize({ width: 300, height: 800 });
+    await expect(root.locator('.ads-select-item')).toHaveText(long);
+    expect((await box(root)).width).toBeLessThanOrEqual((await box(page.getByTestId('content'))).width);
+  });
 });

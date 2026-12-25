@@ -282,6 +282,19 @@ describe('Select multiple: limits', () => {
     expect(removeButtons()[0]).toHaveAccessibleName('Remove Margaret Hamilton');
   });
 
+  it('null is as not given: no maxCount, the full text of a tag, the usual rest tag and the usual cross', async () => {
+    const user = userEvent.setup();
+    const none = { maxCount: null, maxTagTextLength: null, maxTagPlaceholder: null, removeIcon: null, tokenSeparators: null } as never as object;
+    render(SelectHarness, { props: { ...multiple, initial: ['Margaret', 'Grace', 'Ada'], maxTagCount: 1, ...none } });
+    expect(tagTexts()).toEqual(['Margaret', '+ 2 ...']);
+    expect(removeButtons()[0].querySelector('svg')).not.toBeNull();
+    await user.click(combobox());
+    await user.keyboard('Linus,');
+    expect(input()).toHaveValue('Linus,');
+    await user.keyboard('{Backspace}{Enter}');
+    expect(parentValue()).toBe('["Margaret","Grace","Ada","Linus"]');
+  });
+
   it('a snippet label is drawn in the tag as it is', () => {
     render(Select, { props: { ...multiple, options: [{ value: 'a', label: text('Rich') }], value: ['a'], maxTagTextLength: 1 } });
     expect(root().querySelector('.ads-select-tag-text b')).toHaveTextContent('Rich');
@@ -359,6 +372,63 @@ describe('Select tags', () => {
     expect(parentValue()).toBe('[1]');
     await user.keyboard('x{Enter}');
     expect(parentValue()).toBe('[1,"x"]');
+  });
+
+  it('typed text in another letter case selects the option, and Enter and a separator choose the same one', async () => {
+    const user = userEvent.setup();
+    const onselect = vi.fn();
+    render(SelectHarness, { props: { ...tags, options: OPTIONS, tokenSeparators: [','], onselect } });
+    await user.click(combobox());
+    await user.keyboard('beta{Enter}');
+    expect(parentValue()).toBe('["b"]');
+    expect(tagTexts()).toEqual(['Beta']);
+    await user.keyboard('BETA{Enter}');
+    await user.keyboard('beta,');
+    await user.keyboard('gamma{Enter}');
+    await user.keyboard('gamma,');
+    expect(parentValue()).toBe('["b"]');
+    expect(onselect.mock.calls).toEqual([['b', OPTIONS[1]]]);
+  });
+
+  it('options that differ only in the letter case: the exact one is chosen, by its text or its value', async () => {
+    const user = userEvent.setup();
+    const pair = [{ value: 1, label: 'US' }, { value: 2, label: 'us' }, { value: 'Us', label: 'We' }];
+    render(SelectHarness, { props: { ...tags, options: pair, tokenSeparators: [','] } });
+    await user.click(combobox());
+    await user.keyboard('us{Enter}');
+    expect(parentValue()).toBe('[2]');
+    await user.keyboard('Us{Enter}');
+    expect(parentValue()).toBe('[2,"Us"]');
+    await user.keyboard('uS{Enter}');
+    expect(parentValue()).toBe('[2,"Us",1]');
+    await user.click(removeButtons()[0]);
+    await user.click(removeButtons()[0]);
+    await user.click(removeButtons()[0]);
+    await user.click(combobox());
+    await user.keyboard('us,Us,uS,');
+    expect(parentValue()).toBe('[2,"Us",1]');
+  });
+
+  it('text in another letter case chooses an option that is not disabled; when all are, nothing is added', async () => {
+    const user = userEvent.setup();
+    const pair = [{ value: 1, label: 'Beta', disabled: true }, { value: 2, label: 'BETA' }, { value: 3, label: 'Gamma', disabled: true }];
+    render(SelectHarness, { props: { ...tags, options: pair, tokenSeparators: [','] } });
+    await user.click(combobox());
+    await user.keyboard('gamma{Enter}');
+    await user.keyboard('gamma,');
+    expect(tagTexts()).toEqual([]);
+    await user.keyboard('beta{Enter}');
+    expect(parentValue()).toBe('[2]');
+    expect(tagTexts()).toEqual(['BETA']);
+  });
+
+  it('the value of an option in another letter case is a new value: values are codes, not words', async () => {
+    const user = userEvent.setup();
+    render(SelectHarness, { props: { ...tags, options: OPTIONS, tokenSeparators: [','] } });
+    await user.click(combobox());
+    await user.keyboard('B{Enter}');
+    await user.keyboard('D,');
+    expect(parentValue()).toBe('["B","D"]');
   });
 
   it('typed text that is only spaces is not added', async () => {

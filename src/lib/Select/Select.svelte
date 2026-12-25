@@ -27,6 +27,7 @@
     flattenNodes,
     hasSeparator,
     indexEntries,
+    matchTyped,
     moveActive,
     nodesFromRegistrations,
     normalizeOptions,
@@ -47,9 +48,9 @@
   let {
     value = $bindable(undefined),
     mode = 'default',
-    options = [],
+    options: optionsOwn = [],
     fieldNames = undefined,
-    placeholder = undefined,
+    placeholder: placeholderOwn = undefined,
     disabled: disabledProp = undefined,
     loading = false,
     size = undefined,
@@ -62,21 +63,21 @@
     menuItemSelectedIcon: menuItemSelectedIconOwn = undefined,
     loadingIcon: loadingIconOwn = undefined,
     showSearch: showSearchOwn = undefined,
-    searchValue = $bindable(''),
+    searchValue: searchValueOwn = $bindable(''),
     onsearch,
     filterOption = true,
     filterSort = undefined,
-    optionFilterProp = 'label',
-    autoClearSearchValue = true,
+    optionFilterProp: optionFilterPropOwn = 'label',
+    autoClearSearchValue: autoClearSearchValueOwn = true,
     maxTagCount = undefined,
-    maxTagPlaceholder = undefined,
-    maxTagTextLength = undefined,
-    maxCount = undefined,
-    tokenSeparators = [],
+    maxTagPlaceholder: maxTagPlaceholderOwn = undefined,
+    maxTagTextLength: maxTagTextLengthOwn = undefined,
+    maxCount: maxCountOwn = undefined,
+    tokenSeparators: tokenSeparatorsOwn = [],
     tagRender = undefined,
     optionRender = undefined,
     labelRender = undefined,
-    notFoundContent = undefined,
+    notFoundContent: notFoundContentOwn = undefined,
     resultsText = undefined,
     open = $bindable(false),
     onopenchange,
@@ -85,7 +86,7 @@
     listHeight = 256,
     container = undefined,
     popupRender = undefined,
-    defaultActiveFirstOption = true,
+    defaultActiveFirstOption: defaultActiveFirstOptionOwn = true,
     onchange,
     onselect,
     ondeselect,
@@ -111,6 +112,19 @@
     ...rest
   }: SelectProps = $props();
 
+  // `null`, which an application often holds until a server answers, is as not given (specs/select.md, "Value forms").
+  const options = $derived(optionsOwn ?? []);
+  const placeholder = $derived(placeholderOwn ?? undefined);
+  const searchValue = $derived(searchValueOwn ?? '');
+  const optionFilterProp = $derived(optionFilterPropOwn ?? 'label');
+  const autoClearSearchValue = $derived(autoClearSearchValueOwn ?? true);
+  const defaultActiveFirstOption = $derived(defaultActiveFirstOptionOwn ?? true);
+  const maxTagPlaceholder = $derived(maxTagPlaceholderOwn ?? undefined);
+  const maxTagTextLength = $derived(maxTagTextLengthOwn ?? undefined);
+  const maxCount = $derived(maxCountOwn ?? undefined);
+  const tokenSeparators = $derived(tokenSeparatorsOwn ?? []);
+  const notFoundContent = $derived(notFoundContentOwn ?? undefined);
+
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
   // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
@@ -119,9 +133,9 @@
   const preset = $derived(config.current.components.select as PresetLook | undefined);
   // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
   const allowClear = $derived(pick(allowClearOwn, preset?.allowClear as typeof allowClearOwn, false));
-  const loadingIcon = $derived(pick(loadingIconOwn, preset?.loadingIcon as typeof loadingIconOwn, undefined));
-  const menuItemSelectedIcon = $derived(pick(menuItemSelectedIconOwn, preset?.menuItemSelectedIcon as typeof menuItemSelectedIconOwn, undefined));
-  const removeIcon = $derived(pick(removeIconOwn, preset?.removeIcon as typeof removeIconOwn, undefined));
+  const loadingIcon = $derived(pick(loadingIconOwn ?? undefined, preset?.loadingIcon as typeof loadingIconOwn, undefined));
+  const menuItemSelectedIcon = $derived(pick(menuItemSelectedIconOwn ?? undefined, preset?.menuItemSelectedIcon as typeof menuItemSelectedIconOwn, undefined));
+  const removeIcon = $derived(pick(removeIconOwn ?? undefined, preset?.removeIcon as typeof removeIconOwn, undefined));
   const showSearch = $derived(pick(showSearchOwn, preset?.showSearch as typeof showSearchOwn, undefined));
   const suffix = $derived(pick(suffixOwn, preset?.suffix as typeof suffixOwn, undefined));
   const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
@@ -392,7 +406,7 @@
   });
 
   function updateSearch(text: string): void {
-    searchValue = text;
+    searchValueOwn = text;
     onsearch?.(text);
   }
 
@@ -429,11 +443,11 @@
     if (autoClearSearchValue && searchValue !== '') updateSearch('');
   }
 
-  /** `tags`: the typed text becomes a value (an existing option when its text or value is the same). */
+  /** `tags`: the typed text becomes a value (an existing option when it names one). */
   function addText(text: string): void {
     const typed = text.trim();
     updateSearch('');
-    const match = entries.find((entry) => entry.text === typed || String(entry.value) === typed);
+    const match = matchTyped(entries, typed);
     if (match && isDisabledEntry(match)) return;
     const item = match ? match.value : typed;
     if (!selected.includes(item)) addValue(item);
@@ -445,8 +459,7 @@
     const added: SelectValue[] = [];
     for (const part of splitTokens(text, tokenSeparators)) {
       if (maxCount !== undefined && next.length >= maxCount) break;
-      const lower = part.toLowerCase();
-      const match = entries.find((entry) => entry.text.toLowerCase() === lower || String(entry.value) === part);
+      const match = matchTyped(entries, part);
       const item = match ? match.value : tags ? part : undefined;
       if (item === undefined || (match && match.disabled) || next.includes(item)) continue;
       next.push(item);
@@ -736,6 +749,15 @@
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(selected.length > 0 && !disabled);
   const showPlaceholder = $derived(selected.length === 0 && placeholder !== undefined);
+  // The text of a single field when it is a plain one, for its invisible copies (`data-text`). A snippet has no text to copy,
+  // and a text with a look of its own (`item`, `placeholder`) has another width than a copy.
+  const plainText = $derived.by(() => {
+    const name = showPlaceholder ? 'placeholder' : 'item';
+    if (multi || classNames?.[name] || styles?.[name]) return undefined;
+    if (showPlaceholder) return typeof placeholder === 'string' ? placeholder : undefined;
+    const entry = selectedEntries[0];
+    return labelRender || typeof entry?.label === 'function' ? undefined : entry?.text;
+  });
   // The search icon takes the place of the arrow while a single field is searched.
   const arrowName = $derived(!multi && searchable && popupOpen ? 'search' : 'arrow');
 
@@ -1013,7 +1035,7 @@
       >{@render part(prefix)}</span
     >
   {/if}
-  <div class={classList('ads-select-content', classNames?.content)} style={styleText(styles?.content)}>
+  <div class={classList('ads-select-content', classNames?.content)} style={styleText(styles?.content)} data-text={plainText}>
     {#if searchable}
       {@render selection()}
       <span id={earlyMark(uid)} class={classList('ads-select-search', idleSearch && 'ads-select-search-idle')} data-value={early.text ?? searchValue}>
@@ -1057,7 +1079,7 @@
       tabindex={clearConfig?.tabIndex}
       onclick={clear}
     >
-      {#if clearConfig?.clearIcon === undefined}
+      {#if clearConfig?.clearIcon == null}
         <SelectIcon name="clear" />
       {:else}
         {@render part(clearConfig.clearIcon)}
@@ -1360,6 +1382,46 @@
     min-height: calc(var(--_fs) * var(--_lh));
   }
 
+  /*
+   * A long text does not widen a place that is sized by its content (a flex item, a table cell). The text itself asks for no
+   * width; two invisible copies of no height do: `::after` for at most 10em that the field always wants, `::before` for the
+   * whole text where there is room (`width: auto`). In a compact block the value stays whole (specs/space.md, C15).
+   */
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text] {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text]::before,
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text]::after {
+    content: attr(data-text);
+    flex: none;
+    height: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text]::before {
+    display: grid;
+    grid-template-columns: minmax(0, auto);
+  }
+
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text]::after {
+    display: block;
+    max-width: 10em;
+  }
+
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text] > .ads-select-selector,
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text] > .ads-select-item,
+  .ads-select-single:not(.ads-select-compact) .ads-select-content[data-text] > .ads-select-placeholder {
+    flex: none;
+    width: 0;
+    min-width: 100%;
+  }
+
   /* The selection is cut with an ellipsis; it never widens the field. */
   .ads-select-single .ads-select-content {
     overflow: hidden;
@@ -1477,7 +1539,7 @@
   /* The caret stands right after the last tag; the margin gives back the width and the gap before it. */
   .ads-select-multiple .ads-select-search-idle {
     width: 4px;
-    margin-inline: 0 calc(-5px - var(--ads-select-tag-gap));
+    margin-inline: 0 calc(-4px - var(--ads-select-tag-gap));
   }
 
   /* An invisible copy of the text gives the field its width, so that it grows with what is typed. */
@@ -1684,11 +1746,25 @@
     background-color: var(--ads-select-option-active-bg);
   }
 
-  /* After the active rule: a selected option keeps its own background while the highlight is on it. */
   .ads-select-option-selected {
     background-color: var(--ads-select-option-selected-bg);
     color: var(--ads-select-option-selected-color);
     font-weight: var(--ads-select-selected-font-weight);
+  }
+
+  /* The highlight of a selected option is a thin layer of the color of its text: seen on any background an app gives it. */
+  .ads-select-option-active.ads-select-option-selected {
+    position: relative;
+  }
+
+  .ads-select-option-active.ads-select-option-selected::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0.08;
+    pointer-events: none;
   }
 
   .ads-select-option-disabled {
@@ -1782,6 +1858,10 @@
 
     .ads-select-option-active.ads-select-option-selected {
       border-inline-start-color: HighlightText;
+    }
+
+    .ads-select-option-active.ads-select-option-selected::before {
+      display: none;
     }
 
     .ads-select-option-disabled {

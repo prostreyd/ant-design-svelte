@@ -47,7 +47,7 @@ function union(name: string): string[] {
 function declaredDefaults(source: string, type: string): Map<string, string> {
   const body = new RegExp(`let \\{([\\s\\S]*?)\\}: ${type} = \\$props\\(\\);`).exec(source)?.[1];
   expect(body, `$props() destructuring of ${type} not found`).toBeDefined();
-  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+) = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
+  return withProviderFallback(new Map([...body!.matchAll(/^ {4}(\w+)(?:: \w+)? = ([^,\n]+),?$/gm)].map((m) => [m[1], m[2].trim().replace(/^\$bindable\((.*)\)$/, '$1')])), source);
 }
 
 /** The own block of `export type SelectProps = Omit<...> & { ... };`. */

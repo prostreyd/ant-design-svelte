@@ -196,6 +196,18 @@ export function entriesByValue(entries: readonly SelectEntry[]): Map<SelectValue
   return map;
 }
 
+/**
+ * The option that a typed text names: by its text or its value, else by its text in another letter case. An exact match
+ * comes first, so options that differ only in the case can each be typed; in another case one that can be chosen goes first.
+ */
+export function matchTyped(entries: readonly SelectEntry[], typed: string): SelectEntry | undefined {
+  const exact = entries.find((entry) => entry.text === typed || String(entry.value) === typed);
+  if (exact) return exact;
+  const lower = typed.toLowerCase();
+  const alike = entries.filter((entry) => entry.text.toLowerCase() === lower);
+  return alike.find((entry) => !entry.disabled) ?? alike[0];
+}
+
 /** The place of each entry in the list. */
 export function indexEntries(entries: readonly SelectEntry[]): Map<SelectEntry, number> {
   return new Map(entries.map((entry, index) => [entry, index] as const));

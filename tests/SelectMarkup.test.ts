@@ -32,6 +32,13 @@ describe('Select children: SelectOption and SelectOptGroup', () => {
     expect(part('item')).toHaveTextContent('Option C');
   });
 
+  it('options null leaves the options of the markup', async () => {
+    const user = userEvent.setup();
+    render(SelectMarkupHarness, { props: { ...field, options: null as never } });
+    await user.click(combobox());
+    expect(optionTexts()).toEqual(['Option A', 'Option B', 'Option C', 'Option D']);
+  });
+
   it('a click selects, and onchange gets the option object made from the props', async () => {
     const user = userEvent.setup();
     const onchange = vi.fn();
