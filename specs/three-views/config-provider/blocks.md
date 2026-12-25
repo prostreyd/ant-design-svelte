@@ -9,18 +9,18 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 
 | Block | Title | Pressed | 320 | 390 | 768 | 1024 | 1100 | 1440 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `locale` | Language | each language, page 2, DatePicker and Popconfirm | ok | ok | ok | ok | ok | ok |
-| `direction` | Direction | both directions, type, Select and tooltip | ok | ok | ok | ok | ok | ok |
-| `size` | Size | each size, type, Select and DatePicker | ok | ok | ok | ok | ok | ok |
-| `disabled` | Disabled fields | Help, switch off and on, type, check, Save and Select | B4 | B4 | ok | ok | B4 | B4 |
-| `theme` | Theme | each color and radius, dark, checkbox, switches, Search and buttons | B1 | B1 | ok | ok | B1 | B1 |
-| `nested` | Nested providers | type in both fields and compare sizes | ok | ok | ok | ok | ok | ok |
-| `render-empty` | Empty state | open the Select (cases) | ok | ok | ok | ok | ok | ok |
-| `container` | Container of popups | open Select, check both options, scroll with the list open, Hint at the top of the box (cases) | B2 | B2 | B2 | B2 | B2, B3 | B2, B3 |
-| `keys` | Settings of each component | Order, Later, Address and divider styles | ok | ok | ok | ok | ok | ok |
-| `get-config` | Reading the settings | each size, with the keys (cases) | ok | ok | ok | ok | ok | ok |
-| `static` | Dialogs and messages from code | Delete the draft, Отмена and Save | ok | ok | ok | ok | ok | ok |
-| `fields` | Fields and lists | type, calendar, Select and scroll to the last tree item | ok | ok | ok | ok | ok | ok |
+| `locale` | Language | up to six controls by the mouse and a finger; both languages (cases) | ok | ok | ok | ok | ok | ok |
+| `direction` | Direction | up to six controls by the mouse and a finger; the list of Select, left to right (cases) | ok | ok | ok | ok | ok | ok |
+| `size` | Size | up to six controls by the mouse and a finger; large (cases) | ok | ok | ok | ok | ok | ok |
+| `disabled` | Disabled fields | up to six controls by the mouse and a finger; the switch off (cases) | B4 | B4 | ok | ok | B4 | B4 |
+| `theme` | Theme | up to six controls by the mouse and a finger; purple, dark (cases) | B1 | B1 | ok | ok | B1 | B1 |
+| `nested` | Nested providers | the controls by the mouse and a finger; colors and sizes compared (cases) | ok | ok | ok | ok | ok | ok |
+| `render-empty` | Empty state | the controls by the mouse and a finger; Select opened (cases) | ok | ok | ok | ok | ok | ok |
+| `container` | Container of popups | the controls by the mouse and a finger; Select opened, both options in sight, Hint (cases) | B2 | B2 | B2 | B2 | B2, B3 | B2, B3 |
+| `keys` | Settings of each component | the controls by the mouse and a finger; the look of each part (cases) | ok | ok | ok | ok | ok | ok |
+| `get-config` | Reading the settings | the controls by the mouse and a finger; small (cases) | ok | ok | ok | ok | ok | ok |
+| `static` | Dialogs and messages from code | the controls by the mouse and a finger; Delete the draft, Cancel (cases) | ok | ok | ok | ok | ok | ok |
+| `fields` | Fields and lists | the controls by the mouse and a finger; the list of Select and its longest option (cases) | ok | ok | ok | ok | ok | ok |
 | `#api` | API |  | ok | ok | ok | ok | ok | ok |
 | `#keys` | Keys of the components |  | ok | ok | ok | ok | ok | ok |
 | `#functions` | Functions |  | ok | ok | ok | ok | ok | ok |
@@ -72,4 +72,9 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   `Delete` button in Language (`locale`), as meant, and the smoothing of an edge; in `#keys` the row of `button` has its
   new props, read at 320, 390, 768 and 1440, and the sections under it moved. Every scenario ran again.
 
-<!-- three-views stamp: date=2026-12-24 component=2440009b3e3d sections=61a7db667838 locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=9382cb741324 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3039500d7e20 #api=61a7db667838 #keys=61a7db667838 #functions=61a7db667838 -->
+- **Rechecked 2026-12-25** after the texts of `virtual` (`fields`, `#api`), of `#keys`, `#functions` and the accessibility section changed:
+  the pictures of every block in the ten views were compared, pixel for pixel, with those from before the change. Only these
+  texts differ, and they were read. Every scenario ran again; without rows, a Table in a flex row now keeps the snippet of
+  `renderEmpty` and its own text on one line (p-renderEmpty-1, -2; B10 of the record of Table).
+
+<!-- three-views stamp: date=2026-12-25 component=0965ce2f4523 sections=192100c9d43e locale=a1e185943e08 direction=63ce4b9b112c size=f3290821aab9 disabled=335c0971fc33 theme=07820e653007 nested=1251b48a7bf9 render-empty=aba02da382f3 container=9382cb741324 keys=b7253873c16a get-config=95ecccc7057b static=f43ff7bb509e fields=3a328df4f0cc #api=192100c9d43e #keys=192100c9d43e #functions=192100c9d43e -->

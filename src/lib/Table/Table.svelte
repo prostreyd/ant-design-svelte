@@ -311,8 +311,16 @@
   const filterValues = new FollowedValues<readonly TableFilterKey[] | null>();
 
   function orderOf(leaf: LeafColumn<T>): TableSortOrder {
-    if (!leaf.column.sorter) return null;
-    return sortValues.get(leaf.key, leaf.column.sortOrder, () => leaf.column.defaultSortOrder ?? null) ?? null;
+    const { sorter, sortOrder, defaultSortOrder } = leaf.column;
+    if (!sorter) return null;
+    return knownOrder('sortOrder', sortValues.get(leaf.key, sortOrder, () => knownOrder('defaultSortOrder', defaultSortOrder)));
+  }
+
+  /** An order the table knows: with any other word the column would look sorted, while no caret says how. */
+  function knownOrder(prop: 'sortOrder' | 'defaultSortOrder', order: TableSortOrder | undefined): TableSortOrder {
+    if (order === 'ascend' || order === 'descend') return order;
+    if (order) warnOnce(`\`${prop}\` must be "ascend", "descend" or null; "${order}" is ignored.`);
+    return null;
   }
 
   const filterable = (column: TableColumnType<T>) =>
@@ -370,7 +378,7 @@
     const before = givenOrders;
     givenOrders = new Map(stateColumns.map((leaf) => [leaf.key, leaf.column.sortOrder]));
     if (!before) return;
-    const fresh = stateColumns.filter((leaf) => leaf.column.sortOrder && leaf.column.sortOrder !== before.get(leaf.key));
+    const fresh = stateColumns.filter((leaf) => knownOrder('sortOrder', leaf.column.sortOrder) && leaf.column.sortOrder !== before.get(leaf.key));
     untrack(() => {
       for (const leaf of fresh) clearOtherSorts(leaf, (other) => orderOf(other) !== other.column.sortOrder);
     });
@@ -782,6 +790,12 @@
   /** The width of the area the table is seen in, px; 0 before it is measured. */
   let areaWidth = $state(0);
   /**
+   * The widest the content of the empty row may be, px: the area, once the table is wider than it. A table that fits has no
+   * limit, else one that is as wide as its content (in a flex row) could not grow with its text. The limit stays while the area
+   * does not grow: it may be what makes the table fit.
+   */
+  let emptyWidth: number | undefined = $state();
+  /**
    * Fixed columns that would take more than half of the area are not fixed: on a phone they would hide every column that
    * scrolls (found on 320 px, 2026-12-09). They scroll with the others; nothing is fixed before the area is measured.
    */
@@ -830,6 +844,8 @@
     scrollMax = Math.max(0, content.scrollWidth - content.clientWidth);
     scrollable = scrollMax > 0.5 || content.scrollHeight - content.clientHeight > 0.5;
     areaWidth = content.clientWidth;
+    if (scrollMax > 0.5) emptyWidth = areaWidth;
+    else if (emptyWidth !== undefined && areaWidth > emptyWidth) emptyWidth = undefined;
     scrollWidth = content.scrollWidth;
   }
 
@@ -1033,6 +1049,8 @@
     scroller: () => contentElement,
     // Asked only by the effects of the window, once the table is in the page.
     rowElements: () => [...(tableElement?.querySelectorAll<HTMLElement>(':scope > tbody > tr[data-vlist-index]') ?? [])],
+    // The rows of a phone are 45.42 px high: rounded, the drawn ones would push the row of `scrollTo` out of its place.
+    rowSize: (row) => parseFloat(getComputedStyle(row).height) || row.offsetHeight,
     origin: () => coveredTop + coveredBottom,
     // A sort or a filter shows the same place of the list, not the row that was at the top.
     anchor: 'position'
@@ -1133,13 +1151,14 @@
     sortedColumns.map(({ leaf, order }) => ({ column: leaf.column, order }))
   );
 
+  /** What the next press does; empty (no hint) when it changes nothing, as with no `sortDirections`. */
   function nextSortHint(leaf: LeafColumn<T>): string {
     const directions = leaf.column.sortDirections ?? sortDirections;
     const now = orderOf(leaf);
     const next = directions[(now ? directions.indexOf(now) : -1) + 1] ?? null;
     if (next === 'ascend') return locale.triggerAsc;
     if (next === 'descend') return locale.triggerDesc;
-    return locale.cancelSort;
+    return now ? locale.cancelSort : '';
   }
 
   function tooltipOf(leaf: LeafColumn<T>): { on: boolean; props: Record<string, unknown>; target: 'full-header' | 'sorter-icon' } {
@@ -1371,7 +1390,7 @@
 {#snippet sorterIcon(leaf: LeafColumn<T>)}
   {@const order = orderOf(leaf)}
   {@const directions = leaf.column.sortDirections ?? sortDirections}
-  <span class="ads-table-column-sorter" aria-hidden="true">
+  <span class={classList('ads-table-column-sorter', leaf.column.sortIcon && 'ads-table-column-sorter-own')} aria-hidden="true">
     {#if leaf.column.sortIcon}
       {@render leaf.column.sortIcon({ sortOrder: order })}
     {:else}
@@ -1824,7 +1843,7 @@
           <!-- In the part of a wide table that is seen, wherever it is scrolled. -->
           <div
             class="ads-table-placeholder-content"
-            style:max-width={areaWidth > 0 ? `calc(${areaWidth}px - 2 * var(--_cell-padding-inline))` : undefined}
+            style:max-width={emptyWidth === undefined ? undefined : `calc(${emptyWidth}px - 2 * var(--_cell-padding-inline))`}
           >
             {#if failed}
               <!-- An alert: the failure is said when it comes, wherever the focus is. -->
@@ -2363,6 +2382,10 @@
     color: var(--ads-table-sorter-color);
     font-size: 0;
     transition: color var(--ads-motion-duration);
+  }
+
+  .ads-table-column-sorter-own {
+    font-size: var(--ads-table-sorter-size);
   }
 
   .ads-table-column-sorter-inner {

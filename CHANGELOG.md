@@ -9,6 +9,71 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Table`: a `pagination.total` that is not larger than the data does not count, also while a filter leaves fewer records. The table showed the same
+  rows on several pages, an empty last page, or no way to the records after `total`. A larger `total` still means that the data is the page of a server.
+- `Table`: with `checkStrictly: false` and a filter, the box of the header, the box of a parent and a Shift range select the records in sight only;
+  what the filter hides stays as it was. A hidden child was selected too and could not be taken back.
+- `Table`: a table with `sticky` that is wider than its place scrolls by itself, as with `scroll.x`; the whole page scrolled sideways on a phone. With a
+  summary fixed at the bottom, or a sticky table in an open row, give it `scroll.x`.
+
+### Fixed
+
+- `Table`: a page, page size, sort, filter, selection, expansion or column width that the app gives back to an earlier value is shown again.
+  After the user had changed it, the table stayed on the user's value.
+- `Table`: a `sortOrder` the app gives takes the place of an earlier sort of another column. Both headers were shown as sorted.
+- `Table`: of two columns with one `dataIndex`, the first of them hidden, the one in sight sorts and filters.
+- `Table`: a `rowKey` that uses the index works with pages and sorting: the index is the place of the record in `dataSource`. The second page
+  repeated the first one, or threw. Records with one key are each drawn with their own data.
+- `Table`: tree data made of objects of a class with `$state` fields is no longer empty after a sort or a filter.
+- `Table`: "Invert current page" with `checkStrictly: false` inverts the records without children, and does not select everything.
+- `Table`: in a filter tree with a search, a choice and "Select all items" touch only the values the search shows. The parent of a found value and the
+  hidden values were chosen too.
+- `Table`: a filter panel that the app opens or keeps open shows the applied values, also those the app gives after a press outside or Escape.
+  Closing an untouched panel no longer drops a value the app gave meanwhile.
+- `Table`: in a disabled `Form` or `ConfigProvider` the box in the header and the menu of `selections` are disabled as the rows are.
+- `Table`: with `expandedRowRender`, records that have `children` get one expand button, not two, and the children take no part in the selection.
+- `Table`: fixed columns and a header of several rows stand in their places in a `Modal` that opens with an animation.
+- `Table`: `TableSummary fixed="top"` stands under the header when the body scrolls, and several fixed rows no longer lie on each other.
+- `Table`: the focus is seen on every side of a table that scrolls, and a control reached by the keyboard is no longer hidden under the header, a fixed
+  summary or a fixed column. `scrollTo` stops a row beside them, not under them.
+- `Table`: a table inside an open row no longer takes the lines, hover, shadows and header position of the table around it. `scrollTo` and the kept
+  focus of a virtual table no longer mistake its rows for their own.
+- `Table`: with `ellipsis`, the title of a header ends with "…" before the sort and filter icons, and the text of `customRender` is the title of a
+  cut cell.
+- `Table`: the resize handle can be pressed on its whole width, also with `ellipsis`, in a header that stays (`sticky`, `scroll.y`) and in fixed
+  columns. The next cell covered half of it.
+- `Table`: a long value in a filter menu ends with "…" and has its full text as a title.
+- `Table`: on a phone "No data", `locale.emptyText` and `error` are in sight in a table wider than the screen. `locale.emptyText` has a color that can
+  be read.
+- `Table`: `virtual` with `forceRender` leaves no blank places, and `scrollTo` with `align: 'center'` puts the row in the middle.
+- `Table`: `components.table` gets the id, size and row count of the table, so `scroll.x`, fixed columns and `virtual` work with it.
+- `Table`: `colSpan` and `rowSpan` from `onHeaderCell`, `title` and `scope` from `onCell`, `hidden` and `responsive` in `column`, and
+  `filterDropdownProps.container` take effect.
+- `Table`: `onresizecolumn` is not called when the width stays the same. The handle of the last column no longer makes the table scroll.
+- `Table`: a scroll area is named by the title of the table; a screen reader was given the text of every cell.
+- `Table`: right to left, the filter icon no longer lies on the sort arrows; the shadows of fixed columns turn when `dir` changes on the page.
+- `Table`: a header with a checkbox is as high as one without it, and boxes stand in the middle of the line at any font size.
+- `Table`: in high contrast mode the focus of a resize handle is seen, and a selected row can be read under the pointer.
+- `Table`: `null` in `dataSource`, `loading`, `error`, `title`, `footer`, `sticky`, `sortDirections` or `showSorterTooltip` is as not given. The
+  table threw.
+- `Table`: on a narrow screen the resize handle tells the width that is drawn and starts from it, and the column gets the width asked for. A width the
+  app rounds in `onresizecolumn` counts as well. The second fixed column stays beside the first one that is resized.
+- `Table`: a header moved by hand (`sticky` with `scroll.x`) stands inside the border and the padding of the box that scrolls, and follows a box in a
+  shadow root or one that begins to scroll later.
+- `Table`: in forced colors the links and the Typography text of a selected row can be read.
+- `Table`: the bar at the bottom of a `sticky` table is as long as the table after a column was made wider. It kept its old length and pulled the table
+  back, so the last columns were out of reach.
+- `Table`: on a phone `scrollTo` of a `virtual` table stops exactly at the row. It stopped up to 4 px beside it, because the height of a row was
+  taken as a whole number.
+- `Table`, `VirtualList`: a virtual list scrolled before the scripts of the page ran shows the rows of that place. It was blank until the next scroll.
+- `Table`: a `sortOrder` or `defaultSortOrder` that is not `ascend`, `descend` or `null` sorts nothing, with a warning while developing. The column
+  looked sorted, and the sort of another column was lost.
+- `Table`: with an empty `sortDirections` the hint "Click to cancel sorting" no longer appears on a column that is not sorted.
+- `Table`: a `sortIcon` that is a text is seen, in the size of the carets. Its size was 0.
+- `Table`: without rows, a table as wide as its content keeps `locale.emptyText` on one line and grows with a longer text.
+
 ### Tests
 
 - A browser test that passes only when it is run again now makes the CI red. Before, the second run hid it.
@@ -21,6 +86,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   testing, and the names of its tests start with the number of the item of the specification.
 - `Checkbox`, `Select`, `Switch` and the popup primitive have a quality matrix in their specifications, so every specification has one. The
   rows of the browsers name the test of the component, not the command that runs all of them.
+- `Table`: how an app refuses a change (`page = next; await tick(); page = 1`), `aria-sort` on each sorted header, and that the level of tree data is not
+  told to a screen reader.
+- `ConfigProvider`: `virtual` is about Tree; a `Table` is virtual only by its own prop.
+- `Table`: on a phone the links of the Basic example begin at the start of the cell when they take two lines.
 
 ## [0.36.2] - 2026-12-24
 

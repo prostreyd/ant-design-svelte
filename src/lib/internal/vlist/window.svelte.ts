@@ -29,6 +29,8 @@ export interface VirtualWindowOptions<T> {
   origin?: () => number;
   /** The top of a drawn row in the scroll content, px. Default `offsetTop`. */
   rowTop?: (element: HTMLElement) => number;
+  /** The height of a drawn row, px, not scaled by a transform of an ancestor. Default `offsetHeight`, a whole number. */
+  rowSize?: (element: HTMLElement) => number;
   /**
    * What stays when the rows change (other data, another order): `'row'` (default) keeps the first row in view in its
    * place (VL5); `'position'` keeps the scroll position, so a sort shows the same place of the list (the Table). A new
@@ -116,6 +118,11 @@ export class VirtualWindow<T> extends WithOptions<T> {
 
   constructor(options: VirtualWindowOptions<T>) {
     super(options);
+
+    // An area in the HTML of a server may have been scrolled before the scripts ran: no event will tell of that.
+    $effect(() => {
+      this.scrollTop = this.options.scroller()!.scrollTop;
+    });
 
     // After every change of the layout or of what is drawn, on a page that shows it: first the view is put where it
     // belongs, then the rows are read. One effect, so that the order of the two is not left to chance. A view that moved
@@ -229,7 +236,7 @@ export class VirtualWindow<T> extends WithOptions<T> {
     for (const element of this.options.rowElements()) {
       const id = this.ids[Number(element.dataset.vlistIndex)];
       // The layout height, which a transform of an ancestor (a dialog that zooms in) does not scale.
-      const measured = element.offsetHeight;
+      const measured = this.options.rowSize?.(element) ?? element.offsetHeight;
       // A list that is not shown has no layout: its zeros are not heights.
       if (measured === 0) continue;
       this.#firstMeasured ??= measured;

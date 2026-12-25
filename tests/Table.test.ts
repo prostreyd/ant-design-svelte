@@ -281,6 +281,42 @@ describe('sorting (T6, T7, A2)', () => {
     expect(ageHeader().hasAttribute('aria-sort')).toBe(false);
   });
 
+  it('an empty sortDirections: a press sorts nothing, and no hint tells of a sort to cancel', async () => {
+    await show({ columns: sortable, sortDirections: [] });
+    await fireEvent.click(sortButton());
+    expect(names()).toEqual(['John', 'Jim', 'Joe']);
+    await fireEvent.focusIn(sortButton());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it.each(['sortOrder', 'defaultSortOrder'])('an unknown word in %s sorts nothing: development warns, production is silent', async (prop) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const columns = [sortable[0], { ...sortable[1], [prop]: 'up' }] as never;
+    const view = await show({ columns });
+    expect(names()).toEqual(['John', 'Jim', 'Joe']);
+    expect(ageHeader().classList.contains('ads-table-column-sort')).toBe(false);
+    expect(ageHeader().hasAttribute('aria-sort')).toBe(false);
+    expect(warn.mock.calls.filter(([message]) => String(message).includes(`\`${prop}\``))).toHaveLength(1);
+    view.unmount();
+    warn.mockClear();
+    vi.stubEnv('NODE_ENV', 'production');
+    await show({ columns });
+    expect(ageHeader().hasAttribute('aria-sort')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it('an unknown word the app gives later leaves the sort of another column (T7)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const given = (sortOrder?: string) => ({ columns: [{ ...sortable[0], sorter: true, sortOrder }, sortable[1]] }) as never;
+    const view = await show(given());
+    await fireEvent.click(sortButton());
+    await view.rerender(given('up'));
+    expect(names()).toEqual(['Joe', 'John', 'Jim']);
+    expect(ageHeader().getAttribute('aria-sort')).toBe('ascending');
+  });
+
   it('defaultSortOrder is the starting order', async () => {
     await show({ columns: [sortable[0], { ...sortable[1], defaultSortOrder: 'descend' }] });
     expect(names()).toEqual(['Jim', 'John', 'Joe']);

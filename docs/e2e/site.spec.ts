@@ -955,6 +955,27 @@ test.describe('a page whose scripts are still on the way', () => {
     expect(typed.every((text, index) => text.includes(`my ${index}`))).toBe(true);
   });
 
+  test('a virtual Table scrolled before that shows the rows of its place', async ({ page }) => {
+    const go = await openHeld(page, 'components/table/');
+    const area = page.locator('#example-virtual .ads-table-content').last();
+    await area.evaluate((element) => (element.scrollTop = 200_000));
+    await go();
+    await awake(area);
+    // Not the blank room kept for the rows that are not drawn.
+    await expect
+      .poll(() =>
+        area.evaluate((element) => {
+          const { top, height } = element.getBoundingClientRect();
+          return [...element.querySelectorAll('.ads-table-row')].some((row) => {
+            const place = row.getBoundingClientRect();
+            return place.top <= top + height / 2 && place.bottom >= top + height / 2;
+          });
+        })
+      )
+      .toBe(true);
+    expect(await area.evaluate((element) => element.scrollTop)).toBeGreaterThan(100_000);
+  });
+
   test('a Checkbox, alone and in a group, keeps the mark, and its box shows it', async ({ page }) => {
     const go = await openHeld(page, 'components/checkbox/');
     const labels = [

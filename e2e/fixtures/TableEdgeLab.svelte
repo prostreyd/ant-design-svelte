@@ -35,6 +35,7 @@
   const byAge = (a: Row, b: Row) => a.age - b.age;
 
   let open = $state(false);
+  let emptyText = $state('Own text');
   let table: { scrollTo(options: object): void } | undefined = $state();
   Object.assign(window, { scrollTable: (options: object) => table!.scrollTo(options) });
 
@@ -66,6 +67,7 @@
     'resize-last': { dataSource: make(3), columns: [plain[0], { title: 'Age', dataIndex: 'age', width: 200, resizable: true }] },
     'filter-long': { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name', filters: [{ text: LONG, value: 1 }, { text: 'Short', value: 2 }] }] },
     icons: { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name', sorter: byAge, filters }, { title: 'Age', dataIndex: 'age' }] },
+    'sort-icon': { dataSource: make(3), columns: [{ title: 'Name', dataIndex: 'name', sorter: byAge, sortIcon }, { title: 'Age', dataIndex: 'age', sorter: byAge }] },
     boxes: { dataSource: make(3), columns: plain, rowSelection: { selections: true } },
     squeezed: { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 200, resizable: true }, { title: 'Age', dataIndex: 'age', width: 200, resizable: true }, { title: 'City', dataIndex: 'city' }] },
     'resize-fixed': { dataSource: make(4), columns: [{ title: 'Name', dataIndex: 'name', width: 150, resizable: true, fixed: 'start' }, { title: 'Age', dataIndex: 'age', width: 120, fixed: 'start' }, { title: 'City', dataIndex: 'city' }], scroll: { x: 1800 } },
@@ -79,6 +81,7 @@
   };
 </script>
 
+{#snippet sortIcon({ sortOrder }: { sortOrder: string | null })}<span id="own-icon">{sortOrder ?? 'none'}</span>{/snippet}
 {#snippet link({ value }: { value: unknown })}<button type="button">{value}</button>{/snippet}
 {#snippet links()}
   <a href="#own" style="color: #1677ff">own <b style="color: #cf1322">bold</b></a>
@@ -124,6 +127,11 @@
         pagination={false}
       />
     </Modal>
+  {:else if which === 'empty-flex'}
+    <button type="button" onclick={() => (emptyText = LONG)}>Longer</button>
+    <div style="display: flex">
+      <Table aria-label="Outer" dataSource={[]} columns={[{ title: 'A', dataIndex: 'name' }]} locale={{ emptyText }} />
+    </div>
   {:else if which === 'sticky-box'}
     <div id="box" style="height: 300px; overflow: auto; border: 8px solid; padding: 10px"><Table aria-label="Outer" pagination={false} {...cases['sticky-wide']} /></div>
   {:else}

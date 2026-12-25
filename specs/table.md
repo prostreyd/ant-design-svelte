@@ -272,7 +272,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   stays the same on every page and after a sort or a filter.
 - **T5** `colSpan` / `rowSpan` from `onCell` and `onHeaderCell` (and the header `colSpan`, which `onHeaderCell` wins over); a cell with `0` is not drawn.
 - **T6** Sorting by a click (or Enter, Space) on a sortable header goes through `sortDirections`, then back to unsorted. A
-  function sorter sorts the data here; `true` only reports (`onchange`) for a server.
+  function sorter sorts the data here; `true` only reports (`onchange`) for a server. A press that would change nothing (an empty
+  `sortDirections`) has no hint. An order that is not one of the three is as none given, with a warning while developing.
 - **T7** Several sorters (`multiple`): every one is kept, applied by priority; a column without `multiple` clears the others.
   A new `sortOrder` of the app does the same with what the user, or a `defaultSortOrder`, sorted by; orders the app gives stay.
 - **T8** Sorting and filtering are stable and keep tree children under their parent (children are sorted among themselves).
@@ -373,7 +374,8 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
 
 - **V1** `virtual` with a numeric `scroll.y`: only the rows near the view and a margin are in the page (fewer than 60 of
   10 000), in the same single `<table>`: the room of the rows left out is two spacer rows (`aria-hidden`) before and after.
-  Without a numeric `scroll.y` (or with `virtual: false`) every row of the page is drawn.
+  Without a numeric `scroll.y` (or with `virtual: false`) every row of the page is drawn. An area scrolled before the scripts of
+  the page ran shows the rows of that place.
 - **V2** Rows may differ in height (expanded rows, wrapped text): drawn rows are measured, the others estimated; a new measure
   above the view does not move it; a change of the data keeps the first row in view in its place.
 - **V2a** A new order or other data (a sort, a filter) keeps the scroll position, so the same place of the list is shown; only a

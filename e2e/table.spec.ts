@@ -449,6 +449,24 @@ test.describe('the edges of the table', () => {
     }
   });
 
+  test('scrollTo ends at the row of a virtual table whose rows are not a whole number of pixels high (V7)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openCase(page, 'virtual');
+    const row = page.locator('tr[data-row-key="150"]');
+    for (const align of ['start', 'center', 'end'] as const) {
+      await scrollTable(page, { index: 0 });
+      await scrollTable(page, { key: 150, align });
+      const off = async () => {
+        const [view, head, place] = [await rect(area(page)), await rect(page.locator('thead th').first()), await rect(row)];
+        if (align === 'start') return Math.abs(place.y - head.bottom);
+        if (align === 'end') return Math.abs(place.bottom - view.bottom);
+        return Math.abs((place.y + place.bottom) / 2 - (head.bottom + view.bottom) / 2);
+      };
+      await expect.poll(off, align).toBeLessThanOrEqual(1);
+    }
+    expect((await rect(row)).height % 1).not.toBe(0);
+  });
+
   test('virtual with forceRender: the closed content takes no room in the list', async ({ page }) => {
     await openCase(page, 'force');
     await expect.poll(() => area(page).evaluate((element) => element.scrollHeight)).toBe(201 * 55);
@@ -648,6 +666,27 @@ test.describe('the edges of the table', () => {
       return color;
     });
     await expect(cell).toHaveCSS('color', wanted);
+  });
+
+  test('a table as wide as its content keeps the text of no data on one line, and grows with it', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await openCase(page, 'empty-flex');
+    const height = async () => (await rect(page.locator('.ads-table-placeholder-content'))).height;
+    await expect(page.locator('.ads-table-placeholder')).toHaveText('Own text');
+    await page.waitForTimeout(200);
+    expect(await height()).toBe(22);
+    await page.getByRole('button', { name: 'Longer' }).click();
+    await expect(page.locator('.ads-table-placeholder')).toHaveText(/state register/);
+    await page.waitForTimeout(200);
+    expect(await height()).toBe(22);
+  });
+
+  test('a sortIcon that is a text is seen, in the size of the carets, and the header stays 55 px high', async ({ page }) => {
+    await openCase(page, 'sort-icon');
+    const icon = page.locator('#own-icon');
+    await expect(icon).toHaveCSS('font-size', '12px');
+    expect((await rect(icon)).width).toBeGreaterThan(10);
+    expect((await rect(page.locator('thead tr'))).height).toBe(55);
   });
 
   test('right to left the funnel stands beside the carets, not over them', async ({ page }) => {

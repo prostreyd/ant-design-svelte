@@ -196,6 +196,23 @@ describe('measuring (T24)', () => {
     expect(words.style.maxWidth).toBe('calc(390px - 2 * var(--_cell-padding-inline))');
   });
 
+  it('that limit stays while the area is as wide as before, and goes once a wider area holds the whole table (T30)', async () => {
+    const { container } = await show({ dataSource: [] });
+    const area = container.querySelector('.ads-table-content')!;
+    const words = container.querySelector<HTMLElement>('.ads-table-placeholder-content')!;
+    const limit = 'calc(390px - 2 * var(--_cell-padding-inline))';
+    const metrics = scrollable(area, { scrollWidth: 600, clientWidth: 390 });
+    await fireEvent.scroll(area);
+    expect(words.style.maxWidth).toBe(limit);
+    // The limit itself may have made the table fit: without it the table would be too wide again.
+    metrics.scrollWidth = 390;
+    await fireEvent.scroll(area);
+    expect(words.style.maxWidth).toBe(limit);
+    metrics.scrollWidth = metrics.clientWidth = 700;
+    await fireEvent.scroll(area);
+    expect(words.style.maxWidth).toBe('');
+  });
+
   it('without an observer of sizes the table still draws', async () => {
     vi.stubGlobal('ResizeObserver', undefined);
     await show();

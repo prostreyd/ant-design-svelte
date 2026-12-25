@@ -1,12 +1,12 @@
-// What the user typed or checked in the HTML of a server before its scripts ran (specs/input.md, "Typed before hydration";
-// specs/checkbox.md, "Checked before hydration"). The HTML comes from a server render in a process of its own. The same in real
+// What the user typed, checked or scrolled in the HTML of a server before its scripts ran (specs/input.md, "Typed before
+// hydration"; specs/checkbox.md, "Checked before hydration"; specs/table.md, V1). The HTML comes from a server render in a process of its own. The same in real
 // browsers, with InputPassword, InputSearch and CheckboxGroup (jsdom does not hydrate them), is in docs/e2e/site.spec.ts.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { hydrate, tick, unmount, type Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Checkbox, Input, InputOTP, InputTextArea } from '../src/lib/index';
+import { Checkbox, Input, InputOTP, InputTextArea, Table } from '../src/lib/index';
 import { earlyChecked, earlyMark, earlyText } from '../src/lib/internal/early';
 
 const SCENES = {
@@ -19,7 +19,12 @@ const SCENES = {
   limited: ['Input/Input', { count: { max: 3 } }, Input],
   area: ['Input/InputTextArea', { value: 'start' }, InputTextArea],
   otp: ['Input/InputOTP', { length: 4 }, InputOTP],
-  checkbox: ['Checkbox/Checkbox', { checked: true }, Checkbox]
+  checkbox: ['Checkbox/Checkbox', { checked: true }, Checkbox],
+  virtual: [
+    'Table/Table',
+    { columns: [{ title: 'Name', dataIndex: 'key' }], dataSource: Array.from({ length: 200 }, (_, key) => ({ key })), pagination: false, scroll: { y: 280 }, virtual: true },
+    Table
+  ]
 } as const;
 type Scene = keyof typeof SCENES;
 
@@ -178,6 +183,16 @@ describe('checked before hydration', () => {
     host.remove();
     await start('checkbox', () => control().click(), bound('checked', true, false).props);
     expect(control().checked).toBe(true);
+  });
+});
+
+describe('scrolled before hydration', () => {
+  it('a virtual Table draws the rows of the place it was scrolled to (V1)', async () => {
+    await start('virtual', () => (host.querySelector('.ads-table-content')!.scrollTop = 2800));
+    // 28 px is what a row counts for before it is measured, and jsdom measures none.
+    expect(host.querySelector('tr[data-row-key="100"]')).not.toBeNull();
+    expect(host.querySelector('tr[data-row-key="0"]')).toBeNull();
+    expect(host.querySelector('.ads-table-content')!.scrollTop).toBe(2800);
   });
 });
 

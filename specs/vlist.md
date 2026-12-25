@@ -44,7 +44,8 @@ Methods: `scrollTo({ key? | index?, align?: 'top' | 'bottom' | 'auto', offset? }
 
 ## Requirements
 
-- **VL1** Only the rows in view and a margin around it are in the page: with 10 000 rows, fewer than 50.
+- **VL1** Only the rows in view and a margin around it are in the page: with 10 000 rows, fewer than 50. This holds from the start
+  for an area of server HTML that was scrolled before the scripts ran.
 - **VL2** A native scroll area with a greatest height: native scrollbar, wheel, touch and keys. A short list does not scroll and
   is as high as its rows.
 - **VL3** Rows may have different heights. A drawn row is measured; a row not drawn yet counts with an estimate.
