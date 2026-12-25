@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - A component page opens as fast from any page of the site (another component, the home page, the documentation, the playground) as from the
   catalogue: the address and the heading change at once. The site waited for all the code of the page first, long for a heavy one such as `Table`.
 - Back and Forward to and from a component page return to the place where the page was left.
+- The rules for AI assistants say what is tested first: a table of harm, how often users come to a fault and how easy it is to repeat gives
+  it a place from A1 to D6, and a fault nobody would notice goes one letter up. Each new scenario of the check in three views has such a place
+  (`Place` in `cases.md`); `npm run check:docs` asks for it. The scenarios written before are rated one by one.
 
 ## [0.36.3] - 2026-12-25
 
