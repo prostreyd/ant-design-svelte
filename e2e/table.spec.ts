@@ -650,8 +650,9 @@ test.describe('the edges of the table', () => {
     await expect(text).toHaveCSS('text-overflow', 'ellipsis');
     await expect(text).toHaveAttribute('title', /state register$/);
     expect(await text.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    const panel = await rect(page.locator('.ads-table-filter-dropdown'));
-    expect((await rect(text)).right).toBeLessThanOrEqual(panel.right);
+    // Both edges in one frame: the panel still grows while it opens.
+    const room = await text.evaluate((element) => element.closest('.ads-table-filter-dropdown')!.getBoundingClientRect().right - element.getBoundingClientRect().right);
+    expect(room).toBeGreaterThanOrEqual(0);
   });
 
   test('locale.emptyText has the color of the description of Empty', async ({ page }) => {
