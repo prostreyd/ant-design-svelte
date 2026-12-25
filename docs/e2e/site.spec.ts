@@ -652,6 +652,13 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
 }
 
 test.describe('component navigation', () => {
+  /**
+   * Waits for something that a starting page has yet to draw. Not `expect(...).toBeVisible()`: while the element is missing, each
+   * look of it describes the whole page for the report, and on the page of Table that holds a busy Firefox for seconds, just when
+   * the page needs the time to start.
+   */
+  const appears = (locator: Locator) => locator.waitFor({ timeout: 15_000 });
+
   test('the Russian Popconfirm heading fits a 320 px screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page, 'ru/components/');
@@ -824,7 +831,7 @@ test.describe('component navigation', () => {
         send();
         release();
       }
-      await expect(first.locator('.demo-code pre .hl-key').first()).toBeVisible();
+      await appears(first.locator('.demo-code pre .hl-key').first());
       expect(await positions()).toEqual(initial);
       expect(await first.locator('.demo-code pre').textContent()).toBe(source);
       await expect(first.locator('.demo-pre')).toHaveAttribute('data-interactive', '');
@@ -836,7 +843,7 @@ test.describe('component navigation', () => {
       await page.goBack();
       await expect(page.locator('a.card[data-component="Button"]')).toBeVisible();
       await page.goForward();
-      await expect(first.locator('.demo-act button[aria-expanded]')).toBeVisible();
+      await appears(first.locator('.demo-act button[aria-expanded]'));
       expect(documents).toEqual([]);
     });
   }
@@ -882,7 +889,7 @@ test.describe('component navigation', () => {
   }
 
   /** Waits until the scripts of a page that was opened by its address run. */
-  const hydrated = (page: Page) => expect(page.locator('.demo-pre[data-interactive]').first()).toBeVisible({ timeout: 15_000 });
+  const hydrated = (page: Page) => appears(page.locator('.demo-pre[data-interactive]').first());
 
   for (const way of ['the sidebar', 'the search', 'the pager', 'the phone menu'] as const) {
     test(`from one component to another by ${way}: the address and the heading do not wait for the page`, async ({ page }) => {
