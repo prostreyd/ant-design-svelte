@@ -15,6 +15,7 @@
 
   let query = $state('');
   let field = $state<ReturnType<typeof Input>>();
+  let finder: HTMLDivElement;
 
   // "date picker", "date-picker" and "DatePicker" find the same component; so does its translated name.
   const squash = (text: string) => text.toLowerCase().replace(/[\s\-_]/g, '');
@@ -45,9 +46,10 @@
   }
 
   // The field takes the focus so a component is a few keys away. Not on touch screens: there the focus
-  // would open the on-screen keyboard over the list.
+  // would open the on-screen keyboard over the list. Not on the way back to a card further down either:
+  // WebKit scrolls to a focused field that is out of view, even with `preventScroll`.
   onMount(() => {
-    if (matchMedia('(pointer: fine)').matches) field?.focus({ preventScroll: true });
+    if (matchMedia('(pointer: fine)').matches && finder.getBoundingClientRect().top >= 0) field?.focus({ preventScroll: true });
   });
 </script>
 
@@ -58,7 +60,7 @@
 <h1><T k="c.overview" /></h1>
 <p class="lede"><T k="ov.lead" /></p>
 
-<div class="ov-find">
+<div class="ov-find" bind:this={finder}>
   <Input
     bind:this={field}
     bind:value={query}

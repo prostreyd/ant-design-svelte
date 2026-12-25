@@ -2,8 +2,9 @@
   import 'svelte-ant-design/tokens.css';
   import '#docs/styles/site.css';
 
+  import { on } from 'svelte/events';
   import { onNavigate } from '$app/navigation';
-  import { navigating } from '$app/state';
+  import { navigating, page } from '$app/state';
   import { setLoadingPath } from '#docs/navigation';
   import { logicalPath, type SitePath } from '#docs/pages';
   import { useT } from '#docs/i18n/use-t';
@@ -21,6 +22,23 @@
     const previous = style.scrollBehavior;
     style.scrollBehavior = 'auto';
     return () => { style.scrollBehavior = previous; };
+  });
+
+  // Back and Forward between the catalogue and an article opened over it do not call `onNavigate`:
+  // without this the cards slide to their old place, and a click on a moving card is lost.
+  let jumping = false;
+  // In the capture phase: the router may scroll in its own listener right away.
+  $effect(() => on(window, 'popstate', () => {
+    if (location.pathname === (page.shallow?.url ?? page.url).pathname) return;
+    document.documentElement.style.scrollBehavior = 'auto';
+    jumping = true;
+  }, { capture: true }));
+  $effect(() => {
+    // The router has scrolled by the time the new page is here and nothing is under way.
+    void [page.url, page.shallow];
+    if (navigating.to || !jumping) return;
+    document.documentElement.style.scrollBehavior = '';
+    jumping = false;
   });
 
   // Delay the feedback, never the navigation. A replacement navigation cancels the old timer.

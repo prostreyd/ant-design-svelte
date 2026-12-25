@@ -73,6 +73,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `Table`: with an empty `sortDirections` the hint "Click to cancel sorting" no longer appears on a column that is not sorted.
 - `Table`: a `sortIcon` that is a text is seen, in the size of the carets. Its size was 0.
 - `Table`: without rows, a table as wide as its content keeps `locale.emptyText` on one line and grows with a longer text.
+- Documentation site: Back from a component returns to the same place of the catalogue at once. The page slid there, and in Firefox a click on a card
+  during that time was lost. The search field takes the focus only when it is in sight.
 
 ### Tests
 

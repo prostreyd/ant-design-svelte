@@ -694,6 +694,41 @@ test.describe('component navigation', () => {
     await expect(spinners).toHaveCount(0);
   });
 
+  test('Back puts the catalogue at once where it was: a card does not move away under the pointer', async ({ page }) => {
+    await open(page, 'components/');
+    const card = page.locator('a.card[data-component="Divider"]');
+    await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const left = await page.evaluate(() => Math.round(window.scrollY));
+    expect(left).toBeGreaterThan(50);
+    for (let visit = 0; visit < 2; visit += 1) {
+      await card.click();
+      await expect(page.locator('.demo').first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      // The position in every frame that shows the catalogue, for longer than a smooth scroll takes.
+      const seen = await page.evaluate(() => new Promise<number[]>((resolve) => {
+        const positions = new Set<number>();
+        const start = performance.now();
+        const look = () => {
+          if (document.querySelector('a.card')) positions.add(Math.round(window.scrollY));
+          if (performance.now() - start < 1000) requestAnimationFrame(look);
+          else resolve([...positions]);
+        };
+        history.back();
+        requestAnimationFrame(look);
+      }));
+      expect(seen).toEqual([left]);
+    }
+    // Forward opens the article at its top, just as directly, and Back works after it too.
+    await page.goForward();
+    await expect(page.locator('.demo').first()).toBeVisible();
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(left);
+    // The links within a page keep their smooth scrolling.
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+  });
+
   for (const group of componentGroups) {
     test(`all available cards in ${group.title} open interactive articles without a new document`, async ({ page }) => {
       test.slow();
