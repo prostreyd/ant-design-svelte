@@ -17,6 +17,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   checks run side by side.
 - CI divides the browser tests anew between the same number of jobs, so that they end closer together.
 
+### Documentation
+
+- The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
+  harm, a long run that could find nothing new. It is read before tests are written or run.
+
 ## [0.36.4] - 2026-12-26
 
 ### Changed
