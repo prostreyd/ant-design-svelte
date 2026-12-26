@@ -9,6 +9,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- The browser tests that look at every page of the site open a page twice, not six times, and turn it into the other widths and themes. They
+  wait until the page has come alive; in WebKit some checks read it before that. These tests take about half the time.
+- `npm run test:affected`: a changed text of the site runs the tests of the pages that show it, not of the whole site; lint and the two type
+  checks run side by side.
+- CI divides the browser tests anew between the same number of jobs, so that they end closer together.
+
 ## [0.36.4] - 2026-12-26
 
 ### Changed

@@ -13,7 +13,7 @@
 // package. The browser tests are the part that takes time (about 20 minutes in full), and they are the part that is
 // chosen. CI on GitHub runs everything on every pushed branch, so what this skips locally is checked there before it
 // can be merged or released.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,10 +92,14 @@ if (args.has('--dry-run')) process.exit(0);
 // ---- the steps
 const env = { ...process.env, BASE_PATH };
 const engineArgs = args.has('--quick') ? ['--project=chromium'] : [];
-const steps = [
+// These three only read the code, so they run side by side. The unit tests do not join them: next to other work some of them
+// do not fit in their time limit.
+const together = [
   ['lint', 'npm', ['run', 'lint']],
   ['types of the library', 'npm', ['run', 'check']],
-  ['types of the site and the quality matrix', 'npm', ['run', 'check:docs']],
+  ['types of the site and the quality matrix', 'npm', ['run', 'check:docs']]
+];
+const steps = [
   ['unit tests with coverage', 'npm', ['run', 'test:coverage']],
   ['package', 'npm', ['run', 'package']]
 ];
@@ -114,6 +118,28 @@ if (plan.floor && args.has('--floor')) steps.push(['lowest browser versions', 'n
 
 const started = Date.now();
 const report = [];
+/** Runs a command and keeps what it prints, so that the output of two at a time does not mix. */
+const runQuietly = ([name, command, params]) =>
+  new Promise((done) => {
+    const begin = Date.now();
+    const child = spawn(command, params, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (text) => (output += text));
+    child.on('error', (error) => done({ name, status: 1, output: String(error), seconds: 0 }));
+    child.on('close', (status) => done({ name, status: status ?? 1, output, seconds: Math.round((Date.now() - begin) / 1000) }));
+  });
+
+console.log(`\n=== side by side: ${together.map(([name]) => name).join(', ')}`);
+const results = await Promise.all(together.map(runQuietly));
+for (const { name, status, output, seconds } of results) {
+  if (status !== 0) console.log(`\n=== ${name}\n${output}`);
+  report.push(`${status === 0 ? 'ok    ' : 'FAILED'} ${name} (${seconds} s)`);
+}
+if (results.some(({ status }) => status !== 0)) {
+  console.log(`\n${report.join('\n')}\n\nStopped: nothing after these three ran.`);
+  process.exit(1);
+}
+
 for (const [name, command, params] of steps) {
   console.log(`\n=== ${name}: ${command} ${params.join(' ')}`);
   const begin = Date.now();
