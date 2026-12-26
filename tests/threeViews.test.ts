@@ -31,6 +31,7 @@ import {
   parseRuns,
   parseStamp,
   prepare,
+  placeOf,
   prepareList,
   recordRuns,
   runKeys,
@@ -474,7 +475,7 @@ describe('three views: the scenarios', () => {
     '| `onchange` | api | not visual | a callback, nothing to see |'
   ].join('\n');
   const methodList = ['| Method | Table | Seen in | Note |', '| --- | --- | --- | --- |', '| `focus` | method | `basic` |  |'].join('\n');
-  const row = (id: string, level: string, covers: string, result = 'ok', place = 'A1') =>
+  const row = (id: string, level: string, covers: string, result = 'ok', place = 'A4 (H1 F1 S2 R1)') =>
     `| ${id} | ${level} | ${covers} | do something | see something | ${result} | ${place} |`;
   const all = '`basic`, `value` (api), `focus` (method)';
   const complete = [
@@ -529,21 +530,55 @@ describe('three views: the scenarios', () => {
     expect(checkCases(cases(complete), context())).toEqual([]);
   });
 
-  it('a scenario has a place, A1 to D6; a silent fault goes one letter up', () => {
+  it('the four marks give one place each, numbered inside a letter by harm, frequency, notice and ease', () => {
+    const line = (harm: number, frequency: number, notice: number) =>
+      [1, 2, 3].map((repeat) => placeOf(`(H${harm} F${frequency} S${notice} R${repeat})`)!.replace(/ \(.*/, '')).join(' ');
+    const table = [1, 2, 3].flatMap((harm) => [1, 2, 3].map((frequency) => [line(harm, frequency, 1), line(harm, frequency, 2)]));
+    expect(table).toEqual([
+      ['A1 A2 A3', 'A4 A5 A6'],
+      ['A7 A8 A9', 'A10 A11 A12'],
+      ['A13 A14 A15', 'B1 B2 B3'],
+      ['A16 A17 A18', 'B4 B5 B6'],
+      ['A19 A20 A21', 'B7 B8 B9'],
+      ['B10 B11 B12', 'C1 C2 C3'],
+      ['B13 B14 B15', 'C4 C5 C6'],
+      ['C7 C8 C9', 'D1 D2 D3'],
+      ['C10 C11 C12', 'D4 D5 D6']
+    ]);
+  });
+
+  it('a scenario has a place that agrees with its marks', () => {
     const placed = (place: string) => checkCases(cases([row('basic-1', 'typical', all, 'ok', place), ...complete.slice(1)]), context());
-    for (const place of ['A1', 'A6', 'B9', 'C6', 'D6', 'A4 silent', 'B7 → A', 'C4 → B', 'D1 → C']) expect(placed(place)).toEqual([]);
-    for (const place of ['A7', 'B0', 'C7', 'D7', 'E1', 'A', 'a1', 'B7 silent', 'B7 → C', 'D1 → A', 'A4 → A']) {
-      expect(placed(place)).toEqual([
-        `scenario basic-1: the place "${place}" is none of A1 to D6, a silent fault as \`B7 → A\` or \`A4 silent\` (see PLACE)`
-      ]);
+    for (const place of ['A7 (H1 F2 S1 R1)', 'A10 (H1 F2 S2 R1)', 'A13 (H1 F3 S1 R1)', 'D6 (H3 F3 S2 R3)']) expect(placed(place)).toEqual([]);
+    for (const place of ['A1', 'A4 silent', 'B7 → A', 'A1 (H1 F1 S1)', 'A1 (H4 F1 S1 R1)', 'A1 (H1 F1 S3 R1)', 'A1 (F1 H1 S1 R1)', 'A1 (H1 F1 S1 R1) x']) {
+      expect(placed(place)).toEqual([`scenario basic-1: the place "${place}" has no four marks, as \`A10 (H1 F2 S2 R1)\` (see PLACES)`]);
     }
-    expect(placed('')).toEqual(['1 scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): basic-1']);
+    for (const [place, right] of [
+      ['A1 (H3 F3 S2 R3)', 'D6 (H3 F3 S2 R3)'],
+      ['B1 (H1 F3 S1 R1)', 'A13 (H1 F3 S1 R1)'],
+      ['B7 → A (H1 F3 S1 R1)', 'A13 (H1 F3 S1 R1)'],
+      ['(H1 F1 S1 R1)', 'A1 (H1 F1 S1 R1)']
+    ] as const) {
+      expect(placed(place)).toEqual([`scenario basic-1: the place "${place}" is not the one of its marks, \`${right}\` (see PLACES)`]);
+    }
+    expect(placed('')).toEqual([
+      '1 scenarios without a "Place" (as `A10 (H1 F2 S2 R1)`: harm, how often, silent or loud, how easy to repeat): basic-1'
+    ]);
+  });
+
+  it('a place without marks passes only where the check began before them', () => {
+    const short = (component: string, place: string) =>
+      checkCases(cases([row('basic-1', 'typical', all, 'ok', place), ...complete.slice(1)]), context({ component }));
+    for (const place of ['A4', 'A4 silent', 'B7 → A', 'A10 (H1 F2 S2 R1)']) expect(short('select', place)).toEqual([]);
+    for (const [component, place] of [['select', 'A7'], ['select', 'A1 (H3 F3 S2 R3)'], ['table', 'A4']] as const) {
+      expect(short(component, place)).toHaveLength(1);
+    }
   });
 
   it('a record from before the places passes, and takes no new scenario without one', () => {
     const allowed = UNPLACED.table;
     const old = (rows: number) => {
-      const lines = Array.from({ length: rows }, (_, index) => row(`old-${index}`, 'typical', '`basic`').replace(' A1 |', ''));
+      const lines = Array.from({ length: rows }, (_, index) => row(`old-${index}`, 'typical', '`basic`').replace(' A4 (H1 F1 S2 R1) |', ''));
       return [...complete, ...lines];
     };
     const steps = { ...allSteps, ...Object.fromEntries(Array.from({ length: allowed + 1 }, (_, index) => [`old-${index}`, run])) };
@@ -551,17 +586,17 @@ describe('three views: the scenarios', () => {
       checkCases(markdown, context({ component: 'table', steps })).filter((error: string) => !error.startsWith('steps.mjs has steps'));
     expect(check(allowed)).toEqual([]);
     expect(check(allowed + 1)).toEqual([
-      `${allowed + 1} scenarios without a "Place" (A1 to D6: harm, how often, how easy to repeat): at most ${allowed} written before the places may be`
+      `${allowed + 1} scenarios without a "Place" (as \`A10 (H1 F2 S2 R1)\`: harm, how often, silent or loud, how easy to repeat): at most ${allowed} written before the places may be`
     ]);
     // The table without the last column, as every record had it.
-    const before = cases(complete.map((line) => line.replace(' A1 |', ''))).replace(' Result | Place |', ' Result |').replace(/( ---) \|\n/, '$1\n');
+    const before = cases(complete.map((line) => line.replace(' A4 (H1 F1 S2 R1) |', ''))).replace(' Result | Place |', ' Result |').replace(/( ---) \|\n/, '$1\n');
     expect(check(0, before)).toEqual([]);
   });
 
   it('a place is not a part of the run: rating a scenario asks for no new one', () => {
     const what = { hashes: { component: 'c1', sections: 's1', rows: {} }, steps: allSteps, source: '' };
     const keys = (place: string) => runKeys(parseCases(cases([row('basic-1', 'typical', all, 'ok', place)])).rows, what);
-    expect(keys('A1')).toEqual(keys(''));
+    expect(keys('A4 (H1 F1 S2 R1)')).toEqual(keys(''));
   });
 
   it('an example needs 2 typical, 1 middle and 3 edge scenarios with 3 attacks; a property or a method 1 and 2 with 2', () => {
@@ -714,7 +749,7 @@ describe('three views: the scenarios', () => {
     const ranAll = () => recordRuns(empty, { passed: keys(empty), failed: [] });
 
     it('a run that passed writes ok and the code it passed on; the number of a fault stays', () => {
-      const withFault = empty.replace('| basic-1 | typical | `basic`, `value` (api), `focus` (method) | do something | see something |  | A1 |', row('basic-1', 'typical', all, 'B1'));
+      const withFault = empty.replace('| basic-1 | typical | `basic`, `value` (api), `focus` (method) | do something | see something |  | A4 (H1 F1 S2 R1) |', row('basic-1', 'typical', all, 'B1'));
       const markdown = recordRuns(withFault, { passed: keys(withFault), failed: [] });
       const results = parseCases(markdown).rows.map((entry: { result: string }) => entry.result);
       expect(results[0]).toBe('B1');

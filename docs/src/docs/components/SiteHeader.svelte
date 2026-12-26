@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { page } from '$app/state';
   import { VERSION } from 'svelte-ant-design';
   import { localHref } from '#docs/href';
+  import { currentPath } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
-  import { logicalPath, sectionOf } from '#docs/pages';
+  import { sectionOf } from '#docs/pages';
   import { CHANGELOG, REPO } from '#docs/site';
   import Icon from './Icon.svelte';
   import LangMenu from './LangMenu.svelte';
@@ -13,7 +13,7 @@
   import ThemeToggle from './ThemeToggle.svelte';
 
   const t = useT();
-  const section = $derived(sectionOf(logicalPath(page.route.id)));
+  const section = $derived(sectionOf(currentPath()));
 </script>
 
 <header class="hdr">
