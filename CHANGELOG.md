@@ -51,9 +51,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - Back and Forward to and from a component page return to the place where the page was left.
 - A move from one component page to another shows the top of the new page at once. In Chromium and Firefox the page slid there, and Back in the
   middle of the slide returned a few pixels away from the place that was left.
-- The rules for AI assistants say what is tested first: a table of harm, how often users come to a fault and how easy it is to repeat gives
-  it a place from A1 to D6, and a fault nobody would notice goes one letter up. Each new scenario of the check in three views has such a place
-  (`Place` in `cases.md`); `npm run check:docs` asks for it. The scenarios written before are rated one by one.
+- The rules for AI assistants say what is tested first: four marks, for the harm of a fault, how often users come to it, whether anyone would
+  notice it and how easy it is to repeat, give it a place from A1 to D6. Each new scenario of the check in three views has such a place with its
+  marks (`Place` in `cases.md`, as `A7 (H1 F2 S1 R1)`); `npm run check:docs` asks for it and compares the place with the marks. The scenarios
+  written before are rated one by one.
 - `Pagination`: the page and the README say that the `locale` of a `ConfigProvider` sets the language. They said there was no global setting.
 - `Message`: the page and the README say the same about the language, and the page names `Modal` and `Notification`, which it called planned.
 - `Radio`: the heights of the button style on a screen narrower than 400px are given: 36, 28 and 24px.
