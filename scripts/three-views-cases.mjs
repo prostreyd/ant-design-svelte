@@ -21,8 +21,8 @@ import { freePort, requireFreshBuild, serve, VIEWS } from './three-views-shots.m
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Scenarios at the same time. */
-const AT_ONCE = 3;
+/** Scenarios at the same time. Measured on 2026-12-26 with the 240 of Select on 8 threads: 6 take 3:11 and 3 take 6:02, and none fails. */
+const AT_ONCE = 6;
 
 /** What a machine sees in the live part of an example, or in the frame of the playground, run in the page. */
 function seenInPage({ width, before, selector }) {
