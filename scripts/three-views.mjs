@@ -49,9 +49,9 @@ const isCaseRow = (cells) => cells.length === CASES_HEADER.length || cells.lengt
  *   H harm: 1 high, 2 medium, 3 low             F frequency: 1 often, 2 sometimes, 3 rarely
  *   S notice: 1 silent (nobody would see it), 2 loud        R to repeat: 1 easy, 2 middling, 3 hard
  *
- * The first three give the letter. The number counts inside the letter, by H, then F, then S, then R: A1 is the first of all, D6 the last.
+ * The first three give the letter; a high harm is always an A, as it holds a release back. The number counts inside the letter, by H, then F, then S, then R: A1 is the first of all, D6 the last.
  */
-const LETTERS = { H1: { F1: 'AA', F2: 'AA', F3: 'AB' }, H2: { F1: 'AB', F2: 'AB', F3: 'BC' }, H3: { F1: 'BC', F2: 'CD', F3: 'CD' } };
+const LETTERS = { H1: { F1: 'AA', F2: 'AA', F3: 'AA' }, H2: { F1: 'AB', F2: 'AB', F3: 'BC' }, H3: { F1: 'BC', F2: 'CD', F3: 'CD' } };
 const PLACES = new Map();
 const taken = { A: 0, B: 0, C: 0, D: 0 };
 for (const [harm, frequencies] of Object.entries(LETTERS)) {
