@@ -162,11 +162,13 @@ The dark theme needs no extra file.
 - Native `<input>` and `<textarea>`: Tab, selection, autofill and forms come from the browser. **A field needs an accessible name** (see Usage).
 - `status="error"` and a count past `count.max` set `aria-invalid="true"`. The count is joined to the field by `aria-describedby`
   (after your own ids) and is not a live region.
-- The clear, show-password and search buttons are native buttons with an accessible name (`Clear`, `Show password`, `Search`; English, change
-  them with the `label` options); a press does not take focus from the field; icons are decorative.
+- The clear, show-password and search buttons are native buttons with an accessible name; a press does not take focus from the field; icons
+  are decorative. `Clear` and `Show password` follow the `locale` of `ConfigProvider` and are changed with `label` in the object form of
+  `allowClear` and `visibilityToggle`. `Search` is always English; a button with a text in `enterButton` is named by that text.
 - IME: `onpressenter` and `onsearch` do not fire on the Enter that confirms a candidate; `count.exceedFormatter` cuts the text only when
   the composition ends; a refused edit is put back when it ends.
-- `InputOTP` is a `role="group"` of cells named `Character i of n`; a cell past the first empty one cannot take focus.
+- `InputOTP` is a `role="group"` of cells named `Character i of n`; a cell past the first empty one cannot take focus;
+  `aria-required` goes to the cells.
 - A visible focus: the border takes the active colour (a borderless field draws an outline), at least 3:1 against the page. In
   forced-colors modes (Windows High Contrast) a focused field draws an outline in the system highlight colour.
 - **Not checked:** a screen reader other than Orca with Firefox (NVDA, JAWS, VoiceOver, a phone), a real touch device (touch is

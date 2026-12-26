@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import InputPassword from '../src/lib/Input/InputPassword.svelte';
+import ConfigWrap from './fixtures/ConfigWrap.svelte';
 import FieldHarness from './fixtures/FieldHarness.svelte';
 import PasswordHarness from './fixtures/PasswordHarness.svelte';
 
@@ -33,6 +34,25 @@ describe('InputPassword', () => {
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     expect(toggle()!.closest('.ads-input-suffix')).not.toBeNull();
     expect(toggle()!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('visible, iconRender: null is the same as no value', async () => {
+    const user = userEvent.setup();
+    const onvisiblechange = vi.fn();
+    render(InputPassword, { props: { ...named, value: 'secret', visible: null, iconRender: null, onvisiblechange } as never });
+    expect(field()).toHaveAttribute('type', 'password');
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle()!.querySelector('svg')).not.toBeNull();
+    await user.click(toggle()!);
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    expect(onvisiblechange.mock.calls).toEqual([[true]]);
+  });
+
+  it('iconRender: a null of the field leaves the icon of the provider, which hears a real false', () => {
+    const iconRender = createRawSnippet<[boolean]>((visible) => ({ render: () => `<b>shown: ${visible()}</b>` }));
+    const config = { inputPassword: { iconRender } };
+    render(ConfigWrap, { props: { component: InputPassword, props: { ...named, visible: null, iconRender: null }, config } as never });
+    expect(toggle()).toHaveTextContent('shown: false');
   });
 
   it('visible: a click shows the text, a second click hides it; aria-pressed follows', async () => {

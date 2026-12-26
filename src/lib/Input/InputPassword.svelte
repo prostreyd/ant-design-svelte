@@ -25,8 +25,8 @@
   const lang = $derived(localeSection(config.current.locale, 'input'));
   // The look of the `inputPassword` key of the providers above joins the field's own (ConfigProvider, Q10, C13).
   const look = $derived(config.current.components.inputPassword as PresetLook | undefined);
-  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
-  const iconRender = $derived(pick(iconRenderOwn, look?.iconRender as typeof iconRenderOwn, undefined));
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1); a `null` is no value.
+  const iconRender = $derived(pick(iconRenderOwn ?? undefined, look?.iconRender as typeof iconRenderOwn, undefined));
   const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   let inner: ReturnType<typeof Input> | undefined = $state();
@@ -61,14 +61,14 @@
       type="button"
       class={classList('ads-input-password-toggle', iconRender && 'ads-input-password-toggle-shrink')}
       aria-label={toggleConfig?.label ?? lang?.showPassword ?? 'Show password'}
-      aria-pressed={visible}
+      aria-pressed={visible ?? false}
       tabindex={toggleConfig?.tabIndex}
       {disabled}
       onmousedown={(event) => event.preventDefault()}
       onclick={toggle}
     >
       {#if iconRender}
-        <span class="ads-input-password-glyph">{@render iconRender(visible)}</span>
+        <span class="ads-input-password-glyph">{@render iconRender(visible ?? false)}</span>
       {:else}
         <InputIcon name={visible ? 'eye' : 'eye-off'} />
       {/if}

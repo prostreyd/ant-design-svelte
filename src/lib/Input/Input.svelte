@@ -174,7 +174,8 @@
 
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }): void {
     onkeydown?.(event);
-    if (event.key === 'Enter' && !composing && !event.isComposing) onpressenter?.(event);
+    // 229: the key belonged to an IME. Safari sends the key that ends a composition after it, no longer marked as composing.
+    if (event.key === 'Enter' && !composing && !event.isComposing && event.keyCode !== 229) onpressenter?.(event);
   }
 
   function clear(event: MouseEvent): void {

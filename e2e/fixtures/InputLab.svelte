@@ -1,8 +1,10 @@
 <script lang="ts">
   /* Input fields with less room than their parts ask for, with a status, and in a right-to-left page (`/#input`). */
-  import { Input, InputOTP, InputPassword, InputSearch, InputTextArea } from '$lib';
+  import { Input, InputOTP, InputPassword, InputSearch, InputTextArea, SpaceCompact } from '$lib';
 
   const LONG = 'A very long text that does not fit in the field of any phone and goes on and on';
+  const HINT = 'First line\nSecond line\nThird line';
+  const LINES = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
 </script>
 
 {#snippet longIcon()}{LONG}{/snippet}
@@ -54,9 +56,57 @@
   <InputTextArea data-testid="rtl-area-count" aria-label="Right to left area" value="abc" showCount maxlength={20} />
 </div>
 
+<!-- A search field between an addon and its button: with plenty of room, with little of it, and with long texts. -->
+{#each [['wide', 'https://', 'Find it'], ['snug', 'www.', 'Find it'], ['narrow', LONG, LONG]] as [place, addon, button] (place)}
+  <div class={place} data-testid="search-{place}">
+    <InputSearch aria-label="{place} search" addonBefore={addon} enterButton={button} />
+  </div>
+{/each}
+
+<div class="narrow" data-testid="search-disabled">
+  <InputSearch aria-label="disabled search" disabled enterButton value="text" />
+  <InputSearch aria-label="disabled search with a text" disabled enterButton="Find it" value="text" />
+  <InputSearch aria-label="disabled search with an addon" disabled addonBefore="www." enterButton value="text" />
+  <InputSearch aria-label="disabled underlined search" disabled variant="underlined" enterButton value="text" />
+</div>
+
+<!-- One under another in a compact block: the lower field lies on the border of the search field. -->
+<SpaceCompact vertical data-testid="search-compact">
+  <InputSearch aria-label="compact search" addonBefore="www." enterButton status="error" />
+  <Input aria-label="under the search" />
+</SpaceCompact>
+
+<!-- The same three lines as the hint of an empty field and as its text. -->
+{#each ['small', 'medium', 'large'] as const as size (size)}
+  <div class="narrow">
+    <InputTextArea data-testid="hint-{size}" aria-label="Hint, {size}" autoSize {size} placeholder={HINT} />
+    <InputTextArea data-testid="same-{size}" aria-label="Same text, {size}" autoSize {size} value={HINT} />
+  </div>
+{/each}
+
+<div class="narrow"><InputTextArea data-testid="one-line" aria-label="One line" autoSize /></div>
+
+<!-- Text areas whose text is higher than they are: the scrollbar takes its place at the end of the box. -->
+<div class="narrow">
+  <InputTextArea data-testid="scroll-outlined" aria-label="Scrolled" allowClear rows={3} value={LINES} />
+  <InputTextArea data-testid="scroll-underlined" aria-label="Scrolled, underlined" allowClear variant="underlined" rows={3} value={LINES} />
+  <InputTextArea data-testid="scroll-auto" aria-label="Scrolled past the limit" allowClear autoSize={{ maxRows: 3 }} value={LINES} />
+  <InputTextArea data-testid="scroll-later" aria-label="Scrolled later" allowClear rows={3} value="text" />
+  <!-- The box around the field scrolls, not the field. -->
+  <div data-testid="scroll-around" style="height: 200px; overflow: auto">
+    <InputTextArea data-testid="grown-inside" aria-label="Grown inside" autoSize showCount value={LINES} />
+  </div>
+  <div dir="rtl"><InputTextArea data-testid="scroll-rtl" aria-label="Scrolled, right to left" allowClear rows={3} value={LINES} /></div>
+</div>
+
+<!-- Last on the page, higher than the window: the page itself scrolls around it. -->
+<div class="narrow"><InputTextArea data-testid="grown-on-page" aria-label="Grown on the page" autoSize value={[LINES, LINES, LINES].join('\n')} /></div>
+
 <style>
   .narrow,
-  .tight {
+  .tight,
+  .snug,
+  .wide {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -66,5 +116,13 @@
 
   .tight {
     width: 140px;
+  }
+
+  .snug {
+    width: 190px;
+  }
+
+  .wide {
+    width: 400px;
   }
 </style>

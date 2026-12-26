@@ -43,12 +43,12 @@ export function resolveCount(
   maxlength: number | string | null | undefined
 ): ResolvedCount {
   const native = maxlength === undefined || maxlength === null || maxlength === '' ? undefined : Number(maxlength);
-  // `count.show` wins over `showCount`; a function (either one) formats the text.
-  const shown = count?.show !== undefined ? count.show : showCount;
+  // `count.show` wins over `showCount`; a function (either one) formats the text. A `null` is no value.
+  const shown = count?.show ?? showCount;
   return {
     show: Boolean(shown),
     max: count?.max ?? native,
-    softMax: count?.max,
+    softMax: count?.max ?? undefined,
     strategy: count?.strategy,
     exceedFormatter: count?.exceedFormatter,
     formatter: typeof shown === 'function' ? shown : typeof shown === 'object' && shown ? shown.formatter : undefined

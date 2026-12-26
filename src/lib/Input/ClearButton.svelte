@@ -26,7 +26,7 @@
   // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
   const lang = $derived(localeSection(provider.current.locale, 'input'));
 
-  const icon: string | Snippet | undefined = $derived(config?.clearIcon);
+  const icon: string | Snippet | undefined = $derived(config?.clearIcon ?? undefined);
 </script>
 
 <!--

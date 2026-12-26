@@ -179,6 +179,37 @@ describe('InputTextArea', () => {
     expect(onclear).toHaveBeenCalledTimes(1);
   });
 
+  it('allowClear: the clear button makes room for the scrollbar of the textarea, and gives it back', async () => {
+    let notify: () => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect = disconnect;
+      }
+    );
+    let width = 285;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    const { unmount } = render(InputTextArea, { props: { ...named, value: 'a', allowClear: true } });
+    const corner = clearButton()!.parentElement!;
+    const room = () => corner.style.getPropertyValue('--_scrollbar');
+    notify();
+    await tick();
+    expect(room()).toBe('15px');
+    width = 300;
+    notify();
+    await tick();
+    expect(room()).toBe('');
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
   it('allowClear: nothing to clear while disabled or read-only; the object form sets label, tab index and icon', () => {
     const { unmount } = render(InputTextArea, { props: { ...named, allowClear: true, value: 'abc', disabled: true } });
     expect(clearButton()).toHaveClass('ads-input-clear-hidden');
@@ -277,9 +308,13 @@ describe('InputTextArea', () => {
     await fireEvent.keyDown(area(), { key: 'Enter' });
     await fireEvent.compositionEnd(area());
     await fireEvent.keyDown(area(), { key: 'Enter', isComposing: true });
+    // Safari: after the end of the composition, with the key code of an IME.
+    await fireEvent.keyDown(area(), { key: 'Enter', keyCode: 229 });
     expect(oncompositionstart).toHaveBeenCalledTimes(1);
     expect(oncompositionend).toHaveBeenCalledTimes(1);
     expect(onpressenter).not.toHaveBeenCalled();
+    await fireEvent.keyDown(area(), { key: 'Enter', keyCode: 13 });
+    expect(onpressenter).toHaveBeenCalledTimes(1);
   });
 
   // --- Callbacks ---
@@ -444,7 +479,7 @@ describe('InputTextArea', () => {
     Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', {
       configurable: true,
       get(this: HTMLTextAreaElement) {
-        return Math.max(1, this.value.split('\n').length) * LINE + PADDING;
+        return Math.max(1, this.value.split('\n').length) * LINE + PADDING / 2 + (parseFloat(this.style.paddingBottom) || 0);
       }
     });
   }
@@ -476,6 +511,13 @@ describe('InputTextArea', () => {
     expect(area().style.overflowY).toBe('hidden');
     await user.clear(area());
     await settled(`${LINE + PADDING}px`);
+  });
+
+  it('autoSize: the measurement of an empty field gives back the padding and the least height of the consumer', async () => {
+    stubLayout();
+    render(InputTextArea, { props: { ...named, autoSize: true, styles: { textarea: { ...lineStyles.textarea, 'padding-bottom': '10px', 'min-height': '50px' } } } });
+    await settled(`${LINE + PADDING / 2 + 10}px`);
+    expect([area().style.paddingBottom, area().style.minHeight]).toEqual(['10px', '50px']);
   });
 
   it('autoSize: minRows is the least height', async () => {

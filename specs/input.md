@@ -134,7 +134,7 @@ textarea). Extra:
 
 | Prop | Svelte type | Default | Contract |
 |---|---|---|---|
-| `autoSize` | `boolean \| { minRows?: number; maxRows?: number }` | `false` | The height follows the content: set to the measured content height after every change of the value, of the width (`ResizeObserver`) and of the font load, clamped to `minRows` and `maxRows` lines of the current line height. With a `maxRows` the field then scrolls. It replaces manual resizing (`resize: none` while on). `true` has no clamp. |
+| `autoSize` | `boolean \| { minRows?: number; maxRows?: number }` | `false` | The height follows the content: set to the measured content height after every change of the value, of the width (`ResizeObserver`) and of the font load, clamped to `minRows` and `maxRows` lines of the current line height. With a `maxRows` the field then scrolls. It replaces manual resizing (`resize: none` while on). `true` has no clamp. An empty field is as high as its placeholder, and the box keeps its height while it is measured, so nothing around the field scrolls (2026-12-26; the first shows in Safari only, the second needs a long text in a scrolled place: none of the five ways looks at the surroundings). |
 
 ## API: InputPassword
 
@@ -186,6 +186,22 @@ after every cell but the last. The group is `role="group"`; the `aria-label` / `
 the group (they reach the `<div>`); each cell is named `Character i of n` (English; a locale mechanism is reserved for
 v1.1). `focus()` goes to the first empty cell (the last one when all are filled) and `blur()` to whichever cell has focus.
 
+**Leaving the group** (2026-12-26): a cell past the first empty one is not a Tab stop (`tabindex="-1"`), so Tab goes from the first empty
+cell out of the group, and Shift+Tab into the group stops at that cell. Before, Tab moved to the next empty cell, which handed the
+focus back, and the keyboard could not leave an unfinished code (state transitions by the keyboard would have found it: the test
+looked at a full code only).
+
+**A refused character** (2026-12-26): when a function binding keeps the old text, the focus stays in the cell, selected, so the next
+character is typed into the same place. A parent that writes the code in capitals (or a full-width digit as a plain one) and so keeps the
+text when the same letter is typed again has not refused it: the focus moves on. As in `Input`, `oninput` tells of the attempt.
+(State transitions: the test of a refusal looked at the text, not at the focus and the next key.)
+
+**A click on a cell** (2026-12-26) selects its character on every click: the selection is made when the mouse button is released, and
+the caret of the browser is prevented. Before, Safari dropped it on the first click and Chromium on the second one (state transitions).
+
+**A required code** (2026-12-26): `aria-required` (a required `Form.Item` gives it) goes to the cells, since a `role="group"` cannot be
+required and axe reports it as critical. (A pair of the component and the form.)
+
 **The same character again** (2026-12-23): typing the character a cell already shows moves the focus on like any other, so
 a code typed over an old one is right (1234, then 1956). It is not a change: `oninput` and `onchange` are not called. Under a
 `mask` the shown character says nothing about the typed one, so typing the mask character itself does nothing.
@@ -211,7 +227,9 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
   a composition in the browser tests), so `onchange` gets the `compositionend` event and the `input` after it
   changes nothing. The text and the number of calls are the same; only `event.type` differs. (Clarified on
   2026-11-11 after the first run of the browser tests in Firefox; the behavior of the component did not change.) `onpressenter` and `onsearch` by Enter are not called while `event.isComposing` is true
-  (the Enter that confirms a candidate must not submit). `count.exceedFormatter` and `count.max` clipping are
+  (the Enter that confirms a candidate must not submit), nor for a key with the key code 229: Safari sends the Enter that ends a
+  composition after its end, no longer marked as composing (2026-12-26; none of the five ways: it is a habit of one browser, and the same
+  guard was in `Select` already). `InputOTP` leaves a Backspace of that kind alone for the same reason. `count.exceedFormatter` and `count.max` clipping are
   applied at `compositionend`, not in the middle of a composition. The browser's own `maxlength` is native and
   untouched. Checked in the browser with composition events, since jsdom has no IME.
 - **Controlled refusal.** `bind:value` with a function binding can refuse an edit; the input is written back from
@@ -230,6 +248,9 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
   take focus from the input; after the click the input is focused. Enter or Space on the focused button clicks it.
   Hidden with `visibility`, so it is out of the Tab order and the accessibility tree while hidden and the layout
   does not move.
+  In a text area it lies beside the scrollbar, where that takes room (Windows, Linux), and moves with it as it appears and goes
+  (2026-12-26; before, it lay on the scrollbar, wholly so in the `underlined` variant. A pair of the clear button and a text higher than the
+  area would have found it, with scrollbars shown: a headless Chromium hides them. `e2e/input-scrollbar.spec.ts`).
 - **A press on the box focuses the field.** The box draws the border and the padding around the native control, so
   the control is smaller than the box. A press of the main button anywhere in the box outside the control (the
   padding, the gap between the parts, the prefix, the suffix, the count) puts the focus in the control, as React
@@ -249,13 +270,20 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
   (at most a third). Only then the texts beside it shrink and end with an ellipsis: `prefix`, `suffix`, `addonBefore`,
   `addonAfter`, a count with a `formatter`, `clearIcon`, `searchIcon` and `enterButton`. A snippet as `prefix`, `suffix` or an
   addon keeps its width, because it may hold controls whose focus ring must not be cut; its content is the consumer's to
-  bound. `iconRender` is cut without an ellipsis. In a text area the count is cut at the width of the area and a text as the
+  bound. In an `InputSearch` with an `addonBefore` and an `enterButton` the group has no box of its own (`display: contents`), so
+  the addon, the field and the button share one row and this order holds for all three (2026-12-26; before, the text of the
+  button was cut beside an empty field and the field had round corners at the join. A pair of the two props would have found it).
+  `iconRender` is cut without an ellipsis. In a text area the count is cut at the width of the area and a text as the
   clear icon at half of it.
 - **Layout stability.** Toggling `status`, `loading`, `visible`, `disabled`, the clear icon and the count never
   changes the size of the control or the position of its neighbours; the `InputSearch` button and the password
-  toggle have a fixed size (checked in the browser with text of different widths, in all sizes).
+  toggle have a fixed size (checked in the browser with text of different widths, in all sizes). A disabled `InputSearch`
+  has one line between the field and its button: the end border of the field is transparent and keeps its place (2026-12-26).
 - **No native spinner confusion:** `type="number"` keeps the native steppers; `nzStepperless` (Angular) is not taken.
 - `styles` values are applied after the component's own, so a consumer value wins.
+- **`null` is no value** (2026-12-26), as in `Select` and `Table`, for the props an application fills later: `searchIcon`, `iconRender`,
+  `size`, `visible`, `clearIcon` and the keys of `count`. Before, `searchIcon={null}` and `clearIcon: null` stopped the page with an error, and
+  `count={{ max: null }}` marked every text as too long (value groups: `null` was not a group of these props).
 
 ## A11y
 
@@ -266,7 +294,9 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
 - `status="error"` and a soft `count.max` overflow set `aria-invalid="true"`; the count and any consumer hint are
   joined to the input by `aria-describedby` (the consumer's own ids are kept).
 - The clear, toggle and search buttons are native `<button type="button">` with an accessible name; they stay in
-  the Tab order unless `tabIndex` says otherwise; their icons are `aria-hidden`.
+  the Tab order unless `tabIndex` says otherwise; their icons are `aria-hidden`. `Clear` and `Show password` come from the
+  `locale` of ConfigProvider, and `label` changes them; `Search` has no option and stays English, and a button with a text is
+  named by the text (2026-12-26: the site and the README had promised a `label` for all three).
 - Focus: `:focus-visible` on the input (and on the buttons) draws the outline from the design tokens, at least
   3:1 against the page. The focused look of a mouse click on the field (border color and ring) is the "active"
   state of the React page and is not a keyboard-only cue.
@@ -349,8 +379,8 @@ theme is set separately. The disabled colors are exempt (WCAG).
 - **Зарезервировано на v1.1:** the nested `classNames` / `styles` of the `InputSearch` button (`button.root`,
   `button.icon`, `button.content` in React 6.0.0): reserved as the keys `button` with the same shape
   (`{ root?, icon?, content? }`); v1.0 has the plain string / style for `button` (open point 9). A locale
-  mechanism for the built-in texts (`Clear`, `Show password`, `Search`, `Character n of m`): reserved, the
-  `label` options below are the v1.0 way.
+  mechanism for the built-in texts: `Clear` and `Show password` have it since the `locale` of ConfigProvider;
+  `Search` and `Character n of m` are reserved.
 - **Не берём (Vue-only):** `bordered` (Vue 4.5.0; deprecated in React; `variant="borderless"` is the same look);
   the `Input.Group` `compact` prop (deprecated in React, removed in NG-ZORRO 22; the compact grouping belongs
   to a future `Space.Compact`); `iconRender` as a "slot" name (it is a snippet prop).
@@ -505,7 +535,7 @@ The methods `focus()` and `blur()` are in the API table of the page and have no 
 Each item is at least one test; the test name is the item. The unit tests are `tests/Input.test.ts`,
 `tests/InputTextArea.test.ts`, `tests/InputPassword.test.ts`, `tests/InputSearch.test.ts`, `tests/InputOTP.test.ts` and
 `tests/inputField.test.ts` (the shared logic); the token tests are in `tests/tokens.test.ts`; the browser tests are
-`e2e/input.spec.ts`.
+`e2e/input.spec.ts` and `e2e/input-scrollbar.spec.ts`.
 
 Input (and what InputTextArea shares with it, each repeated in the textarea file):
 
@@ -551,9 +581,9 @@ the clear button at the top corner. InputPassword: type and toggle, `aria-presse
 `disabled`, props of `Input`, methods, axe. InputSearch: `type`, icon button, `onsearch` for click, Enter, clear and IME,
 `loading` (icon, busy, ignored, ends), `disabled`, `enterButton` (`true`, text, snippet, `false`, sizes, loading in both
 forms, `addonAfter` conflict), `searchIcon`, parts (`button`), methods, axe. InputOTP: cells and names, `length` and its
-errors, `value` (initial, extra, emoji, `bind:`, plain, refusal), typing, replacing, autofill, focus redirect, Backspace and
+errors, `value` (initial, extra, emoji, `bind:`, plain, refusal and the key after it), typing, replacing, autofill, focus redirect, Backspace and
 Delete, arrows (also right-to-left), paste (every case), `onchange`, `oninput`, `mask`, `formatter`, `separator`, `disabled`,
-`size` / `variant` / `status`, `autocomplete`, IME, parts, group attributes, reactivity, methods, axe.
+`size` / `variant` / `status`, `autocomplete`, IME, parts, group attributes, reactivity, methods, Tab through and out of the group, axe.
 
 Tokens: the documented defaults of the `--ads-input-*` tokens; the accessible file changes only the listed input tokens; the
 boundary, the placeholder, the count, the over-limit count and the icons reach their ratios on every background (the page,

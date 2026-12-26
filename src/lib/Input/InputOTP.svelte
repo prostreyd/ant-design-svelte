@@ -27,6 +27,7 @@
     styles: ownStyles = undefined,
     class: ownClass = undefined,
     style: ownStyle = undefined,
+    'aria-required': required = undefined,
     ...rest
   }: InputOTPProps = $props();
 
@@ -71,6 +72,8 @@
 
   // The text as code points: one per cell, no gaps, never more than there are cells.
   const chars = $derived([...(value ?? '')].slice(0, count));
+  // The last cell that can take focus: the first empty one, or the last one when all are filled.
+  const lastOpen = $derived(Math.min(chars.length, count - 1));
   const shown = $derived([...(formatter ? formatter(chars.join('')) : chars.join(''))]);
 
   // A cell is as wide as the field is high, and has no inline padding (the character is centered). With less room the cells shrink together.
@@ -103,15 +106,22 @@
     if (added.length === 0) next.splice(at, 1);
     else next.splice(at, added.length, ...added);
     const text = next.slice(0, count).join('');
-    const changed = text !== chars.join('');
+    const before = chars.join('');
+    const replaced = chars.slice(at, at + added.length).join('');
+    const changed = text !== before;
     value = text;
     if (changed) {
       oninput?.(Array.from({ length: count }, (_, i) => [...text][i] ?? ''));
       if ([...text].length === count) onchange?.(text);
     }
-    const target = Math.min(at + Math.max(added.length, 0), count - 1);
-    focusCell(added.length === 0 ? at : target);
+    // The parent kept the old text (a function binding): the focus stays for the next try. A parent that writes the code in
+    // capitals keeps it too when the letter was there already; that letter was taken.
+    const refused = changed && chars.join('') === before && sameText(incoming) !== sameText(replaced);
+    focusCell(refused ? at : at + added.length);
   }
+
+  /** A text without its letter case and its width (a full-width digit is the digit). */
+  const sameText = (text: string): string => text.normalize('NFKC').toLowerCase();
 
   // After the render, so a cell whose character just changed is selected with its new text. Focus only moves inside the group: a code
   // typed before hydration is taken when the user may be in another field already.
@@ -156,7 +166,8 @@
   }
 
   function handleKeydown(index: number, event: KeyboardEvent): void {
-    if (event.isComposing) return;
+    // 229: the key belonged to an IME. Safari sends the key that ends a composition after it, no longer marked as composing.
+    if (event.isComposing || event.keyCode === 229) return;
     const rtl = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl';
     if (event.key === 'Backspace') {
       event.preventDefault();
@@ -179,16 +190,26 @@
     if (pasted !== '') apply(index, pasted);
   }
 
-  // A cell past the first empty one cannot be filled (the text has no gaps): focus goes to the first empty cell.
+  // A cell past the first empty one cannot be filled (the text has no gaps): focus goes to the first empty cell. Such a cell is
+  // no Tab stop either, or Tab would come back from it and never leave the group.
   function handleFocus(index: number, event: FocusEvent): void {
-    const first = Math.min(chars.length, count - 1);
-    if (index > first) focusCell(first);
+    if (index > lastOpen) focusCell(lastOpen);
     else (event.currentTarget as HTMLInputElement).select();
+  }
+
+  // The browser puts the caret where the mouse button is released, after `click` handlers too in some browsers: the character stays
+  // selected only when that is prevented. The other buttons keep their own work (the middle one pastes on Linux), and a mouse
+  // dragged out of a cell and released over another one leaves that one alone.
+  function handleMouseup(event: MouseEvent): void {
+    const cell = event.currentTarget as HTMLInputElement;
+    if (event.button !== 0 || !cell.matches(':focus')) return;
+    event.preventDefault();
+    cell.select();
   }
 
   /** Moves focus to the first empty cell (the last one when all are filled). */
   export function focus(options?: InputFocusOptions): void {
-    cells[Math.min(chars.length, count - 1)]?.focus(options);
+    cells[lastOpen]?.focus(options);
   }
 
   /** Removes focus from the cell that has it. */
@@ -200,7 +221,7 @@
 <!--
   A group of single-character inputs. The characters live in one string (`value`), and cell `i` shows the `i`-th
   character of it, so the cells never have gaps. Each cell is an `Input`, so the sizes, variants and statuses are
-  those of the input.
+  those of the input. A group cannot be required, so `aria-required` (a `Form.Item` gives it) goes to the cells.
 -->
 <div
   {...rest}
@@ -225,12 +246,14 @@
       autocapitalize="off"
       spellcheck={false}
       aria-label={cellLabel(index)}
+      aria-required={required}
+      tabindex={index > lastOpen ? -1 : undefined}
       onchange={(next) => handleCellChange(index, next)}
       oninput={(event) => handleSameCharacter(index, event.currentTarget.value)}
       onkeydown={(event) => handleKeydown(index, event)}
       onpaste={(event) => handlePaste(index, event)}
       onfocus={(event) => handleFocus(index, event)}
-      onclick={(event) => event.currentTarget.select()}
+      onmouseup={handleMouseup}
       oncompositionstart={() => (composing = true)}
       oncompositionend={(event) => handleCompositionEnd(index, event)}
     />
