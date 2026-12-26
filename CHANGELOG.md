@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.4] - 2026-12-26
+
 ### Changed
 
 - `Select`: in `tags`, Enter chooses the option whose text differs from the typed one only in the case of its letters, as a separator did: `beta` chooses
