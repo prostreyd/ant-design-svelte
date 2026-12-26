@@ -41,6 +41,8 @@ function untouchedText(control: HTMLInputElement | HTMLTextAreaElement): string 
 /** The text typed into the field before hydration, or `undefined`. Called while the component initializes. */
 export function earlyText(uid: string): string | undefined {
   const control = serverControl<HTMLInputElement | HTMLTextAreaElement>(uid);
+  // Hydration takes the text of the HTML out of a textarea, and the caret goes with it. A text that was written as the value stays.
+  if (control?.type === 'textarea') control.setRangeText('', 0, 0, 'preserve');
   // The text of a file field cannot be written.
   if (!control || control.type === 'file' || control.value === control.defaultValue) return undefined;
   return control.value === untouchedText(control) ? undefined : control.value;

@@ -256,7 +256,8 @@ shrinks too (2026-12-23). A `separator` that is a text is at most 3em wide and e
   the truth and the parent resets it in `onreset` (the Checkbox rule).
 - **Typed before hydration** (2026-12-24). The HTML of a server can be typed into before its scripts run. The text stays on the screen
   while the page hydrates, and once the field is mounted it is taken as one edit: the field sends itself the `input` event that had no
-  listener, so `value`, `oninput`, `onchange`, the clipping, a refusal and a `Form` see it as any other edit. The caret stays where it was. A field
+  listener, so `value`, `oninput`, `onchange`, the clipping, a refusal and a `Form` see it as any other edit. The caret stays where it was, also in the
+  text of an `InputTextArea` nobody changed (hydration used to put it at the end and drop the selection). A field
   nobody touched sends nothing. `InputPassword`, `InputSearch`, `InputTextArea` and the cells of `InputOTP` do the same; `InputOTP` moves
   the focus to the next cell only while the focus is in it. Before, the state was written over the text and the text was lost, in
   all three engines (a plain `<input bind:value>` of Svelte keeps it). To find its control the component marks the element around it

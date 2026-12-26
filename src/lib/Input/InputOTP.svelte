@@ -92,7 +92,7 @@
     }); --_pi: 0px;`
   );
 
-  /** The accessible name of a cell (English; a locale mechanism is planned). */
+  /** The accessible name of a cell (English; the locale of ConfigProvider does not change it). */
   const cellLabel = (index: number): string => `Character ${index + 1} of ${count}`;
 
   function display(index: number): string {

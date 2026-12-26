@@ -1261,6 +1261,21 @@ test.describe('a page whose scripts are still on the way', () => {
     expect(typed.every((text, index) => text.includes(`my ${index}`))).toBe(true);
   });
 
+  for (const name of ['Input', 'InputTextArea']) {
+    test(`${name}: the selection stays in a text nobody changed`, async ({ page }) => {
+      const go = await openHeld(page, 'components/input/');
+      const field = page.locator(name === 'Input' ? '#example-clear input' : '#example-autosize textarea').first();
+      await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => {
+        element.focus({ preventScroll: true });
+        element.setSelectionRange(2, 5);
+      });
+      await go();
+      await awake(field);
+      await expect(field).toBeFocused();
+      expect(await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd])).toEqual([2, 5]);
+    });
+  }
+
   test('a virtual Table scrolled before that shows the rows of its place', async ({ page }) => {
     const go = await openHeld(page, 'components/table/');
     const area = page.locator('#example-virtual .ads-table-content').last();

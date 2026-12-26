@@ -265,4 +265,15 @@ describe('Input page: examples', () => {
       }
     }
   });
+
+  it('the names of the cells of InputOTP: the row says that the locale of ConfigProvider does not change them', () => {
+    // The library has a locale; the cells do not read it (specs/input.md), so the page must not call the mechanism planned.
+    expect(sources.InputOTP).not.toContain('localeSection');
+    const description = otpApiRows.find((row) => row.name === 'native attributes')?.description;
+    for (const lang of ['en', 'ru', 'zh'] as const) {
+      const names = description?.[lang].split('<code>Character i of n</code>')[1];
+      expect(names, lang).toContain('<code>locale</code>');
+      expect(names, lang).toContain('<code>ConfigProvider</code>');
+    }
+  });
 });

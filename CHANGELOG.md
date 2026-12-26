@@ -17,6 +17,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   scroll sideways. The text asks for at most 10em and is cut with an ellipsis; set a width with `style` or `class` for more.
 - `Select`: on a low screen the list is only as high as the room beside its field (not under 120px), and scrolls. In a `Modal` or a `Drawer` on a phone
   held sideways the last options were past the edge and could not be reached. The highlighted option stays in view when the open list gets lower.
+- `InputPassword`, `InputSearch`: with `allowClear`, the clear button and the button beside it are 24px apart from center to center (18px before), so a
+  press beside the eye no longer empties the password. The clear button of every field stands 1px further from the text. The tokens did not change.
+- `Input`, `InputTextArea`, `InputPassword`, `InputSearch`: a text past `count.max` sets `aria-invalid` without a visible count too. The look does not
+  change: show the reason yourself, for example with `status` and a message.
+- `Input`, `InputSearch`: with `variant="underlined"` the addons stand on the same bottom line as the field, without a box and a background, and no longer
+  touch the text. `--ads-input-addon-bg` has no effect in this variant.
 
 ### Fixed
 
@@ -40,6 +46,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `Select`: a small field with tags and a `prefix` is 24px high, as without the `prefix`.
 - `Select`: a field with tags and `width: auto` no longer wraps a tag to a second row for want of one pixel.
 - `Select`: choosing the longest option no longer makes the list wider.
+- `InputOTP`: Tab leaves an unfinished code. The cells past the first empty one are no Tab stops any more; before, the focus came back from them and the
+  keyboard could not get out of the group.
+- `InputOTP`: a character that the parent refuses (a function binding) leaves the focus in its cell, so the next one is typed there and not over the
+  following character.
+- `Input`, `InputSearch`, `InputPassword`, `InputTextArea`: in Safari the Enter that ends an IME composition no longer calls `onpressenter` or
+  `onsearch`. In `InputOTP` the Backspace that ends one no longer removes the character of the cell before.
+- `InputTextArea`: the clear button lies beside the scrollbar of a long text, not on it.
+- `InputSearch`, `InputPassword`, `Input`, `InputTextArea`: `null` in `searchIcon`, `iconRender`, `clearIcon`, `visible`, the `size` of `InputSearch` and
+  the keys of `count` is as not given. `searchIcon={null}` and `clearIcon: null` threw, and `count={{ max: null }}` marked every text as too long.
+- `InputTextArea`: with `autoSize`, typing in a long text no longer scrolls the page or the box around the field.
+- `InputSearch`: with an `addonBefore` and an `enterButton` the text of the button is no longer cut while the field has room, and the field has straight
+  corners where it joins the button.
+- `InputOTP`: in a required `FormItem` the cells are announced as required, not the group, which screen readers do not allow.
+- `InputOTP`: every click on a cell selects its character. Safari dropped the selection on the first click and Chromium on the second one.
+- `InputSearch`: a disabled field and its button have one line between them, not two.
+- `InputTextArea`: in Safari an empty field with `autoSize` and a long placeholder is as high as the same text, 4px more than before.
+- `InputOTP`: a click on its `<label for>`, or on the label of its `FormItem`, focuses the first empty cell. A text selected in the label stays selected.
+- `InputTextArea`: with `autoSize`, the `height`, the `flex` and a `padding` with a variable in `styles.textarea` stay as you set them. The height was
+  lost after a letter that did not change the measured one.
+- `InputTextArea`: with `autoSize`, a change of the placeholder or of `allowClear` measures the height again. A line of the text could stay hidden.
+- `InputOTP`: a character cannot be dragged into another cell with the mouse; that changed the code.
+- `InputOTP`: when the application empties a wrong code, the focus goes from the last cell to the first one.
+- `InputTextArea`: on a page drawn by a server the caret and the selection stay in a text nobody changed while the scripts start. The caret went to
+  the end, and the next letter with it.
 - `Message`: in Safari the icons of a pile are whole after it has opened.
 - `Pagination`: in the dark theme the disabled fields and the disabled button of the quick jumper have the dim border of a disabled field, as the size
   changer beside them does.
@@ -57,6 +87,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `Pagination`: the page and the README say that the `locale` of a `ConfigProvider` sets the language. They said there was no global setting.
 - `Message`: the page and the README say the same about the language, and the page names `Modal` and `Notification`, which it called planned.
 - `Radio`: the heights of the button style on a screen narrower than 400px are given: 36, 28 and 24px.
+- `Input`: the names of the clear and show-password buttons follow the `locale` and are changed with `label`; the search button has no
+  such option, as the page had said.
+- `Input`: with a plain `value` and props from an object (`{...rest}`), a change of any key of the object replaces the typed text; hold
+  the text with `bind:value`.
+- `InputOTP`: the page says that the names of the cells are in English whatever the `locale` is. It called a translation planned.
 
 ## [0.36.3] - 2026-12-25
 
