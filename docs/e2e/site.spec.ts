@@ -78,7 +78,7 @@ interface AxeResult {
  * tokens-accessible.css. The site's own texts, links and chrome are still checked for contrast.
  */
 async function accessibilityViolations(page: Page): Promise<Violation[]> {
-  await page.addScriptTag({ content: axeSource });
+  if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => {
     const axe = (window as unknown as {
       axe: {
@@ -86,10 +86,12 @@ async function accessibilityViolations(page: Page): Promise<Violation[]> {
       };
     }).axe;
     const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape', '.ads-card', '.ads-alert'];
-    const everything = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
+    // Only violations in detail: nobody reads the list of what passed, and it takes time to make.
+    const resultTypes = ['violations'];
+    const everything = await axe.run(document, { resultTypes, rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
-      { runOnly: { type: 'rule', values: ['color-contrast'] } }
+      { resultTypes, runOnly: { type: 'rule', values: ['color-contrast'] } }
     );
     return [...everything.violations, ...contrast.violations].map((v) => ({
       id: v.id,
@@ -109,37 +111,78 @@ function collectProblems(page: Page): string[] {
   return problems;
 }
 
-/** What every page holds at any width: its language and theme, one heading, no accessibility violation, no scroll sideways, no error. */
-async function expectSoundPage(page: Page, path: SitePath, lang: Lang, theme: 'light' | 'dark') {
+// The layout changes at several widths (wide, laptop, phone); each one is checked in both themes.
+const VIEWPORTS = {
+  wide: { width: 1440, height: 900 },
+  laptop: { width: 1100, height: 800 },
+  tablet: { width: 768, height: 1024 },
+  phone: { width: 390, height: 844 }
+};
+type Theme = 'light' | 'dark';
+type View = [size: keyof typeof VIEWPORTS, theme: Theme];
+
+/** Gives an open page another width and theme (what the theme button does), and waits until the layout and the colours stand still. */
+async function showAs(page: Page, [size, theme]: View) {
+  await page.setViewportSize(VIEWPORTS[size]);
+  await page.evaluate(async (name) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    document.documentElement.dataset.theme = name;
+    await frame();
+    await frame();
+    // The colours are read when they have arrived: a transition goes to its end at once, a third of a second for each theme.
+    for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish();
+    await frame();
+  }, theme);
+}
+
+/**
+ * What every page holds at any width: its language and theme, one heading, no accessibility violation, no scroll sideways, no error.
+ * The page is opened in the first view, which `test.use` sets, and is turned into the others without another load: a load for each
+ * view was a third of the time of all browser tests in CI (2026-12-26). The checks are soft, so a red view does not hide the next.
+ */
+async function expectSoundPage(page: Page, path: SitePath, lang: Lang, views: View[]) {
   const problems = collectProblems(page);
   await open(page, rel(path, lang));
-
+  // SvelteKit adds this element when the page has come alive. "networkidle" comes before that in WebKit, and the checks then read
+  // the page as the server sent it.
+  await expect(page.locator('#svelte-announcer')).toBeAttached();
   await expect(page.locator('html')).toHaveAttribute('lang', HTML_LANG[lang]);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  await expect(page.locator('h1')).toHaveCount(1);
-  expect(await accessibilityViolations(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', views[0][1]);
+
+  for (const view of views) {
+    const name = view.join(', ');
+    await test.step(name, async () => {
+      await showAs(page, view);
+      await expect.soft(page.locator('h1'), name).toHaveCount(1);
+      expect.soft(await accessibilityViolations(page), name).toEqual([]);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), name).toBeLessThanOrEqual(0);
+    });
+  }
   expect(problems).toEqual([]);
 }
 
-// The layout changes at several widths (wide, laptop, phone); each one is checked in both themes.
-const VIEWPORTS = { wide: { width: 1440, height: 900 }, laptop: { width: 1100, height: 800 }, phone: { width: 390, height: 844 } };
+// Two loads for the six views. The phone has a load of its own, in the dark theme: what a page does only while it loads on a small
+// screen or in the dark is seen there, and no style of a wider screen is left on it.
+const LOADS: { name: string; views: View[] }[] = [
+  { name: 'opened on a wide screen in the light theme', views: [['wide', 'light'], ['wide', 'dark'], ['laptop', 'dark'], ['laptop', 'light']] },
+  { name: 'opened on a phone in the dark theme', views: [['phone', 'dark'], ['phone', 'light']] }
+];
 
 // The language is the outer loop for the parts of CI (`--shard` cuts the list in order): a wide screen takes longer than a phone,
 // and every language has all the screens, so the parts are even.
 for (const lang of LANGS) {
-  for (const [size, viewport] of Object.entries(VIEWPORTS)) {
-    for (const theme of ['light', 'dark'] as const) {
-      test.describe(`every page, ${size} screen, ${theme} theme`, () => {
-        test.use({ colorScheme: theme, viewport });
+  for (const { name, views } of LOADS) {
+    test.describe(`every page, ${name}`, () => {
+      // Four views of a long page on a slow machine of CI.
+      test.describe.configure({ timeout: 60_000 });
+      test.use({ viewport: VIEWPORTS[views[0][0]], colorScheme: views[0][1] });
 
-        for (const def of allPages) {
-          test(`${localize(def.path, lang)} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
-            await expectSoundPage(page, def.path, lang, theme);
-          });
-        }
-      });
-    }
+      for (const def of allPages) {
+        test(`${localize(def.path, lang)} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
+          await expectSoundPage(page, def.path, lang, views);
+        });
+      }
+    });
   }
 }
 
@@ -147,11 +190,11 @@ for (const lang of LANGS) {
 // `@chromium` leaves a test out of the other engines (docs/playwright.config.ts). Not `test.skip`: a skipped test still counts for
 // `--shard`, and one part of the CI got 178 of them while another had only slow ones.
 test.describe('every page, tablet screen, light theme', { tag: '@chromium' }, () => {
-  test.use({ colorScheme: 'light', viewport: { width: 768, height: 1024 } });
+  test.use({ colorScheme: 'light', viewport: VIEWPORTS.tablet });
 
   for (const def of allPages) {
     test(`${def.path} has no console errors, no accessibility violations and no overflow`, async ({ page }) => {
-      await expectSoundPage(page, def.path, 'en', 'light');
+      await expectSoundPage(page, def.path, 'en', [['tablet', 'light']]);
     });
   }
 });
