@@ -257,7 +257,7 @@ each other are marked.
   `aria-labelledby` or `aria-label` (the `id` is forwarded to the combobox element). The placeholder is not
   a name. A group's name is its label. A `<div>` is not labelable, so a `<label for>` does not name it
   natively: when the field is not searchable, the labels that point at its `id` are found when the field mounts and when
-  it takes focus, and a click on such a label focuses the field, also in a `FormItem` (`specs/form.md`). Without
+  it takes focus, and a click on such a label (but not on a link or a button in it) focuses the field, also in a `FormItem` (`specs/form.md`). Without
   `aria-label` and `aria-labelledby` the field also refers to them by `aria-labelledby` (a label without an `id` gets one).
   The listbox of the panel takes the name of the field (`aria-label`, `aria-labelledby`, the found labels,
   or the field itself for a native `<label for>` of the `<input>`), because an unnamed listbox is a
@@ -818,6 +818,9 @@ What each one was, its test, and which way of designing tests would have found i
 | Enter made a tag `beta` beside the option `Beta`, a separator chose `Beta`. | `tests/SelectMultiple.test.ts` ("typed text in another letter case") | decision table: how the text is entered, by how it matches |
 | A long value or placeholder widened the field in a place sized by its content, and the page scrolled sideways. | `e2e/select.spec.ts` ("a long value or placeholder", "a value of a usual length", "the width of its content") | combinations: the text and the place around the field |
 | Choosing the longest option widened the list by its bold text. | `e2e/select.spec.ts` ("the longest option") | boundaries: the option that sets the width |
+| A list that got lower while it was open (the first opening on a low screen with content of `popupRender` under the list, a phone that is turned) left the highlighted option under its edge. It is brought back into view, unless the user scrolled away from it. | `e2e/select.spec.ts` ("a list that gets lower"), `tests/SelectSearch.test.ts` | states: the height of the list changes while it is open |
+| Forced colors: a text that an app colors in an option (`optionRender`) kept its color on the system highlight and could not be read. Inside the active option every text takes `HighlightText`, with no fill of its own. | `e2e/forced-colors.spec.ts` ("text that an app colors") | combinations: the active option with a markup of its own |
+| A click on a link or a button inside the label of the field took the focus from it to the field. | `tests/Select.test.ts` ("inside the label") | combinations: a label with controls in it |
 
 ## Dependencies
 

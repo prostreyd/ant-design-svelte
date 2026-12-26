@@ -326,11 +326,15 @@
     scrolledUnder = true;
   }
 
+  // The height of the list, in px, when the highlighted option was last brought into view.
+  let heightInView = 0;
+
   /** Scrolls the list so that the highlighted option is in view (a browser does not do this for `aria-activedescendant`). */
   function scrollToActive(): void {
     const list = listElement;
     const index = untrack(() => activeIndex);
     if (!list || index < 0) return;
+    heightInView = list.clientHeight;
     if (index === 0) {
       scrollListTo(list, 0);
       return;
@@ -347,6 +351,20 @@
     void activeIndex;
     void popupOpen;
     scrollToActive();
+  });
+
+  // A list that gets lower while it is open (less room on the screen, or the content of `popupRender` measured for the
+  // first time) would leave the highlighted option under its edge. One that the user scrolled away from stays there.
+  $effect(() => {
+    const list = listElement;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const active = list.querySelector<HTMLElement>('.ads-select-option-active');
+      if (!active || active.offsetTop < list.scrollTop) return;
+      if (active.offsetTop + active.offsetHeight <= list.scrollTop + heightInView) scrollToActive();
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
   });
 
   // The list keeps the wheel to itself (`overscroll-behavior: contain`) only while it scrolls. A list that does not
@@ -529,7 +547,11 @@
   // click on one focuses the field, and unless the field has a name of its own it refers to them by `aria-labelledby`.
   let labelIds = $state<string | undefined>(undefined);
   const labelClicks: HTMLElement[] = [];
-  const focusFromLabel = () => combobox?.focus();
+  const focusFromLabel = (event: MouseEvent) => {
+    // A link or a button inside the label keeps the click to itself, as in a native label.
+    const pressed = (event.target as Element).closest('a[href], button, input, select, textarea, [tabindex], label');
+    if (pressed === event.currentTarget) combobox?.focus();
+  };
 
   function findLabels(): void {
     if (searchable || !id || !root) return;
@@ -1854,6 +1876,12 @@
       border-inline-start-color: transparent;
       background-color: Highlight;
       color: HighlightText;
+    }
+
+    /* Nothing is forced in it any more: a text that an app colors (`optionRender`) takes the color of the highlight. */
+    .ads-select-option-active :global(*) {
+      background-color: transparent !important;
+      color: HighlightText !important;
     }
 
     .ads-select-option-active.ads-select-option-selected {

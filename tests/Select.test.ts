@@ -903,6 +903,19 @@ describe('Select: ARIA', () => {
     expect(combobox()).not.toHaveAttribute('aria-labelledby');
   });
 
+  it('a click on a link or a button inside the label leaves the focus there, as in a native label', async () => {
+    const user = userEvent.setup();
+    // The box around has a tabindex, as a dialog has: it is not a control of the label.
+    document.body.insertAdjacentHTML('beforeend', '<div tabindex="-1"><label for="mine"><b>Letter</b> <a href="#help">Help</a> <button type="button"><i>?</i></button></label></div>');
+    render(Select, { props: { options: OPTIONS, id: 'mine' } });
+    await user.click(screen.getByText('Help'));
+    expect(screen.getByText('Help')).toHaveFocus();
+    await user.click(screen.getByText('?'));
+    expect(screen.getByRole('button', { name: '?' })).toHaveFocus();
+    await user.click(screen.getByText('Letter'));
+    expect(combobox()).toHaveFocus();
+  });
+
   it('a label that already has an id keeps it', () => {
     document.body.insertAdjacentHTML('beforeend', '<label for="mine" id="own-label">Own</label>');
     render(Select, { props: { options: OPTIONS, id: 'mine' } });

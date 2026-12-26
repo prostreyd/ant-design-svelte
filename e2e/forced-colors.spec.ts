@@ -247,6 +247,22 @@ test.describe('Select in forced colors', () => {
     expect(shades).toBeGreaterThan(8);
   });
 
+  test('text that an app colors in an option is readable on the system highlight', async ({ page }) => {
+    await page.goto('/#select-cases');
+    await page.reload();
+    const field = page.getByTestId('field');
+    await expect(field).toBeVisible();
+    await page.evaluate(() => (window as unknown as { __selectCases: { set(patch: unknown): void } }).__selectCases.set({ scene: 'described' }));
+    await field.click();
+    const active = panelOf(page).locator('.ads-select-option-active');
+    const text = await computed(active, 'color');
+    await expect(active.locator('span[style]')).toHaveCount(2);
+    for (const part of await active.locator('span[style]').all()) {
+      expect(await computed(part, 'color')).toBe(text);
+      expect(await computed(part, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+
   test('a disabled field is gray: its text, its border and its arrow', async ({ page }) => {
     const gray = await page.evaluate(() => {
       const probe = document.createElement('div');

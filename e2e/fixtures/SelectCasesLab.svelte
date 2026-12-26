@@ -1,10 +1,10 @@
 <script lang="ts">
-  // The Select with the props and in the surroundings that a test sets: alone, with an input in its panel, in a Form, in a Modal or a Drawer,
+  // The Select with the props and in the surroundings that a test sets: alone, with an input in its panel, with options of a markup of their own, in a Form, in a Modal or a Drawer,
   // in places that take the width of their content.
   import type { Snippet } from 'svelte';
-  import { Drawer, Form, FormItem, Input, Modal, Select, type SelectProps, type SelectValue } from '$lib';
+  import { Drawer, Form, FormItem, Input, Modal, Select, type SelectOptionItem, type SelectProps, type SelectValue } from '$lib';
 
-  type Scene = 'field' | 'panel' | 'form' | 'modal' | 'drawer' | 'places';
+  type Scene = 'field' | 'panel' | 'described' | 'form' | 'modal' | 'drawer' | 'places';
 
   let scene = $state<Scene>('field');
   let props = $state.raw<SelectProps>({ options: ['Alpha', 'Beta', 'Delta'] });
@@ -27,6 +27,10 @@
 {#snippet withInput(list: Snippet)}
   {@render list()}
   <input aria-label="New item" />
+{/snippet}
+
+{#snippet described(option: SelectOptionItem)}
+  {option.label} <span style="color: #8c8c8c">described</span> <span style="background: #fff7e6; color: #d46b08">new</span>
 {/snippet}
 
 {#snippet three()}
@@ -66,6 +70,7 @@
       aria-label="Letter"
       {...props}
       popupRender={scene === 'panel' ? withInput : undefined}
+      optionRender={scene === 'described' ? described : undefined}
       onblur={() => blurs++}
       bind:value
     />

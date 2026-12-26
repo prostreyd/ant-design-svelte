@@ -895,6 +895,38 @@ test.describe('Select in the surroundings that a test sets', () => {
     });
   }
 
+  test('a list that gets lower keeps the highlighted option in view, unless the user scrolled away from it', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 300 });
+    await set(page, { scene: 'panel', props: { options: names(60) }, value: 'Option 40' });
+    // The first time, the height of what the panel holds besides the list is known only when the list is already open.
+    for (let opening = 1; opening <= 2; opening++) {
+      await field(page).click();
+      await expect(option(page, 'Option 40'), `opening ${opening}`).toBeInViewport({ ratio: 1 });
+      await page.waitForTimeout(100);
+      await expect(option(page, 'Option 40'), `opening ${opening}, settled`).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toBeHidden();
+    }
+    // The window gets lower, as a phone that is turned.
+    const list = page.getByRole('listbox');
+    await page.setViewportSize({ width: 667, height: 700 });
+    await field(page).click();
+    await expect.poll(async () => (await box(list)).height).toBe(256);
+    await page.setViewportSize({ width: 667, height: 260 });
+    await expect.poll(async () => (await box(list)).height).toBeLessThan(200);
+    await expect(option(page, 'Option 40')).toBeInViewport({ ratio: 1 });
+    // The list was scrolled by hand, up or down: it stays where the user left it.
+    for (const top of [0, 1600]) {
+      await page.setViewportSize({ width: 667, height: 700 });
+      await expect.poll(async () => (await box(list)).height).toBe(256);
+      await list.evaluate((element, to) => (element.scrollTop = to), top);
+      await page.setViewportSize({ width: 667, height: 260 });
+      await expect.poll(async () => (await box(list)).height).toBeLessThan(200);
+      await page.waitForTimeout(100);
+      expect(await list.evaluate((element) => element.scrollTop)).toBe(top);
+    }
+  });
+
   test('the focus comes back to the field when an input of the panel had it and the list closes', async ({ page }) => {
     await set(page, { scene: 'panel' });
     const inside = panelOf(page).getByLabel('New item');

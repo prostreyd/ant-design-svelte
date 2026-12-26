@@ -941,6 +941,58 @@ describe('Select keyboard: the highlight and the pointer', () => {
     expect(activeOption()).toHaveTextContent('Item 3');
   });
 
+  it('a list that gets lower scrolls to the highlighted option, unless the user scrolled away from it or none is highlighted', async () => {
+    const observers: { callback: () => void; target?: Element; disconnect: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        target?: Element;
+        disconnect = vi.fn();
+        constructor(public callback: () => void) {
+          observers.push(this);
+        }
+        observe(target: Element) {
+          this.target = target;
+        }
+        unobserve() {}
+      }
+    );
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, index) => ({ value: index, label: `Item ${index}` }));
+    const { rerender, unmount } = render(Select, { props: { ...named, options: many } });
+    await user.click(combobox());
+    const list = listbox()!;
+    let scrollTop = 0;
+    let height = 256;
+    Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => scrollTop, set: (next: number) => (scrollTop = next) });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => height });
+    options().forEach((option, index) => {
+      Object.defineProperty(option, 'offsetTop', { configurable: true, value: index * 32 });
+      Object.defineProperty(option, 'offsetHeight', { configurable: true, value: 32 });
+    });
+    const observer = observers.find(({ target }) => target === list)!;
+    const resize = (to: number) => {
+      height = to;
+      observer.callback();
+    };
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+    expect(activeOption()).toHaveTextContent('Item 4');
+    expect(scrollTop).toBe(0);
+    resize(96);
+    expect(scrollTop).toBe(64);
+    for (const top of [0, 200]) {
+      scrollTop = top;
+      resize(64);
+      expect(scrollTop).toBe(top);
+    }
+    await rerender({ options: [] });
+    resize(0);
+    expect(scrollTop).toBe(200);
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('a highlighted option that is already in view does not scroll the list', async () => {
     const user = userEvent.setup();
     render(Select, { props: { ...named, options: OPTIONS } });
