@@ -21,6 +21,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
   harm, a long run that could find nothing new. It is read before tests are written or run.
+- The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
+  shared cause in the shared code.
 
 ## [0.36.4] - 2026-12-26
 
