@@ -61,8 +61,6 @@ for (const [harm, frequencies] of Object.entries(LETTERS)) {
     });
   }
 }
-/** The components whose places may still be short, as `B7 → A` or `A4 silent`: their check began before the marks. Nobody joins them. */
-const SHORT = { components: ['select'], place: /^(?:A[1-6](?: silent)?|B[1-9](?: → A)?|C[1-6](?: → B)?|D[1-6](?: → C)?)$/ };
 /** The place that the marks at the end of a cell give, written in full; `null` when the four marks are not there. */
 export function placeOf(cell) {
   const marks = /\([^()]*\)$/.exec(cell)?.[0];
@@ -556,7 +554,7 @@ export function checkCases(markdown, { page, lists, faults, steps, keys = null, 
         if (!faults.has(id)) errors.push(`${at}: ${id} is not described under "${FOUND}" of blocks.md`);
       }
     }
-    if (row.place && !(SHORT.components.includes(component) && SHORT.place.test(row.place))) {
+    if (row.place) {
       const place = placeOf(row.place);
       if (!place) errors.push(`${at}: the place "${row.place}" has no four marks, as \`A10 (H1 F2 S2 R1)\` (see PLACES)`);
       else if (place !== row.place) errors.push(`${at}: the place "${row.place}" is not the one of its marks, \`${place}\` (see PLACES)`);

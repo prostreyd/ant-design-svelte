@@ -98,6 +98,48 @@ function componentPageFilter(name, slug) {
   return `${name} page|components/${slug}/ has no`;
 }
 
+/** The texts of the whole site in one file. */
+export const TEXTS = 'docs/src/docs/i18n/strings.ts';
+const TEXT_LINE = /^\s*"([^"]+)":\s*\{.*\},?\s*$/;
+
+/**
+ * The keys of the texts that differ between two versions of the file of texts: changed, added and removed ones. `null` when
+ * something else than a text differs, or when nothing does: then the file counts as a whole.
+ */
+export function changedTexts(before, after) {
+  if (!before || !after) return null;
+  const read = (source) => {
+    const texts = new Map();
+    const rest = [];
+    for (const line of source.split('\n')) {
+      const key = TEXT_LINE.exec(line)?.[1];
+      if (key) texts.set(key, line.trim().replace(/,$/, ''));
+      else rest.push(line);
+    }
+    return { texts, rest: rest.join('\n') };
+  };
+  const old = read(before);
+  const now = read(after);
+  if (old.rest !== now.rest) return null;
+  const keys = [...new Set([...old.texts.keys(), ...now.texts.keys()])].filter((key) => old.texts.get(key) !== now.texts.get(key));
+  return keys.length > 0 ? keys : null;
+}
+
+/** The files of the site that show one of these texts, or `null` when a text has no user that can be found (its key may be put together). */
+function usersOfTexts(root, keys) {
+  const sources = listFiles(join(root, 'docs/src'), (name) => /\.(ts|js|svelte)$/.test(name))
+    .map((full) => [relative(root, full), full])
+    .filter(([file]) => file !== TEXTS)
+    .map(([file, full]) => [file, readFileSync(full, 'utf8')]);
+  const users = new Set();
+  for (const key of keys) {
+    const mine = sources.filter(([, source]) => ['"', "'", '`'].some((quote) => source.includes(quote + key + quote)));
+    if (mine.length === 0) return null;
+    for (const [file] of mine) users.add(file);
+  }
+  return [...users];
+}
+
 const NONE = 'none';
 const ALL = 'all';
 
@@ -133,11 +175,12 @@ const RULES = [
 
 /**
  * The plan for a list of changed files (relative to the repository, with slashes).
- * `options.all` plans everything; `options.engines` are the browser engines of the end-to-end tests.
+ * `options.all` plans everything; `options.engines` are the browser engines of the end-to-end tests; `options.texts` are the keys
+ * that changed in the file of texts (`changedTexts`): the pages that show them are checked, not the whole site.
  */
 export function planFor(changedFiles, options = {}) {
   const root = options.root;
-  const files = [...new Set(changedFiles.map(slash))].filter((file) => file !== '' && !file.startsWith('node_modules'));
+  let files = [...new Set(changedFiles.map(slash))].filter((file) => file !== '' && !file.startsWith('node_modules'));
   const plan = {
     engines: options.engines ?? ENGINES,
     all: null,
@@ -163,6 +206,13 @@ export function planFor(changedFiles, options = {}) {
   const slugs = componentSlugs(root);
   const folders = componentFolders(root);
   const nameOf = (slug) => folders.find((folder) => slugOf(folder) === slug) ?? slug.charAt(0).toUpperCase() + slug.slice(1);
+
+  // A changed text counts as a change of the files that show it. A text of a shared part (the menu, the header) still runs the whole site.
+  const users = options.texts && files.includes(TEXTS) ? usersOfTexts(root, options.texts) : null;
+  if (users) {
+    note(TEXTS, `the texts ${options.texts.join(', ')}: as if the files that show them had changed`);
+    files = [...new Set([...files.filter((file) => file !== TEXTS), ...users])];
+  }
 
   for (const file of files) {
     const rule = RULES.find(([pattern]) => pattern.test(file));

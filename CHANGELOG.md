@@ -9,6 +9,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Tests
+
+- The browser tests that look at every page of the site open a page twice, not six times, and turn it into the other widths and themes. They
+  wait until the page has come alive; in WebKit some checks read it before that. These tests take about half the time.
+- `npm run test:affected`: a changed text of the site runs the tests of the pages that show it, not of the whole site; lint and the two type
+  checks run side by side.
+- CI divides the browser tests anew between the same number of jobs, so that they end closer together.
+
+### Documentation
+
+- The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
+  harm, a long run that could find nothing new. It is read before tests are written or run.
+- The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
+  shared cause in the shared code.
+
+## [0.36.4] - 2026-12-26
+
 ### Changed
 
 - `Select`: in `tags`, Enter chooses the option whose text differs from the typed one only in the case of its letters, as a separator did: `beta` chooses
@@ -81,9 +98,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - Back and Forward to and from a component page return to the place where the page was left.
 - A move from one component page to another shows the top of the new page at once. In Chromium and Firefox the page slid there, and Back in the
   middle of the slide returned a few pixels away from the place that was left.
-- The rules for AI assistants say what is tested first: a table of harm, how often users come to a fault and how easy it is to repeat gives
-  it a place from A1 to D6, and a fault nobody would notice goes one letter up. Each new scenario of the check in three views has such a place
-  (`Place` in `cases.md`); `npm run check:docs` asks for it. The scenarios written before are rated one by one.
+- The rules for AI assistants say what is tested first: four marks, for the harm of a fault, how often users come to it, whether anyone would
+  notice it and how easy it is to repeat, give it a place from A1 to D6. Each new scenario of the check in three views has such a place with its
+  marks (`Place` in `cases.md`, as `A7 (H1 F2 S1 R1)`); `npm run check:docs` asks for it and compares the place with the marks. The scenarios
+  written before are rated one by one.
 - `Pagination`: the page and the README say that the `locale` of a `ConfigProvider` sets the language. They said there was no global setting.
 - `Message`: the page and the README say the same about the language, and the page names `Modal` and `Notification`, which it called planned.
 - `Radio`: the heights of the button style on a screen narrower than 400px are given: 36, 28 and 24px.

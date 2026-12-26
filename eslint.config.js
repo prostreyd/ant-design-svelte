@@ -22,6 +22,8 @@ export default tseslint.config(
       'svelte-demo/**',
       'svelte-demo-local/**',
       'tmp/**',
+      // Private notes (git-ignored), with throw-away scripts and copies of tests.
+      'notes/**',
       // Working copies of branches (git worktree, `worktrees/<name>/`): each is linted from its own root, never through this one.
       'worktrees/**'
     ]

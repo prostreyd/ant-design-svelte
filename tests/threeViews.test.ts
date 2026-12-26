@@ -566,15 +566,6 @@ describe('three views: the scenarios', () => {
     ]);
   });
 
-  it('a place without marks passes only where the check began before them', () => {
-    const short = (component: string, place: string) =>
-      checkCases(cases([row('basic-1', 'typical', all, 'ok', place), ...complete.slice(1)]), context({ component }));
-    for (const place of ['A4', 'A4 silent', 'B7 → A', 'A10 (H1 F2 S2 R1)']) expect(short('select', place)).toEqual([]);
-    for (const [component, place] of [['select', 'A7'], ['select', 'A1 (H3 F3 S2 R3)'], ['table', 'A4']] as const) {
-      expect(short(component, place)).toHaveLength(1);
-    }
-  });
-
   it('a record from before the places passes, and takes no new scenario without one', () => {
     const allowed = UNPLACED.table;
     const old = (rows: number) => {

@@ -57,7 +57,8 @@ describe('the Playwright image of the CI', () => {
 // both jobs cut them in two parts (`--shard`): the site since 2026-11-19, the library since 2026-11-20, when its jobs took 13, 19
 // and more than 25 minutes for a while and Firefox was stopped by the limit; its Firefox is in three parts since 2026-12-12.
 // Chromium of the site has the most tests (some widths run in it only): in two parts since 2026-12-16, when it took 24 of its 25.
-// Firefox and WebKit of the site are in three since the same day: their first part took up to 20 and 23 minutes.
+// Firefox and WebKit of the site are in three since the same day: their first part took up to 20 and 23 minutes. They were in four
+// from 2026-12-24 to 2026-12-26, when the pages of the site got fewer loads and the library took the two jobs.
 describe('the e2e jobs of the CI go by engine', () => {
   const configured = (file: string) => [...readFileSync(join(root, file), 'utf8').matchAll(/name:\s*'(\w+)'/g)].map((match) => match[1]);
   // One `{ engine, shard }` line per part in the `include:` of the matrix of a job.
