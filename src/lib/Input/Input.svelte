@@ -95,7 +95,7 @@
   });
 
   const counting = $derived(resolveCount(showCount, count, maxlength));
-  const overLimit = $derived(counting.show && isOverLimit(counting, text));
+  const overLimit = $derived(isOverLimit(counting, text));
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(text !== '' && !disabled && !readonly);
 
@@ -556,6 +556,21 @@
     border-inline-start: 0;
     border-start-end-radius: var(--_radius);
     border-end-end-radius: var(--_radius);
+  }
+
+  /* An underlined field is a line: so are its addons, and the first text starts where the text of a plain field does. */
+  .ads-input-group.ads-input-underlined > .ads-input-addon {
+    border-width: 0 0 var(--ads-input-border-width);
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .ads-input-group.ads-input-underlined > .ads-input-addon-before {
+    padding-inline-start: 0;
+  }
+
+  .ads-input-group.ads-input-underlined > .ads-input-addon-after {
+    padding-inline-end: 0;
   }
 
   /* The field between its addons is not the part that lies on a neighbor: the group around it is. */

@@ -61,7 +61,8 @@
     justify-content: center;
     box-sizing: border-box;
     margin: 0;
-    margin-inline-start: var(--ads-input-gap);
+    /* 12 px from its center to the text: a target of 24 px that does not reach into the text (WCAG 2.5.8). */
+    margin-inline-start: max(var(--ads-input-gap), 12px - var(--ads-input-icon-size) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;

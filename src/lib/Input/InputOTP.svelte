@@ -207,6 +207,21 @@
     cell.select();
   }
 
+  // A group is not labelable: a click on its `<label for>` would do nothing. It is heard on the label itself, so that a
+  // `stopPropagation` around it does not matter. A link or a button inside the label keeps its click, a selected text its selection.
+  function focusFromLabel(this: HTMLLabelElement, event: MouseEvent): void {
+    const pressed = (event.target as Element).closest('a[href], button, input, select, textarea, [tabindex], label');
+    if (event.defaultPrevented || pressed !== this) return;
+    const selection = getSelection();
+    if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(this)) return;
+    focus();
+  }
+
+  function findLabel(event: MouseEvent): void {
+    const label = rest.id && event.target instanceof Element ? event.target.closest('label') : null;
+    if (label && label.htmlFor === rest.id) label.addEventListener('click', focusFromLabel, { once: true });
+  }
+
   /** Moves focus to the first empty cell (the last one when all are filled). */
   export function focus(options?: InputFocusOptions): void {
     cells[lastOpen]?.focus(options);
@@ -217,6 +232,8 @@
     for (const cell of cells) cell?.blur();
   }
 </script>
+
+<svelte:document onclickcapture={findLabel} />
 
 <!--
   A group of single-character inputs. The characters live in one string (`value`), and cell `i` shows the `i`-th

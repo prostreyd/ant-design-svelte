@@ -441,6 +441,18 @@ describe('Input', () => {
     expect(field()).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('count.max: without a visible count a text past the limit makes the field invalid too', async () => {
+    const user = userEvent.setup();
+    render(Input, { props: { ...named, count: { max: 3 } } });
+    await user.type(field(), 'abc');
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    await user.type(field(), 'd');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(part('count')).toBeNull();
+    await user.type(field(), '{Backspace}');
+    expect(field()).not.toHaveAttribute('aria-invalid');
+  });
+
   it('count.strategy: replaces the count (an emoji can count as one)', async () => {
     render(Input, { props: { ...named, value: '😀😀', count: { show: true, strategy: (value: string) => value.length } } });
     expect(part('count')).toHaveTextContent('4');

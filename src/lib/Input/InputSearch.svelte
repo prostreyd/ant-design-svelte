@@ -113,7 +113,7 @@
   <!-- Without `enterButton` the icon inside the field is the button. -->
   <button
     type="button"
-    class={classList('ads-input-search-icon', typeof searchIcon === 'string' && 'ads-input-search-icon-shrink')}
+    class={classList('ads-input-search-icon', !suffix && 'ads-input-search-icon-first', typeof searchIcon === 'string' && 'ads-input-search-icon-shrink')}
     aria-label="Search"
     aria-busy={loading || undefined}
     {disabled}
@@ -320,6 +320,16 @@
 
   .ads-input-search-icon:not(:first-child) {
     margin-inline-start: var(--ads-input-gap);
+  }
+
+  /* The first at the end of the field: 12 px from its center to the text, as the clear button. */
+  .ads-input-search-icon-first {
+    margin-inline-start: max(0px, 12px - var(--ads-input-icon-size) / 2 - var(--ads-input-gap));
+  }
+
+  /* Right after the clear button: 24 px between their centers, so that a finger does not empty the field (WCAG 2.5.8). */
+  :global(.ads-input-clear + .ads-input-suffix > .ads-input-search-icon-first) {
+    margin-inline-start: max(0px, 24px - var(--ads-input-icon-size) - var(--ads-input-gap));
   }
 
   .ads-input-search-icon:hover:not(:disabled) {

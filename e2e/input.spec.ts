@@ -912,6 +912,115 @@ test.describe('Input with little room', () => {
     });
   }
 
+  test('the buttons at the end of a field: 24 px between the centers of two, 12 px from a center to the text', async ({ page }) => {
+    const seen = await page.getByTestId('buttons').evaluate((list) =>
+      [...list.querySelectorAll('input:not([aria-label$="after a text"])')].map((field) => {
+        const center = (element: Element) => {
+          const box = element.getBoundingClientRect();
+          return (box.left + box.right) / 2;
+        };
+        const buttons = [...field.parentElement!.querySelectorAll('button')].map(center);
+        const text = field.getBoundingClientRect();
+        const toText = Math.min(Math.abs(buttons[0] - text.left), Math.abs(buttons[0] - text.right));
+        return {
+          name: field.getAttribute('aria-label'),
+          toText: Math.round(toText * 10) / 10,
+          between: buttons.length > 1 ? Math.round(Math.abs(buttons[1] - buttons[0]) * 10) / 10 : null
+        };
+      })
+    );
+    const pair = { toText: 12, between: 24 };
+    const alone = { toText: 12, between: null };
+    expect(seen).toEqual([
+      { name: 'password, small', ...pair },
+      { name: 'search, small', ...pair },
+      { name: 'password, medium', ...pair },
+      { name: 'search, medium', ...pair },
+      { name: 'password, large', ...pair },
+      { name: 'search, large', ...pair },
+      { name: 'password alone', ...alone },
+      { name: 'clear alone', ...alone },
+      { name: 'password, right to left', ...pair }
+    ]);
+  });
+
+  test('a text from a snippet before the eye or the magnifier: the room for a clear button does not come between them', async ({ page }) => {
+    const gaps = await page.getByTestId('buttons').evaluate((list) =>
+      [...list.querySelectorAll('input[aria-label$="after a text"]')].map((field) => {
+        const button = [...field.parentElement!.querySelectorAll('button')].at(-1)!;
+        const range = document.createRange();
+        range.setStart(button.parentElement!, 0);
+        range.setEndBefore(button);
+        return Math.round(button.getBoundingClientRect().left - range.getBoundingClientRect().right);
+      })
+    );
+    expect(gaps).toEqual([0, 0]);
+  });
+
+  test('one-time code: a click on its label focuses the first empty cell, a text selected in the label stays selected', async ({ page }) => {
+    const label = page.getByText('Code from the message');
+    const cells = page.locator('#lab-labelled-code input');
+    await label.click();
+    await expect(cells.nth(2)).toBeFocused();
+    await cells.nth(2).blur();
+    const box = (await label.boundingBox())!;
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => getSelection()!.toString())).not.toBe('');
+    await expect(cells.nth(2)).not.toBeFocused();
+  });
+
+  test('a press 14 px beside the center of the eye does not clear the password', async ({ page }) => {
+    const field = page.getByLabel('password, medium');
+    await field.scrollIntoViewIfNeeded();
+    const eye = (await boxOf(field).getByRole('button', { name: 'Show password' }).boundingBox())!;
+    await page.mouse.click(eye.x + eye.width / 2 - 14, eye.y + eye.height / 2);
+    await expect(field).toHaveValue('secret');
+  });
+
+  test('underlined with addons: one line under the three parts, no background, the room beside the text as in the other variants', async ({ page }) => {
+    const seen = await page.getByTestId('underlined-addons').evaluate((list) => {
+      const textLeft = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+      };
+      const start = list.querySelector('input')!.getBoundingClientRect().left;
+      return [...list.querySelectorAll('.ads-input-group')].map((group) => {
+        const parts = [...group.children];
+        const styles = parts.map((one) => getComputedStyle(one));
+        const input = group.querySelector('input')!.getBoundingClientRect();
+        const before = parts[0].getBoundingClientRect();
+        return {
+          widths: [...new Set(styles.map((one) => one.borderWidth))],
+          radii: [...new Set(styles.map((one) => one.borderRadius))],
+          backgrounds: [...new Set(styles.map((one) => one.backgroundColor))],
+          lineColors: new Set(styles.map((one) => one.borderBottomColor)).size,
+          bottoms: new Set(parts.map((one) => Math.round(one.getBoundingClientRect().bottom * 10) / 10)).size,
+          start: Math.round(textLeft(parts[0].firstElementChild!) - start),
+          room: Math.round(input.left - textLeft(parts[0].firstElementChild!) - parts[0].firstElementChild!.getBoundingClientRect().width),
+          joined: Math.round(input.left - before.right)
+        };
+      });
+    });
+    expect(seen).toHaveLength(5);
+    const room = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ads-input-addon-padding-inline')));
+    for (const one of seen) {
+      expect(one).toEqual({
+        widths: ['0px 0px 1px'],
+        radii: ['0px'],
+        backgrounds: ['rgba(0, 0, 0, 0)'],
+        lineColors: 1,
+        bottoms: 1,
+        start: 0,
+        room,
+        joined: 0
+      });
+    }
+  });
+
   test('a search field with an addon and a status keeps its bottom line over the field under it in a compact block', async ({ page }) => {
     const over = await page.getByTestId('search-compact').evaluate((block) => {
       block.scrollIntoView({ block: 'center' });

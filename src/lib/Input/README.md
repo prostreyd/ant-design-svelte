@@ -93,7 +93,7 @@ The other four components:
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | `string` (`$bindable`) | `''` | The text. Use `bind:value`; a plain value is the initial text. A function binding can refuse an edit. |
+| `value` | `string` (`$bindable`) | `''` | The text. Use `bind:value`; a plain value is the initial text, and any later write replaces what the user typed. With props from an object (`{...rest}`) a change of any of its keys is such a write, so hold the text with `bind:value`. A function binding can refuse an edit. |
 | `type` | `string` | `'text'` | Native `type` (`text`, `search`, `email`, `tel`, `url`, `number`). Use `InputPassword` for a password. |
 | `disabled`, `readonly` | `boolean` | `false` | Native attributes; a read-only field has no clear button. |
 | `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | 40, 32 or 24px high (36, 28 or 24px on a screen narrower than 400px). `middle` and `default` are aliases of `medium`. |
@@ -103,7 +103,7 @@ The other four components:
 | `addonBefore`, `addonAfter` | `string \| Snippet` | — | Cells outside the border. |
 | `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | A clear button while there is text. A press keeps focus in the field. The default name is `Clear`. |
 | `showCount` | `boolean \| { formatter: (info: InputCountInfo) => string }` | `false` | The length of the text (`n`, or `n / max` with `maxlength`). |
-| `count` | `{ max?, strategy?, show?, exceedFormatter? }` | — | `max` is a soft limit (the text is kept, the count turns red and `aria-invalid` is set); `strategy` replaces the count (the default counts code points); `show` is `showCount` (and wins over it); `exceedFormatter` cuts the text past `max`. |
+| `count` | `{ max?, strategy?, show?, exceedFormatter? }` | — | `max` is a soft limit (the text is kept, `aria-invalid` is set and a shown count turns red); `strategy` replaces the count (the default counts code points); `show` is `showCount` (and wins over it); `exceedFormatter` cuts the text past `max`. |
 | `maxlength` | `number` | — | Native limit: the browser stops the input. |
 | `onchange` | `(value: string, event: Event) => void` | — | Once per user edit. Not called when the parent changes `value`. |
 | `onpressenter` | `(event: KeyboardEvent) => void` | — | On Enter, not while an IME composition is open. |
@@ -160,7 +160,7 @@ The dark theme needs no extra file.
 ## Accessibility
 
 - Native `<input>` and `<textarea>`: Tab, selection, autofill and forms come from the browser. **A field needs an accessible name** (see Usage).
-- `status="error"` and a count past `count.max` set `aria-invalid="true"`. The count is joined to the field by `aria-describedby`
+- `status="error"` and a text past `count.max`, with or without a shown count, set `aria-invalid="true"`. The count is joined to the field by `aria-describedby`
   (after your own ids) and is not a live region.
 - The clear, show-password and search buttons are native buttons with an accessible name; a press does not take focus from the field; icons
   are decorative. `Clear` and `Show password` follow the `locale` of `ConfigProvider` and are changed with `label` in the object form of
@@ -168,6 +168,7 @@ The dark theme needs no extra file.
 - IME: `onpressenter` and `onsearch` do not fire on the Enter that confirms a candidate; `count.exceedFormatter` cuts the text only when
   the composition ends; a refused edit is put back when it ends.
 - `InputOTP` is a `role="group"` of cells named `Character i of n`; a cell past the first empty one cannot take focus;
+  a click on its `<label for>` focuses the first empty cell;
   `aria-required` goes to the cells.
 - A visible focus: the border takes the active colour (a borderless field draws an outline), at least 3:1 against the page. In
   forced-colors modes (Windows High Contrast) a focused field draws an outline in the system highlight colour.

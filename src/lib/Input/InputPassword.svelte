@@ -59,7 +59,7 @@
     <!-- A native button; a press does not take focus from the field. The name stays, `aria-pressed` follows the state. -->
     <button
       type="button"
-      class={classList('ads-input-password-toggle', iconRender && 'ads-input-password-toggle-shrink')}
+      class={classList('ads-input-password-toggle', !suffix && 'ads-input-password-toggle-first', iconRender && 'ads-input-password-toggle-shrink')}
       aria-label={toggleConfig?.label ?? lang?.showPassword ?? 'Show password'}
       aria-pressed={visible ?? false}
       tabindex={toggleConfig?.tabIndex}
@@ -133,6 +133,16 @@
 
   .ads-input-password-toggle:not(:first-child) {
     margin-inline-start: var(--ads-input-gap);
+  }
+
+  /* The first at the end of the field: 12 px from its center to the text, as the clear button. */
+  .ads-input-password-toggle-first {
+    margin-inline-start: max(0px, 12px - var(--ads-input-icon-size) / 2 - var(--ads-input-gap));
+  }
+
+  /* Right after the clear button: 24 px between their centers, so that a finger does not empty the field (WCAG 2.5.8). */
+  :global(.ads-input-clear + .ads-input-suffix > .ads-input-password-toggle-first) {
+    margin-inline-start: max(0px, 24px - var(--ads-input-icon-size) - var(--ads-input-gap));
   }
 
   .ads-input-password-toggle:hover:not(:disabled) {

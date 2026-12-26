@@ -99,6 +99,35 @@
   <div dir="rtl"><InputTextArea data-testid="scroll-rtl" aria-label="Scrolled, right to left" allowClear rows={3} value={LINES} /></div>
 </div>
 
+<!-- A label outside of a one-time code. -->
+<label for="lab-labelled-code">Code from the message</label>
+<InputOTP id="lab-labelled-code" length={4} value="12" />
+
+<!-- Buttons at the end of a field, side by side and alone. -->
+{#snippet unit()}kg{/snippet}
+<div class="narrow" data-testid="buttons">
+  {#each ['small', 'medium', 'large'] as const as size (size)}
+    <InputPassword aria-label="password, {size}" allowClear {size} value="secret" />
+    <InputSearch aria-label="search, {size}" allowClear {size} value="words" />
+  {/each}
+  <InputPassword aria-label="password alone" value="secret" />
+  <Input aria-label="clear alone" allowClear value="words" />
+  <InputTextArea aria-label="area clear" allowClear value="words" />
+  <InputPassword aria-label="password after a text" allowClear suffix={unit} value="secret" />
+  <InputSearch aria-label="search after a text" allowClear suffix={unit} value="words" />
+  <div dir="rtl"><InputPassword aria-label="password, right to left" allowClear value="secret" /></div>
+</div>
+
+<!-- Underlined fields between addons, in every size and state. -->
+<div class="narrow" data-testid="underlined-addons">
+  <Input aria-label="underlined plain" variant="underlined" value="text" />
+  {#each ['small', 'medium', 'large'] as const as size (size)}
+    <Input aria-label="underlined {size}" variant="underlined" {size} addonBefore="https://" addonAfter=".com" value="text" />
+  {/each}
+  <Input aria-label="underlined error" variant="underlined" status="error" addonBefore="https://" addonAfter=".com" value="text" />
+  <Input aria-label="underlined disabled" variant="underlined" disabled addonBefore="https://" addonAfter=".com" value="text" />
+</div>
+
 <!-- Last on the page, higher than the window: the page itself scrolls around it. -->
 <div class="narrow"><InputTextArea data-testid="grown-on-page" aria-label="Grown on the page" autoSize value={[LINES, LINES, LINES].join('\n')} /></div>
 

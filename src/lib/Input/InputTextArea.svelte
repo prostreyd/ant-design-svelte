@@ -90,7 +90,7 @@
   });
 
   const counting = $derived(resolveCount(showCount, count, maxlength));
-  const overLimit = $derived(counting.show && isOverLimit(counting, text));
+  const overLimit = $derived(isOverLimit(counting, text));
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(text !== '' && !disabled && !readonly);
   const invalid = $derived(resolved.status === 'error' || overLimit);

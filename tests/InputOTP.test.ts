@@ -724,6 +724,72 @@ describe('InputOTP', () => {
     title.remove();
   });
 
+  it('label for: a click puts the focus in the first empty cell, or in the last one of a full code', async () => {
+    const user = userEvent.setup();
+    const label = document.createElement('label');
+    label.htmlFor = 'otp';
+    label.innerHTML = 'Code <a href="#help">help</a>';
+    const other = document.createElement('label');
+    other.htmlFor = 'other';
+    other.textContent = 'Other';
+    const { rerender } = render(InputOTP, { props: { ...named, id: 'otp', length: 3, value: '1' } });
+    document.body.append(label, other);
+    await user.click(label);
+    expect(focused()).toBe(1);
+    cells()[1].blur();
+    await user.click(other);
+    expect(focused()).toBe(-1);
+    // A link inside of the label keeps the click to itself.
+    await user.click(label.querySelector('a')!);
+    expect(focused()).toBe(-1);
+    await rerender({ value: '123' });
+    await user.click(label);
+    expect(focused()).toBe(2);
+    cells()[2].blur();
+    await rerender({ disabled: true });
+    await user.click(label);
+    expect(focused()).toBe(-1);
+    label.remove();
+    other.remove();
+  });
+
+  it('label for: a click that the application prevented moves no focus', async () => {
+    const user = userEvent.setup();
+    const label = document.createElement('label');
+    label.htmlFor = 'otp';
+    label.textContent = 'Code';
+    label.addEventListener('click', (event) => event.preventDefault());
+    render(InputOTP, { props: { ...named, id: 'otp' } });
+    document.body.append(label);
+    await user.click(label);
+    expect(focused()).toBe(-1);
+    label.remove();
+  });
+
+  it('label for: works under an ancestor that stops the click, and a selected text of the label stays selected', async () => {
+    const user = userEvent.setup();
+    const around = document.createElement('div');
+    around.innerHTML = '<label for="otp">Code from the message</label>';
+    around.addEventListener('click', (event) => event.stopPropagation());
+    const label = around.querySelector('label')!;
+    render(InputOTP, { props: { ...named, id: 'otp' } });
+    document.body.append(around);
+    await user.click(label);
+    expect(focused()).toBe(0);
+    cells()[0].blur();
+    getSelection()!.selectAllChildren(label);
+    await fireEvent.click(label);
+    expect(focused()).toBe(-1);
+    expect(getSelection()!.toString()).toBe('Code from the message');
+    // A text selected somewhere else on the page does not matter.
+    getSelection()!.selectAllChildren(document.body.appendChild(document.createElement('p')).appendChild(document.createTextNode('Elsewhere')).parentElement!);
+    await fireEvent.click(label);
+    expect(focused()).toBe(0);
+    getSelection()!.removeAllRanges();
+    document.querySelector('body > p')!.remove();
+    around.remove();
+  });
+
   it('reactivity: changing size, variant, status and disabled re-renders every cell', async () => {
     const { rerender } = render(InputOTP, { props: { ...named, length: 2 } });
     await rerender({ size: 'small', variant: 'underlined', status: 'warning', disabled: true });

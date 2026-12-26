@@ -270,6 +270,16 @@ describe('InputTextArea', () => {
     expect(part('count')).toBeNull();
   });
 
+  it('count.max: without a visible count a text past the limit makes the field invalid too', async () => {
+    const user = userEvent.setup();
+    render(InputTextArea, { props: { ...named, count: { max: 2 } } });
+    await user.type(area(), 'ab');
+    expect(area()).not.toHaveAttribute('aria-invalid');
+    await user.type(area(), 'c');
+    expect(area()).toHaveAttribute('aria-invalid', 'true');
+    expect(part('count')).toBeNull();
+  });
+
   it('count.exceedFormatter: cuts the text past the limit; with IME only when the composition ends', async () => {
     const user = userEvent.setup();
     const exceedFormatter = (value: string, { max }: { max: number }) => [...value].slice(0, max).join('');
