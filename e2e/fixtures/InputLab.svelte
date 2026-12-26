@@ -5,6 +5,9 @@
   const LONG = 'A very long text that does not fit in the field of any phone and goes on and on';
   const HINT = 'First line\nSecond line\nThird line';
   const LINES = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
+  // Wraps into one more line beside a clear button.
+  const WRAPPED = 'aaaaaaa bbbbbbb ccccccc';
+  let changed = $state(false);
 </script>
 
 {#snippet longIcon()}{LONG}{/snippet}
@@ -75,6 +78,10 @@
   <InputSearch aria-label="compact search" addonBefore="www." enterButton status="error" />
   <Input aria-label="under the search" />
 </SpaceCompact>
+<SpaceCompact vertical data-testid="search-compact-plain">
+  <InputSearch aria-label="plain compact search" addonBefore="www." enterButton />
+  <Input aria-label="under the search" />
+</SpaceCompact>
 
 <!-- The same three lines as the hint of an empty field and as its text. -->
 {#each ['small', 'medium', 'large'] as const as size (size)}
@@ -85,6 +92,22 @@
 {/each}
 
 <div class="narrow"><InputTextArea data-testid="one-line" aria-label="One line" autoSize /></div>
+
+<!-- Styles of the application that the measurement of the height has to leave alone. -->
+<div class="narrow" style="--room: 20px">
+  <InputTextArea data-testid="own-padding" aria-label="Own padding" autoSize styles={{ textarea: { padding: 'var(--room)' } }} />
+  <InputTextArea data-testid="own-flex" aria-label="Own flex" autoSize showCount styles={{ textarea: { flex: '1 1 auto' } }} />
+  <InputTextArea data-testid="own-height" aria-label="Own height" autoSize styles={{ textarea: { height: '100px' } }} />
+</div>
+
+<!-- The hint and the clear button of a field that is there already change. -->
+<button type="button" data-testid="change-fields" onclick={() => (changed = !changed)}>Change the fields</button>
+<div style="width: 200px">
+  <InputTextArea data-testid="later-hint" aria-label="Later hint" autoSize placeholder={changed ? HINT : 'First line'} />
+  <InputTextArea data-testid="later-hint-same" aria-label="Later hint, from the start" autoSize placeholder={HINT} />
+  <InputTextArea data-testid="later-clear" aria-label="Later clear button" autoSize allowClear={changed} value={WRAPPED} />
+  <InputTextArea data-testid="later-clear-same" aria-label="Later clear button, from the start" autoSize allowClear value={WRAPPED} />
+</div>
 
 <!-- Text areas whose text is higher than they are: the scrollbar takes its place at the end of the box. -->
 <div class="narrow">

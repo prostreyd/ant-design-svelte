@@ -52,6 +52,8 @@
   let cells: Array<ReturnType<typeof Input> | undefined> = $state([]);
   // Whether an IME composition is open in a cell: its text is taken when the composition ends.
   let composing = false;
+  // The cell that took the focus last.
+  let used = 0;
 
   // A bad length is a mistake while developing; a production build falls back to the default.
   const count = $derived.by(() => {
@@ -193,9 +195,15 @@
   // A cell past the first empty one cannot be filled (the text has no gaps): focus goes to the first empty cell. Such a cell is
   // no Tab stop either, or Tab would come back from it and never leave the group.
   function handleFocus(index: number, event: FocusEvent): void {
+    used = index;
     if (index > lastOpen) focusCell(lastOpen);
     else (event.currentTarget as HTMLInputElement).select();
   }
+
+  // The same for a code that gets shorter around the cell in use: an application empties a wrong one.
+  $effect(() => {
+    if (used > lastOpen) focusCell(lastOpen);
+  });
 
   // The browser puts the caret where the mouse button is released, after `click` handlers too in some browsers: the character stays
   // selected only when that is prevented. The other buttons keep their own work (the middle one pastes on Linux), and a mouse
@@ -205,6 +213,11 @@
     if (event.button !== 0 || !cell.matches(':focus')) return;
     event.preventDefault();
     cell.select();
+  }
+
+  // The selected character would be dragged as a text: moved into another cell, it changes the code.
+  function handleDragstart(event: DragEvent): void {
+    event.preventDefault();
   }
 
   // A group is not labelable: a click on its `<label for>` would do nothing. It is heard on the label itself, so that a
@@ -271,6 +284,7 @@
       onpaste={(event) => handlePaste(index, event)}
       onfocus={(event) => handleFocus(index, event)}
       onmouseup={handleMouseup}
+      ondragstart={handleDragstart}
       oncompositionstart={() => (composing = true)}
       oncompositionend={(event) => handleCompositionEnd(index, event)}
     />

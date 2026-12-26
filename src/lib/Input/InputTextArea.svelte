@@ -122,7 +122,7 @@
 
   /**
    * `autoSize`: sets the height to that of the content, within `minRows` and `maxRows` lines of the current
-   * line height. It is measured with the height released, then written back.
+   * line height. It is measured with the height released, then the whole style is written back.
    */
   function fit(): void {
     const element = area;
@@ -140,16 +140,15 @@
     const minHeight = box.style.minHeight;
     box.style.minHeight = `${box.offsetHeight + 1}px`;
     element.style.height = 'auto';
+    // A flexible textarea would fill the held box, and be a pixel higher each time.
+    element.style.flex = 'none';
     let height: number;
     if (element.value === '') {
       // Safari leaves the bottom padding out of the height of a placeholder: every browser measures it without the padding, and
       // without the least height, which would hide that the padding is gone.
-      const { paddingBottom: ownPadding, minHeight: ownLeast } = element.style;
       element.style.paddingBottom = '0px';
       element.style.minHeight = '0px';
       height = element.scrollHeight + paddingBottom;
-      element.style.paddingBottom = ownPadding;
-      element.style.minHeight = ownLeast;
     } else {
       height = element.scrollHeight;
     }
@@ -160,14 +159,16 @@
       height = maxRows * line + padding;
       scroll = true;
     }
-    element.style.height = `${height}px`;
-    box.style.minHeight = minHeight;
     fitted = { height, scroll };
+    // The whole style, not property by property: a shorthand with a variable (`padding: var(--p)`) cannot be read in parts, and
+    // the template writes nothing when the text of the style is the same as before.
+    element.style.cssText = areaStyle!;
+    box.style.minHeight = minHeight;
   }
 
-  // The height follows the text, the options and the size.
+  // The height follows the text, the options, the size, the hint of an empty field and the room that the clear button takes.
   $effect(() => {
-    void [text, autoSize, resolved.size, resolved.variant];
+    void [text, autoSize, resolved.size, resolved.variant, rest.placeholder, allowClear];
     void tick().then(fit);
   });
 

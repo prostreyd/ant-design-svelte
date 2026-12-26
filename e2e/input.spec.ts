@@ -465,6 +465,21 @@ test.describe('Input behavior in a real browser', () => {
     await expect(cells.nth(1)).toHaveValue('9');
   });
 
+  test('one-time code: a character dragged to another cell stays where it is', async ({ page }) => {
+    const cells = page.getByTestId('otp').getByRole('textbox');
+    await cells.first().click();
+    await page.keyboard.type('195');
+    const [from, to] = [(await cells.nth(0).boundingBox())!, (await cells.nth(1).boundingBox())!];
+    // The press on the selected character is what starts a drag.
+    await cells.first().click();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await cells.evaluateAll((all) => all.map((cell) => (cell as HTMLInputElement).value))).toEqual(['1', '9', '5', '']);
+  });
+
   test('one-time code: Tab leaves an unfinished code forwards and backwards', async ({ page }) => {
     // WebKit leaves buttons out of the Tab order: the stops around the group are fields.
     const cells = page.getByTestId('otp').getByRole('textbox');
@@ -1021,8 +1036,9 @@ test.describe('Input with little room', () => {
     }
   });
 
-  test('a search field with an addon and a status keeps its bottom line over the field under it in a compact block', async ({ page }) => {
-    const over = await page.getByTestId('search-compact').evaluate((block) => {
+  /** Whether the addon and the field of a search field lie over the top line of the field under them. */
+  const overTheFieldUnder = (compact: Locator) =>
+    compact.evaluate((block) => {
       block.scrollIntoView({ block: 'center' });
       const under = block.querySelector('[aria-label="under the search"]')!.closest('.ads-input')!.getBoundingClientRect();
       const at = (part: string) => {
@@ -1031,7 +1047,21 @@ test.describe('Input with little room', () => {
       };
       return [at('.ads-input-addon'), at('.ads-input')];
     });
-    expect(over).toEqual([true, true]);
+
+  test('a search field with an addon and a status keeps its bottom line over the field under it in a compact block', async ({ page }) => {
+    expect(await overTheFieldUnder(page.getByTestId('search-compact'))).toEqual([true, true]);
+  });
+
+  test('a search field with an addon lies over the field under it in a compact block under the pointer and in focus', async ({ page }) => {
+    const block = page.getByTestId('search-compact-plain');
+    const field = block.getByLabel('plain compact search');
+    await page.mouse.move(0, 0);
+    expect(await overTheFieldUnder(block)).toEqual([false, false]);
+    await field.hover();
+    expect(await overTheFieldUnder(block)).toEqual([true, true]);
+    await page.mouse.move(0, 0);
+    await field.focus();
+    expect(await overTheFieldUnder(block)).toEqual([true, true]);
   });
 
   test('a disabled search field and its button have one line between them', async ({ page }) => {
@@ -1170,4 +1200,37 @@ test('InputTextArea autoSize: an empty field is as high as its placeholder, and 
   // The measurement does not write the value: that would drop the history of the browser.
   await page.keyboard.press('ControlOrMeta+z');
   await expect(area).toHaveValue(/^w/);
+});
+
+test('InputTextArea autoSize: the measurement leaves the padding, the flex and the height of the application alone', async ({ page }) => {
+  await page.goto('/#input');
+  for (const [id, height] of [['own-padding', 62], ['own-flex', 30], ['own-height', 100]] as const) {
+    const area = page.getByTestId(id);
+    const seen: number[] = [];
+    const look = async () => {
+      // Two frames: the height is measured after the edit.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      seen.push(await area.evaluate((element) => element.offsetHeight));
+    };
+    await look();
+    await area.click();
+    for (const key of ['a', 'b', 'Backspace', 'Backspace', 'c']) {
+      await page.keyboard.press(key);
+      await look();
+    }
+    expect(seen, id).toEqual(Array(6).fill(height));
+  }
+});
+
+test('InputTextArea autoSize: another hint and a clear button that comes later measure the height again', async ({ page }) => {
+  await page.goto('/#input');
+  const height = (id: string) => page.getByTestId(id).evaluate((element) => element.offsetHeight);
+  for (const id of ['later-hint', 'later-clear']) await expect.poll(() => height(id)).toBe(30);
+  const wanted = [await height('later-hint-same'), await height('later-clear-same')];
+  expect(wanted).toEqual([74, 52]);
+  const button = page.getByTestId('change-fields');
+  await button.click();
+  await expect.poll(async () => [await height('later-hint'), await height('later-clear')]).toEqual(wanted);
+  await button.click();
+  await expect.poll(async () => [await height('later-hint'), await height('later-clear')]).toEqual([30, 30]);
 });

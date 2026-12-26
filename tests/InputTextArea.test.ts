@@ -530,6 +530,17 @@ describe('InputTextArea', () => {
     expect([area().style.paddingBottom, area().style.minHeight]).toEqual(['10px', '50px']);
   });
 
+  it('autoSize: the height of the consumer stays after an edit that does not change the measured height', async () => {
+    stubLayout();
+    const user = userEvent.setup();
+    render(InputTextArea, { props: { ...named, autoSize: true, styles: { textarea: { ...lineStyles.textarea, height: '100px' } } } });
+    await settled('100px');
+    await user.type(area(), 'ab');
+    await tick();
+    await tick();
+    expect(heightOf()).toBe('100px');
+  });
+
   it('autoSize: minRows is the least height', async () => {
     stubLayout();
     render(InputTextArea, { props: { ...named, autoSize: { minRows: 4 }, styles: lineStyles } });

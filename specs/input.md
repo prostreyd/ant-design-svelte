@@ -134,7 +134,7 @@ textarea). Extra:
 
 | Prop | Svelte type | Default | Contract |
 |---|---|---|---|
-| `autoSize` | `boolean \| { minRows?: number; maxRows?: number }` | `false` | The height follows the content: set to the measured content height after every change of the value, of the width (`ResizeObserver`) and of the font load, clamped to `minRows` and `maxRows` lines of the current line height. With a `maxRows` the field then scrolls. It replaces manual resizing (`resize: none` while on). `true` has no clamp. An empty field is as high as its placeholder, and the box keeps its height while it is measured, so nothing around the field scrolls (2026-12-26; the first shows in Safari only, the second needs a long text in a scrolled place: none of the five ways looks at the surroundings). |
+| `autoSize` | `boolean \| { minRows?: number; maxRows?: number }` | `false` | The height follows the content: set to the measured content height after every change of the value, of the width (`ResizeObserver`) and of the font load, clamped to `minRows` and `maxRows` lines of the current line height. With a `maxRows` the field then scrolls. It replaces manual resizing (`resize: none` while on). `true` has no clamp. An empty field is as high as its placeholder, and the box keeps its height while it is measured, so nothing around the field scrolls (2026-12-26; the first shows in Safari only, the second needs a long text in a scrolled place: none of the five ways looks at the surroundings). A change of the placeholder and of `allowClear` measures again too, and the measurement gives the styles of the consumer back whole: a `padding` with a variable, a `flex`, a `height` (2026-12-26; a pair of `autoSize` with `styles.textarea`, and a transition of the two props, would have found it). |
 
 ## API: InputPassword
 
@@ -198,6 +198,13 @@ looked at a full code only).
 **A refused character** (2026-12-26): when a function binding keeps the old text, the focus stays in the cell, selected, so the next
 character is typed into the same place. A parent that writes the code in capitals (or a full-width digit as a plain one) and so keeps the
 text when the same letter is typed again has not refused it: the focus moves on. As in `Input`, `oninput` tells of the attempt.
+
+**A code emptied by the application** (2026-12-26): when the text gets shorter around the cell in use (a wrong code is cleared, at once or
+after the answer of a server), the focus goes to the first empty cell. It never comes from outside of the group. Before, it stayed in
+the last cell of an empty code (a state transition of the value under the focus would have found it).
+
+**No dragging** (2026-12-26): the selected character of a cell cannot be dragged. Moved into another cell as a text, it changed the
+code: 195 became 915 (a use case, a press that slides to the next cell, would have found it). Copying works as before.
 (State transitions: the test of a refusal looked at the text, not at the focus and the next key.)
 
 **A click on a cell** (2026-12-26) selects its character on every click: the selection is made when the mouse button is released, and

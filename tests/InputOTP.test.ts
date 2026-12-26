@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import InputOTP from '../src/lib/Input/InputOTP.svelte';
 import FieldHarness from './fixtures/FieldHarness.svelte';
@@ -151,6 +151,44 @@ describe('InputOTP', () => {
     await user.keyboard('axc');
     expect(parentValue()).toBe('AXCD');
     expect(focused()).toBe(3);
+  });
+
+  it('value: a function binding that writes a full-width digit as a plain one moves the focus on, also for the same digit', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: (next: string) => next.normalize('NFKC'), initial: '1234', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('１９');
+    expect(parentValue()).toBe('1934');
+    expect(focused()).toBe(2);
+  });
+
+  it('value: a code that the parent empties while a cell is in use gives the focus to the first cell, at once or later', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: (next: string) => (next.length === 4 ? '' : next), ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('1234');
+    expect(parentValue()).toBe('');
+    await vi.waitFor(() => expect(focused()).toBe(0));
+    await user.keyboard('56');
+    expect(values()).toEqual(['5', '6', '', '']);
+    expect(focused()).toBe(2);
+    // Not by an edit: the answer of a server, for example.
+    await fireEvent.click(screen.getByTestId('parent-reset'));
+    await vi.waitFor(() => expect(focused()).toBe(0));
+  });
+
+  it('value: a code that the parent empties does not take the focus from another place, nor from a cell that stays open', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, initial: '12', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await fireEvent.click(screen.getByTestId('parent-set'));
+    await tick();
+    expect(focused()).toBe(0);
+    screen.getByTestId('parent-reset').focus();
+    await fireEvent.click(screen.getByTestId('parent-reset'));
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(screen.getByTestId('parent-reset'));
   });
 
   // --- Typing ---
@@ -853,6 +891,11 @@ describe('InputOTP', () => {
     expect([selection(first), selection(second)]).toEqual(['', '']);
     expect(await fireEvent.mouseUp(first)).toBe(false);
     expect([selection(first), selection(second)]).toEqual(['1', '']);
+  });
+
+  it('mouse: the character of a cell cannot be dragged away', async () => {
+    render(InputOTP, { props: { ...named, value: '12' } });
+    expect(await fireEvent.dragStart(cells()[0])).toBe(false);
   });
 
   it('a11y: aria-required, as a required Form.Item gives it, is on the cells: a group cannot be required', async () => {
