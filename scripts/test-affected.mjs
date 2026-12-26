@@ -18,7 +18,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtForBase } from './affected/build.mjs';
-import { planFor, runsDocs, runsLibrary } from './affected/plan.mjs';
+import { changedTexts, planFor, runsDocs, runsLibrary, TEXTS } from './affected/plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The base path of the published site: CI builds and checks it under this one.
@@ -37,17 +37,18 @@ function git(...params) {
 }
 
 function changedFiles() {
-  const given = option('files');
-  if (given) return { base: 'the list given', files: given.split(',') };
   const base = option('base') ?? (git('rev-parse', '--verify', '--quiet', 'origin/main') ? 'origin/main' : 'main');
   const mergeBase = git('merge-base', 'HEAD', base) ?? base;
+  const texts = existsSync(join(root, TEXTS)) ? changedTexts(git('show', `${mergeBase}:${TEXTS}`), readFileSync(join(root, TEXTS), 'utf8').trim()) : null;
+  const given = option('files');
+  if (given) return { base: 'the list given', files: given.split(','), texts };
   const lists = [
     git('diff', '--name-only', `${mergeBase}..HEAD`),
     git('diff', '--name-only'),
     git('diff', '--name-only', '--cached'),
     git('ls-files', '--others', '--exclude-standard')
   ];
-  return { base, files: lists.flatMap((list) => (list ? list.split('\n') : [])) };
+  return { base, texts, files: lists.flatMap((list) => (list ? list.split('\n') : [])) };
 }
 
 function newestSourceTime() {
@@ -68,9 +69,9 @@ const buildIsFresh = () => {
   return existsSync(index) && statSync(index).mtimeMs > newestSourceTime() && builtForBase(readFileSync(index, 'utf8'), BASE_PATH);
 };
 
-const { base, files } = changedFiles();
+const { base, files, texts } = changedFiles();
 const engines = args.has('--quick') ? ['chromium'] : ['chromium', 'firefox', 'webkit'];
-const plan = planFor(files, { root, engines, all: args.has('--all') });
+const plan = planFor(files, { root, engines, texts, all: args.has('--all') });
 
 // ---- the plan, printed
 const lines = [];

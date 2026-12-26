@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { builtForBase } from '../scripts/affected/build.mjs';
-import { componentFolders, importers, planFor, reachedBy, runsDocs, runsLibrary } from '../scripts/affected/plan.mjs';
+import { changedTexts, componentFolders, importers, planFor, reachedBy, runsDocs, runsLibrary } from '../scripts/affected/plan.mjs';
 
 let root = '';
 const put = (path: string, text = '') => {
@@ -210,6 +210,48 @@ describe('a change on the site', () => {
     const result = plan(['src/lib/Select/types.ts', 'docs/src/docs/styles/site.css']);
     expect(result.docs.all).toBe(true);
     expect(result.lib.specs).toContain('e2e/select.spec.ts');
+  });
+});
+
+describe('a change of the texts of the site', () => {
+  const TEXTS = 'docs/src/docs/i18n/strings.ts';
+  const file = (lines: string[]) => ['export const strings = {', ...lines, '} as const;'].join('\n');
+  const old = file(['  "in.a3": { en: "Clear" },', '  "nav.home": { en: "Home" },']);
+
+  beforeAll(() => {
+    put('docs/src/routes/[[lang=lang]]/components/input/+page.svelte', '<T k="in.a3" /><T k="shared.note" />');
+    put('docs/src/routes/[[lang=lang]]/components/select/+page.svelte', "{t('shared.note')}");
+    put('docs/src/docs/components/SiteHeader.svelte', "{t('nav.home')}");
+  });
+
+  it('the keys that changed, were added or were removed', () => {
+    expect(changedTexts(old, file(['  "in.a3": { en: "Clear it" },', '  "nav.home": { en: "Home" },']))).toEqual(['in.a3']);
+    expect(changedTexts(old, file(['  "in.a3": { en: "Clear" },', '  "nav.home": { en: "Home" },', '  "in.a4": { en: "New" }']))).toEqual(['in.a4']);
+    expect(changedTexts(old, file(['  "in.a3": { en: "Clear" }']))).toEqual(['nav.home']);
+  });
+
+  it('no list when something else than a text changed, when nothing did, or when there is no older version', () => {
+    expect(changedTexts(old, old.replace('as const', ''))).toBeNull();
+    expect(changedTexts(old, old)).toBeNull();
+    expect(changedTexts(null, old)).toBeNull();
+  });
+
+  it('a text of one page: that page, not the whole site', () => {
+    const result = plan([TEXTS], { texts: ['in.a3'] });
+    expect(result.docs.all).toBe(false);
+    expect(result.docs.filters).toEqual(['Input page|components/input/ has no']);
+    expect(runsLibrary(result)).toBe(false);
+  });
+
+  it('a text of two pages: both of them', () => {
+    expect(plan([TEXTS], { texts: ['shared.note'] }).docs.filters).toEqual(['Input page|components/input/ has no', 'Select page|components/select/ has no']);
+  });
+
+  it.each([
+    ['a text of a shared part', ['in.a3', 'nav.home']],
+    ['a text whose user is not found: its key may be put together', ['in.a3', 'faq.q1']]
+  ])('%s: the whole site', (_name, texts) => {
+    expect(plan([TEXTS], { texts }).docs.all).toBe(true);
   });
 });
 
