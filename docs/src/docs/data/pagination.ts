@@ -125,9 +125,9 @@ export const demos: DemoMeta[] = [
     slug: 'locale',
     title: { en: 'Texts', ru: 'Тексты', zh: '文案' },
     description: {
-      en: '<code>locale</code> replaces the texts and the names that assistive technology reads. English is built in; there is no global setting yet.',
-      ru: '<code>locale</code> заменяет тексты и имена, которые читают вспомогательные технологии. Встроен английский; общей настройки пока нет.',
-      zh: '<code>locale</code> 替换界面文字以及辅助技术读出的名称。内置英文；暂无全局配置。'
+      en: '<code>locale</code> replaces the texts and the names that assistive technology reads. English is built in; the <code>locale</code> of a <code>ConfigProvider</code> sets the language of all components at once.',
+      ru: '<code>locale</code> заменяет тексты и имена, которые читают вспомогательные технологии. Встроен английский; <code>locale</code> у <code>ConfigProvider</code> задаёт язык сразу всех компонентов.',
+      zh: '<code>locale</code> 替换界面文字以及辅助技术读出的名称。内置英文；<code>ConfigProvider</code> 的 <code>locale</code> 可一次设置所有组件的语言。'
     },
     wide: true
   },

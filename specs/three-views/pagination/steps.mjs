@@ -252,5 +252,39 @@ own2('classNames', (v) => P(`total={50} classNames={${v} as never}`), { values: 
 own2('styles', (v) => P(`total={50} styles={${v} as never}`), { values: ["{ item: { 'font-size': '28px' } }", '{}'], attacks: 'large-font, wrong-value', live: ["{ root: { opacity: '0.5' } }", 'undefined'] });
 own2('style', (v) => P(`total={50} style={${v}}`), STYLE);
 
+// The marks at the end of the words (H harm, F how often, S silent or loud, R how easy to repeat) stand for the place.
+/** Loads the page again with its scripts held, does something in the example, lets the scripts come and waits until the example works. */
+const early = async ({ page, section }, act) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
+  await page.reload({ waitUntil: 'commit' });
+  await section.locator('.demo-pre').scrollIntoViewIfNeeded();
+  await act();
+  release();
+  await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+  await page.waitForLoadState('networkidle');
+  await section.evaluate((one) => one.setAttribute('data-three-views-current', ''));
+  await section.scrollIntoViewIfNeeded();
+  await section.locator('[data-interactive]').first().waitFor({ state: 'attached' });
+  await pause(section);
+};
+add('simple-early', 'edge [rapid]', ['simple', 'simple (prop)'], 'Type 4 into the field before the scripts of the page have come, then press Enter (H2 F2 S2 R2)', '4 stays in the field; then the page is 4', look('simple', async ({ demo, page, section }) => {
+  const field = demo.locator('input').first();
+  await early({ page, section }, () => field.fill('4'));
+  same(await field.inputValue(), '4');
+  await field.press('Enter');
+  await pause(demo);
+  same([await field.inputValue(), await demo.getByRole('status').innerText()], ['4', 'Page 4']);
+}));
+add('jumper-early', 'edge [rapid]', ['jumper', 'showQuickJumper (prop)'], 'Type 3 into the field before the scripts of the page have come, then press Enter (H2 F2 S2 R2)', '3 stays in the field; then the page is 3', look('jumper', async ({ demo, page, section }) => {
+  const field = demo.locator('.ads-pagination-quick-jumper input').first();
+  await early({ page, section }, async () => { await field.click(); await page.keyboard.type('3'); });
+  same(await field.inputValue(), '3');
+  await field.press('Enter');
+  await pause(demo);
+  same(await demo.getByRole('status').first().innerText(), 'Page 3');
+}, ['768-light', '1440-dark']));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

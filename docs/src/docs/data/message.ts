@@ -132,9 +132,9 @@ export const demos: DemoMeta[] = [
     slug: 'host',
     title: { en: 'MessageHost', ru: 'MessageHost', zh: 'MessageHost 宿主' },
     description: {
-      en: '<code>&lt;MessageHost&gt;</code> draws the messages where you put it. Its props are settings and win over <code>message.config()</code>; without one the library makes its own layer. Only one host is active at a time. <code>labels</code> is where translations of the hidden type word and of the close button go.',
-      ru: '<code>&lt;MessageHost&gt;</code> рисует сообщения там, где вы его поставили. Его пропсы — это настройки, они важнее <code>message.config()</code>; без него библиотека создаёт свой слой. Активен только один хост. В <code>labels</code> кладут переводы скрытого слова вида и кнопки закрытия.',
-      zh: '<code>&lt;MessageHost&gt;</code> 在你放置它的位置渲染消息。它的 props 就是设置，优先于 <code>message.config()</code>；没有它时库会自己创建浮层。同一时间只有一个宿主生效。<code>labels</code> 用于放置隐藏的类型词和关闭按钮的翻译。'
+      en: '<code>&lt;MessageHost&gt;</code> draws the messages where you put it. Its props are settings and win over <code>message.config()</code>; without one the library makes its own layer. Only one host is active at a time. <code>labels</code> replaces the hidden type word and the name of the close button; the <code>locale</code> of a <code>ConfigProvider</code> translates them.',
+      ru: '<code>&lt;MessageHost&gt;</code> рисует сообщения там, где вы его поставили. Его пропсы — это настройки, они важнее <code>message.config()</code>; без него библиотека создаёт свой слой. Активен только один хост. <code>labels</code> заменяет скрытое слово вида и имя кнопки закрытия; переводит их <code>locale</code> у <code>ConfigProvider</code>.',
+      zh: '<code>&lt;MessageHost&gt;</code> 在你放置它的位置渲染消息。它的 props 就是设置，优先于 <code>message.config()</code>；没有它时库会自己创建浮层。同一时间只有一个宿主生效。<code>labels</code> 用于替换隐藏的类型词和关闭按钮的名称；它们的翻译来自 <code>ConfigProvider</code> 的 <code>locale</code>。'
     }
   },
   {
@@ -309,7 +309,7 @@ export const settingRows: ApiRow[] = [
   },
   {
     name: 'labels',
-    description: options('The word a screen reader hears before the text (<code>info</code>, <code>success</code>, <code>error</code>, <code>warning</code>, <code>loading</code>: "Error: Upload failed") and the name of the close button (<code>close</code>). Pass a translation; an empty string removes a type word.', 'Слово, которое слышит скринридер перед текстом (<code>info</code>, <code>success</code>, <code>error</code>, <code>warning</code>, <code>loading</code>: «Error: Upload failed») и имя кнопки закрытия (<code>close</code>). Передайте перевод; пустая строка убирает слово вида.', '屏幕阅读器在文字之前听到的词（<code>info</code>、<code>success</code>、<code>error</code>、<code>warning</code>、<code>loading</code>，例如 "Error: Upload failed"）以及关闭按钮的名称（<code>close</code>）。请传入翻译；空字符串会去掉类型词。'),
+    description: options('The word a screen reader hears before the text (<code>info</code>, <code>success</code>, <code>error</code>, <code>warning</code>, <code>loading</code>: "Error: Upload failed") and the name of the close button (<code>close</code>). They follow the <code>locale</code> of a <code>ConfigProvider</code>; a word given here wins, and an empty string removes a type word.', 'Слово, которое слышит скринридер перед текстом (<code>info</code>, <code>success</code>, <code>error</code>, <code>warning</code>, <code>loading</code>: «Error: Upload failed») и имя кнопки закрытия (<code>close</code>). Они следуют <code>locale</code> у <code>ConfigProvider</code>; слово, заданное здесь, важнее, а пустая строка убирает слово вида.', '屏幕阅读器在文字之前听到的词（<code>info</code>、<code>success</code>、<code>error</code>、<code>warning</code>、<code>loading</code>，例如 "Error: Upload failed"）以及关闭按钮的名称（<code>close</code>）。它们跟随 <code>ConfigProvider</code> 的 <code>locale</code>；此处给出的词优先，空字符串会去掉类型词。'),
     type: "Partial<Record<'info' | 'success' | 'error' | 'warning' | 'loading' | 'close', string>>",
     default: "'Info', 'Success', 'Error', 'Warning', 'Loading', 'Close'"
   },

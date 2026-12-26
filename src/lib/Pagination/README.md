@@ -84,7 +84,8 @@ a very long total can still be wider. `responsive` makes it small below 576 px.
 The root is a `nav` named "Pagination" (give two on one page different `aria-label`s). Every control is a native `button` or your
 link, in the order of reading; Enter and Space press a button. The names are "Page 3", "Previous Page", "Next 5 Pages" and so on,
 the current page has `aria-current="page"`. When the control you pressed goes away or becomes disabled, focus moves to the current
-page. `locale` replaces every text and name.
+page. `locale` replaces every text and name; the `locale` of a [`ConfigProvider`](../ConfigProvider/README.md) above does it
+for all components at once.
 
 ## Props
 
@@ -95,7 +96,7 @@ See the page of the Pagination on the documentation site for the table of props,
 
 A real screen reader other than Orca (NVDA, JAWS, VoiceOver, a phone), a real touch device, a real input method and a real Safari.
 Orca does not say that the page changed at the moment of a press that leaves focus where it is, nor after an arrow key in the
-simple form, nor a value of one character in a field. Not yet: a snippet of your own for the size changer, global settings and an
-unknown `total`.
+simple form, nor a value of one character in a field. Not yet: a snippet of your own for the size changer and an unknown
+`total`.
 
 API inspired by Ant Design (MIT). The implementation is original for Svelte.

@@ -273,5 +273,35 @@ add('v-button-title-usual', 'typical', ['title (button)'], 'A button with a `tit
 own('v-group-value-texts', 'value (group)', 'empty, only-spaces, long-text, rtl', 'Texts that no option has', 'none is chosen', code(["''", "'   '", 'LONG', HEBREW].map((v) => G(`value={${v}}`)).join('|||')));
 own('v-group-value-numbers', 'value (group)', 'zero, negative, huge', '0, -5 and 1000000', 'none is chosen', code(['0', '-5', '1000000'].map((v) => G(`value={${v} as never}`)).join('|||')));
 
+// The marks at the end of the words (H harm, F how often, S silent or loud, R how easy to repeat) stand for the place.
+/** Loads the page again with its scripts held, does something in the example, lets the scripts come and waits until the example works. */
+const early = async ({ page, section }, act) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
+  await page.reload({ waitUntil: 'commit' });
+  await section.locator('.demo-pre').scrollIntoViewIfNeeded();
+  await act();
+  release();
+  await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+  await page.waitForLoadState('networkidle');
+  await section.evaluate((one) => one.setAttribute('data-three-views-current', ''));
+  await section.scrollIntoViewIfNeeded();
+  await section.locator('[data-interactive]').first().waitFor({ state: 'attached' });
+  await pause(section);
+};
+add('group-early', 'edge [rapid]', ['group', 'value (group)', 'onchange (group)'], 'Press Pear before the scripts of the page have come (H1 F2 S1 R2)', 'Pear stays chosen, alone, and the lines under the group name it', look('group', async ({ demo, page, section }) => {
+  await early({ page, section }, () => demo.getByText('Pear', { exact: true }).click());
+  same(await demo.locator('input').evaluateAll((all) => all.map((one) => one.checked)), [false, true, false]);
+  same(await demo.locator('.stack > span').allInnerTexts(), ['The value is Pear', 'onchange(Pear)']);
+}));
+add('button-early', 'edge [rapid]', ['button', 'value (group)'], 'Press the second button before the scripts of the page have come (H1 F2 S1 R2)', 'it stays chosen and is drawn as chosen, the first one is not', look('button', async ({ demo, page, section }) => {
+  const group = demo.locator('.ads-radio-group').first();
+  const at = await group.locator('input').evaluateAll((all) => all.findIndex((one) => !one.checked && !one.disabled));
+  await early({ page, section }, () => group.locator('label').nth(at).click());
+  same(await group.locator('input').evaluateAll((all) => all.map((one, i) => (one.checked ? i : -1)).filter((i) => i >= 0)), [at]);
+  same(await group.locator('label').evaluateAll((all) => all.map((one, i) => (/-checked/.test(one.className) ? i : -1)).filter((i) => i >= 0)), [at]);
+}));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

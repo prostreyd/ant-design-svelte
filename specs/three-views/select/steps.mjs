@@ -69,7 +69,7 @@ const look = (block, run = async () => {}, views = TWO) => ({
 });
 
 const svelte = (markup, script = '') => `<script lang="ts">
-  import { Button, Select, SelectOption, SelectOptGroup, SpaceCompact, Input } from 'svelte-ant-design';
+  import { Button, Form, FormItem, Select, SelectOption, SelectOptGroup, SpaceCompact, Input } from 'svelte-ant-design';
   const LONG = 'A very long text that does not fit in the field of any phone and goes on';
   const FRUIT = ['Apple', 'Banana', 'Cherry'];
 ${script}</script>
@@ -365,6 +365,203 @@ add('layout', 'edge [long-text, rtl]', ['value (api)', 'mode (api)'], 'In a crow
     <SpaceCompact block><Select aria-label="F" options={FRUIT} value="Apple" style="width: 40%" /><Input aria-label="F" value="a" /></SpaceCompact>
     <div>Text <Select aria-label="F" style="width: 90px" options={FRUIT} value="Banana" /> and <Button>Go</Button></div>
   </div>`).join('\n')));
+
+// ---- Faults of real use, one scenario each. The marks at the end of the words (H harm, F how often, S silent or loud, R how easy to repeat) stand for the place. ----
+/** Loads the page again with its scripts held, does something in the example, lets the scripts come and waits until the example works. */
+const early = async ({ page, section }, act) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
+  await page.reload({ waitUntil: 'commit' });
+  await section.locator('.demo-pre').scrollIntoViewIfNeeded();
+  await act();
+  release();
+  await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
+  await page.waitForLoadState('networkidle');
+  await section.evaluate((one) => one.setAttribute('data-three-views-current', ''));
+  await section.scrollIntoViewIfNeeded();
+  await section.locator('[data-interactive]').first().waitFor({ state: 'attached' });
+  await pause(section, 300);
+};
+/** The highlighted option lies whole in the visible part of the list, and the list on the screen. */
+const seenActive = async (scope) => {
+  const row = await box(popup(scope).locator('.ads-select-option-active'));
+  const list = await box(popup(scope).getByRole('listbox'));
+  must(row.y >= list.y - 1 && row.bottom <= list.bottom + 1, `the highlighted option (${Math.round(row.y)} to ${Math.round(row.bottom)}) is out of the list (${Math.round(list.y)} to ${Math.round(list.bottom)})`);
+  must(list.y >= -1 && list.bottom <= scope.viewportSize().height + 1, `the list (${Math.round(list.y)} to ${Math.round(list.bottom)}) is past the screen`);
+  return list;
+};
+/** The colors of a small piece of the page, as they are painted: how many there are, and the one in the middle. */
+const painted = async (page, area) => {
+  const png = (await page.screenshot({ clip: area })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const all = context.getImageData(0, 0, image.width, image.height).data;
+    const middle = 4 * (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2));
+    return { shades: new Set(new Uint32Array(all.buffer)).size, middle: [...all.slice(middle, middle + 3)] };
+  }, png);
+};
+const spot = async (option) => { const row = await option.boundingBox(); return { x: row.x + row.width * 0.7, y: row.y + row.height / 2, width: 2, height: 2 }; };
+const apart = (a, b) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
+/** Turns the window: lower than a list, as a phone on its side. The field goes to the middle of it. */
+const low = async (page, field, height = 375) => {
+  await page.setViewportSize({ width: page.viewportSize().width, height });
+  await field.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+};
+
+add('search-early', 'edge [rapid]', ['search', 'showSearch (api)'], 'A name typed before the scripts of the page have come (H2 F2 S2 R2)', '"Ada" stays in the field, and the list opens with one person', look('search', async ({ demo, scope, page, section }) => {
+  await early({ page, section }, async () => { await combo(demo).click(); await page.keyboard.type('Ada'); });
+  same(await combo(demo).inputValue(), 'Ada');
+  must(await isOpen(scope), 'the list is closed');
+  same(await options(scope).count(), 1);
+}));
+add('popup-again', 'typical', ['popup', 'listHeight (api)'], 'Pick the last but four of forty options, then open the list three times (H2 F1 S2 R1)', 'the chosen option is in view and highlighted each time', look('popup', async ({ demo, scope, page }) => {
+  await open(demo, 4);
+  await options(scope).nth(35).click();
+  await pause(demo);
+  for (let i = 0; i < 3; i++) {
+    await open(demo, 4);
+    same(await popup(scope).locator('.ads-select-option-active').getAttribute('aria-selected'), 'true');
+    await seenActive(scope);
+    if (i < 2) { await page.keyboard.press('Escape'); await pause(demo); }
+  }
+}, PRESSED));
+add('multiple-low', 'edge [many-items, keyboard-only]', ['multiple', 'options (api)'], 'The list of languages on a screen 375 px high: Page Down, then Page Up (H2 F2 S2 R1)', 'the list is on the screen, not under 120 px; the last and the first option come into view', look('multiple', async ({ demo, scope, page }) => {
+  await low(page, roots(demo).first());
+  await open(demo);
+  for (const [key, end] of [['PageDown', 'last'], ['PageUp', 'first']]) {
+    await page.keyboard.press(key);
+    await pause(demo);
+    must(await options(scope)[end]().evaluate((one) => one.className.includes('active')), `the ${end} option is not highlighted`);
+    must((await seenActive(scope)).h >= 119, 'the list is too low');
+  }
+}, PRESSED));
+add('multiple-turn', 'edge [change-while-open, many-items]', ['multiple', 'options (api)'], 'The screen gets 375 px high while the list is open on its last option (H2 F2 S2 R2)', 'the list gets lower, the highlighted option stays in view', look('multiple', async ({ demo, scope, page }) => {
+  await roots(demo).first().evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await open(demo);
+  await page.keyboard.press('PageDown');
+  await pause(demo);
+  must(await options(scope).last().evaluate((one) => one.className.includes('active')), 'the last option is not highlighted');
+  const before = (await seenActive(scope)).h;
+  await low(page, roots(demo).first());
+  await pause(demo, 400);
+  must((await seenActive(scope)).h < before, 'the list is as high as before');
+}, PRESSED));
+add('multiple-highlight', 'middle', ['multiple', 'mode (api)', 'value (api)'], 'The highlight on one of two chosen options, by the keys (H2 F1 S2 R1)', 'the highlighted one differs from the other chosen one, and both from the rest', look('multiple', async ({ demo, scope, page }) => {
+  await open(demo);
+  const at = await options(scope).evaluateAll((all) => all.map((one, i) => (one.ariaSelected === 'true' ? i : -1)).filter((i) => i >= 0));
+  const rest = await options(scope).evaluateAll((all) => all.findIndex((one) => one.ariaSelected !== 'true' && one.ariaDisabled !== 'true' && !one.className.includes('active')));
+  must(at.length >= 2 && rest >= 0, `the chosen options are ${at}`);
+  await page.keyboard.press('PageUp');
+  for (let i = 0; i < at[0]; i++) await page.keyboard.press('ArrowDown');
+  await page.mouse.move(0, 0);
+  await pause(demo, 400);
+  const [active, chosen, plain] = await Promise.all([at[0], at[1], rest].map(async (i) => spot(options(scope).nth(i)))).then(async (areas) => { const out = []; for (const area of areas) out.push((await painted(page, area)).middle); return out; });
+  must(await options(scope).nth(at[0]).evaluate((one) => one.className.includes('active')), 'the chosen option is not highlighted');
+  must(apart(active, chosen) >= 6, `the highlight is ${active}, a chosen option at rest ${chosen}`);
+  must(apart(active, plain) >= 8 && apart(chosen, plain) >= 8, `chosen ${active} and ${chosen}, the rest ${plain}`);
+}, ['320-dark', '320-light', '1440-dark', '1440-light']));
+add('basic-forced-list', 'edge [forced-colors, keyboard-only]', ['basic', 'value (api)'], 'Pick Tashkent, open the list again in forced colors, Up (H2 F3 S1 R1)', 'the text of the highlighted option is seen; the bar is on Tashkent alone', look('basic', async ({ demo, scope, page }) => {
+  await open(demo);
+  await pick(scope, 'Tashkent');
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await open(demo);
+  await page.keyboard.press('ArrowUp');
+  await page.mouse.move(0, 0);
+  await pause(demo);
+  const active = popup(scope).locator('.ads-select-option-active');
+  must((await active.getAttribute('aria-selected')) !== 'true', 'the highlight is still on Tashkent');
+  const text = await active.locator('.ads-select-option-content').boundingBox();
+  must((await painted(page, { ...text, width: 40 })).shades > 8, 'the text of the highlighted option is a blank box');
+  same(await css(active, 'borderInlineStartColor'), 'rgba(0, 0, 0, 0)');
+  must((await css(popup(scope).locator('[aria-selected="true"]'), 'borderInlineStartColor')) !== 'rgba(0, 0, 0, 0)', 'no bar on Tashkent');
+}));
+add('appearance-forced-disabled', 'edge [forced-colors, disabled-mix]', ['appearance', 'disabled (api)'], 'The disabled field in forced colors (H3 F3 S1 R1)', 'its border, text and arrow have the gray of the system', look('appearance', async ({ demo, scope, page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  const gray = await scope.evaluate(() => { const one = document.body.appendChild(document.createElement('i')); one.style.color = 'GrayText'; const color = getComputedStyle(one).color; one.remove(); return color; });
+  const field = demo.locator('.ads-select-disabled').first();
+  same([await css(field, 'borderTopColor'), await css(field.locator('.ads-select-content > *').first(), 'color'), await css(field.locator('.ads-select-suffix'), 'color')], [gray, gray, gray]);
+}));
+own('v-row-forced', 'optionRender (api)', 'forced-colors', 'Texts that the app colors, in the highlighted option (H2 F3 S2 R1)', 'they have the color of the highlighted text and no background of their own', value(`  <Select aria-label="F" options={FRUIT}>
+    {#snippet optionRender(option)}{option.label} <span data-own style="color: #8c8c8c">sweet</span> <span data-own style="background: #fff7e6; color: #d46b08">new</span>{/snippet}
+  </Select>`, '', async ({ section, scope, page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await open(section);
+  const active = popup(scope).locator('.ads-select-option-active');
+  const color = await css(active, 'color');
+  for (const one of await active.locator('[data-own]').all()) same([await css(one, 'color'), await css(one, 'backgroundColor')], [color, 'rgba(0, 0, 0, 0)']);
+}));
+own('v-options-late', 'options (api)', 'change-while-open, live-change, keyboard-only', 'The options come while the list is open, then Enter (H2 F2 S1 R1)', 'the first one is highlighted, then it is in the field', value(`${F('options={on ? [] : FRUIT}')}${BUTTON}`, TURN, async ({ section, scope, page }) => { await open(section); same(await options(scope).count(), 0); await press(section); same(await texts(popup(scope).locator('.ads-select-option-active')), ['Apple']); await page.keyboard.press('Enter'); await pause(section); same(await shown(section), 'Apple'); }));
+own('v-panel-back', 'popupRender (api)', 'escape-midway, tab-back', 'An input under the list has the focus: Escape; then again, and an option is picked (H2 F2 S1 R1)', 'the list closes, the focus is in the field both times', value(PANEL('{@render list()}<Input aria-label="New" />'), '', async ({ section, scope, page }) => {
+  for (const leave of [() => page.keyboard.press('Escape'), () => pick(scope, 'Banana')]) {
+    await open(section);
+    await popup(scope).getByRole('textbox', { name: 'New' }).click();
+    await leave();
+    await pause(section, 250);
+    must(!(await isOpen(scope)), 'the list is open');
+    must(await focused(section), 'the focus is not in the field');
+  }
+  same(await shown(section), 'Banana');
+}));
+own('v-panel-none-search', 'popupRender (api)', 'no-items, wrong-value', 'It leaves the list out, and a text that nothing matches is typed (H1 F3 S2 R1)', 'the text of the app stays, no error', value('  <Select aria-label="F" showSearch options={FRUIT}>\n    {#snippet popupRender()}<p>Only this</p>{/snippet}\n  </Select>', '', async ({ section, scope, page }) => { await combo(section).click(); await page.keyboard.type('zzz', { delay: 10 }); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await pause(section); same([await popup(scope).innerText(), await combo(section).inputValue()], ['Only this', 'zzz']); }));
+add('v-form-label', 'typical', ['value (api)'], 'Press the label of a form item, then a button inside such a label (H3 F1 S2 R1)', 'the focus is in the field, the list is closed; the button keeps the focus', value(`  <Form model={{ fruit: '', more: '' }} layout="vertical">
+    <FormItem name="fruit" label="Fruit">{#snippet children(field)}<Select options={FRUIT} bind:value={field.value} {...field.attrs} />{/snippet}</FormItem>
+    <FormItem name="more">{#snippet label()}<span>More</span> <button type="button" data-help>help</button>{/snippet}{#snippet children(field)}<Select options={FRUIT} bind:value={field.value} {...field.attrs} />{/snippet}</FormItem>
+  </Form>`, '', async ({ section, scope }) => {
+  await section.locator('label', { hasText: 'Fruit' }).click();
+  await pause(section);
+  must(await focused(section), 'no focus');
+  must(!(await isOpen(scope)), 'open');
+  await section.locator('[data-help]').click();
+  await pause(section);
+  must(await section.locator('[data-help]').evaluate((one) => one === one.ownerDocument.activeElement), 'the button lost the focus');
+}, PRESSED));
+own('v-size-mix', 'size (api)', 'one-item', 'A tag beside a prefix and a suffix, in the three sizes and both modes (H3 F2 S2 R1)', 'each field has the height of its size', value(['large', 'medium', 'small'].flatMap((size) => ['multiple', 'tags'].map((mode) => F(`size="${size}" mode="${mode}" prefix="P" suffix="S" options={FRUIT} value={['Apple']}`))).join('\n'), '', async ({ section, view }) => { const h = heights(view); same((await widths(section)).map((one) => one[1]), [h.large, h.large, h.medium, h.medium, h.small, h.small]); }));
+own('v-match-pick', 'popupMatchSelectWidth (api)', 'long-item', 'The longest option is picked in a narrow field whose list is wider, with one value and with tags (H3 F2 S2 R1)', 'the list keeps its width', value(['default', 'multiple'].map((mode) => F(`popupMatchSelectWidth={120} style="width: 120px" mode="${mode}" options={['Fig', 'Dragon fruit of the south']}`)).join('\n'), '', async ({ section, scope, page }) => {
+  for (const i of [0, 1]) {
+    await open(section, i);
+    const before = (await box(popup(scope))).w;
+    await pick(scope, 'Dragon');
+    if (i === 0) await open(section, i);
+    same(await popup(scope).locator('[aria-selected="true"]').count(), 1);
+    near((await box(popup(scope))).w, before, 0.1);
+    if (i === 0) { await page.keyboard.press('Escape'); await pause(section); }
+  }
+}));
+own('v-options-null', 'options (api)', 'wrong-value, no-items', 'null for the options and for every prop that data fills later; null inside an option (H1 F2 S2 R1)', 'an empty list; then fields as without these props, the second option can be picked', value([F('options={null as never}'), F('options={FRUIT} mode="multiple" maxCount={null as never} maxTagCount={null as never} placeholder={null as never} tokenSeparators={null as never} value={null}'), F("options={[{ value: 'a', label: null as never, disabled: null as never }, { value: 'b', class: null as never }]} listHeight={null as never} size={null as never} fieldNames={null as never}")].join('\n'), '', async ({ section, scope, page, view }) => {
+  await open(section);
+  same(await options(scope).count(), 0);
+  await page.keyboard.press('Escape');
+  await open(section, 1);
+  same(await popup(scope).locator('[aria-disabled="true"]').count(), 0);
+  await pick(scope, 'Banana');
+  same(await texts(tagsOf(section, 1)), ['Banana']);
+  await page.keyboard.press('Escape');
+  await pause(section);
+  await open(section, 2);
+  same(await texts(options(scope)), ['a', 'b']);
+  await options(scope).nth(1).click();
+  await pause(section);
+  same(await shown(section, 2), 'b');
+  near((await box(roots(section).nth(2))).h, heights(view).medium);
+}));
+own('v-max-null', 'maxCount (api)', 'wrong-value', 'null as the limit (H2 F2 S2 R1)', 'no limit: two options are picked', value(F('maxCount={null as never} mode="multiple" options={FRUIT}'), '', async ({ section, scope }) => { await open(section); await pick(scope, 'Apple'); await pick(scope, 'Cherry'); same(await tagsOf(section).count(), 2); }));
+own('v-mode-case', 'mode (api)', 'rapid, keyboard-only', 'In tags: "beta" where the list has "Beta", then where it has both; Enter (H1 F2 S1 R1)', 'the tag "Beta"; then the tag "beta"', value([F("mode=\"tags\" options={['Alpha', 'Beta']}"), F("mode=\"tags\" options={['Beta', 'beta']}")].join('\n'), '', async ({ section, page }) => { for (const [i, tag] of [[0, 'Beta'], [1, 'beta']]) { await combo(section, i).click(); await page.keyboard.type('beta'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape'); await pause(section); same(await texts(tagsOf(section, i)), [tag]); } }));
+/** How many pixels of a text its box does not show. */
+const missing = (text) => text.evaluate((one) => { const range = document.createRange(); range.selectNodeContents(one); return range.getBoundingClientRect().width - one.closest('.ads-select-tag-text, .ads-select-content').getBoundingClientRect().width; });
+own('v-value-places', 'value (api)', 'long-text', 'A long value and a long placeholder in places that grow with their content: beside a label and in a column of a grid (H2 F2 S2 R1)', 'the text is cut, the page does not scroll sideways', value(['value={LONG}', 'showSearch value={LONG}', 'size="large" prefix="P" value={LONG}', 'placeholder={LONG}'].map((props) => `  <div style="display: flex; gap: 8px"><span>Label</span><div style="flex: 1">${F(`options={FRUIT} ${props}`)}</div></div>\n  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">${F(`options={FRUIT} ${props}`)}<span>Next</span></div>`).join('\n'), '', async ({ section }) => { must((await missing(section.locator('.ads-select-item').first())) > 50, 'the text is not longer than its field'); }, ['320-light', '390-dark', '1440-dark']));
+own('v-value-filters', 'value (api)', 'one-item', 'A value of a usual length in a row with an Input (H2 F1 S2 R1)', 'the value is whole', value(`  <div style="display: flex; gap: 8px"><div>${F("options={['Medium value']} value=\"Medium value\"")}</div><Input aria-label="Name" /></div>`, '', async ({ section }) => { const cut = await missing(section.locator('.ads-select-item')); must(cut <= 0.5, `the value is cut by ${cut.toFixed(1)} px`); }));
+own('v-value-auto', 'value (api)', 'long-item', 'Fields of `width: auto`: a short value, a middle one, tags of seven lengths (H3 F2 S2 R2)', 'each is as wide as its text, in one row', value([F('style="width: auto" options={FRUIT} value="Apple"'), F('style="width: auto" options={FRUIT} value="Green apple of autumn"'), ...['Fig', 'Kiwi', 'Apple', 'Cherry', 'Green apple', 'Dragon fruit', 'Green apple of autumn'].map((one) => F(`style="width: auto" mode="multiple" options={FRUIT} value={['${one}']}`))].map((one) => `  <div>${one}</div>`).join('\n'), '', async ({ section, view }) => {
+  const all = await box(roots(section).first());
+  must(all.w < 110, `a short value makes the field ${all.w} px wide`);
+  for (const text of [section.locator('.ads-select-item').nth(1), ...(await section.locator('.ads-select-tag-text').all())]) must((await missing(text)) <= 0.5, 'the text is cut');
+  same((await widths(section)).map((one) => one[1]), Array(9).fill(heights(view).medium));
+}));
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

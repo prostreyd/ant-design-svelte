@@ -103,7 +103,7 @@ Resolution order: the message's own option, then the host's props, then `message
 | `maxCount` | `number` | — | At most this many open messages; the oldest closes to make room. A value below 1 is ignored. |
 | `container` | `HTMLElement \| (() => HTMLElement)` | `document.body` | Where the layer is moved to. |
 | `closable` | `boolean` | `false` | Default of `closable`. |
-| `labels` | `Partial<Record<'info' \| 'success' \| 'error' \| 'warning' \| 'loading' \| 'close', string>>` | English | The hidden word read before the text, and the name of the close button. `''` removes a type word. |
+| `labels` | `Partial<Record<'info' \| 'success' \| 'error' \| 'warning' \| 'loading' \| 'close', string>>` | English | The hidden word read before the text, and the name of the close button. A word given here wins over the `locale` of a `ConfigProvider`; `''` removes a type word. |
 | `classNames`, `styles` | the five parts, plus `list` and `listContent` | — | Defaults for every message; `list` is the fixed layer and `listContent` the column of rows. |
 | `stack` | `boolean \| { threshold?: number }` | `false` | See below. |
 
@@ -139,8 +139,8 @@ The `Modal` of this library does not need it: its layer keeps the message layer 
 
 - `error` and `warning` are `role="alert"` and are read out at once; `info`, `success` and `loading` are
   `role="status"` and wait for the reader. (Ant Design React gives `role="alert"` to all five, Vue and Angular give none.)
-- The icon is decorative (`aria-hidden`). A hidden word before the text names the type ("Error: Upload failed"). The
-  default is English: pass translations in `labels`, the library has no locale system yet.
+- The icon is decorative (`aria-hidden`). A hidden word before the text names the type ("Error: Upload failed"). English
+  is built in; the `locale` of a `ConfigProvider` sets the language of all components at once, and `labels` replaces single words.
 - A message never takes focus. Without `closable` nothing in it can take focus; with it, only the close button can, a
   24px native `<button>` named by `labels.close`. Enter and Space press it, and `Escape` closes the message that has
   focus inside it.

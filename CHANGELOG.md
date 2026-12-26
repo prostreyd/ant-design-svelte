@@ -9,11 +9,49 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Select`: in `tags`, Enter chooses the option whose text differs from the typed one only in the case of its letters, as a separator did: `beta` chooses
+  `Beta`. An exact match comes first, for a separator too. A tag that differs from an option only in the case can no longer be typed: add it to `options`.
+- `Select`: a long value or placeholder of a single field no longer widens the field in a flex row, a grid column or a table cell, where the page could
+  scroll sideways. The text asks for at most 10em and is cut with an ellipsis; set a width with `style` or `class` for more.
+- `Select`: on a low screen the list is only as high as the room beside its field (not under 120px), and scrolls. In a `Modal` or a `Drawer` on a phone
+  held sideways the last options were past the edge and could not be reached. The highlighted option stays in view when the open list gets lower.
+
+### Fixed
+
+- `Select`: text typed into the search before the scripts of the page ran is no longer lost. `DatePicker`, `DateRangePicker`, `TimePicker`,
+  `TimeRangePicker` and `Pagination` keep what was typed too, and `Radio` and `RadioButton` keep the choice.
+- `Select`: the selected option is in view each time the list opens, not only the first time. The columns of `TimePicker`, `TimeRangePicker` and of a
+  `DatePicker` or `DateRangePicker` with a time stand at the chosen time on every opening too.
+- `Select`: options that come while the list is open are highlighted, so Enter chooses one. Nothing was highlighted before.
+- `Select`: the highlight is seen on a selected option too, so it is clear which one Enter acts on.
+- `Select`: when an input in `popupRender` has the focus, a choice or Escape gives it back to the field. It was lost and `onblur` was called.
+- `Select`: a click on the label of a `FormItem` focuses a field without a search too. A click on a link or a button inside a label leaves the focus
+  there.
+- `Select`: `null` in `options` and in other props that an application fills later is as not given. It threw, and `maxCount={null}` let nothing be chosen.
+- `Select`: a search with no match no longer throws when `popupRender` does not draw the list.
+- `Select`: in Safari the highlight moved with the arrow keys no longer jumps back to the option under a resting pointer.
+- `Select`: in Safari the Enter that ends an IME composition no longer chooses an option.
+- `Select`: a `tokenSeparators` character typed inside an IME composition no longer splits it into tags; the text is split when the composition ends.
+- `Select`: `oncompositionstart` and `oncompositionend` are called.
+- `Select`: in high contrast mode the text of the highlighted option is seen in Chromium browsers, also a text that an application colors in
+  `optionRender`; only the selected option has the bar, and a disabled field is gray.
+- `Select`: a small field with tags and a `prefix` is 24px high, as without the `prefix`.
+- `Select`: a field with tags and `width: auto` no longer wraps a tag to a second row for want of one pixel.
+- `Select`: choosing the longest option no longer makes the list wider.
+- `Message`: in Safari the icons of a pile are whole after it has opened.
+- `Pagination`: in the dark theme the disabled fields and the disabled button of the quick jumper have the dim border of a disabled field, as the size
+  changer beside them does.
+
 ### Documentation
 
 - The rules for AI assistants say what is tested first: a table of harm, how often users come to a fault and how easy it is to repeat gives
   it a place from A1 to D6, and a fault nobody would notice goes one letter up. Each new scenario of the check in three views has such a place
   (`Place` in `cases.md`); `npm run check:docs` asks for it. The scenarios written before are rated one by one.
+- `Pagination`: the page and the README say that the `locale` of a `ConfigProvider` sets the language. They said there was no global setting.
+- `Message`: the page and the README say the same about the language, and the page names `Modal` and `Notification`, which it called planned.
+- `Radio`: the heights of the button style on a screen narrower than 400px are given: 36, 28 and 24px.
 
 ## [0.36.3] - 2026-12-25
 

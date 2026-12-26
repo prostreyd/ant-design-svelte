@@ -774,6 +774,7 @@
   }
 
   .ads-pagination-field:disabled {
+    border-color: var(--ads-input-disabled-border);
     background-color: var(--ads-color-bg-container-disabled);
     color: var(--ads-color-text-disabled);
     cursor: not-allowed;
@@ -826,6 +827,7 @@
   }
 
   .ads-pagination-go:disabled {
+    border-color: var(--ads-input-disabled-border);
     background-color: var(--ads-color-bg-container-disabled);
     color: var(--ads-color-text-disabled);
     cursor: not-allowed;

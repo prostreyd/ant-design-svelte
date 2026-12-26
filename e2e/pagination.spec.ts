@@ -151,6 +151,17 @@ test.describe('geometry and looks: the values measured on the Ant Design demo', 
     await expect(pageButton(page, 9)).toHaveCSS('cursor', 'not-allowed');
     await expect(pageButton(page, 10)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.15)');
   });
+
+  test('disabled, dark theme: the fields and the button have the border of a disabled field, as the size changer', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await set(page, { disabled: true, showQuickJumper: { goButton: true } });
+    const dimmed = 'rgb(66, 66, 66)'; // --ads-input-disabled-border
+    await expect(nav(page).locator('.ads-select')).toHaveCSS('border-top-color', dimmed);
+    await expect(jumperField(page)).toHaveCSS('border-top-color', dimmed);
+    await expect(button(page, 'OK')).toHaveCSS('border-top-color', dimmed);
+    await set(page, { simple: true });
+    await expect(simpleField(page)).toHaveCSS('border-top-color', dimmed);
+  });
 });
 
 test.describe('R10: what is disabled does not answer the pointer', () => {

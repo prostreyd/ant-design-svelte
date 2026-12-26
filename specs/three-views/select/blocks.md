@@ -9,14 +9,14 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 
 | Block | Title | Pressed | 320 | 390 | 768 | 1024 | 1100 | 1440 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `basic` | Basic | every list opened by a press and closed by Escape, the first by the arrow keys; an option picked, the disabled one pressed | ok | ok | ok | ok | ok | ok |
-| `search` | Search | every list opened by a press and closed by Escape, the first by the arrow keys; texts typed, one that matches nothing | ok | ok | ok | ok | ok | ok |
-| `multiple` | Multiple | every list opened by a press and closed by Escape, the first by the arrow keys; every option picked, tags removed by Backspace, the cross | B5 | B5 | B5 | B5 | B5 | B5 |
+| `basic` | Basic | every list opened by a press and closed by Escape, the first by the arrow keys; an option picked, the disabled one pressed | B17 | B17 | B17 | B17 | B17 | B17 |
+| `search` | Search | every list opened by a press and closed by Escape, the first by the arrow keys; texts typed, one that matches nothing | B14 | B14 | B14 | B14 | B14 | B14 |
+| `multiple` | Multiple | every list opened by a press and closed by Escape, the first by the arrow keys; every option picked, tags removed by Backspace, the cross | B5, B16, B18 | B5, B16, B18 | B5, B16, B18 | B5, B16, B18 | B5, B16, B18 | B5, B16, B18 |
 | `tags` | Tags | every list opened by a press and closed by Escape, the first by the arrow keys; values typed with a comma, one of 120 letters | B5 | B5 | B5 | B5 | B5 | B5 |
-| `appearance` | Appearance | every list opened by a press and closed by Escape, the first by the arrow keys; each field with a status focused by the keyboard | B1 | B1 | B1 | B1 | B1 | B1 |
+| `appearance` | Appearance | every list opened by a press and closed by Escape, the first by the arrow keys; each field with a status focused by the keyboard | B1, B17 | B1, B17 | B1, B17 | B1, B17 | B1, B17 | B1, B17 |
 | `groups` | Groups and field names | every list opened by a press and closed by Escape, the first by the arrow keys; a text typed | ok | ok | ok | ok | ok | ok |
 | `custom` | Custom content | every list opened by a press and closed by Escape, the first by the arrow keys; the cross of the tag | B12 | B12 | B12 | B12 | B12 | B12 |
-| `popup` | The list | every list opened by a press and closed by Escape, the first by the arrow keys; each placement, the list scrolled, the button of the page | ok | ok | ok | ok | ok | ok |
+| `popup` | The list | every list opened by a press and closed by Escape, the first by the arrow keys; each placement, the list scrolled, the button of the page | B15 | B15 | B15 | B15 | B15 | B15 |
 | `control` | Control and callbacks | every list opened by a press and closed by Escape, the first by the arrow keys; the lock turned off and an option picked | ok | ok | ok | ok | ok | ok |
 | `labels` | Accessible names | every list opened by a press and closed by Escape, the first by the arrow keys; a press on the label | ok | ok | ok | ok | ok | ok |
 | `semantic` | Semantic parts | every list opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
@@ -74,5 +74,22 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B13** (320, 390): the `size` row gave the heights 40, 32 and 24 px, but a screen narrower than 400 px has 36, 28 and 24. No test: a
   sentence of the page (the heights are held by the scenarios of `appearance`).
   Also tried: the README, which gives no heights.
+- **B14** (every width): a text typed into the search before the scripts of the page had come was lost. It stays, and the list opens. Test:
+  `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way", red before the fix).
+  Also tried: a field that the user has already left, the pickers, `Pagination` and `Radio`, which lost it too.
+- **B15** (every width): the list stood at the selected option only the first time it opened. Test: `e2e/select.spec.ts` ("the selected
+  option is in view each time the list opens, not only the first one", red before the fix).
+  Also tried: the columns of the time pickers, which had the same fault.
+- **B16** (every width): the highlight could not be seen on a selected option. Test: `e2e/select.spec.ts` ("the highlight is seen on a
+  selected option, moved by the keys and by the pointer, in both themes", red before the fix).
+  Also tried: an option with colors of the application.
+- **B17** (forced colors, every width): the text of the highlighted option was a blank box, and a disabled field was not gray. Test:
+  `e2e/forced-colors.spec.ts` ("the text of the highlighted option is seen: it is opted out of the backplate of the browser", "a disabled
+  field is gray: its text, its border and its arrow"; red before the fix).
+  Also tried: a text that the application colors in `optionRender`.
+- **B18** (every width, a screen 375 px high): the list went past the edge of a low screen. It is as high as the room beside the field now.
+  Test: `e2e/select.spec.ts` ("a low screen: every option of a list opened in a modal can be brought into view" and the same in a drawer,
+  "a list that gets lower keeps the highlighted option in view, unless the user scrolled away from it"; red before the fix).
+  Also tried: a screen that gets low while the list is open.
 
-<!-- three-views stamp: date=2026-12-23 component=41675554b528 sections=3f09f1a83a3b basic=20655c1ac21a search=59c78ab91779 multiple=5a006d6fd541 tags=3fdaf2e8f067 appearance=adb0a6262c27 groups=faaf666cd835 custom=b6e7a6e5bc04 popup=c7e8a6a086f7 control=0c810caae3c4 labels=3a1f234fcba5 semantic=5ee33114eb8f children=f7e721b87389 responsive=b0702be3d857 #api=3f09f1a83a3b #methods=3f09f1a83a3b #tokens=3f09f1a83a3b -->
+<!-- three-views stamp: date=2026-12-26 component=8dff9f943b74 sections=c3755dbd27e3 basic=20655c1ac21a search=59c78ab91779 multiple=5a006d6fd541 tags=0e9a10282644 appearance=adb0a6262c27 groups=faaf666cd835 custom=b6e7a6e5bc04 popup=c7e8a6a086f7 control=0c810caae3c4 labels=3a1f234fcba5 semantic=5ee33114eb8f children=f7e721b87389 responsive=b0702be3d857 #api=c3755dbd27e3 #methods=c3755dbd27e3 #tokens=c3755dbd27e3 -->

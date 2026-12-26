@@ -112,7 +112,7 @@ property the component already sets.
 | `options` | `ReadonlyArray<string \| number \| boolean \| RadioOption>` | `[]` | One radio per entry. A string, a number or a boolean is both the value and the label. An object is `{ label, value, disabled?, title?, id?, required?, class?, style?, onchange? }` with `label` as text or a snippet. Values must be unique. When it has entries, `children` is ignored. |
 | `optionType` | `'default' \| 'button'` | `'default'` | What `options` render: plain radios or buttons. Children keep the type their author chose. |
 | `buttonStyle` | `'outline' \| 'solid'` | `'outline'` | How a checked button is drawn, for every `RadioButton` inside. |
-| `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | The height of the buttons (24, 32 and 40 px); plain radios ignore it. `middle` and `default` are aliases of `medium`. |
+| `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | The height of the buttons: 40, 32 or 24 px (36, 28 or 24 px on a screen narrower than 400 px); plain radios ignore it. `middle` and `default` are aliases of `medium`. |
 | `orientation` | `'horizontal' \| 'vertical'` | — | The direction of the items; horizontal unless `vertical` is set. When it is set it wins over `vertical`. |
 | `vertical` | `boolean` | `false` | A shorthand for `orientation="vertical"`. |
 | `block` | `boolean` | `false` | The group fills the width of its parent and its items share it equally. |
