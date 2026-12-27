@@ -38,6 +38,10 @@ test.describe('a popup opened from a hover card (R8, R13)', () => {
   test.beforeEach(async ({ page }) => {
     await glide(page, page.getByTestId('hover'));
     await expect(card(page, 'Filter')).toBeVisible();
+    // In one step: the card closes when the pointer stays between the button and the card for 100 ms, and a slow machine
+    // takes longer than that for small steps.
+    const box = (await card(page, 'Filter').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   });
 
   test('an option of a Select in it is chosen with the mouse, and leaving everything closes the card', async ({ page }) => {
