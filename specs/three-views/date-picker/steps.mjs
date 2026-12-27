@@ -412,5 +412,82 @@ add('low-window', 'edge [zoom-200]', ['time', 'range-pickers'], 'A window of 320
   must(b.y >= 0 && b.bottom <= 320, `OK stands at ${Math.round(b.y)} of 320`);
 }));
 
+// ---- What a user does in several steps: the exact result in the field and in the application ----
+const DAY = `  const on10 = (hour = 0, minute = 0) => new Date(2020, 0, 10, hour, minute);
+  const written = (one: Date | null | undefined) => (one ? \`\${one.getMonth() + 1}/\${one.getDate()}/\${one.getFullYear()} \${one.toTimeString().slice(0, 8)}\` : 'empty');
+  let date = $state<Date | null>(on10(9));
+  let range = $state<[Date | null, Date | null] | null>([on10(9), on10(17)]);
+  let sent = $state(0);
+`;
+const story = (id, level, covers, words, expected, markup, run, views = VALUES) => add(id, level, covers, words, expected, value(`${markup}\n  <p data-out>{written(date)}</p><p data-outs>{range ? range.map(written).join(' / ') : 'empty'}</p><p data-sent>{sent}</p>`, DAY, run, views));
+const said = (section, name = 'out') => section.locator(`[data-${name}]`).innerText();
+const button = (scope, name) => panel(scope).getByRole('button', { name, exact: true });
+const hour = (scope, text) => column(scope, 'hour').getByRole('option', { name: text, exact: true });
+const key = async ({ section, page }, ...keys) => { for (const one of keys) { await page.keyboard.press(one); await pause(section); } };
+
+story('s-given', 'edge [change-while-open]', table(['value', 'extraFooter']), 'Hour 11 waits for OK, a button of the application in the panel sets 20 January, noon', 'the field shows the new date at once, OK does not bring 11 back', '  <DatePicker aria-label="F" showTime bind:value={date}>{#snippet extraFooter()}<Button size="small" onclick={() => (date = new Date(2020, 0, 20, 12))}>Noon</Button>{/snippet}</DatePicker>', async ({ section, scope }) => {
+  await open(section);
+  await hour(scope, '11').click();
+  same(await input(section).inputValue(), '2020-01-10 11:00:00');
+  await button(scope, 'Noon').click();
+  await pause(section, 350);
+  same([await input(section).inputValue(), await said(section)], ['2020-01-20 12:00:00', '1/20/2020 12:00:00']);
+  await button(scope, 'OK').click({ force: true });
+  await pause(section, 350);
+  same([await input(section).inputValue(), await said(section)], ['2020-01-20 12:00:00', '1/20/2020 12:00:00']);
+});
+story('s-unread', 'edge [wrong-value, keyboard-only]', table(['needConfirm', 'showTime']), 'Hour 11 waits for OK, "99" is typed over it, Enter', 'OK is off, the application keeps 9 o\'clock', D('showTime bind:value={date}'), async (c) => {
+  await open(c.section);
+  await hour(c.scope, '11').click();
+  await input(c.section).fill('99');
+  await pause(c.section, 350);
+  must(await button(c.scope, 'OK').isDisabled(), 'OK can be pressed under "99"');
+  await key(c, 'Enter');
+  same(await said(c.section), '1/10/2020 09:00:00');
+}, TWO);
+story('s-form', 'middle', table(['value']), 'Enter in the field of a form: closed, with "99", with a date; then the submit button', 'the form is sent once, by the button', `  <form onsubmit={(event) => { event.preventDefault(); sent += 1; }}><DatePicker aria-label="F" bind:value={date} /> <button type="submit">Send</button></form>`, async (c) => {
+  await input(c.section).focus();
+  await key(c, 'Enter');
+  same([await isOpen(c.scope), await said(c.section, 'sent')], [true, '0']);
+  await input(c.section).fill('99');
+  await key(c, 'Enter');
+  await input(c.section).fill('2020-01-15');
+  await key(c, 'Enter');
+  same([(await said(c.section)).split(' ')[0], await said(c.section, 'sent')], ['1/15/2020', '0']);
+  await key(c, 'Escape');
+  await c.section.getByRole('button', { name: 'Send' }).click();
+  same(await said(c.section, 'sent'), '1');
+}, ['1440-light', '390-light']);
+story('s-now', 'typical', table(['showNow', 'format']), '"Now" with `YYYY-MM-DD HH:mm`, then OK', 'the application gets the minute that the field shows, with zero seconds', D('showTime format="YYYY-MM-DD HH:mm" bind:value={date}'), async ({ section, scope }) => {
+  await open(section);
+  await scope.waitForFunction(() => new Date().getSeconds() > 0);
+  await button(scope, 'Now').click();
+  if (await isOpen(scope)) await button(scope, 'OK').click();
+  await pause(section, 350);
+  same((await said(section)).split(' ')[1], `${(await input(section).inputValue()).split(' ')[1]}:00`);
+});
+story('s-double', 'edge [double-click]', table(['showTime']), 'A double click on hour 12, then OK', '12:00:00 is taken', D('showTime bind:value={date}'), async ({ section, scope }) => {
+  await open(section);
+  await hour(scope, '12').dblclick();
+  await pause(section, 350);
+  await button(scope, 'OK').click();
+  await pause(section, 350);
+  same(await said(section), '1/10/2020 12:00:00');
+}, PRESSED);
+story('r-focus', 'edge [keyboard-only]', table(['showTime']), 'With the keys: Down at the end of a range of 10 January, 9:00 to 17:00', 'the focus stands on the day of the end; its hour in the column is 17', R('showTime bind:value={range}'), async (c) => {
+  await input(c.section, 0, 1).focus();
+  await key(c, 'ArrowDown');
+  same(await c.scope.evaluate(() => document.activeElement?.closest('.ads-picker-popup') !== null && document.activeElement?.textContent.trim()), '10');
+  same(await column(c.scope, 'hour').locator('[aria-selected="true"]').innerText(), '17');
+}, ['1440-light', '1440-dark']);
+story('r-preset', 'middle', table(['presets', 'disabled'], 'range'), 'The end, 10 January 17:00, is disabled; the presets 12 to 14 January and 5 to 8 January', 'the first cannot be pressed, the second gives the start 5 January; the end is not changed', `  <DateRangePicker aria-label="F" value={range} onchange={(next) => (range = next)} disabled={[false, true]} presets={[{ label: 'After', value: [new Date(2020, 0, 12), new Date(2020, 0, 14)] }, { label: 'Before', value: [new Date(2020, 0, 5), new Date(2020, 0, 8)] }]} />`, async ({ section, scope }) => {
+  await open(section);
+  must(await button(scope, 'After').isDisabled(), 'the preset that breaks the order can be pressed');
+  await button(scope, 'Before').click();
+  await pause(section, 350);
+  const [start, end] = (await said(section, 'outs')).split(' / ');
+  same([start.split(' ')[0], end], ['1/5/2020', '1/10/2020 17:00:00']);
+});
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

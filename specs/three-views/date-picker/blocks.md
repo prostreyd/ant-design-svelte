@@ -18,7 +18,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `presets` | Quick choices | every panel opened by a press and closed by Escape, the first by the arrow keys; a quick choice pressed | ok | ok | ok | ok | ok | ok |
 | `multiple` | Several dates | every panel opened by a press and closed by Escape, the first by the arrow keys; six dates added, tags removed by the cross and by Backspace, the switch | ok | ok | ok | ok | ok | ok |
 | `range` | Range | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends picked, the panel opened again | ok | ok | ok | ok | ok | ok |
-| `range-pickers` | Ranges of months, with time, with presets | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends with a time confirmed | ok | ok | ok | ok | ok | ok |
+| `range-pickers` | Ranges of months, with time, with presets | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends with a time confirmed | B18 | ok | ok | B18 | ok | ok |
 | `range-ends` | The ends of a range | every panel opened by a press and closed by Escape, the first by the arrow keys; the start of a short trip picked | B2, B17 | B2, B17 | B2, B17 | B2, B17 | B2, B17 | B2, B17 |
 | `field-states` | Disabled, read-only, clear | every panel opened by a press and closed by Escape, the first by the arrow keys; the own cross pressed | ok | ok | ok | ok | ok | ok |
 | `sizes` | Sizes | every panel opened by a press and closed by Escape, the first by the arrow keys | B15 | B15 | ok | ok | ok | ok |
@@ -95,7 +95,11 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   letters stood backwards. Only the arrow is mirrored now. Test: `e2e/date-picker.spec.ts` ("right to left: the arrow between the ends
   points back, a text between them is not mirrored", red before the fix).
   Also tried: a long text and the arrow, in a range of dates and of times.
+- **B18** (`range-pickers`, 320 and 1024): the title of the example took two lines and lay over the first line of the description. The
+  description goes down with the title now. Test: `docs/e2e/site.spec.ts` ("components/date-picker/: a title of two lines does not cover the
+  description", red before the fix).
+  Also tried: the titles of every component page in three languages at the six widths; fifteen take two lines, none covers a description.
 - **Left as it is** (320, 390): a panel with a time is 510 to 560 px high; where there is less room above and under the field the page
   scrolls to the rest of it. A range with seconds does not fit a field; a format without seconds does (specs/date-picker.md).
 
-<!-- three-views stamp: date=2026-12-24 component=a58abe8f93bb sections=c467ee1fb209 basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=9ae0ccfc01e0 range-ends=b9c0382334e9 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=997d00181de1 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=c467ee1fb209 #methods=c467ee1fb209 #tokens=c467ee1fb209 -->
+<!-- three-views stamp: date=2026-12-27 component=64a1040400e2 sections=033a6f69602c basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=9ae0ccfc01e0 range-ends=b9c0382334e9 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=997d00181de1 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=033a6f69602c #methods=033a6f69602c #tokens=033a6f69602c -->

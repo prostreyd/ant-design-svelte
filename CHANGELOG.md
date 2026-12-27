@@ -9,6 +9,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `TimePicker`, `TimeRangePicker`: with 12 hours the field asks for the width of its longest time, so the half of the day is seen. A field with 24 hours is as
+  wide as before.
+- `SpaceCompact`: in a row that is not a `block`, a `Select` beside a date or time field is as wide as its content. The date or the time was cut.
+- `TimePicker`, `TimeRangePicker`, `DatePicker`, `DateRangePicker`: Enter in the field no longer sends the form around. It opens the panel or takes what is
+  typed; before, the same press opened the panel and sent the form, also with a text like "99". A submit button works as before.
+- `TimePicker`, `TimeRangePicker`, `DatePicker` and `DateRangePicker` with a time: "Now" has zero in the parts smaller than the smallest column. With
+  `format="HH:mm"` it gives 10:30:00, not 10:30:45, as the same time typed does.
+- `TimeRangePicker`: "Now" keeps the date of an end that has one. It took today's date, and the start could end up years after the end. An empty end takes
+  today, as before, unless the start would then stand on a later day than the end.
+- `InputPassword`, `InputSearch`: with `allowClear`, the clear button and the button beside it are 24px apart from center to center (18px before), so a
+  press beside the eye no longer empties the password. The clear button of every field stands 1px further from the text. The tokens did not change.
+- `Input`, `InputTextArea`, `InputPassword`, `InputSearch`: a text past `count.max` sets `aria-invalid` without a visible count too. The look does not
+  change: show the reason yourself, for example with `status` and a message.
+- `Input`, `InputSearch`: with `variant="underlined"` the addons stand on the same bottom line as the field, without a box and a background, and no longer
+  touch the text. `--ads-input-addon-bg` has no effect in this variant.
+
 ### Fixed
 
 - `Popover`, `Popconfirm`, `Tooltip`: in a card that opens on hover, an option of a `Select`, a day of a `DatePicker` or a button of a card opened from it can
@@ -23,63 +41,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - In an open shadow root a press in the panel of a `Select`, a `Popover` or another popup whose `container` is in that root is a press inside: it no longer
   closes the panel. Other behavior in a shadow root has not been checked.
 - `Modal` and `Drawer`: the focus goes back to an `<svg>` with a `tabindex` that opened them.
-
-### Tests
-
-- The browser tests that look at every page of the site open a page twice, not six times, and turn it into the other widths and themes. They
-  wait until the page has come alive; in WebKit some checks read it before that. These tests take about half the time.
-- `npm run test:affected`: a changed text of the site runs the tests of the pages that show it, not of the whole site; lint and the two type
-  checks run side by side.
-- CI divides the browser tests anew between the same number of jobs, so that they end closer together.
-
-### Documentation
-
-- The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
-  harm, a long run that could find nothing new. It is read before tests are written or run.
-- The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
-  shared cause in the shared code.
-- The rules for AI assistants: a fault with a high harm is always in the first group of the queue (A), also when it is rare and seen at once, as it
-  holds a release back. The places after it move (`A16 (H1 F3 S2 R1)` was B1), and the scenarios of the check in three views have the new ones.
-
-## [0.36.4] - 2026-12-26
-
-### Changed
-
-- `Select`: in `tags`, Enter chooses the option whose text differs from the typed one only in the case of its letters, as a separator did: `beta` chooses
-  `Beta`. An exact match comes first, for a separator too. A tag that differs from an option only in the case can no longer be typed: add it to `options`.
-- `Select`: a long value or placeholder of a single field no longer widens the field in a flex row, a grid column or a table cell, where the page could
-  scroll sideways. The text asks for at most 10em and is cut with an ellipsis; set a width with `style` or `class` for more.
-- `Select`: on a low screen the list is only as high as the room beside its field (not under 120px), and scrolls. In a `Modal` or a `Drawer` on a phone
-  held sideways the last options were past the edge and could not be reached. The highlighted option stays in view when the open list gets lower.
-- `InputPassword`, `InputSearch`: with `allowClear`, the clear button and the button beside it are 24px apart from center to center (18px before), so a
-  press beside the eye no longer empties the password. The clear button of every field stands 1px further from the text. The tokens did not change.
-- `Input`, `InputTextArea`, `InputPassword`, `InputSearch`: a text past `count.max` sets `aria-invalid` without a visible count too. The look does not
-  change: show the reason yourself, for example with `status` and a message.
-- `Input`, `InputSearch`: with `variant="underlined"` the addons stand on the same bottom line as the field, without a box and a background, and no longer
-  touch the text. `--ads-input-addon-bg` has no effect in this variant.
-
-### Fixed
-
-- `Select`: text typed into the search before the scripts of the page ran is no longer lost. `DatePicker`, `DateRangePicker`, `TimePicker`,
-  `TimeRangePicker` and `Pagination` keep what was typed too, and `Radio` and `RadioButton` keep the choice.
-- `Select`: the selected option is in view each time the list opens, not only the first time. The columns of `TimePicker`, `TimeRangePicker` and of a
-  `DatePicker` or `DateRangePicker` with a time stand at the chosen time on every opening too.
-- `Select`: options that come while the list is open are highlighted, so Enter chooses one. Nothing was highlighted before.
-- `Select`: the highlight is seen on a selected option too, so it is clear which one Enter acts on.
-- `Select`: when an input in `popupRender` has the focus, a choice or Escape gives it back to the field. It was lost and `onblur` was called.
-- `Select`: a click on the label of a `FormItem` focuses a field without a search too. A click on a link or a button inside a label leaves the focus
-  there.
-- `Select`: `null` in `options` and in other props that an application fills later is as not given. It threw, and `maxCount={null}` let nothing be chosen.
-- `Select`: a search with no match no longer throws when `popupRender` does not draw the list.
-- `Select`: in Safari the highlight moved with the arrow keys no longer jumps back to the option under a resting pointer.
-- `Select`: in Safari the Enter that ends an IME composition no longer chooses an option.
-- `Select`: a `tokenSeparators` character typed inside an IME composition no longer splits it into tags; the text is split when the composition ends.
-- `Select`: `oncompositionstart` and `oncompositionend` are called.
-- `Select`: in high contrast mode the text of the highlighted option is seen in Chromium browsers, also a text that an application colors in
-  `optionRender`; only the selected option has the bar, and a disabled field is gray.
-- `Select`: a small field with tags and a `prefix` is 24px high, as without the `prefix`.
-- `Select`: a field with tags and `width: auto` no longer wraps a tag to a second row for want of one pixel.
-- `Select`: choosing the longest option no longer makes the list wider.
+- `TimeRangePicker`: an end dropped by the order of the two came back on today's date; it now keeps its own, and an empty end takes the date of the other.
+- `TimeRangePicker`: two ends the wrong way round swap their times and keep their own days. They took each other's date.
+- `TimeRangePicker`, `DateRangePicker`: a preset that a disabled end would put out of order is disabled. It emptied the other end.
+- `TimeRangePicker`: `aria-required`, `aria-invalid` and `aria-describedby` (a `FormItem` gives them) go to both inputs, not to the group.
+- `TimePicker`, `TimeRangePicker`, `DatePicker` and `DateRangePicker` with a time: a double click on a number no longer chooses another one.
+- `TimeRangePicker`, `DateRangePicker` with a time: at the other end the arrows start from its own time, not from the number chosen for the first one.
+- `TimeRangePicker` with `changeOnScroll`: a column still moving when the other end is asked no longer writes its number into that end.
+- `TimePicker`, `TimeRangePicker`, `DatePicker`, `DateRangePicker`: without OK, Tab past an end of the panel takes what was typed. It was lost.
+- `TimePicker`, `TimeRangePicker`, `DatePicker`, `DateRangePicker`: a `value` given from outside while a choice waits for OK is shown at once, and the choice
+  goes on from it. The old choice stayed in the field, and OK put it on the old date. A text that is being typed stays.
+- `TimePicker`, `TimeRangePicker`, `DatePicker`, `DateRangePicker`: OK and Enter no longer take the choice under a text that is not a value ("99", an empty
+  field, a refused time). OK is off until the text reads or a number is chosen.
+- The same four: in Safari the Enter that ends an input method composition no longer takes the typed text.
+- The same four: a time with a word of the half of the day is read back in every language ("1:05 дня", "中午12:05").
+- The same four: the clear button stands 1px further from the text, as in `Input`, and has a press area of 24px.
+- The same four: `null` in `format`, `prefix`, `extraFooter`, `allowClear.clearIcon`, `presets`, `separator`, `allowEmpty`, `showTime` and `showTime.format` is
+  as not given. Most of them threw an error.
+- The same four: a time column stays where the user scrolled it when `disabledTime` changes. A limit that follows the clock put it back every time.
 - `InputOTP`: Tab leaves an unfinished code. The cells past the first empty one are no Tab stops any more; before, the focus came back from them and the
   keyboard could not get out of the group.
 - `InputOTP`: a character that the parent refuses (a function binding) leaves the focus in its cell, so the next one is typed there and not over the
@@ -104,6 +83,66 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `InputOTP`: when the application empties a wrong code, the focus goes from the last cell to the first one.
 - `InputTextArea`: on a page drawn by a server the caret and the selection stay in a text nobody changed while the scripts start. The caret went to
   the end, and the next letter with it.
+
+### Tests
+
+- The browser tests that look at every page of the site open a page twice, not six times, and turn it into the other widths and themes. They
+  wait until the page has come alive; in WebKit some checks read it before that. These tests take about half the time.
+- `npm run test:affected`: a changed text of the site runs the tests of the pages that show it, not of the whole site; lint and the two type
+  checks run side by side.
+- CI divides the browser tests anew between the same number of jobs, so that they end closer together.
+
+### Documentation
+
+- The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
+  harm, a long run that could find nothing new. It is read before tests are written or run.
+- The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
+  shared cause in the shared code.
+- The rules for AI assistants: a fault with a high harm is always in the first group of the queue (A), also when it is rare and seen at once, as it
+  holds a release back. The places after it move (`A16 (H1 F3 S2 R1)` was B1), and the scenarios of the check in three views have the new ones.
+- `TimePicker`, `DatePicker`: the pages say that Up and Down in a time column go to the number beside and Enter chooses it, what Enter does in the field, and
+  what "Now" gives.
+- The site: the title of an example that takes two lines no longer covers the first line of the description. It was seen on a phone and in two columns.
+- The Space page: the controls named for `children` of `SpaceCompact` include `DatePicker`, `DateRangePicker`, `TimePicker` and `TimeRangePicker`, which join the block.
+- `Input`: the names of the clear and show-password buttons follow the `locale` and are changed with `label`; the search button has no
+  such option, as the page had said.
+- `Input`: with a plain `value` and props from an object (`{...rest}`), a change of any key of the object replaces the typed text; hold
+  the text with `bind:value`.
+- `InputOTP`: the page says that the names of the cells are in English whatever the `locale` is. It called a translation planned.
+
+## [0.36.4] - 2026-12-26
+
+### Changed
+
+- `Select`: in `tags`, Enter chooses the option whose text differs from the typed one only in the case of its letters, as a separator did: `beta` chooses
+  `Beta`. An exact match comes first, for a separator too. A tag that differs from an option only in the case can no longer be typed: add it to `options`.
+- `Select`: a long value or placeholder of a single field no longer widens the field in a flex row, a grid column or a table cell, where the page could
+  scroll sideways. The text asks for at most 10em and is cut with an ellipsis; set a width with `style` or `class` for more.
+- `Select`: on a low screen the list is only as high as the room beside its field (not under 120px), and scrolls. In a `Modal` or a `Drawer` on a phone
+  held sideways the last options were past the edge and could not be reached. The highlighted option stays in view when the open list gets lower.
+
+### Fixed
+
+- `Select`: text typed into the search before the scripts of the page ran is no longer lost. `DatePicker`, `DateRangePicker`, `TimePicker`,
+  `TimeRangePicker` and `Pagination` keep what was typed too, and `Radio` and `RadioButton` keep the choice.
+- `Select`: the selected option is in view each time the list opens, not only the first time. The columns of `TimePicker`, `TimeRangePicker` and of a
+  `DatePicker` or `DateRangePicker` with a time stand at the chosen time on every opening too.
+- `Select`: options that come while the list is open are highlighted, so Enter chooses one. Nothing was highlighted before.
+- `Select`: the highlight is seen on a selected option too, so it is clear which one Enter acts on.
+- `Select`: when an input in `popupRender` has the focus, a choice or Escape gives it back to the field. It was lost and `onblur` was called.
+- `Select`: a click on the label of a `FormItem` focuses a field without a search too. A click on a link or a button inside a label leaves the focus
+  there.
+- `Select`: `null` in `options` and in other props that an application fills later is as not given. It threw, and `maxCount={null}` let nothing be chosen.
+- `Select`: a search with no match no longer throws when `popupRender` does not draw the list.
+- `Select`: in Safari the highlight moved with the arrow keys no longer jumps back to the option under a resting pointer.
+- `Select`: in Safari the Enter that ends an IME composition no longer chooses an option.
+- `Select`: a `tokenSeparators` character typed inside an IME composition no longer splits it into tags; the text is split when the composition ends.
+- `Select`: `oncompositionstart` and `oncompositionend` are called.
+- `Select`: in high contrast mode the text of the highlighted option is seen in Chromium browsers, also a text that an application colors in
+  `optionRender`; only the selected option has the bar, and a disabled field is gray.
+- `Select`: a small field with tags and a `prefix` is 24px high, as without the `prefix`.
+- `Select`: a field with tags and `width: auto` no longer wraps a tag to a second row for want of one pixel.
+- `Select`: choosing the longest option no longer makes the list wider.
 - `Message`: in Safari the icons of a pile are whole after it has opened.
 - `Pagination`: in the dark theme the disabled fields and the disabled button of the quick jumper have the dim border of a disabled field, as the size
   changer beside them does.
@@ -122,11 +161,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `Pagination`: the page and the README say that the `locale` of a `ConfigProvider` sets the language. They said there was no global setting.
 - `Message`: the page and the README say the same about the language, and the page names `Modal` and `Notification`, which it called planned.
 - `Radio`: the heights of the button style on a screen narrower than 400px are given: 36, 28 and 24px.
-- `Input`: the names of the clear and show-password buttons follow the `locale` and are changed with `label`; the search button has no
-  such option, as the page had said.
-- `Input`: with a plain `value` and props from an object (`{...rest}`), a change of any key of the object replaces the typed text; hold
-  the text with `bind:value`.
-- `InputOTP`: the page says that the names of the cells are in English whatever the `locale` is. It called a translation planned.
 
 ## [0.36.3] - 2026-12-25
 

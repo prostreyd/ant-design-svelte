@@ -124,8 +124,8 @@ Enum props follow the Button rule: a value outside the contract throws in develo
 - **C7.** A control that names no `size` takes the `size` of the block; its own wins.
 - **C8.** A control inside a wrapper (the element of a `Tooltip` around it) stays joined (React changelog 5.4.3).
 - **C9.** Nothing of the mode reaches what a control opens: popups, `Modal`, the menu of a `Dropdown` (React changelog 5.0.2).
-- **C10.** `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `Select` take part; `DatePicker` when it is written;
-  the others when they exist. Other content stands in the row unchanged.
+- **C10.** `Button`, `Input`, `InputPassword`, `InputSearch`, `InputTextArea`, `Select`, `DatePicker`, `DateRangePicker`,
+  `TimePicker`, `TimeRangePicker` take part; the others when they exist. Other content stands in the row unchanged.
 - **C11.** Two solid buttons side by side stay told apart by a line between them (React changelog 6.2.3).
 - **C12.** Nothing is cut: the border and the focus ring of every control are whole, also of an `Input` with `allowClear` (React
   changelog 6.1.1).

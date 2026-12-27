@@ -21,7 +21,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `addon` | Addon | every control pressed by the mouse, a finger and the keys, twice in a row too | ok | ok | ok | ok | ok | ok |
 | `nested` | Nested and wrapped | every control pressed by the mouse, a finger and the keys, twice in a row too | ok | ok | ok | ok | ok | ok |
 | `semantic` | Classes and styles | every control pressed by the mouse, a finger and the keys, twice in a row too | ok | ok | ok | ok | ok | ok |
-| `#api` | API |  | ok | ok | ok | ok | ok | ok |
+| `#api` | API |  | B3 | B3 | B3 | B3 | B3 | B3 |
 | `#tokens` | Design tokens |  | ok | ok | ok | ok | ok | ok |
 
 ## Found
@@ -30,6 +30,9 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   Test: `e2e/labels.spec.ts` ("space-vertical: a long text stays in its place", "space-wrap: a long text stays in its place"); red before the fix. Also tried: the compact block, vertical too.
 - **B2** (outside the examples, every width): a compact block with a padding of its own and the full width went past its place by the padding. Test: `e2e/labels.spec.ts`
   ("compact: a long text stays in its place"); red before the fix. Also tried: twenty children, gaps of 0, -5 and 1000000 px, an empty separator.
+- **B3** (`#api`, every width): the controls named for `children` of SpaceCompact missed `DatePicker`, `DateRangePicker`, `TimePicker` and
+  `TimeRangePicker`, which join the block. Test: `tests/docs/space-page.test.ts` ("the children of SpaceCompact name every control that joins the
+  block, in three languages"); red before the fix. Also tried: every component of the library that reads the block, in the three languages.
 - **Left as it is** (outside the examples): a horizontal Space that does not wrap keeps the widths of its children, and a long text in a SpaceAddon is not cut and takes the room of the field.
 
-<!-- three-views stamp: date=2026-12-23 component=7fe9ffbb2377 sections=4f838737e87c basic=440dbf9406f9 vertical=825a21075d42 size=f31d81fc8ebb align=03dc4f66de68 separator=36234aaa47e7 wrap=647e644e1b31 compact=195e7f61f4d2 compact-size=2da46deb87ad compact-vertical=446f960851f7 addon=f026203c4620 nested=b43e5653da94 semantic=daf480dffc35 #api=4f838737e87c #tokens=4f838737e87c -->
+<!-- three-views stamp: date=2026-12-27 component=57cb08ba809d sections=cb5225030e1d basic=440dbf9406f9 vertical=825a21075d42 size=f31d81fc8ebb align=03dc4f66de68 separator=36234aaa47e7 wrap=647e644e1b31 compact=195e7f61f4d2 compact-size=2da46deb87ad compact-vertical=446f960851f7 addon=f026203c4620 nested=b43e5653da94 semantic=daf480dffc35 #api=cb5225030e1d #tokens=cb5225030e1d -->

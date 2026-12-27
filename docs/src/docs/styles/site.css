@@ -164,7 +164,8 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .demo-pre > :is(span, p):not([class]) { min-width: 0; overflow-wrap: anywhere; }
 .demo-pre.surface { background: var(--s-primary-soft); border-radius: 8px 8px 0 0; }
 .demo-meta { position: relative; border-top: 1px solid var(--s-border); padding: 22px 24px 14px; }
-.demo-title { position: absolute; top: -12px; left: 16px; padding: 0 8px; background: var(--ads-color-bg-container); font-weight: 500; }
+/* On the line, but in the flow: a title of two rows moves the description down. The bottom margin takes one row of 1.6em away. */
+.demo-title { width: fit-content; margin: -34px -24px calc(34px - 1.6em) -8px; padding: 0 8px; background: var(--ads-color-bg-container); font-weight: 500; }
 .demo-desc { color: var(--ads-color-text-secondary); font-size: 13px; }
 .demo-act { display: flex; justify-content: center; gap: 4px; padding: 4px 0 6px; border-top: 1px dashed var(--s-border); }
 /* The native disclosure occupies the third icon slot until the code panel takes over. */

@@ -262,5 +262,13 @@ prop('class / style', 'addon', (v) => X('', `<SpaceAddon style={${v}}>One</Space
 
 own('v-size-huge', 'size (api)', 'huge', 'A gap of 1000000 px with `wrap`', 'each on a line of its own, the page is not wider', code(P('wrap size={[1000000, 8]}')));
 
+add('s-content', 'middle', ['compact', ...names(['children', 'block'], 'compact')], 'A Select beside a TimePicker and beside a DatePicker, without `block` and with it', 'without it the row is as wide as its content and nothing in it is cut, with it the row fills its place', code(['', 'block'].map((attrs) => ['<TimePicker aria-label="T" value={new Date(2020, 0, 10, 22, 35, 48)} />', '<DatePicker aria-label="T" value={new Date(2020, 0, 10)} />'].map((one) => X(attrs, `<Select aria-label="S" value="Departure" options={['Departure', 'Arrival']} />${one}`)).join('|||')).join('|||'), { script: "  import { DatePicker, TimePicker } from 'svelte-ant-design';\n", run: async ({ section }) => {
+  const cut = await section.locator('.ads-select-content, .ads-picker input').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length);
+  same(cut, 0);
+  const free = await section.locator('.ads-space-compact').evaluateAll((all) => all.map((one) => Math.round(one.parentElement.clientWidth - parseFloat(getComputedStyle(one.parentElement).paddingLeft) * 2 - one.getBoundingClientRect().width)));
+  must(free[2] <= 1 && free[3] <= 1, `with \`block\` ${free.slice(2)} px are left`);
+  must(free[0] > 1 && free[1] > 1, 'without `block` the row fills its place');
+}, views: ['768-light', '1440-dark'] }));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

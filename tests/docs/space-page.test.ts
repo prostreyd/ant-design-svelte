@@ -1,7 +1,7 @@
 // The Space page of the documentation site must say what the components really do. The API and token tables are data
 // (docs/src/docs/data/space.ts); these tests compare them with the sources and render every example.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
@@ -46,6 +46,17 @@ describe('Space page: API tables', () => {
     const union = (name: string) => new RegExp(`export type ${name} = ([^;]+);`).exec(typesSource)![1];
     expect(apiRows.find((row) => row.name === 'orientation')!.type).toBe(union('SpaceOrientation'));
     expect(apiRows.find((row) => row.name === 'align')!.type).toBe(union('SpaceAlign'));
+  });
+
+  it('the children of SpaceCompact name every control that joins the block, in three languages', () => {
+    const components = import.meta.glob<string>('../../src/lib/*/*.svelte', { eager: true, query: '?raw', import: 'default' });
+    const joining = Object.keys(components).filter((path) => components[path].includes('getCompact()'));
+    // An InputPassword joins through the Input inside it.
+    const names = [...joining.map((path) => basename(path, '.svelte')), 'InputPassword'].sort();
+    const { description } = compactRows.find((row) => row.name === 'children')!;
+    for (const lang of ['en', 'ru', 'zh'] as const) {
+      expect([...description[lang].matchAll(/<code>(\w+)<\/code>/g)].map((match) => match[1]).sort(), lang).toEqual(names);
+    }
   });
 
   it('every row is described in English, Russian and Chinese', () => {

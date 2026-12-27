@@ -4491,6 +4491,43 @@ for (const width of [320, 390, 768, 1024, 1100, 1440]) {
   });
 }
 
+test.describe('demos of a component page: the title of an example', () => {
+  /** Where the title and the description of each example stand, from the line between the example and its text. */
+  const headsOf = (page: Page) =>
+    page.locator('section.demo .demo-meta').evaluateAll((metas) =>
+      metas.map((meta) => {
+        const line = meta.getBoundingClientRect().top;
+        const title = meta.querySelector('.demo-title')!;
+        const box = title.getBoundingClientRect();
+        const text = meta.querySelector('.demo-desc')!.getBoundingClientRect();
+        const rows = Math.round(box.height / parseFloat(getComputedStyle(title).lineHeight));
+        return { name: title.textContent, rows, top: box.top - line, bottom: box.bottom - line, text: text.top - line };
+      })
+    );
+
+  for (const path of ['components/date-picker/', 'ru/components/date-picker/']) {
+    test(`${path}: a title of two lines does not cover the description`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await open(page, path);
+      await expect(page.locator('section.demo').first()).toBeVisible();
+      const heads = await headsOf(page);
+      expect(heads.some((head) => head.rows > 1)).toBe(true);
+      expect(heads.filter((head) => head.bottom > head.text).map((head) => head.name)).toEqual([]);
+    });
+  }
+
+  test('a title of one line stands on the line above the description', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'components/date-picker/');
+    await expect(page.locator('section.demo').first()).toBeVisible();
+    for (const head of await headsOf(page)) {
+      expect(head.rows, String(head.name)).toBe(1);
+      expect(head.top, String(head.name)).toBeCloseTo(-11, 0);
+      expect(head.text, String(head.name)).toBeCloseTo(23, 0);
+    }
+  });
+});
+
 test.describe('demos of a component page: reading order', () => {
   const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
   const boxesOf = (page: Page) =>

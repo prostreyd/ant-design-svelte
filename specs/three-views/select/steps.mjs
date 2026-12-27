@@ -563,5 +563,10 @@ own('v-value-auto', 'value (api)', 'long-item', 'Fields of `width: auto`: a shor
   same((await widths(section)).map((one) => one[1]), Array(9).fill(heights(view).medium));
 }));
 
+add('s-row', 'middle', table(['value', 'placeholder']), 'In a `SpaceCompact` that is not a block: beside a TimePicker, beside a DatePicker, beside an Input, and an empty one with a placeholder beside a TimePicker', 'the value, the placeholder and the time are seen whole, the row beside the Input is no wider than its place', value(["options={['Departure']} value=\"Departure\"|<TimePicker aria-label=\"T\" value={new Date(2020, 0, 10, 22, 35, 48)} />", "options={['Departure']} value=\"Departure\"|<DatePicker aria-label=\"T\" value={new Date(2020, 0, 10)} />", "options={['Departure']} value=\"Departure\"|<Input aria-label=\"T\" value=\"Text\" />", 'options={FRUIT} placeholder="Choose one"|<TimePicker aria-label="T" value={new Date(2020, 0, 10, 22, 35, 48)} />'].map((one) => { const [props, other] = one.split('|'); return `  <div><SpaceCompact>${F(props)}${other}</SpaceCompact></div>`; }).join('\n'), "  import { DatePicker, TimePicker } from 'svelte-ant-design';\n", async ({ section }) => {
+  for (const text of await section.locator('.ads-select-content').all()) must((await missing(text)) <= 0.5, `"${await text.innerText()}" is cut`);
+  same(await section.locator('.ads-picker input').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.value)), []);
+}, ['320-light', '768-light', '1440-dark']));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

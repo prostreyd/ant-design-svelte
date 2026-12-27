@@ -209,7 +209,8 @@ const T = (attrs) => `<TimePicker aria-label="F" value={at(14, 5, 9)} ${attrs} /
 const R = (attrs) => `<TimeRangePicker aria-label="F" ${attrs} />`;
 const field = (where) => where.locator('input:enabled').first();
 const openOne = async ({ section }) => { await field(section.locator('.cell').first()).click(); await pause(section, 450); };
-const live = (demo) => demo.page().locator('.ads-picker-popup:visible');
+/** The open panels: in the page, or in the frame of the playground. */
+const panels = (scope) => scope.locator('.ads-picker-popup:visible');
 /** Every panel of an example opened, looked at, a time chosen in the first, closed by Escape. */
 const openAll = async ({ demo, scope }) => {
   await pause(demo, 300);
@@ -273,7 +274,7 @@ p('allowClear', (v) => T(`allowClear={${v} as never}`), { values: ['{}', '{ clea
 p('size', (v) => T(`size={${v} as never}`), { values: ["'x'", "''"], attacks: 'wrong-value, empty', live: ["'large'", "'small'"] });
 p('variant', (v) => T(`variant={${v} as never}`), { values: ["'x'", "''"], attacks: 'wrong-value, empty', live: ["'filled'", "'underlined'"] });
 p('status', (v) => T(`status={${v} as never}`), { values: ["'x'", "''", "'error'"], attacks: 'wrong-value, empty', live: ["'error'", "'warning'"] });
-p('open', (v) => T(`open={${v} as never}`), { values: ['undefined', 'null'], attacks: 'wrong-value', live: ['true', 'false'], run: async () => {}, liveRun: async ({ section }) => { await pause(section, 400); same(await live(section).count(), 0); } });
+p('open', (v) => T(`open={${v} as never}`), { values: ['undefined', 'null'], attacks: 'wrong-value', live: ['true', 'false'], run: async () => {}, liveRun: async ({ section, scope }) => { await pause(section, 400); same(await panels(scope).count(), 0); await turn(section); await pause(section, 400); same(await panels(scope).count(), 1); } });
 p('placement', (v) => T(`placement={${v} as never}`), { values: ["'x'", "'topRight'"], attacks: 'wrong-value', live: ["'topLeft'", "'bottomRight'"] });
 p('container', (v) => T(`container={${v} as never}`), { values: ['undefined', '() => null'], attacks: 'wrong-value', live: ['undefined', '() => document.body'] });
 p('locale', (v) => T(`locale={${v} as never}`), { values: ['undefined'], attacks: 'wrong-value', script: S + "  import ru from 'svelte-ant-design/locales/ru';\n", live: ['undefined', 'ru'] });
@@ -298,6 +299,198 @@ for (const m of ['focus', 'blur']) for (const [k, attack, attrs, times] of [['di
   own(`m-${m}-${k}`, `${m} (method)`, attack, k === 'rapid' ? 'Called ten times at once' : 'On a disabled one', 'no error', code(`<TimePicker aria-label="F" bind:this={one} ${attrs} /><button type="button" data-f onclick={() => { for (let i = 0; i < ${times}; i++) one?.${m}(); }}>go</button>`, { script: '  let one = $state<TimePicker>();\n', run: async ({ section }) => section.locator('[data-f]').click() }));
 add('v-range-autofocus-usual', 'typical', ['autofocus (range)'], 'A range that takes the focus', 'the usual look', code(R('autofocus'), { script: S }));
 add('v-class-style-usual', 'typical', ['class / style (api)'], 'A width by the style', 'the field takes it', code(T('style="width: 200px" class="x"'), { script: S }));
+
+// ---- What a user does in several steps: the exact result in the field and in the application ----
+const DAY = `${S}  import { Input, Select } from 'svelte-ant-design';
+  import ru from 'svelte-ant-design/locales/ru';
+  import zhCn from 'svelte-ant-design/locales/zh-cn';
+  const on10 = (hour: number, minute = 0, second = 0) => new Date(2020, 0, 10, hour, minute, second);
+  const written = (time: Date | null | undefined) => (time ? \`\${time.getMonth() + 1}/\${time.getDate()}/\${time.getFullYear()} \${time.toTimeString().slice(0, 8)}\` : 'empty');
+  const used = [Input, Select, ru, zhCn, on10, written, BAD].length;
+  let time = $state<Date | null>(null);
+  let range = $state<[Date | null, Date | null] | null>([on10(9), on10(17)]);
+  let sent = $state(0);
+`;
+const OUT = '<p data-out>{written(time)}</p>', OUTS = "<p data-out>{range ? range.map(written).join(' / ') : 'empty'}</p>";
+const story = (id, level, covers, words, expected, markup, run, more = {}) => add(id, level, covers, words, expected, code(`${markup}<span hidden>{used}</span>`, { script: DAY, run, ...more }));
+const said = (section) => section.locator('[data-out]').innerText();
+const at = (section, end = 0) => section.locator('.cell .ads-picker input').nth(end);
+const number = (scope, column, value) => panels(scope).locator(`[data-ads-column="${column}"] [data-ads-value="${value}"]`);
+const button = (scope, name) => panels(scope).getByRole('button', { name, exact: true });
+const openAt = async (section, end = 0) => { await at(section, end).click(); await pause(section, 450); };
+const choose = async ({ section, scope }, column, value) => { await number(scope, column, value).click(); await pause(section, 200); };
+const key = async ({ section, page }, ...keys) => { for (const one of keys) { await page.keyboard.press(one); await pause(section, 120); } };
+/** The number of the panel that has the focus. */
+const focused = (scope) => scope.evaluate(() => `${document.activeElement?.closest('[data-ads-column]')?.dataset.adsColumn} ${document.activeElement?.dataset.adsValue}`);
+/** The fields whose text is longer than the room for it. */
+const cutFields = (section) => section.locator('.ads-picker input').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.value));
+/** Waits for a second that is not the zeroth: at zero nothing tells the seconds that are shown from the ones that are not. */
+const pastZero = (scope) => scope.waitForFunction(() => new Date().getSeconds() > 0);
+const today = () => { const now = new Date(); return `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`; };
+
+story('s-choose', 'typical', names(['value', 'needConfirm']), 'Choose 14, 05 and 09 in the columns, then OK', 'before OK the application has nothing, after it 14:05:09; the panel is closed', `<TimePicker aria-label="F" bind:value={time} />${OUT}`, async (c) => {
+  await openAt(c.section);
+  for (const [column, value] of [['hour', 14], ['minute', 5], ['second', 9]]) await choose(c, column, value);
+  same([await at(c.section).inputValue(), await said(c.section)], ['14:05:09', 'empty']);
+  await button(c.scope, 'OK').click();
+  await pause(c.section);
+  same([await at(c.section).inputValue(), await said(c.section), await panels(c.scope).count()], ['14:05:09', `${today()} 14:05:09`, 0]);
+}, { views: PRESSED });
+story('s-now', 'typical', names(['showNow', 'format']), '"Now" with `HH:mm`, then OK', 'the application gets the minute that the field shows, with zero seconds', `<TimePicker aria-label="F" format="HH:mm" bind:value={time} />${OUT}`, async (c) => {
+  await openAt(c.section);
+  await pastZero(c.scope);
+  await button(c.scope, 'Now').click();
+  await button(c.scope, 'OK').click();
+  await pause(c.section);
+  same(await said(c.section), `${today()} ${await at(c.section).inputValue()}:00`);
+});
+story('s-given', 'edge [change-while-open]', names(['value']), 'Hour 11 waits for OK, a button of the application in the panel sets noon, then OK', 'the field shows 12:00:00 at once, and noon stays after OK', `<TimePicker aria-label="F" bind:value={time}>{#snippet extraFooter()}<Button size="small" onclick={() => (time = on10(12))}>Noon</Button>{/snippet}</TimePicker>${OUT}`, async (c) => {
+  await openAt(c.section);
+  await choose(c, 'hour', 11);
+  same(await at(c.section).inputValue(), '11:00:00');
+  await button(c.scope, 'Noon').click();
+  await pause(c.section);
+  same([await at(c.section).inputValue(), await said(c.section)], ['12:00:00', '1/10/2020 12:00:00']);
+  await button(c.scope, 'OK').click({ force: true });
+  await pause(c.section);
+  same([await at(c.section).inputValue(), await said(c.section)], ['12:00:00', '1/10/2020 12:00:00']);
+}, { views: ['320-dark', '1440-light'] });
+story('s-unread', 'edge [wrong-value, keyboard-only]', names(['needConfirm']), 'Hour 11 waits for OK, "99" is typed over it, Enter; then hour 10 and OK', 'under "99" OK is off and nothing is taken; then 10:00:00 is', `<TimePicker aria-label="F" bind:value={time} />${OUT}`, async (c) => {
+  await openAt(c.section);
+  await choose(c, 'hour', 11);
+  await at(c.section).fill('99');
+  await pause(c.section);
+  must(await button(c.scope, 'OK').isDisabled(), 'OK can be pressed under "99"');
+  await key(c, 'Enter');
+  same([await at(c.section).inputValue(), await said(c.section)], ['99', 'empty']);
+  await choose(c, 'hour', 10);
+  await button(c.scope, 'OK').click();
+  await pause(c.section);
+  same(await said(c.section), `${today()} 10:00:00`);
+});
+story('s-double', 'edge [double-click]', names(['value']), 'A double click on 12, then on minute 05, without OK', 'the numbers of the first clicks: 12:05:00', `<TimePicker aria-label="F" needConfirm={false} bind:value={time} />${OUT}`, async (c) => {
+  await openAt(c.section);
+  await number(c.scope, 'hour', 12).dblclick();
+  await pause(c.section);
+  await number(c.scope, 'minute', 5).dblclick();
+  await pause(c.section);
+  same([await at(c.section).inputValue(), await said(c.section)], ['12:05:00', `${today()} 12:05:00`]);
+}, { views: PRESSED });
+story('s-tab', 'edge [keyboard-only, escape-midway]', names(['needConfirm']), 'Without OK: type 11:22:33, Down, Tab out of the panel; then type 13:00:00, Down, Escape', 'Tab takes 11:22:33, Escape drops 13:00:00', `<TimePicker aria-label="F" needConfirm={false} bind:value={time} />${OUT}`, async (c) => {
+  await openAt(c.section);
+  await at(c.section).fill('11:22:33');
+  await key(c, 'ArrowDown');
+  same(await focused(c.scope), 'hour 11');
+  for (let i = 0; i < 6 && (await panels(c.scope).count()); i++) await key(c, 'Tab');
+  same([await panels(c.scope).count(), await said(c.section)], [0, `${today()} 11:22:33`]);
+  await openAt(c.section);
+  await at(c.section).fill('13:00:00');
+  await key(c, 'ArrowDown', 'Escape');
+  same([await at(c.section).inputValue(), await said(c.section)], ['11:22:33', `${today()} 11:22:33`]);
+}, { views: ['1440-light', '1440-dark'] });
+story('s-form', 'middle', names(['value']), 'Enter in the field of a form: closed, with "99", with 10:20:30; then the submit button', 'the form is sent once, by the button, with 10:20:30', `<form onsubmit={(event) => { event.preventDefault(); sent += 1; }}><TimePicker aria-label="F" needConfirm={false} bind:value={time} /> <button type="submit">Send</button></form>${OUT}<p data-sent>{sent}</p>`, async (c) => {
+  const sent = () => c.section.locator('[data-sent]').innerText();
+  await at(c.section).focus();
+  await key(c, 'Enter');
+  same([await panels(c.scope).count(), await sent()], [1, '0']);
+  await at(c.section).fill('99');
+  await key(c, 'Enter');
+  same([await said(c.section), await sent()], ['empty', '0']);
+  await at(c.section).fill('10:20:30');
+  await key(c, 'Enter');
+  same([await said(c.section), await sent()], [`${today()} 10:20:30`, '0']);
+  await key(c, 'Escape');
+  await c.section.getByRole('button', { name: 'Send' }).click();
+  same(await sent(), '1');
+}, { views: ['1440-light', '390-dark'] });
+story('s-halves', 'middle', names(['use12Hours', 'locale']), 'With 12 hours in English, Russian and Chinese: 22:35:48 and 13:05:00 in a field of its own width; "1:05:00 дня" typed', 'every time is seen whole with its half of the day; the typed one is 13:05:00', `<div style="display: grid; justify-items: start; gap: 8px">{#each [undefined, ru, zhCn] as locale, i (i)}<TimePicker aria-label="F" use12Hours {locale} value={on10(22, 35, 48)} /><TimePicker aria-label="F" use12Hours {locale} value={on10(13, 5)} />{/each}<TimePicker aria-label="F" use12Hours locale={ru} bind:value={time} /></div>${OUT}`, async (c) => {
+  same(await cutFields(c.section), []);
+  const last = c.section.locator('.ads-picker input').last();
+  await last.click();
+  await last.fill('1:05:00 дня');
+  await key(c, 'Enter');
+  same(await said(c.section), `${today()} 13:05:00`);
+}, { views: ['320-light', '390-dark', '1440-light'] });
+story('s-limit', 'edge [live-change, touch-only]', names(['disabledTime']), 'The hours are scrolled to their top, then other hours are disabled', 'the column stays where it was scrolled', '<TimePicker aria-label="F" value={on10(9)} disabledTime={() => ({ disabledHours: () => (on ? [1] : [1, 2]) })} />', async (c) => {
+  await openAt(c.section);
+  const hours = panels(c.scope).locator('[data-ads-column="hour"]');
+  const before = await hours.evaluate((one) => one.scrollTop);
+  await hours.evaluate((one) => { one.scrollTop = 0; });
+  await pause(c.section);
+  must(before > 0, 'the column did not start from 9');
+  await turn(c.section);
+  must((await number(c.scope, 'hour', 2).getAttribute('aria-disabled')) === 'true', 'the hours that are disabled did not change');
+  same(await hours.evaluate((one) => one.scrollTop), 0);
+});
+story('s-null', 'edge [wrong-value]', names(['prefix', 'extraFooter', 'allowClear']), '`null` in the props that are often filled later', 'the field is drawn with its time, the panel opens', '<TimePicker aria-label="F" value={on10(9)} format={null as never} prefix={null as never} extraFooter={null as never} allowClear={{ clearIcon: null as never }} />|||<TimeRangePicker aria-label="F" value={[on10(9), on10(17)]} presets={null as never} separator={null as never} allowEmpty={null as never} />', async (c) => {
+  same(await c.section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => one.value)), ['09:00:00', '09:00:00', '17:00:00']);
+  await openAt(c.section);
+  same(await panels(c.scope).count(), 1);
+});
+story('s-clear', 'middle', names(['allowClear', 'size']), 'The clear button in the three sizes, beside the one of an Input', 'the center of the button is 12 px or more from the text; it empties the field', "<div style=\"display: grid; justify-items: start; gap: 8px\">{#each ['large', 'medium', 'small'] as const as size (size)}<TimePicker aria-label=\"F\" {size} value={on10(9)} /><Input aria-label=\"I\" {size} allowClear value=\"Text\" />{/each}</div>", async (c) => {
+  for (const root of await c.section.locator('.ads-picker').all()) {
+    const away = await root.evaluate((one) => { const b = one.querySelector('button').getBoundingClientRect(); return b.x + b.width / 2 - one.querySelector('input').getBoundingClientRect().right; });
+    must(away >= 11.95, `the center of the button is ${away} px from the text`);
+  }
+  await c.section.locator('.ads-picker').first().hover();
+  await c.section.locator('.ads-picker button').first().click();
+  same(await at(c.section).inputValue(), '');
+}, { views: ['320-light', '1440-light', '1440-dark'] });
+story('s-beside', 'middle', ['compact'], 'A time and a range beside a Select in a row that is not a block', 'the times and the value of the Select are seen whole', ['<TimePicker aria-label="F" value={on10(22, 35, 48)} />', '<TimeRangePicker aria-label="F" value={[on10(10, 35, 48), on10(22, 35, 48)]} />'].map((one) => `<SpaceCompact><Select aria-label="S" value="Departure" options={['Departure', 'Arrival']} />${one}</SpaceCompact>`).join('|||'), async (c) => {
+  same(await cutFields(c.section), []);
+  same(await c.section.locator('.ads-select-content').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), 0);
+}, { views: ['1100-light', '1440-dark'] });
+
+const SHIFT = (attrs = '') => `<TimeRangePicker aria-label="F" bind:value={range} ${attrs} />${OUTS}`;
+const both = async (section) => [await at(section, 0).inputValue(), await at(section, 1).inputValue()];
+story('r-swap', 'typical', names(['value', 'order'], 'range'), 'A range of 10 January 2020: the start is set to 20:00, the end to 19:00', 'the ends stand in order, 19:00 and 20:00, both still on that day', SHIFT(), async (c) => {
+  await openAt(c.section);
+  await at(c.section).fill('20:00:00');
+  await key(c, 'Enter');
+  await at(c.section, 1).fill('19:00:00');
+  await key(c, 'Enter');
+  await pause(c.section);
+  same(await said(c.section), '1/10/2020 19:00:00 / 1/10/2020 20:00:00');
+  same(await both(c.section), ['19:00:00', '20:00:00']);
+}, { views: PRESSED });
+story('r-now', 'typical', names(['value'], 'range'), 'A range of 10 January 2020: "Now" at the start without OK, with `order={false}`, then a press beside the field', 'the start is the present time on 10 January 2020, the end is not changed', SHIFT('needConfirm={false} order={false}'), async (c) => {
+  await openAt(c.section);
+  await button(c.scope, 'Now').click();
+  // Without OK a range is taken when both ends are chosen, or when the field is left.
+  const out = c.section.locator('[data-out]');
+  const { width, height } = await out.boundingBox();
+  await out.click({ position: { x: width - 4, y: height / 2 } });
+  await pause(c.section);
+  must((await at(c.section).inputValue()) !== '09:00:00', 'the start is still 9');
+  same(await said(c.section), `1/10/2020 ${await at(c.section).inputValue()} / 1/10/2020 17:00:00`);
+});
+story('r-focus', 'edge [keyboard-only]', names(['value'], 'range'), 'With the keys: the start is changed to 10, then Down at the end', 'the focus stands on 17, the hour of the end', SHIFT(), async (c) => {
+  await at(c.section).focus();
+  await key(c, 'ArrowDown');
+  same(await focused(c.scope), 'hour 9');
+  await key(c, 'ArrowDown', 'Enter');
+  await at(c.section, 1).focus();
+  await key(c, 'ArrowDown');
+  same(await focused(c.scope), 'hour 17');
+}, { views: ['1440-light', '1440-dark'] });
+story('r-preset', 'middle', names(['presets', 'disabled'], 'range'), 'The start 12:00 is disabled; the presets 8 to 11 and 13 to 16', 'the first cannot be pressed and empties nothing, the second gives the end 16:00', SHIFT("disabled={[true, false]} presets={[{ label: 'Early', value: [on10(8), on10(11)] }, { label: 'Late', value: [on10(13), on10(16)] }]}").replace('bind:value={range}', 'value={range} onchange={(next) => (range = next)}'), async (c) => {
+  await openAt(c.section, 1);
+  must(await button(c.scope, 'Early').isDisabled(), 'the preset that breaks the order can be pressed');
+  same(await said(c.section), '1/10/2020 12:00:00 / 1/10/2020 17:00:00');
+  await button(c.scope, 'Late').click();
+  await pause(c.section);
+  if (await panels(c.scope).count()) await button(c.scope, 'OK').click();
+  await pause(c.section);
+  same(await said(c.section), '1/10/2020 12:00:00 / 1/10/2020 16:00:00');
+}, { script: DAY.replace('[on10(9), on10(17)]', '[on10(12), on10(17)]') });
+story('r-scroll', 'edge [mid-animation, rapid]', names(['value'], 'range'), 'With `changeOnScroll`: the hours of the start are scrolled, and the end is pressed before they rest', 'both ends keep their times', SHIFT('changeOnScroll needConfirm={false}'), async (c) => {
+  await openAt(c.section);
+  await panels(c.scope).locator('[data-ads-column="hour"]').evaluate((one) => { one.scrollTop = 0; });
+  await at(c.section, 1).click();
+  await pause(c.section, 800);
+  same(await both(c.section), ['09:00:00', '17:00:00']);
+  same(await said(c.section), '1/10/2020 09:00:00 / 1/10/2020 17:00:00');
+});
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));
