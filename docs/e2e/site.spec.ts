@@ -1657,6 +1657,38 @@ test.describe('home page', () => {
     await expect(rows).toHaveCount(2);
     await expect(example).toContainText('2 of 8');
   });
+
+  test('the example screen goes back to the first page when the search or the status changes', async ({ page }) => {
+    await open(page, '');
+    const example = page.getByRole('region', { name: /orders screen/ });
+    const rows = example.locator('tbody tr');
+    const search = example.getByRole('textbox', { name: 'Search orders' });
+    const active = example.locator('.ads-pagination [aria-current="page"]');
+    const toSecond = async () => {
+      await example.locator('.ads-pagination').getByText('2', { exact: true }).click();
+      await expect(active).toHaveText('2');
+      await expect(rows.first()).toContainText('Daniyar Abenov');
+    };
+    await expect(rows).toHaveCount(5);
+
+    // Seven orders match, so there still is a second page to stay on by mistake.
+    await toSecond();
+    await search.fill('a');
+    await expect(example).toContainText('7 of 8');
+    await expect(active).toHaveText('1');
+    await expect(rows.first()).toContainText('Aigerim Sadykova');
+
+    // One page of matches, then all the orders again: the second page does not come back.
+    await search.fill('');
+    await toSecond();
+    await example.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    await expect(rows).toHaveCount(2);
+    await example.locator('.ads-select').first().hover();
+    await example.locator('.ads-select-clear').first().click();
+    await expect(example).toContainText('8 of 8');
+    await expect(active).toHaveText('1');
+  });
 });
 
 test.describe('ConfigProvider page', () => {
