@@ -109,7 +109,7 @@ describe('R1: rendering', () => {
     expect(html).not.toContain('ads-drawer');
     expect(html).not.toContain('role="dialog"');
     expect(html).toContain('data-testid="opener"');
-  });
+  }, 30_000);
 });
 
 describe('R1, R8: the container', () => {

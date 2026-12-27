@@ -16,10 +16,14 @@ const isTag = (node: Child) => TAGS.has(node.type);
 /** What is read as words: a text, `{value}`, `{@html}`, `{@render}`. */
 const isText = (node: Child) => (node.type === 'Text' ? node.data.trim() !== '' : ['ExpressionTag', 'HtmlTag', 'RenderTag'].includes(node.type));
 
+const fragmentOf = (source: string) => parse(source, { modern: true }).fragment;
+/** Only spaces stand before this place on its line. Looks at that line alone: it is asked for every tag and attribute of the site. */
+const startsLineAt = (source: string, at: number) => /^[ \t]*$/.test(source.slice(source.lastIndexOf('\n', at - 1) + 1, at));
+
 /** The lines (from 1) on which a tag should have had a line of its own. */
-function crowdedLines(source: string): number[] {
+function crowdedLines(source: string, fragment = fragmentOf(source)): number[] {
   const lines = new Set<number>();
-  const startsLine = (node: Child) => /(^|\n)[ \t]*$/.test(source.slice(0, node.start));
+  const startsLine = (node: Child) => startsLineAt(source, node.start);
   const endsLine = (node: Child) => /^[ \t]*(\r?\n|$|<!--)/.test(source.slice(node.end));
 
   const check = (fragment: AST.Fragment) => {
@@ -40,7 +44,7 @@ function crowdedLines(source: string): number[] {
     if (node.type === 'RegularElement' && (node.name === 'pre' || node.name === 'textarea')) return;
     Object.values(value).forEach(visit);
   };
-  visit(parse(source, { modern: true }).fragment);
+  visit(fragment);
   return [...lines].sort((a, b) => a - b);
 }
 
@@ -53,11 +57,11 @@ const OPENED = new Set(['RegularElement', 'Component', 'SvelteElement', 'SvelteC
  * The lines (from 1) of tags with two attributes or more that are written on one line longer than `LINE`, or that are broken
  * over lines but keep two attributes, or an attribute and the `>`, on one line.
  */
-function longTags(source: string): number[] {
+function longTags(source: string, fragment = fragmentOf(source)): number[] {
   const lines = new Set<number>();
   const lineOf = (at: number) => source.slice(0, at).split('\n').length;
   const lineText = (at: number) => source.split('\n')[lineOf(at) - 1]!;
-  const startsLine = (at: number) => /(^|\n)[ \t]*$/.test(source.slice(0, at));
+  const startsLine = (at: number) => startsLineAt(source, at);
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) return value.forEach(visit);
     if (typeof value !== 'object' || value === null) return;
@@ -75,7 +79,7 @@ function longTags(source: string): number[] {
     }
     Object.values(value).forEach(visit);
   };
-  visit(parse(source, { modern: true }).fragment);
+  visit(fragment);
   return [...lines].sort((a, b) => a - b);
 }
 
@@ -148,11 +152,19 @@ describe('the code that a reader sees', () => {
   it('every example of the site', () => {
     const files = globSync('docs/src/docs/examples/**/*.svelte', { cwd: root });
     expect(files.length).toBeGreaterThan(400);
-    const crowded = files.flatMap((file) => crowdedLines(readFileSync(join(root, file), 'utf8')).map((line) => `${file}:${line}`));
+    const crowded: string[] = [];
+    const long: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(root, file), 'utf8');
+      // Parsed once for both rules: the parsing is most of the time of this test.
+      const fragment = fragmentOf(source);
+      crowded.push(...crowdedLines(source, fragment).map((line) => `${file}:${line}`));
+      long.push(...longTags(source, fragment).map((line) => `${file}:${line}`));
+    }
     expect(crowded.sort()).toEqual([]);
-    const long = files.flatMap((file) => longTags(readFileSync(join(root, file), 'utf8')).map((line) => `${file}:${line}`));
     expect(long.sort()).toEqual([]);
-  });
+    // About a second alone, more than four on a busy machine, and it grows with every example.
+  }, 30_000);
 
   it('every `svelte` block of the README files', () => {
     const files = ['README.md', ...globSync('src/lib/*/README.md', { cwd: root })];

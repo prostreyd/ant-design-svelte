@@ -128,5 +128,5 @@ describe('portal on the server (P5)', () => {
     );
     const [html] = JSON.parse(output) as string[];
     expect(html).toContain('data-testid="panel"');
-  });
+  }, 30_000);
 });

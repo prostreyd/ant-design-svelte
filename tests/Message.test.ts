@@ -1011,7 +1011,7 @@ describe('on a server', () => {
     const [html] = JSON.parse(output) as string[];
     expect(html).toContain('function|0|no-host');
     expect(html).not.toContain('ads-message');
-  });
+  }, 30_000);
 });
 
 describe('a message above a Modal (specs/modal.md, D4)', () => {

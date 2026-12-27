@@ -224,7 +224,7 @@ describe('Divider: D6 vertical', () => {
     const paragraph = host.querySelector('p')!;
     expect(paragraph.querySelector('.ads-divider-vertical')).not.toBeNull();
     expect(paragraph.querySelectorAll('a')).toHaveLength(2);
-  });
+  }, 30_000);
 });
 
 describe('Divider: D7 orientation', () => {

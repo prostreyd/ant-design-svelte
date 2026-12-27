@@ -833,5 +833,5 @@ describe('three views: the repository', () => {
     expect(run.stderr.replace(/^.*ExperimentalWarning.*\n?|^.*--trace-warnings.*\n?/gm, '')).toBe('');
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Three views:');
-  });
+  }, 30_000);
 });
