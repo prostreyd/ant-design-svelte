@@ -16,6 +16,7 @@
   --s-glow: rgba(0, 29, 219, .09);
   --s-glow-2: rgba(213, 1, 1, .07);
   --s-shadow: 0 10px 30px rgba(16, 36, 94, .10);
+  --s-code-shadow: 0 16px 40px rgba(16, 36, 94, .24);
   --s-hl-tag: #c43a0a; --s-hl-attr: #096dd9; --s-hl-str: #237804; --s-hl-key: #722ed1; --s-hl-expr: #c41d7f; --s-hl-com: #6b6b6b;
   --s-font: var(--ads-font-family), 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
 }
@@ -29,6 +30,7 @@
   --s-glow: rgba(107, 130, 255, .16);
   --s-glow-2: rgba(255, 90, 90, .10);
   --s-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  --s-code-shadow: 0 16px 40px rgba(0, 0, 0, .8);
   --s-hl-tag: #ff9c6e; --s-hl-attr: #69b1ff; --s-hl-str: #95de64; --s-hl-key: #b37feb; --s-hl-expr: #ff85c0; --s-hl-com: #8c8c8c;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -177,19 +179,20 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .demo-act .icon-btn, .demo-source .icon-btn { width: 30px; height: 30px; }
 .demo-source[open] summary,
 .demo-act .icon-btn[aria-expanded='true'] { color: var(--s-link); background: var(--s-primary-soft); }
-.demo-code { display: none; border-top: 1px dashed var(--s-border); }
-.demo.open .demo-code { display: block; }
+.demo-code { display: none; }
 pre { margin: 0; padding: 16px 24px; overflow: auto; background: var(--s-code); font-size: 13px; line-height: 1.65; }
+/* The open code lies over the blocks below, like a list that drops down: nothing on the page moves. */
+.demo:is(.open, :has(> .demo-source[open])) { position: relative; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.demo:has(> .demo-source[open]) { z-index: 1; }
+.demo.open .demo-code, .demo-source[open] pre { display: block; position: absolute; top: 100%; left: -1px; right: -1px; border: 1px solid var(--s-border); border-radius: 0 0 8px 8px; background: var(--s-code); box-shadow: var(--s-code-shadow); }
 .demo.open .demo-code pre { border-radius: 0 0 8px 8px; }
-/* In two columns the open code of a narrow demo takes the width of the whole list and lies over the other column, like a list
-   that drops down; its own column moves down under it (docs/demo-columns.ts sets data-column). The panel is 2 x the demo plus the
-   gap: the margins in per cent count from the content box of the demo, 2 px narrower than its border box. */
-.demos.packed .demo:is([data-column='left'], [data-column='right']) .demo-code { width: calc(200% + 20px); margin-bottom: -1px; border: 1px solid var(--s-border); border-radius: 0 0 8px 8px; background: var(--s-code); box-shadow: var(--s-shadow); }
-.demos.packed .demo[data-column='left'] .demo-code { margin-left: -1px; }
-.demos.packed .demo[data-column='right'] .demo-code { margin-left: calc(-100% - 19px); }
+/* In two columns the code of a narrow demo takes the width of the whole list (docs/demo-columns.ts sets data-column): 2 x the demo
+   plus the gap. Per cent count from the padding box of the demo, 2 px narrower than its border box. */
+.demos.packed .demo:is([data-column='left'], [data-column='right']) .demo-code { width: calc(200% + 20px); }
+.demos.packed .demo[data-column='left'] .demo-code { right: auto; }
+.demos.packed .demo[data-column='right'] .demo-code { left: auto; }
 /* The two actions stick to the viewport bottom within the code, at least 30 px below its top.
    Only the controls intercept clicks, so the text between them remains selectable. */
-.demo.open .demo-code { position: relative; }
 .demo-code pre { padding-bottom: 64px; }
 .demo-hide { position: absolute; inset: 30px 0 16px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; pointer-events: none; }
 .demo-code-actions { position: sticky; bottom: 16px; display: flex; gap: 8px; }

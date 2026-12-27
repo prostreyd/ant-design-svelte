@@ -3,7 +3,7 @@
 // The column of a demo comes from its number: 1, 3, 5, ... on the left and 2, 4, 6, ... on the right, counted anew after a
 // demo marked `wide`, which takes both columns. So no demo changes its column with the heights, the language or the width.
 // Vertically a demo stands `GAP` below the demo before it in its own column, not below the taller one of a row: a short demo
-// leaves no hole under it, and the code of a demo opened in one column does not move the other column. A wide demo starts
+// leaves no hole under it. The open code lies over the demos and takes no part in the layout. A wide demo starts
 // below both columns. A narrow demo alone between two wide ones takes the whole row as well.
 //
 // A grid of 1 px rows would keep the demos in the flow, but Firefox stops a grid at 10 000 lines and long pages are taller. The
@@ -172,7 +172,7 @@ export function demoColumns(list: HTMLElement): () => void {
     pinned?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
-  // A demo changes its height when its code opens, when the width changes and when its content changes. The list itself is not
+  // A demo changes its height when the width changes and when its content changes. The list itself is not
   // watched: `layout` sets its height, and a change made inside the callback would end the loop with an error; a new width of
   // the list reaches the demos anyway, their places are in per cent.
   const resizes = new ResizeObserver(() => relayout());

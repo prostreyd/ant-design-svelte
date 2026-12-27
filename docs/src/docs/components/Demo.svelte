@@ -1,10 +1,10 @@
 <script lang="ts" module>
-  /** How many times a code panel was opened on the page: the newest panel has the highest number. */
-  const opened = { count: 0 };
+  /** One code panel is open on the page. `close` closes it; `count` grows with every opening, so a new panel covers a closing one. */
+  const shown: { count: number; close?: () => void } = { count: 0 };
 </script>
 
 <script lang="ts">
-  import { tick, type Component } from 'svelte';
+  import { onDestroy, tick, type Component } from 'svelte';
   import { preview } from '#docs/preview';
   import { Tooltip } from 'svelte-ant-design';
   import { highlight } from '#docs/highlight';
@@ -52,15 +52,28 @@
   function enhance(details: HTMLDetailsElement) {
     if (details.open) {
       hasOpened = open = true;
-      layer = ++opened.count;
+      claim();
     }
     const focused = details.contains(document.activeElement);
     enhanced = true;
     if (focused) void tick().then(() => toggle?.focus({ preventScroll: true }));
   }
 
-  /** Open panels lie over the other column: the one opened last lies on top, and Escape closes it first. */
+  /** The open panel lies over the blocks around it, like a list that drops down: above 0 while it is on the screen. */
   let layer = $state(0);
+  const close = () => void setOpen(false);
+
+  /** This panel becomes the open one: the panel open before it closes. */
+  function claim() {
+    if (shown.close !== close) shown.close?.();
+    shown.close = close;
+    layer = ++shown.count;
+  }
+  function release() {
+    if (shown.close === close) shown.close = undefined;
+  }
+  onDestroy(release);
+
   const copier = createCopier();
   let section: HTMLElement;
   let toggle = $state<HTMLButtonElement>();
@@ -86,8 +99,8 @@
     // Keep the panel above its neighbours until it has finished closing.
     if (next) {
       hasOpened = true;
-      layer = ++opened.count;
-    }
+      claim();
+    } else release();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       motion?.cancel();
       motion = undefined;
@@ -112,34 +125,54 @@
     if (!next) layer = 0;
   }
 
-  /** Closing from the panel: the focus goes back to the toggle, and the example comes back into view if it left it. */
-  async function hide() {
+  let tip = $state(false);
+  let quiet = false;
+  /** The Tooltip of the toggle is for the pointer and for Tab: a focus given back by the page or by the window opens none. */
+  function setTip(next: boolean) {
+    if (next && (quiet || !toggle?.matches(':hover, :focus-visible'))) return;
+    tip = next;
+  }
+
+  /** Closing from the panel: the focus goes back to the toggle, and the page stays where the reader is. */
+  function hide() {
     // Before the panel turns inert: otherwise nothing has the focus until the animation ends.
+    quiet = true;
     toggle?.focus({ preventScroll: true });
-    await setOpen(false);
-    if (open) return;
-    await tick();
-    const box = section.getBoundingClientRect();
-    if (box.top < 0 || box.bottom > innerHeight) {
-      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      section.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'instant' });
-    }
+    quiet = false;
+    close();
   }
 
   // Escape belongs to the example while the focus is in it (a list, a dialog): it closes the code only from the buttons of this
-  // demo, from its code, or when nothing has the focus, and then the panel opened last.
+  // demo, from its code, or when nothing has the focus.
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || !open || event.defaultPrevented) return;
     const focus = document.activeElement;
     const here = !!focus && section.contains(focus) && !focus.closest('.demo-pre');
     const nowhere = !focus || focus === document.body;
-    if (!here && !(nowhere && layer === opened.count)) return;
+    if (!here && !nowhere) return;
     event.preventDefault();
     hide();
   }
+
+  /** The panel lies over this element of the page (a popup of the example lies over the panel instead). */
+  function covers(target: Element | null) {
+    if (!open || !target || section.contains(target) || !target.closest('.art, .ftr')) return false;
+    const a = panel.getBoundingClientRect();
+    const b = target.getBoundingClientRect();
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  }
+
+  // Tab goes on to a control under the panel, or the contents lead to a block under it: the code closes and lets it be seen.
+  function onfocusin(event: FocusEvent) {
+    if (event.target instanceof Element && covers(event.target)) close();
+  }
+  function onclick(event: MouseEvent) {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    if (link && covers(document.getElementById(decodeURIComponent(link.hash.slice(1))))) close();
+  }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onfocusin} {onclick} />
 
 <!-- The id of the block is what the table of contents links to: the whole example comes into view, not only its title. -->
 <section bind:this={section} class="demo" style:z-index={layer || null} id="example-{id}" class:open={layer > 0} class:wide aria-labelledby="demo-{id}">
@@ -171,7 +204,7 @@
       </a>
     </Tooltip>
     {#if enhanced}
-      <Tooltip title={open ? t('demo.hide') : t('demo.show')}>
+      <Tooltip title={open ? t('demo.hide') : t('demo.show')} bind:open={() => tip, setTip}>
         <button
           bind:this={toggle}
           class="icon-btn"
@@ -189,7 +222,8 @@
     <span class="sr-only" role="status">{copier.copied ? t('copy.done') : copier.failed ? t('copy.failed') : ''}</span>
   </div>
   {#if !enhanced}
-    <details class="demo-source" {@attach enhance}>
+    <!-- The same name: the browser itself keeps one of them open. -->
+    <details class="demo-source" name="example-code" {@attach enhance}>
       <summary class="icon-btn">
         <span><Icon name="code" /><span class="sr-only">{t('demo.show')}</span></span>
         <span><Icon name="code-slash" /><span class="sr-only">{t('demo.hide')}</span></span>

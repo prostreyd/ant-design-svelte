@@ -23,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - In an open shadow root a press in the panel of a `Select`, a `Popover` or another popup whose `container` is in that root is a press inside: it no longer
   closes the panel. Other behavior in a shadow root has not been checked.
 - `Modal` and `Drawer`: the focus goes back to an `<svg>` with a `tabindex` that opened them.
+- Documentation site: the code of an example opens over the blocks below it, like a list that drops down, and nothing on the page moves. One code is open
+  at a time: another one closes it, and so does the focus or a link of the contents that goes to a block under it. Hide code no longer scrolls the page
+  back to the example and no longer leaves the tooltip of the Show code button on the screen.
 
 ### Tests
 
