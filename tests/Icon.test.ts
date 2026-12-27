@@ -136,5 +136,5 @@ describe('Icon on the server (I8)', () => {
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('ads-icon-search');
     expect(html).toContain('<circle');
-  });
+  }, 30_000);
 });

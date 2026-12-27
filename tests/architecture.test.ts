@@ -287,5 +287,5 @@ describe('architecture: this repository', () => {
     const result = spawnSync('node', [join(root, 'scripts/check-architecture.mjs')], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toMatch(/Architecture: \d+ components/);
-  });
+  }, 30_000);
 });

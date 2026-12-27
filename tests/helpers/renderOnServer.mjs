@@ -1,6 +1,8 @@
 // Renders components to HTML the way a server does, in a process of its own: Vitest measures the coverage of the
 // code its own process runs, and the server build of a component would be counted against the browser build of it.
 //   node renderOnServer.mjs '[{"file": "src/lib/Select/Select.svelte", "props": {...}}, ...]'
+// It starts a Vite server, which takes 2 to 3 seconds alone and more than the default 5 of a test on a busy machine: a test
+// that calls it has a limit of its own (`}, 30_000)`).
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createServer } from 'vite';

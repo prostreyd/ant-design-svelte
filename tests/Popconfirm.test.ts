@@ -621,5 +621,5 @@ describe('Popconfirm: server rendering', () => {
     expect(html).toContain('data-testid="trigger"');
     expect(html).not.toContain('alertdialog');
     expect(html).not.toContain('aria-haspopup');
-  });
+  }, 30_000);
 });

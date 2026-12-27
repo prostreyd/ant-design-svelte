@@ -13,10 +13,12 @@
      */
     mode?: 'bind' | 'plain' | 'confirm';
     allow?: boolean;
+    /** With `confirm`: what the setter keeps of an accepted change (the text itself by default). */
+    keep?: (next: string, current: string) => string;
     [key: string]: unknown;
   }
 
-  let { component: Field, initial = '', mode = 'bind', allow = true, ...rest }: Props = $props();
+  let { component: Field, initial = '', mode = 'bind', allow = true, keep = (next) => next, ...rest }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   let value = $state(initial);
@@ -36,7 +38,7 @@
     bind:value={
       () => value,
       (next: string) => {
-        if (allow) value = next;
+        if (allow) value = keep(next, value);
       }
     }
     {...rest}

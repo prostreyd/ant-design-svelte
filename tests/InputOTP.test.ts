@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import InputOTP from '../src/lib/Input/InputOTP.svelte';
 import FieldHarness from './fixtures/FieldHarness.svelte';
@@ -105,13 +105,90 @@ describe('InputOTP', () => {
     expect(parentValue()).toBe('1');
   });
 
-  it('value: a function binding that refuses an edit leaves the cells as they were', async () => {
+  // What an app does with an edit in the setter of a function binding.
+  const digitsOnly = (next: string, current: string): string => (/^\d*$/.test(next) ? next : current);
+  const capitals = (next: string): string => next.toUpperCase();
+
+  it.each([
+    ['over the first character', '1234', 0, 'x', '1234', 0, '9', '9234'],
+    ['over a character in the middle', '1234', 1, 'x', '1234', 1, '9', '1934'],
+    ['over the last character', '1234', 3, 'x', '1234', 3, '9', '1239'],
+    ['in the first empty cell', '12', 2, 'x', '12', 2, '9', '129'],
+    ['several times in a row', '1234', 1, 'xyz', '1234', 1, '9', '1934'],
+    ['after an accepted one', '1234', 0, '5x', '5234', 1, '9', '5934']
+  ] as Array<[string, string, number, string, string, number, string, string]>)(
+    'value: a character that a function binding refuses leaves the text and the focus where they are, and the next one lands there: %s',
+    async (_name, initial, cell, typed, kept, stays, next, result) => {
+      const user = userEvent.setup();
+      render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: digitsOnly, initial, ...named, length: 4 } });
+      await user.click(cells()[cell]);
+      await user.keyboard(typed);
+      await vi.waitFor(() => expect(focused()).toBe(stays));
+      expect(parentValue()).toBe(kept);
+      expect(values().join('')).toBe(kept);
+      await user.keyboard(next);
+      expect(parentValue()).toBe(result);
+      expect(values().join('')).toBe(result);
+    }
+  );
+
+  it('value: a pasted text that a function binding refuses leaves the focus in the cell', async () => {
     const user = userEvent.setup();
-    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', allow: false, initial: '12', ...named, length: 4 } });
-    await user.click(cells()[2]);
-    await user.keyboard('3');
-    expect(values()).toEqual(['1', '2', '', '']);
-    expect(parentValue()).toBe('12');
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: digitsOnly, initial: '1234', ...named, length: 4 } });
+    await user.click(cells()[1]);
+    await user.paste('xy');
+    expect(parentValue()).toBe('1234');
+    expect(focused()).toBe(1);
+    await user.paste('98');
+    expect(parentValue()).toBe('1984');
+    expect(focused()).toBe(3);
+  });
+
+  it('value: a function binding that writes the code in capitals moves the focus on, also for a letter that is there already', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: capitals, initial: 'ABCD', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('axc');
+    expect(parentValue()).toBe('AXCD');
+    expect(focused()).toBe(3);
+  });
+
+  it('value: a function binding that writes a full-width digit as a plain one moves the focus on, also for the same digit', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: (next: string) => next.normalize('NFKC'), initial: '1234', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('１９');
+    expect(parentValue()).toBe('1934');
+    expect(focused()).toBe(2);
+  });
+
+  it('value: a code that the parent empties while a cell is in use gives the focus to the first cell, at once or later', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, mode: 'confirm', keep: (next: string) => (next.length === 4 ? '' : next), ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await user.keyboard('1234');
+    expect(parentValue()).toBe('');
+    await vi.waitFor(() => expect(focused()).toBe(0));
+    await user.keyboard('56');
+    expect(values()).toEqual(['5', '6', '', '']);
+    expect(focused()).toBe(2);
+    // Not by an edit: the answer of a server, for example.
+    await fireEvent.click(screen.getByTestId('parent-reset'));
+    await vi.waitFor(() => expect(focused()).toBe(0));
+  });
+
+  it('value: a code that the parent empties does not take the focus from another place, nor from a cell that stays open', async () => {
+    const user = userEvent.setup();
+    render(FieldHarness, { props: { component: InputOTP, initial: '12', ...named, length: 4 } });
+    await user.click(cells()[0]);
+    await fireEvent.click(screen.getByTestId('parent-set'));
+    await tick();
+    expect(focused()).toBe(0);
+    screen.getByTestId('parent-reset').focus();
+    await fireEvent.click(screen.getByTestId('parent-reset'));
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(screen.getByTestId('parent-reset'));
   });
 
   // --- Typing ---
@@ -625,6 +702,20 @@ describe('InputOTP', () => {
     expect(values()).toEqual(['你', '好', '']);
   });
 
+  it('IME: the Backspace that ends a composition in Safari (after compositionend, keyCode 229) removes nothing', async () => {
+    render(FieldHarness, { props: { component: InputOTP, initial: '12', ...named, length: 4 } });
+    const cell = cells()[2];
+    cell.focus();
+    await fireEvent.compositionStart(cell);
+    await fireEvent.compositionEnd(cell);
+    await fireEvent.keyDown(cell, { key: 'Backspace', keyCode: 229 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(parentValue()).toBe('12');
+    expect(focused()).toBe(2);
+    await fireEvent.keyDown(cell, { key: 'Backspace', keyCode: 8 });
+    expect(parentValue()).toBe('1');
+  });
+
   // --- Parts, attributes ---
 
   it('classNames and styles: root, input and separator get their class and style', () => {
@@ -669,6 +760,72 @@ describe('InputOTP', () => {
     expect(group()).toHaveAccessibleName('Enter the code');
     expect(cells()[0]).toHaveAccessibleName('Character 1 of 2');
     title.remove();
+  });
+
+  it('label for: a click puts the focus in the first empty cell, or in the last one of a full code', async () => {
+    const user = userEvent.setup();
+    const label = document.createElement('label');
+    label.htmlFor = 'otp';
+    label.innerHTML = 'Code <a href="#help">help</a>';
+    const other = document.createElement('label');
+    other.htmlFor = 'other';
+    other.textContent = 'Other';
+    const { rerender } = render(InputOTP, { props: { ...named, id: 'otp', length: 3, value: '1' } });
+    document.body.append(label, other);
+    await user.click(label);
+    expect(focused()).toBe(1);
+    cells()[1].blur();
+    await user.click(other);
+    expect(focused()).toBe(-1);
+    // A link inside of the label keeps the click to itself.
+    await user.click(label.querySelector('a')!);
+    expect(focused()).toBe(-1);
+    await rerender({ value: '123' });
+    await user.click(label);
+    expect(focused()).toBe(2);
+    cells()[2].blur();
+    await rerender({ disabled: true });
+    await user.click(label);
+    expect(focused()).toBe(-1);
+    label.remove();
+    other.remove();
+  });
+
+  it('label for: a click that the application prevented moves no focus', async () => {
+    const user = userEvent.setup();
+    const label = document.createElement('label');
+    label.htmlFor = 'otp';
+    label.textContent = 'Code';
+    label.addEventListener('click', (event) => event.preventDefault());
+    render(InputOTP, { props: { ...named, id: 'otp' } });
+    document.body.append(label);
+    await user.click(label);
+    expect(focused()).toBe(-1);
+    label.remove();
+  });
+
+  it('label for: works under an ancestor that stops the click, and a selected text of the label stays selected', async () => {
+    const user = userEvent.setup();
+    const around = document.createElement('div');
+    around.innerHTML = '<label for="otp">Code from the message</label>';
+    around.addEventListener('click', (event) => event.stopPropagation());
+    const label = around.querySelector('label')!;
+    render(InputOTP, { props: { ...named, id: 'otp' } });
+    document.body.append(around);
+    await user.click(label);
+    expect(focused()).toBe(0);
+    cells()[0].blur();
+    getSelection()!.selectAllChildren(label);
+    await fireEvent.click(label);
+    expect(focused()).toBe(-1);
+    expect(getSelection()!.toString()).toBe('Code from the message');
+    // A text selected somewhere else on the page does not matter.
+    getSelection()!.selectAllChildren(document.body.appendChild(document.createElement('p')).appendChild(document.createTextNode('Elsewhere')).parentElement!);
+    await fireEvent.click(label);
+    expect(focused()).toBe(0);
+    getSelection()!.removeAllRanges();
+    document.querySelector('body > p')!.remove();
+    around.remove();
   });
 
   it('reactivity: changing size, variant, status and disabled re-renders every cell', async () => {
@@ -722,6 +879,34 @@ describe('InputOTP', () => {
 
   // --- a11y ---
 
+  it('mouse: a released main button selects the character of the cell in use; another button or another cell does nothing', async () => {
+    render(InputOTP, { props: { ...named, value: '12' } });
+    const [first, second] = cells();
+    const selection = (cell: HTMLInputElement) => cell.value.slice(cell.selectionStart!, cell.selectionEnd!);
+    first.focus();
+    for (const cell of [first, second]) cell.setSelectionRange(1, 1);
+    // `fireEvent` gives false when the default (the caret of the browser) was prevented.
+    expect(await fireEvent.mouseUp(first, { button: 1 })).toBe(true);
+    expect(await fireEvent.mouseUp(second)).toBe(true);
+    expect([selection(first), selection(second)]).toEqual(['', '']);
+    expect(await fireEvent.mouseUp(first)).toBe(false);
+    expect([selection(first), selection(second)]).toEqual(['1', '']);
+  });
+
+  it('mouse: the character of a cell cannot be dragged away', async () => {
+    render(InputOTP, { props: { ...named, value: '12' } });
+    expect(await fireEvent.dragStart(cells()[0])).toBe(false);
+  });
+
+  it('a11y: aria-required, as a required Form.Item gives it, is on the cells: a group cannot be required', async () => {
+    const { container, rerender } = render(InputOTP, { props: { ...named, length: 3, 'aria-required': 'true' } });
+    expect(group()).not.toHaveAttribute('aria-required');
+    expect(cells().map((cell) => cell.getAttribute('aria-required'))).toEqual(['true', 'true', 'true']);
+    expect((await axe.run(container, AXE_OPTIONS)).violations).toEqual([]);
+    await rerender({ 'aria-required': undefined });
+    expect(cells().map((cell) => cell.getAttribute('aria-required'))).toEqual([null, null, null]);
+  });
+
   it('a11y: reports a group and cells without names only for the group (the cells are always named)', async () => {
     const { container } = render(InputOTP);
     const results = await axe.run(container, AXE_OPTIONS);
@@ -740,12 +925,42 @@ describe('InputOTP', () => {
     expect(results.violations).toEqual([]);
   });
 
-  it('a11y: the cells are in the Tab order, each reached by Tab as long as it can take focus', async () => {
-    const user = userEvent.setup();
-    render(InputOTP, { props: { ...named, length: 3, value: '123' } });
-    await user.tab();
-    expect(focused()).toBe(0);
-    await user.tab();
-    expect(focused()).toBe(1);
-  });
+  it.each([
+    ['empty', '', [0]],
+    ['half filled', '12', [0, 1, 2]],
+    ['all but one', '123', [0, 1, 2, 3]],
+    ['full', '1234', [0, 1, 2, 3]]
+  ] as Array<[string, string, number[]]>)(
+    'a11y: Tab and Shift+Tab stop at the cells that can take focus and then leave the group: %s',
+    async (_name, value, stops) => {
+      const user = userEvent.setup();
+      const before = document.createElement('button');
+      const after = document.createElement('button');
+      const { container } = render(InputOTP, { props: { ...named, length: 4, value } });
+      container.prepend(before);
+      container.append(after);
+      // Long enough for the focus that a cell hands over after the render.
+      const settled = () => new Promise((resolve) => setTimeout(resolve));
+      const forward: number[] = [];
+      before.focus();
+      for (let step = 0; step < stops.length; step += 1) {
+        await user.tab();
+        await settled();
+        forward.push(focused());
+      }
+      expect(forward).toEqual(stops);
+      await user.tab();
+      await settled();
+      expect(document.activeElement).toBe(after);
+      const back: number[] = [];
+      for (let step = 0; step < stops.length; step += 1) {
+        await user.tab({ shift: true });
+        await settled();
+        back.push(focused());
+      }
+      expect(back).toEqual([...stops].reverse());
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(before);
+    }
+  );
 });

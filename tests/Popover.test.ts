@@ -872,5 +872,5 @@ describe('Popover: server rendering', () => {
     expect(html).toContain('data-testid="trigger"');
     expect(html).not.toContain('role="dialog"');
     expect(html).not.toContain('aria-haspopup');
-  });
+  }, 30_000);
 });

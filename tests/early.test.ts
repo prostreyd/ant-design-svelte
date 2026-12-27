@@ -128,6 +128,14 @@ describe('typed before hydration', () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it.each(['input', 'area'] as const)('%s: the caret and the selection stay in a text nobody changed', async (scene) => {
+    await start(scene, () => {
+      control().focus();
+      control().setSelectionRange(1, 3);
+    });
+    expect([control().value, control().selectionStart, control().selectionEnd]).toEqual(['start', 1, 3]);
+  });
+
   it('InputOTP takes a character from each cell, and a whole code from the first', async () => {
     const parent = bound('value', '');
     await start('otp', () => ['1', '2'].forEach((text, index) => (control(index).value = text)), parent.props);

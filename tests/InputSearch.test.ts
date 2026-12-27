@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import InputSearch from '../src/lib/Input/InputSearch.svelte';
+import ConfigWrap from './fixtures/ConfigWrap.svelte';
 import FieldHarness from './fixtures/FieldHarness.svelte';
 
 afterEach(() => {
@@ -95,7 +96,10 @@ describe('InputSearch', () => {
     await fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onsearch).not.toHaveBeenCalled();
     await fireEvent.compositionEnd(field());
-    await fireEvent.keyDown(field(), { key: 'Enter' });
+    // Safari sends the Enter that ended the composition after its end, with the key code of an IME.
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229 });
+    expect(onsearch).not.toHaveBeenCalled();
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 13 });
     expect(onsearch).toHaveBeenCalledTimes(1);
   });
 
@@ -257,6 +261,23 @@ describe('InputSearch', () => {
     second.unmount();
     render(InputSearch, { props: { ...named, searchIcon: text('lens'), enterButton: true } });
     expect(enterButton()!.querySelector('b')).toHaveTextContent('lens');
+  });
+
+  it('searchIcon, size: null is the same as no value', () => {
+    const drawn = (own: Record<string, unknown>) => {
+      const config = { componentSize: 'large', inputSearch: { searchIcon: 'Look' } };
+      const { container, unmount } = render(ConfigWrap, { props: { component: InputSearch, props: { ...named, enterButton: true, ...own }, config } as never });
+      const seen = [root().className, enterButton()!.className, container.textContent!.trim()];
+      unmount();
+      return seen;
+    };
+    render(InputSearch, { props: { ...named, searchIcon: null, enterButton: true } as never });
+    expect(enterButton()!.querySelector('.ads-input-icon')).not.toBeNull();
+    cleanup();
+    const plain = drawn({});
+    expect(plain[2]).toBe('Look');
+    expect(plain[1]).toContain('ads-btn-large');
+    expect(drawn({ searchIcon: null, size: null })).toEqual(plain);
   });
 
   it('searchIcon: a text on the button can shrink, so that a long one is cut and does not go past the field', () => {

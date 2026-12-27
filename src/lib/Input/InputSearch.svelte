@@ -35,8 +35,8 @@
   const config = readConfig();
   // The look of the `inputSearch` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
   const preset = $derived(config.current.components.inputSearch as PresetLook | undefined);
-  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
-  const searchIcon = $derived(pick(searchIconOwn, preset?.searchIcon as typeof searchIconOwn, undefined));
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1); a `null` is no value.
+  const searchIcon = $derived(pick(searchIconOwn ?? undefined, preset?.searchIcon as typeof searchIconOwn, undefined));
   const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
   const styles = $derived(joinStyles(preset?.styles, ownStyles));
   const customClass = $derived(joinClass(preset?.class, ownClass));
@@ -61,7 +61,7 @@
   });
 
   // Without a size the field and the button take the one of a compact block around them, or their default.
-  const buttonSize = $derived(size === undefined ? undefined : normalizeSize(size));
+  const buttonSize = $derived(size ? normalizeSize(size) : undefined);
 
   function search(event: Event, source: 'input' | 'clear'): void {
     if (loading || disabled) return;
@@ -113,7 +113,7 @@
   <!-- Without `enterButton` the icon inside the field is the button. -->
   <button
     type="button"
-    class={classList('ads-input-search-icon', typeof searchIcon === 'string' && 'ads-input-search-icon-shrink')}
+    class={classList('ads-input-search-icon', !suffix && 'ads-input-search-icon-first', typeof searchIcon === 'string' && 'ads-input-search-icon-shrink')}
     aria-label="Search"
     aria-busy={loading || undefined}
     {disabled}
@@ -212,6 +212,39 @@
     margin-block-end: var(--ads-compact-mb, 0px);
   }
 
+  /* An addon, the field and the button share one row, so that the field gives up its room before the texts beside it. */
+  .ads-input-search-with-button > :global(.ads-input-group) {
+    display: contents;
+  }
+
+  /* The group has no box to lie over the neighbors of a compact block: its parts do it (the same levels as in Input). */
+  .ads-input-search-with-button > :global(.ads-input-group.ads-input-compact:is(.ads-input-status-error, .ads-input-status-warning) > *) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .ads-input-search-with-button > :global(.ads-input-group.ads-input-compact:hover > *) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .ads-input-search-with-button > :global(.ads-input-group.ads-input-compact:focus-within > *) {
+    position: relative;
+    z-index: 3;
+  }
+
+  /* The button joins the field at its end, with an addon at its start too. */
+  .ads-input-search-with-button > :global(.ads-input-group > .ads-input) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  /* The disabled button has a gray line of its own at the join: the line of the field leaves only its place. */
+  .ads-input-search-with-button > :global(.ads-input-disabled),
+  .ads-input-search-with-button > :global(.ads-input-group > .ads-input-disabled) {
+    border-inline-end-color: transparent;
+  }
+
   .ads-input-search-label {
     position: relative;
     display: inline-flex;
@@ -287,6 +320,16 @@
 
   .ads-input-search-icon:not(:first-child) {
     margin-inline-start: var(--ads-input-gap);
+  }
+
+  /* The first at the end of the field: 12 px from its center to the text, as the clear button. */
+  .ads-input-search-icon-first {
+    margin-inline-start: max(0px, 12px - var(--ads-input-icon-size) / 2 - var(--ads-input-gap));
+  }
+
+  /* Right after the clear button: 24 px between their centers, so that a finger does not empty the field (WCAG 2.5.8). */
+  :global(.ads-input-clear + .ads-input-suffix > .ads-input-search-icon-first) {
+    margin-inline-start: max(0px, 24px - var(--ads-input-icon-size) - var(--ads-input-gap));
   }
 
   .ads-input-search-icon:hover:not(:disabled) {

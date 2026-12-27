@@ -422,7 +422,7 @@ describe('RadioGroup', () => {
     expect(names[0]).toBe(names[1]);
     expect(html).toContain('role="radiogroup"');
     expect(html).toMatch(/value="b"[^>]*checked|checked[^>]*value="b"/);
-  });
+  }, 30_000);
 
   // --- onchange ---
 

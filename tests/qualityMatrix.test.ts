@@ -135,5 +135,5 @@ describe('quality matrix: the repository', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Quality matrix:');
-  });
+  }, 30_000);
 });

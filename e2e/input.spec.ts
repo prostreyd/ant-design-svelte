@@ -443,6 +443,68 @@ test.describe('Input behavior in a real browser', () => {
     await expect(cells.nth(1)).toBeFocused();
   });
 
+  test('one-time code: every click on a cell selects its character, on the first press and on the next ones', async ({ page }) => {
+    const otp = page.getByTestId('otp');
+    const cells = otp.getByRole('textbox');
+    await cells.nth(0).click();
+    await page.keyboard.type('12');
+    const selected = () =>
+      otp.evaluate((group) => {
+        const cell = document.activeElement as HTMLInputElement;
+        return [[...group.querySelectorAll('input')].indexOf(cell), cell.value.slice(cell.selectionStart!, cell.selectionEnd!)];
+      });
+    // Two frames: a browser may drop the selection right after the click.
+    const settled = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // Quick and slow presses at the start, in the middle and at the end of a cell: the browser puts the caret there.
+    for (const [cell, delay, x] of [[0, 0, 16], [0, 0, 26], [0, 200, 6], [1, 0, 26], [1, 60, 6], [0, 60, 26], [1, 0, 16]]) {
+      await cells.nth(cell).click({ delay, position: { x, y: 12 } });
+      await settled();
+      expect(await selected()).toEqual([cell, String(cell + 1)]);
+    }
+    await page.keyboard.type('9');
+    await expect(cells.nth(1)).toHaveValue('9');
+  });
+
+  test('one-time code: a character dragged to another cell stays where it is', async ({ page }) => {
+    const cells = page.getByTestId('otp').getByRole('textbox');
+    await cells.first().click();
+    await page.keyboard.type('195');
+    const [from, to] = [(await cells.nth(0).boundingBox())!, (await cells.nth(1).boundingBox())!];
+    // The press on the selected character is what starts a drag.
+    await cells.first().click();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await cells.evaluateAll((all) => all.map((cell) => (cell as HTMLInputElement).value))).toEqual(['1', '9', '5', '']);
+  });
+
+  test('one-time code: Tab leaves an unfinished code forwards and backwards', async ({ page }) => {
+    // WebKit leaves buttons out of the Tab order: the stops around the group are fields.
+    const cells = page.getByTestId('otp').getByRole('textbox');
+    await page.getByTestId('otp').evaluate((group) => {
+      for (const [place, id] of [['beforebegin', 'stop-before'], ['afterend', 'stop-after']] as const) {
+        const stop = document.createElement('input');
+        stop.id = id;
+        group.insertAdjacentElement(place, stop);
+      }
+    });
+    await cells.first().click();
+    await page.keyboard.type('12');
+    await expect(cells.nth(2)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#stop-after')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cells.nth(2)).toBeFocused();
+    for (const stop of [cells.nth(1), cells.nth(0), page.locator('#stop-before')]) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(stop).toBeFocused();
+    }
+    await page.keyboard.press('Tab');
+    await expect(cells.first()).toBeFocused();
+  });
+
   test('one-time code: the cells are as wide as the field is high and the arrows are mirrored in right-to-left', async ({ page }) => {
     const group = page.getByTestId('otp-separated');
     const cells = group.getByRole('textbox');
@@ -836,6 +898,184 @@ test.describe('Input with little room', () => {
     expect(cut.filter((one) => one.cut)).toEqual([]);
   });
 
+  for (const place of ['wide', 'snug', 'narrow'] as const) {
+    test(`a search field between an addon and a button gives up its room first and has straight corners: ${place}`, async ({ page }) => {
+      const seen = await page.getByTestId(`search-${place}`).evaluate((list) => {
+        const root = list.querySelector('.ads-input-search')!;
+        const field = root.querySelector('.ads-input')!;
+        const button = root.querySelector('.ads-input-search-button')!;
+        const cut = (part: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          return range.getBoundingClientRect().width - part.getBoundingClientRect().width > 0.1;
+        };
+        const style = getComputedStyle(field);
+        return {
+          cut: [...root.querySelectorAll('.ads-input-text, .ads-input-search-content')].map(cut),
+          radii: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
+          gap: Math.round((button.getBoundingClientRect().left - field.getBoundingClientRect().right) * 10) / 10,
+          past: root.lastElementChild!.getBoundingClientRect().right - list.getBoundingClientRect().right > 0.5,
+          room: field.getBoundingClientRect().width
+        };
+      });
+      // Only the texts that have no room even beside the narrowest field are cut.
+      expect(seen.cut).toEqual(place === 'narrow' ? [true, true] : [false, false]);
+      expect(seen.radii).toEqual(['0px', '0px', '0px', '0px']);
+      expect(seen.gap).toBeCloseTo(0);
+      expect(seen.past).toBe(false);
+      expect(seen.room).toBeGreaterThan(place === 'wide' ? 200 : 25);
+    });
+  }
+
+  test('the buttons at the end of a field: 24 px between the centers of two, 12 px from a center to the text', async ({ page }) => {
+    const seen = await page.getByTestId('buttons').evaluate((list) =>
+      [...list.querySelectorAll('input:not([aria-label$="after a text"])')].map((field) => {
+        const center = (element: Element) => {
+          const box = element.getBoundingClientRect();
+          return (box.left + box.right) / 2;
+        };
+        const buttons = [...field.parentElement!.querySelectorAll('button')].map(center);
+        const text = field.getBoundingClientRect();
+        const toText = Math.min(Math.abs(buttons[0] - text.left), Math.abs(buttons[0] - text.right));
+        return {
+          name: field.getAttribute('aria-label'),
+          toText: Math.round(toText * 10) / 10,
+          between: buttons.length > 1 ? Math.round(Math.abs(buttons[1] - buttons[0]) * 10) / 10 : null
+        };
+      })
+    );
+    const pair = { toText: 12, between: 24 };
+    const alone = { toText: 12, between: null };
+    expect(seen).toEqual([
+      { name: 'password, small', ...pair },
+      { name: 'search, small', ...pair },
+      { name: 'password, medium', ...pair },
+      { name: 'search, medium', ...pair },
+      { name: 'password, large', ...pair },
+      { name: 'search, large', ...pair },
+      { name: 'password alone', ...alone },
+      { name: 'clear alone', ...alone },
+      { name: 'password, right to left', ...pair }
+    ]);
+  });
+
+  test('a text from a snippet before the eye or the magnifier: the room for a clear button does not come between them', async ({ page }) => {
+    const gaps = await page.getByTestId('buttons').evaluate((list) =>
+      [...list.querySelectorAll('input[aria-label$="after a text"]')].map((field) => {
+        const button = [...field.parentElement!.querySelectorAll('button')].at(-1)!;
+        const range = document.createRange();
+        range.setStart(button.parentElement!, 0);
+        range.setEndBefore(button);
+        return Math.round(button.getBoundingClientRect().left - range.getBoundingClientRect().right);
+      })
+    );
+    expect(gaps).toEqual([0, 0]);
+  });
+
+  test('one-time code: a click on its label focuses the first empty cell, a text selected in the label stays selected', async ({ page }) => {
+    const label = page.getByText('Code from the message');
+    const cells = page.locator('#lab-labelled-code input');
+    await label.click();
+    await expect(cells.nth(2)).toBeFocused();
+    await cells.nth(2).blur();
+    const box = (await label.boundingBox())!;
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => getSelection()!.toString())).not.toBe('');
+    await expect(cells.nth(2)).not.toBeFocused();
+  });
+
+  test('a press 14 px beside the center of the eye does not clear the password', async ({ page }) => {
+    const field = page.getByLabel('password, medium');
+    await field.scrollIntoViewIfNeeded();
+    const eye = (await boxOf(field).getByRole('button', { name: 'Show password' }).boundingBox())!;
+    await page.mouse.click(eye.x + eye.width / 2 - 14, eye.y + eye.height / 2);
+    await expect(field).toHaveValue('secret');
+  });
+
+  test('underlined with addons: one line under the three parts, no background, the room beside the text as in the other variants', async ({ page }) => {
+    const seen = await page.getByTestId('underlined-addons').evaluate((list) => {
+      const textLeft = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+      };
+      const start = list.querySelector('input')!.getBoundingClientRect().left;
+      return [...list.querySelectorAll('.ads-input-group')].map((group) => {
+        const parts = [...group.children];
+        const styles = parts.map((one) => getComputedStyle(one));
+        const input = group.querySelector('input')!.getBoundingClientRect();
+        const before = parts[0].getBoundingClientRect();
+        return {
+          widths: [...new Set(styles.map((one) => one.borderWidth))],
+          radii: [...new Set(styles.map((one) => one.borderRadius))],
+          backgrounds: [...new Set(styles.map((one) => one.backgroundColor))],
+          lineColors: new Set(styles.map((one) => one.borderBottomColor)).size,
+          bottoms: new Set(parts.map((one) => Math.round(one.getBoundingClientRect().bottom * 10) / 10)).size,
+          start: Math.round(textLeft(parts[0].firstElementChild!) - start),
+          room: Math.round(input.left - textLeft(parts[0].firstElementChild!) - parts[0].firstElementChild!.getBoundingClientRect().width),
+          joined: Math.round(input.left - before.right)
+        };
+      });
+    });
+    expect(seen).toHaveLength(5);
+    const room = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ads-input-addon-padding-inline')));
+    for (const one of seen) {
+      expect(one).toEqual({
+        widths: ['0px 0px 1px'],
+        radii: ['0px'],
+        backgrounds: ['rgba(0, 0, 0, 0)'],
+        lineColors: 1,
+        bottoms: 1,
+        start: 0,
+        room,
+        joined: 0
+      });
+    }
+  });
+
+  /** Whether the addon and the field of a search field lie over the top line of the field under them. */
+  const overTheFieldUnder = (compact: Locator) =>
+    compact.evaluate((block) => {
+      block.scrollIntoView({ block: 'center' });
+      const under = block.querySelector('[aria-label="under the search"]')!.closest('.ads-input')!.getBoundingClientRect();
+      const at = (part: string) => {
+        const box = block.querySelector(`.ads-input-search ${part}`)!.getBoundingClientRect();
+        return document.elementFromPoint((box.left + box.right) / 2, under.top + 0.5)?.closest('.ads-input-search') !== null;
+      };
+      return [at('.ads-input-addon'), at('.ads-input')];
+    });
+
+  test('a search field with an addon and a status keeps its bottom line over the field under it in a compact block', async ({ page }) => {
+    expect(await overTheFieldUnder(page.getByTestId('search-compact'))).toEqual([true, true]);
+  });
+
+  test('a search field with an addon lies over the field under it in a compact block under the pointer and in focus', async ({ page }) => {
+    const block = page.getByTestId('search-compact-plain');
+    const field = block.getByLabel('plain compact search');
+    await page.mouse.move(0, 0);
+    expect(await overTheFieldUnder(block)).toEqual([false, false]);
+    await field.hover();
+    expect(await overTheFieldUnder(block)).toEqual([true, true]);
+    await page.mouse.move(0, 0);
+    await field.focus();
+    expect(await overTheFieldUnder(block)).toEqual([true, true]);
+  });
+
+  test('a disabled search field and its button have one line between them', async ({ page }) => {
+    const lines = await page.getByTestId('search-disabled').evaluate((list) =>
+      [...list.querySelectorAll('.ads-input-search')].map((root) => {
+        const field = getComputedStyle(root.querySelector('.ads-input')!);
+        const button = getComputedStyle(root.querySelector('.ads-input-search-button')!);
+        const drawn = (width: string, color: string) => (parseFloat(width) > 0 && color !== 'rgba(0, 0, 0, 0)' ? 1 : 0);
+        return drawn(field.borderRightWidth, field.borderRightColor) + drawn(button.borderLeftWidth, button.borderLeftColor);
+      })
+    );
+    expect(lines).toEqual([1, 1, 1, 1]);
+  });
+
   test('one-time code: a long separator is cut and the cells keep room for a character', async ({ page }) => {
     const group = page.getByTestId('otp-long-separator');
     const edge = (await group.boundingBox())!;
@@ -893,4 +1133,104 @@ test.describe('Input with little room', () => {
       expect(count, id).toBeLessThan(max);
     }
   });
+});
+
+test.describe('InputTextArea autoSize in a place that scrolls', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/#input');
+  });
+
+  /** How far the box around the field and the page are scrolled. */
+  const scrolled = (area: Locator) =>
+    area.evaluate((element) => [Math.round(element.closest('[data-testid="scroll-around"]')?.scrollTop ?? 0), Math.round(window.scrollY)]);
+
+  for (const [where, id] of [['a box', 'grown-inside'], ['the page', 'grown-on-page']] as const) {
+    test(`typing in a long text does not scroll ${where} around the field`, async ({ page }) => {
+      const area = page.getByTestId(id);
+      // The caret goes four lines above the end, and everything around is scrolled as far as it goes.
+      await area.evaluate((element: HTMLTextAreaElement) => {
+        const caret = element.value.split('\n').slice(0, -4).join('\n').length;
+        element.focus();
+        element.setSelectionRange(caret, caret);
+        const box = element.closest('[data-testid="scroll-around"]');
+        if (box) {
+          box.scrollIntoView();
+          box.scrollTop = box.scrollHeight;
+        } else window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const before = await scrolled(area);
+      expect(Math.max(...before)).toBeGreaterThan(100);
+      const seen: number[][] = [];
+      for (const letter of 'words') {
+        await page.keyboard.type(letter);
+        // Two frames: the height is measured after the edit.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        seen.push(await scrolled(area));
+      }
+      expect(seen).toEqual([before, before, before, before, before]);
+      await expect(area).toHaveValue(/words/);
+      // Fewer lines still make the field lower: the measurement does not hold the old height.
+      const high = (await rootOf(area).boundingBox())!.height;
+      await area.fill('one\ntwo');
+      await expect.poll(async () => (await rootOf(area).boundingBox())!.height).toBeLessThan(high / 4);
+      expect(await rootOf(area).evaluate((element) => element.style.minHeight)).toBe('');
+    });
+  }
+});
+
+test('InputTextArea autoSize: an empty field is as high as its placeholder, and undo still brings a removed text back', async ({ page }) => {
+  await page.goto('/#input');
+  const height = (id: string) => page.getByTestId(id).evaluate((element) => element.getBoundingClientRect().height);
+  for (const size of ['small', 'medium', 'large']) {
+    const wanted = await height(`same-${size}`);
+    expect(wanted).toBeGreaterThan(60);
+    await expect.poll(() => height(`hint-${size}`)).toBe(wanted);
+  }
+  const area = page.getByTestId('hint-medium');
+  await area.click();
+  await page.keyboard.type('word');
+  await expect.poll(() => height('hint-medium')).toBeLessThan(40);
+  const line = await height('hint-medium');
+  // An empty field without a hint is as high as one line of text.
+  await expect.poll(() => height('one-line')).toBe(line);
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await expect.poll(() => height('hint-medium')).toBe(await height('same-medium'));
+  expect(await area.evaluate((element) => element.style.paddingBottom)).toBe('');
+  // The measurement does not write the value: that would drop the history of the browser.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(area).toHaveValue(/^w/);
+});
+
+test('InputTextArea autoSize: the measurement leaves the padding, the flex and the height of the application alone', async ({ page }) => {
+  await page.goto('/#input');
+  for (const [id, height] of [['own-padding', 62], ['own-flex', 30], ['own-height', 100]] as const) {
+    const area = page.getByTestId(id);
+    const seen: number[] = [];
+    const look = async () => {
+      // Two frames: the height is measured after the edit.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      seen.push(await area.evaluate((element) => element.offsetHeight));
+    };
+    await look();
+    await area.click();
+    for (const key of ['a', 'b', 'Backspace', 'Backspace', 'c']) {
+      await page.keyboard.press(key);
+      await look();
+    }
+    expect(seen, id).toEqual(Array(6).fill(height));
+  }
+});
+
+test('InputTextArea autoSize: another hint and a clear button that comes later measure the height again', async ({ page }) => {
+  await page.goto('/#input');
+  const height = (id: string) => page.getByTestId(id).evaluate((element) => element.offsetHeight);
+  for (const id of ['later-hint', 'later-clear']) await expect.poll(() => height(id)).toBe(30);
+  const wanted = [await height('later-hint-same'), await height('later-clear-same')];
+  expect(wanted).toEqual([74, 52]);
+  const button = page.getByTestId('change-fields');
+  await button.click();
+  await expect.poll(async () => [await height('later-hint'), await height('later-clear')]).toEqual(wanted);
+  await button.click();
+  await expect.poll(async () => [await height('later-hint'), await height('later-clear')]).toEqual([30, 30]);
 });

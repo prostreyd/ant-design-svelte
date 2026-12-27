@@ -836,5 +836,5 @@ describe('Tooltip on the server (R16)', () => {
     expect(html).toContain('Trigger');
     expect(html).not.toContain('role="tooltip"');
     expect(html).not.toContain('aria-describedby');
-  });
+  }, 30_000);
 });

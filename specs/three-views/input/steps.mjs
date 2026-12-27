@@ -29,7 +29,10 @@ const sound = async (section) => {
       const r = field.getBoundingClientRect();
       if (!r.width) continue;
       const name = field.className.split(' ')[0];
-      const parent = field.parentElement.getBoundingClientRect();
+      // A group without a box of its own (`display: contents`) holds nothing: what is around it does.
+      let around = field.parentElement;
+      while (getComputedStyle(around).display === 'contents') around = around.parentElement;
+      const parent = around.getBoundingClientRect();
       if (r.right > parent.right + 1 || r.left < parent.left - 1) out.push(`${name} is past its container`);
       for (const part of field.querySelectorAll('input, textarea, button, .ads-input-prefix, .ads-input-suffix, .ads-input-count, .ads-input-addon, .ads-input-otp-separator')) {
         const p = part.getBoundingClientRect();
@@ -59,7 +62,7 @@ const typeAll = async (demo, page, text, digits = '12') => {
 const frames = (demo) => demo.locator('.ads-input').evaluateAll((all) => all.filter((one) => !one.querySelector('.ads-input-textarea-auto')).map((one) => { const r = one.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
 
 const svelte = (markup, script = '') => `<script lang="ts">
-  import { Button, Input, InputOTP, InputPassword, InputSearch, InputTextArea, SpaceCompact } from 'svelte-ant-design';
+  import { Button, Form, FormItem, Input, InputOTP, InputPassword, InputSearch, InputTextArea, SpaceCompact } from 'svelte-ant-design';
   const LONG = 'A very long text that does not fit in the field of any phone and goes on';
 ${script}</script>
 
@@ -121,10 +124,11 @@ for (const [block, [props, holds, check]] of Object.entries(EXAMPLES)) {
   add(`${block}-5`, 'edge [forced-colors, keyboard-only]', [block], 'Every field focused in forced colors', 'an outline is drawn around each', look(block, async ({ demo, page, focus }) => {
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
     const all = demo.locator('.ads-input :is(input, textarea):not(:disabled)');
-    for (let i = 0; i < Math.min(8, await all.count()); i++) {
-      if (await all.nth(i).evaluate((e) => Boolean(e.closest('.ads-input-otp')))) break;
+    for (let i = 0; i < (await all.count()); i++) {
+      // A code takes the focus to its first empty cell: one press for each code.
+      if (await all.nth(i).evaluate((e) => Boolean(e.closest('.ads-input-otp')) && e.closest('.ads-input-otp').querySelector('input') !== e)) continue;
       await focus(all.nth(i));
-      same(await all.nth(i).evaluate((e) => getComputedStyle(e.closest('.ads-input')).outlineStyle), 'solid');
+      same(await page.evaluate(() => getComputedStyle(document.activeElement.closest('.ads-input')).outlineStyle), 'solid');
     }
   }));
   add(`${block}-6`, 'edge [zoom-200, large-font]', [block], 'Zoom of 200 % (half of the width, not under 320 px)', 'nothing is cut or overlapping', look(block, async ({ page, view }) => {
@@ -133,6 +137,7 @@ for (const [block, [props, holds, check]] of Object.entries(EXAMPLES)) {
   }));
   add(`${block}-7`, 'edge [long-text, no-spaces]', [block], 'A word of 120 letters in every field, Enter in each', 'the field scrolls; the text the example writes wraps in its box', look(block, async ({ demo, page }) => {
     await typeAll(demo, page, 'W'.repeat(120), '123456');
+    must(await demo.locator('textarea:not(:disabled):not([readonly])').evaluateAll((areas) => areas.every((area) => /^W+$/.test(area.value))), 'the old text of an area stays');
     const all = demo.locator(`${EDITABLE.replace(':not(:disabled)', ':not(:disabled):not([type="number"])')}`);
     for (let i = 0; i < (await all.count()); i++) if (await all.nth(i).evaluate((e) => e.tagName === 'INPUT' && !e.closest('.ads-input-otp') && !e.form)) await all.nth(i).press('Enter');
   }));
@@ -189,7 +194,7 @@ for (const name of ['prefix', 'suffix', 'addonBefore', 'addonAfter']) {
 }
 own('i-type', 'type (api)', 'wrong-value, live-change', 'number, then a type that does not exist', 'a text field with the same text', value(`  <Input aria-label="F" value="12" type={on ? 'number' : 'star'} />${BUTTON}`, TURN, async ({ section }) => { await press(section); same(await fields(section).inputValue(), '12'); }));
 own('auto', 'autoSize (textArea)', 'zero, negative, huge', 'Rows of 0, -3, and 1000000 at most; the least over the most', 'one line; one line; the text decides; the most wins', value('  <InputTextArea aria-label="F" autoSize={{ minRows: 0, maxRows: 0 }} />\n  <InputTextArea aria-label="F" autoSize={{ minRows: -3 }} />\n  <InputTextArea aria-label="F" value={LONG + LONG} autoSize={{ maxRows: 1000000 }} />\n  <InputTextArea aria-label="F" autoSize={{ minRows: 6, maxRows: 3 }} />', '', async ({ section }) => { const h = await section.locator('.ads-input').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height)); near(h[0], h[1]); must(h[2] > h[1] && h[3] > h[1], `heights ${h}`); }));
-own('auto-live', 'autoSize (textArea)', 'live-change, many-items', 'A hidden area with thirty lines that is shown, then autoSize goes', 'as high as its text, then the height of the browser', value(`  <div style:display={on ? 'none' : 'block'}><InputTextArea aria-label="F" autoSize value={'line\\n'.repeat(30)} /></div>${BUTTON}`, TURN, async ({ section }) => { await press(section); await pause(section, 200); must((await box(fields(section))).h > 500, 'not as high as its text'); }));
+own('auto-live', 'autoSize (textArea)', 'live-change, many-items', 'A hidden area with thirty lines that is shown, then autoSize goes', 'as high as its text, then the height of the browser', value(`  <div style:display={step ? 'block' : 'none'}><InputTextArea aria-label="F" autoSize={step < 2} value={'line\\n'.repeat(30)} /></div>\n  <InputTextArea aria-label="F" />\n  <button type="button" data-turn onclick={() => step++}>turn</button>`, '  let step = $state(0);\n', async ({ section }) => { await press(section); await pause(section, 200); must((await box(fields(section).first())).h > 500, 'not as high as its text'); await press(section); await pause(section, 200); near((await box(fields(section).first())).h, (await box(fields(section).nth(1))).h); }));
 own('visible', 'visible (password)', 'live-change, rapid', 'Turned many times by the page', 'the text is shown', value(`  <InputPassword aria-label="F" value="secret" visible={!on} />${BUTTON}`, TURN, async ({ section }) => { await press(section, 21); same(await fields(section).getAttribute('type'), 'text'); }));
 own('visible-disabled', 'visible (password)', 'disabled-mix, readonly', 'Shown and disabled; shown and read-only', 'the button is off in the first', value('  <InputPassword aria-label="F" value="secret" visible disabled />\n  <InputPassword aria-label="F" value="secret" visible readonly />', '', async ({ section }) => same(await section.getByRole('button').evaluateAll((all) => all.map((e) => e.disabled)), [true, false])));
 own('toggle', 'visibilityToggle (password)', 'live-change, empty', 'The button goes and comes back, with an empty name', 'the field takes its room', value(`  <InputPassword aria-label="F" value="secret" visibilityToggle={on ? { label: '' } : false} />${BUTTON}`, TURN, async ({ section }) => { await press(section); same(await section.getByRole('button', { includeHidden: true }).count(), 1); }));
@@ -234,6 +239,159 @@ const LATER = '  <Input aria-label="F" bind:this={field} value="text" onfocus={(
 add('m-blur', 'typical', ['blur (method)'], 'blur() after the focus', 'the field has no focus', value(LATER, METHODS, async ({ section }) => { await fields(section).focus(); await pause(section); must(!(await focused(section)), 'the focus stayed'); }));
 own('m-blur-rapid', 'blur (method)', 'rapid', 'blur() after each of five', 'no focus, no error', value(LATER, METHODS, async ({ section }) => { for (let i = 0; i < 5; i++) await fields(section).focus(); await pause(section); must(!(await focused(section)), 'the focus stayed'); }));
 own('m-blur-other', 'blur (method)', 'wrong-value', 'blur() while another element has the focus', 'that one keeps it', value(CALL('field.blur()'), METHODS, async ({ section }) => { const button = section.locator('[data-call]'); await button.focus(); await button.press('Enter'); must(await button.evaluate((e) => e === e.ownerDocument.activeElement), 'the focus is lost'); }));
+
+// ---- What a person does that once went wrong: the keyboard, the mouse and an application that answers ----
+const outside = (section) => section.locator('.ads-input-otp').first().evaluate((group) => !group.contains(group.ownerDocument.activeElement));
+add('otp-tab', 'edge [keyboard-only, tab-back]', ['otp'], 'Two digits, Tab, Shift+Tab, then Shift+Tab three times; and Tab from an empty code', 'Tab leaves the code; Shift+Tab comes back to the third cell, goes to the second and the first, and leaves the code; one Tab leaves an empty one', look('otp', async ({ demo, page }) => {
+  await cellsOf(demo).first().click();
+  await page.keyboard.type('12', { delay: 20 });
+  const stops = [await at(demo)];
+  for (const key of ['Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) { await page.keyboard.press(key); stops.push(await at(demo)); }
+  same(stops, [2, -1, 2, 1, 0, -1]);
+  await cellsOf(demo).first().click();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Delete');
+  same([await code(demo), await at(demo)], ['', 0]);
+  await page.keyboard.press('Tab');
+  must(await outside(demo), 'Tab stays in an empty code');
+}));
+add('otp-refused', 'edge [wrong-value, keyboard-only]', ['value (otp)'], 'A code of digits only: in 1234 a letter over the second one, then 9', '1934, the focus is in the third cell', value('  <InputOTP aria-label="C" length={4} bind:value={() => text, (next) => { if (/^\\d*$/.test(next)) text = next; }} />\n  <span data-text>{text}</span>', "  let text = $state('1234');\n", async ({ section, page }) => { await cellsOf(section).nth(1).click(); await page.keyboard.type('x9', { delay: 40 }); await pause(section); same([await code(section), await section.locator('[data-text]').textContent(), await at(section)], ['1934', '1934', 2]); }));
+add('otp-emptied', 'edge [live-change]', ['value (otp)'], 'The application empties a wrong code after its last digit, a new one is typed', 'the focus goes to the first cell, the new digits fill it from there', value('  <InputOTP aria-label="C" length={4} bind:value={text} status={wrong ? \'error\' : undefined} onchange={() => { wrong = true; text = \'\'; }} />', "  let text = $state('');\n  let wrong = $state(false);\n", async ({ section, page }) => { await cellsOf(section).first().click(); await page.keyboard.type('1234', { delay: 40 }); await pause(section); same([await code(section), await at(section)], ['', 0]); await page.keyboard.type('56', { delay: 40 }); await pause(section); same([await code(section), await at(section)], ['56', 2]); }));
+add('otp-click', 'edge [double-click, rapid]', ['otp'], 'Seven clicks on the cells of 12, at the start, the middle and the end of a cell', 'the character of the clicked cell is selected after each', look('otp', async ({ demo, page }) => {
+  await cellsOf(demo).first().click();
+  await page.keyboard.type('12', { delay: 20 });
+  const { w } = await box(cellsOf(demo).first());
+  for (const [cell, part] of [[0, 0.5], [0, 0.85], [0, 0.15], [1, 0.85], [1, 0.15], [0, 0.85], [1, 0.5]]) {
+    await cellsOf(demo).nth(cell).click({ position: { x: w * part, y: 12 } });
+    await pause(demo, 60);
+    same(await cellsOf(demo).nth(cell).evaluate((e) => [e === e.ownerDocument.activeElement, e.value.slice(e.selectionStart, e.selectionEnd)]), [true, String(cell + 1)]);
+  }
+}));
+add('otp-drag', 'middle', ['otp'], 'The selected 1 of 195 dragged with the mouse to the next cell', '195 stays', look('otp', async ({ demo, page }) => {
+  await cellsOf(demo).first().click();
+  await page.keyboard.type('195', { delay: 20 });
+  await cellsOf(demo).first().click();
+  const middle = async (index) => { const r = await cellsOf(demo).nth(index).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  await page.mouse.move(...(await middle(0)));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle(1)), { steps: 5 });
+  await page.mouse.up();
+  await pause(demo);
+  same(await code(demo), '195');
+}, ['1100-light', '1440-dark']));
+add('otp-label', 'middle', ['value (otp)'], 'Click the label of a code in a required FormItem, type a digit', 'the third cell, the first empty one, takes it; the cells are required, not the group', value('  <Form name="code" layout="vertical">\n    <FormItem name="code" label="Code" rules={[{ required: true }]} initialValue="12">\n      {#snippet children(field)}\n        <InputOTP bind:value={field.value} length={4} {...field.attrs} />\n      {/snippet}\n    </FormItem>\n  </Form>', '', async ({ section, page }) => { await section.getByText('Code', { exact: true }).click(); await pause(section); same(await at(section), 2); await page.keyboard.type('3'); await pause(section); same([await code(section), await at(section)], ['123', 3]); same([await section.locator('.ads-input-otp[aria-required]').count(), await section.locator('input[aria-required="true"]').count()], [0, 4]); }));
+add('search-ime', 'edge [keyboard-only]', ['search'], 'The Enter that ends an IME composition in Safari (key code 229 after the end), then a plain Enter', 'nothing is searched by the first; "neko" by the second', look('search', async ({ demo }) => { const one = fields(demo).first(); await one.fill('neko'); await one.evaluate((e) => { const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }); Object.defineProperty(key, 'keyCode', { value: 229 }); e.dispatchEvent(key); }); await pause(demo); same(await demo.getByRole('status').first().textContent(), 'nothing searched yet'); await one.press('Enter'); same(await demo.getByRole('status').first().textContent(), 'onsearch("neko", source: input)'); }));
+const middleOf = (locator) => locator.evaluate((one) => { const r = one.getBoundingClientRect(); return (r.left + r.right) / 2; });
+add('buttons-apart', 'middle', ['allowClear (api)', 'visibilityToggle (password)', 'searchIcon (search)'], 'A cross beside an eye and beside a magnifier, in every size and from right to left; a press 14 px beside the center of the eye', '24 px between the centers; the password stays', value(`  {#each ['small', 'medium', 'large'] as const as size (size)}
+    <InputPassword aria-label="P" {size} allowClear value="secret" />
+    <InputSearch aria-label="S" {size} allowClear value="words" />
+  {/each}
+  <div dir="rtl"><InputPassword aria-label="P" allowClear value="secret" /></div>`, '', async ({ section }) => {
+  for (const one of await section.locator('.ads-input').all()) near(Math.abs((await middleOf(one.getByRole('button').nth(1))) - (await middleOf(one.locator('.ads-input-clear')))), 24, 0.5);
+  const eye = section.locator('.ads-input-password-toggle').first();
+  const r = await box(eye);
+  await eye.click({ position: { x: r.w / 2 - 14, y: r.h / 2 }, force: true });
+  same(await fields(section).first().inputValue(), 'secret');
+}));
+/** The same page and code in a browser that draws the scrollbars, as on Windows and Linux: the headless one hides them. */
+const withScrollbars = async ({ page, view }, code, run) => {
+  const browser = await page.context().browser().browserType().launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const context = await browser.newContext({ viewport: page.viewportSize(), hasTouch: view.touch, reducedMotion: 'reduce' });
+    await context.addInitScript((theme) => localStorage.setItem('theme', theme), view.theme);
+    const tab = await context.newPage();
+    const errors = [];
+    tab.on('pageerror', (error) => errors.push(error.message));
+    await tab.goto(page.url(), { waitUntil: 'networkidle' });
+    const frame = tab.locator('.pl-preview iframe').contentFrame();
+    await frame.locator('#app > *').first().waitFor({ state: 'attached' });
+    await tab.locator('.pl-editor .cm-content').click();
+    await tab.keyboard.press('ControlOrMeta+A');
+    await tab.keyboard.insertText(`${code.trim()}\n<i id="with-scrollbars" hidden></i>\n`);
+    await frame.locator('#with-scrollbars').waitFor({ state: 'attached' });
+    await tab.locator('.pl-editor').evaluate((editor) => { (editor.closest('.pl-pane') ?? editor).style.display = 'none'; });
+    await run(frame.locator('#app'));
+    same(errors, []);
+  } finally {
+    await browser.close();
+  }
+};
+const LONG_AREAS = ['ltr', 'rtl'].map((dir) => `  <div dir="${dir}"><InputTextArea aria-label="F" allowClear rows={3} value={'line\\n'.repeat(30)} /></div>`).join('\n');
+/** The width of the scrollbar, and how much further the cross stands from it than the text from the other edge. */
+const besideBar = (area) => area.evaluate((e) => { const c = e.parentElement.querySelector('.ads-input-clear').getBoundingClientRect(); const r = e.getBoundingClientRect(); const bar = e.offsetWidth - e.clientWidth; const rtl = getComputedStyle(e).direction === 'rtl'; return [bar, Math.round((rtl ? c.left - r.left - bar : r.right - bar - c.right) - parseFloat(getComputedStyle(e).paddingInlineStart))]; });
+const clearLongAreas = async (section, bar) => {
+  await pause(section);
+  const areas = await section.locator('textarea').all();
+  same(areas.length, 2);
+  for (const area of areas) same(await besideBar(area), [bar, 0]);
+  await section.locator('.ads-input-clear').first().click();
+  await pause(section);
+  same([await fields(section).first().inputValue(), await besideBar(areas[0])], ['', [0, 0]]);
+};
+add('area-scrollbar', 'edge [many-items, rtl]', ['allowClear (textArea)'], 'Thirty lines in three rows, with a scrollbar that takes 15 px, in both directions; the cross pressed', 'the cross lies beside the scrollbar, as far from it as the text from the other edge; pressed, the text is gone and the cross is back at the edge', value(LONG_AREAS, '', async (context) => {
+  await withScrollbars(context, svelte(LONG_AREAS), (section) => clearLongAreas(section, 15));
+  await clearLongAreas(context.section, 0);
+}));
+own('i-count-silent', 'count (api)', 'long-text, live-change', 'More words than `count.max` allows and no visible count, then fewer', 'invalid without a red border, then valid', value('  <Input aria-label="F" value="abcd" count={{ max: 3 }} />\n  <Input aria-label="F" value="abc" />', '', async ({ section }) => { const one = fields(section).first(); same([await one.getAttribute('aria-invalid'), await css(section.locator('.ads-input').first(), 'borderTopColor') === await css(section.locator('.ads-input').nth(1), 'borderTopColor')], ['true', true]); await one.fill('abc'); same(await one.getAttribute('aria-invalid'), null); }));
+add('nulls', 'edge [wrong-value]', ['searchIcon (search)', 'allowClear (api)', 'count (api)', 'size (api)', 'iconRender (password)', 'visible (password)'], '`null` in place of an icon, a limit, a size and `visible`', 'the usual icons, no red count, a button as high as its field, an eye that is not pressed', value('  <InputSearch aria-label="F" searchIcon={null as never} />\n  <Input aria-label="F" value="abc" allowClear={{ clearIcon: null as never }} count={{ show: true, max: null as never }} />\n  <InputSearch aria-label="F" size={null as never} enterButton="Find" />\n  <InputPassword aria-label="F" value="secret" visible={null as never} iconRender={null as never} />', '', async ({ section }) => {
+  same([await section.locator('.ads-input-search-icon svg').count(), await section.locator('.ads-input-clear svg').count(), await section.locator('.ads-input-count').textContent(), await section.locator('.ads-input-count-exceeded, [aria-invalid]').count()], [1, 1, '3', 0]);
+  near((await box(section.locator('.ads-input-search-with-button .ads-input'))).h, (await box(section.locator('.ads-input-search-button'))).h, 0.5);
+  same([await section.locator('.ads-input-password-toggle').getAttribute('aria-pressed'), await section.locator('.ads-input-password-toggle svg').count()], ['false', 1]);
+}));
+add('search-addon', 'edge [long-text, disabled-mix]', ['enterButton (search)', 'addonBefore (api)', 'disabled (api)'], 'A search field between an addon and a button in 190 px, in 100 % and disabled', 'both texts are whole, the field has straight corners on both sides, one line between the disabled field and its button', value('  <div style="width: 190px"><InputSearch aria-label="F" addonBefore="www." enterButton="Find it" /></div>\n  <InputSearch aria-label="F" addonBefore="https://" enterButton="Find it" />\n  <InputSearch aria-label="F" disabled value="text" enterButton="Find it" />', '', async ({ section }) => {
+  const seen = await section.locator('.ads-input-search').evaluateAll((all) => all.map((root) => {
+    const cut = [...root.querySelectorAll('.ads-input-text, .ads-input-search-content')].filter((part) => { const range = document.createRange(); range.selectNodeContents(part); return !part.textContent.trim() || range.getBoundingClientRect().width - part.getBoundingClientRect().width > 0.1; }).length;
+    const field = getComputedStyle(root.querySelector('.ads-input'));
+    const button = getComputedStyle(root.querySelector('.ads-input-search-button'));
+    const line = (width, color) => (parseFloat(width) > 0 && color !== 'rgba(0, 0, 0, 0)' ? 1 : 0);
+    return { cut, start: field.borderTopLeftRadius, end: field.borderTopRightRadius, lines: button.pointerEvents === 'none' || root.querySelector('button').disabled ? line(field.borderRightWidth, field.borderRightColor) + line(button.borderLeftWidth, button.borderLeftColor) : 1 };
+  }));
+  same(seen, [{ cut: 0, start: '0px', end: '0px', lines: 1 }, { cut: 0, start: '0px', end: '0px', lines: 1 }, { cut: 0, start: '6px', end: '0px', lines: 1 }]);
+}));
+add('addons-underlined', 'middle', ['variant (api)', 'addonBefore (api)', 'addonAfter (api)'], 'An underlined field between two addons, plain, with an error and disabled', 'one line of one color under the three parts, no box and no background', value(['', 'status="error"', 'disabled'].map((props) => `  <Input aria-label="F" variant="underlined" addonBefore="https://" addonAfter=".com" value="text" ${props} />`).join('\n'), '', async ({ section }) => same(await section.locator('.ads-input-group').evaluateAll((all) => all.map((group) => { const parts = [...group.children]; const styles = parts.map((one) => getComputedStyle(one)); return [parts.length, new Set(styles.map((one) => one.borderWidth)).size, styles[0].borderWidth, new Set(styles.map((one) => one.borderBottomColor)).size, new Set(styles.map((one) => one.backgroundColor)).size, styles[0].backgroundColor, new Set(parts.map((one) => Math.round(one.getBoundingClientRect().bottom))).size]; })), Array(3).fill([3, 1, '0px 0px 1px', 1, 1, 'rgba(0, 0, 0, 0)', 1]))));
+add('auto-scroll', 'edge [many-items, rapid]', ['autoSize (textArea)'], 'Five letters typed four lines above the end of thirty lines, in a box of 200 px that is scrolled to its end', 'the box stays where it is scrolled to', value(`  <div data-box style="height: 200px; overflow: auto"><InputTextArea aria-label="F" autoSize value={'line\\n'.repeat(30)} /></div>`, '', async ({ section, page }) => {
+  await pause(section);
+  const around = section.locator('[data-box]');
+  await fields(section).evaluate((e) => { e.focus(); e.setSelectionRange(130, 130); });
+  await around.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  const before = await around.evaluate((e) => e.scrollTop);
+  must(before > 100, `scrolled by ${before} px`);
+  const seen = [];
+  for (const letter of 'words') { await page.keyboard.type(letter); await pause(section, 60); seen.push(await around.evaluate((e) => e.scrollTop)); }
+  same(seen, Array(5).fill(before));
+  must((await fields(section).inputValue()).includes('words'), 'nothing was typed');
+}));
+add('auto-styles', 'edge [rapid]', ['autoSize (textArea)', 'styles (textArea)'], 'A padding from a variable, a flex and a height of the application; two letters typed, removed, one more', 'the padding is 20 px and the height 100 px all the time, no field grows', value(`  <div style="--room: 20px; display: grid; gap: 8px">
+    <InputTextArea aria-label="F" autoSize styles={{ textarea: { padding: 'var(--room)' } }} />
+    <InputTextArea aria-label="F" autoSize showCount styles={{ textarea: { flex: '1 1 auto' } }} />
+    <InputTextArea aria-label="F" autoSize styles={{ textarea: { height: '100px' } }} />
+  </div>`, '', async ({ section, page }) => {
+  const heights = [];
+  for (const area of await section.locator('textarea').all()) {
+    await area.click();
+    const seen = [];
+    for (const key of ['a', 'b', 'Backspace', 'Backspace', 'c']) { await page.keyboard.press(key); await pause(section, 60); seen.push(await area.evaluate((e) => e.offsetHeight)); }
+    same(seen, Array(5).fill(seen[0]));
+    heights.push(seen[0]);
+  }
+  same([await css(section.locator('textarea').first(), 'paddingBottom'), heights[2]], ['20px', 100]);
+  must(heights[0] > heights[1], `heights ${heights}`);
+}));
+add('auto-hint', 'edge [live-change]', ['autoSize (textArea)', 'allowClear (textArea)'], 'The placeholder of an empty field gets three lines; a cross comes to a text that fills its line', 'both are as high as fields that had them from the start', value(`  <div style="width: 200px; display: grid; gap: 8px">
+    <InputTextArea aria-label="F" autoSize placeholder={on ? 'One line' : HINT} />
+    <InputTextArea aria-label="F" autoSize placeholder={HINT} />
+    <InputTextArea aria-label="F" autoSize allowClear={!on} value={WRAPPED} />
+    <InputTextArea aria-label="F" autoSize allowClear value={WRAPPED} />
+  </div>${BUTTON}`, `${TURN}  const HINT = 'One\\nTwo\\nThree';\n  const WRAPPED = 'aaaaaaa bbbbbbb ccccccc';\n`, async ({ section }) => {
+  const all = () => section.locator('textarea').evaluateAll((areas) => areas.map((e) => e.offsetHeight));
+  await pause(section);
+  const [one, three] = await all();
+  must(three > one * 2, `heights ${one} and ${three}`);
+  await press(section);
+  const [hint, hintSame, clear, clearSame] = await all();
+  same([hint, clear], [hintSame, clearSame]);
+}));
 
 // Layouts of a page around the fields.
 add('layout', 'edge [long-text, rtl]', ['value (api)', 'value (otp)'], 'In a crowded flex row, beside a button, in a compact block, in a line of text, in both directions', 'every field keeps to its place', value(['ltr', 'rtl'].map((dir) => `  <div dir="${dir}" style="display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr)">

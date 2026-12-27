@@ -252,5 +252,5 @@ describe('ConfigProvider: server render (C10)', () => {
     } finally {
       await unmount(app);
     }
-  });
+  }, 30_000);
 });

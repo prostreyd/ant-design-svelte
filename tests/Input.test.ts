@@ -352,6 +352,24 @@ describe('Input', () => {
     expect(clearButton()!.querySelector('b')).toHaveTextContent('cut');
   });
 
+  it('allowClear, count: null inside the object forms is the same as no value', () => {
+    render(Input, {
+      props: {
+        ...named,
+        value: 'abc',
+        showCount: true,
+        maxlength: 9,
+        allowClear: { clearIcon: null, label: null, tabIndex: null },
+        count: { max: null, show: null, strategy: null, exceedFormatter: null }
+      } as never
+    });
+    const clear = root().querySelector('.ads-input-clear')!;
+    expect(clear.querySelector('.ads-input-icon')).not.toBeNull();
+    expect(clear).toHaveAccessibleName('Clear');
+    expect(root().querySelector('.ads-input-count')).toHaveTextContent('3 / 9');
+    expect(field()).not.toHaveAttribute('aria-invalid');
+  });
+
   it('allowClear: the default icon is a decorative svg and the button has no tabindex of its own', () => {
     render(Input, { props: { ...named, value: 'a', allowClear: true } });
     expect(clearButton()!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -421,6 +439,18 @@ describe('Input', () => {
     expect(part('count')).toHaveTextContent('4 / 3');
     expect(part('count')).toHaveClass('ads-input-count-exceeded');
     expect(field()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('count.max: without a visible count a text past the limit makes the field invalid too', async () => {
+    const user = userEvent.setup();
+    render(Input, { props: { ...named, count: { max: 3 } } });
+    await user.type(field(), 'abc');
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    await user.type(field(), 'd');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(part('count')).toBeNull();
+    await user.type(field(), '{Backspace}');
+    expect(field()).not.toHaveAttribute('aria-invalid');
   });
 
   it('count.strategy: replaces the count (an emoji can count as one)', async () => {
@@ -543,6 +573,17 @@ describe('Input', () => {
     expect(onpressenter).not.toHaveBeenCalled();
     await fireEvent.compositionEnd(input);
     await fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onpressenter).toHaveBeenCalledTimes(1);
+  });
+
+  it('IME: the Enter that ends a composition in Safari (after compositionend, keyCode 229) is not an onpressenter', async () => {
+    const onpressenter = vi.fn();
+    render(Input, { props: { ...named, onpressenter } });
+    await fireEvent.compositionStart(field());
+    await fireEvent.compositionEnd(field());
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229 });
+    expect(onpressenter).not.toHaveBeenCalled();
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 13 });
     expect(onpressenter).toHaveBeenCalledTimes(1);
   });
 

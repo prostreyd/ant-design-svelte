@@ -68,6 +68,8 @@
   let area: HTMLTextAreaElement | undefined = $state();
   // The height and the scrolling that `autoSize` worked out; written into the style of the textarea.
   let fitted: { height: number; scroll: boolean } | undefined = $state();
+  // The width of the scrollbar of the textarea: the clear button lies beside it.
+  let scrollbar = $state(0);
   // Whether an IME composition is open (see Input).
   let composing = false;
 
@@ -88,7 +90,7 @@
   });
 
   const counting = $derived(resolveCount(showCount, count, maxlength));
-  const overLimit = $derived(counting.show && isOverLimit(counting, text));
+  const overLimit = $derived(isOverLimit(counting, text));
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
   const clearVisible = $derived(text !== '' && !disabled && !readonly);
   const invalid = $derived(resolved.status === 'error' || overLimit);
@@ -120,7 +122,7 @@
 
   /**
    * `autoSize`: sets the height to that of the content, within `minRows` and `maxRows` lines of the current
-   * line height. The height is measured with the height released, then written back.
+   * line height. It is measured with the height released, then the whole style is written back.
    */
   function fit(): void {
     const element = area;
@@ -131,9 +133,25 @@
     const computed = getComputedStyle(element);
     const fontSize = parseFloat(computed.fontSize) || 14;
     const line = parseFloat(computed.lineHeight) || fontSize * 1.2;
-    const padding = (parseFloat(computed.paddingTop) || 0) + (parseFloat(computed.paddingBottom) || 0);
+    const paddingBottom = parseFloat(computed.paddingBottom) || 0;
+    const padding = (parseFloat(computed.paddingTop) || 0) + paddingBottom;
+    // The box keeps its height meanwhile: with a page that is shorter for a moment the browser scrolls what is around the field.
+    const box = element.parentElement!;
+    const minHeight = box.style.minHeight;
+    box.style.minHeight = `${box.offsetHeight + 1}px`;
     element.style.height = 'auto';
-    let height = element.scrollHeight;
+    // A flexible textarea would fill the held box, and be a pixel higher each time.
+    element.style.flex = 'none';
+    let height: number;
+    if (element.value === '') {
+      // Safari leaves the bottom padding out of the height of a placeholder: every browser measures it without the padding, and
+      // without the least height, which would hide that the padding is gone.
+      element.style.paddingBottom = '0px';
+      element.style.minHeight = '0px';
+      height = element.scrollHeight + paddingBottom;
+    } else {
+      height = element.scrollHeight;
+    }
     const { minRows, maxRows } = typeof autoSize === 'object' ? autoSize : { minRows: undefined, maxRows: undefined };
     if (minRows) height = Math.max(height, minRows * line + padding);
     let scroll = false;
@@ -141,13 +159,16 @@
       height = maxRows * line + padding;
       scroll = true;
     }
-    element.style.height = `${height}px`;
     fitted = { height, scroll };
+    // The whole style, not property by property: a shorthand with a variable (`padding: var(--p)`) cannot be read in parts, and
+    // the template writes nothing when the text of the style is the same as before.
+    element.style.cssText = areaStyle!;
+    box.style.minHeight = minHeight;
   }
 
-  // The height follows the text, the options and the size.
+  // The height follows the text, the options, the size, the hint of an empty field and the room that the clear button takes.
   $effect(() => {
-    void [text, autoSize, resolved.size, resolved.variant];
+    void [text, autoSize, resolved.size, resolved.variant, rest.placeholder, allowClear];
     void tick().then(fit);
   });
 
@@ -179,6 +200,17 @@
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
+  });
+
+  // The scrollbar narrows the room of the text when it appears, so the observer sees it come and go.
+  $effect(() => {
+    if (!area || !allowClear || typeof ResizeObserver === 'undefined') return;
+    const element = area;
+    const observer = new ResizeObserver(() => {
+      scrollbar = element.offsetWidth - element.clientWidth;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   });
 
   // A native form reset puts the textarea back to its default text behind the state's back (see Input).
@@ -228,7 +260,8 @@
 
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLTextAreaElement }): void {
     onkeydown?.(event);
-    if (event.key === 'Enter' && !composing && !event.isComposing) onpressenter?.(event);
+    // 229: the key belonged to an IME. Safari sends the key that ends a composition after it, no longer marked as composing.
+    if (event.key === 'Enter' && !composing && !event.isComposing && event.keyCode !== 229) onpressenter?.(event);
   }
 
   function clear(event: MouseEvent): void {
@@ -285,7 +318,7 @@
     oncompositionend={handleCompositionEnd}
   ></textarea>
   {#if allowClear}
-    <span class="ads-input-textarea-clear">
+    <span class="ads-input-textarea-clear" style:--_scrollbar={scrollbar ? `${scrollbar}px` : undefined}>
       <ClearButton
         config={clearConfig}
         visible={clearVisible}
@@ -565,7 +598,7 @@
   .ads-input-textarea-clear {
     position: absolute;
     inset-block-start: calc(max(var(--_pb), var(--_pb-min)) + (var(--_fs) * var(--_lh) - var(--ads-input-icon-size)) / 2);
-    inset-inline-end: var(--_pi);
+    inset-inline-end: calc(var(--_pi) + var(--_scrollbar, 0px));
     display: flex;
     max-width: 50%;
   }

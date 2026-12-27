@@ -25,8 +25,8 @@
   const lang = $derived(localeSection(config.current.locale, 'input'));
   // The look of the `inputPassword` key of the providers above joins the field's own (ConfigProvider, Q10, C13).
   const look = $derived(config.current.components.inputPassword as PresetLook | undefined);
-  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1).
-  const iconRender = $derived(pick(iconRenderOwn, look?.iconRender as typeof iconRenderOwn, undefined));
+  // The defaults of the key (ConfigProvider, Q10, C13): the component's own prop wins (C1); a `null` is no value.
+  const iconRender = $derived(pick(iconRenderOwn ?? undefined, look?.iconRender as typeof iconRenderOwn, undefined));
   const disabled = $derived(pick(disabledProp, config.current.componentDisabled, false));
 
   let inner: ReturnType<typeof Input> | undefined = $state();
@@ -59,16 +59,16 @@
     <!-- A native button; a press does not take focus from the field. The name stays, `aria-pressed` follows the state. -->
     <button
       type="button"
-      class={classList('ads-input-password-toggle', iconRender && 'ads-input-password-toggle-shrink')}
+      class={classList('ads-input-password-toggle', !suffix && 'ads-input-password-toggle-first', iconRender && 'ads-input-password-toggle-shrink')}
       aria-label={toggleConfig?.label ?? lang?.showPassword ?? 'Show password'}
-      aria-pressed={visible}
+      aria-pressed={visible ?? false}
       tabindex={toggleConfig?.tabIndex}
       {disabled}
       onmousedown={(event) => event.preventDefault()}
       onclick={toggle}
     >
       {#if iconRender}
-        <span class="ads-input-password-glyph">{@render iconRender(visible)}</span>
+        <span class="ads-input-password-glyph">{@render iconRender(visible ?? false)}</span>
       {:else}
         <InputIcon name={visible ? 'eye' : 'eye-off'} />
       {/if}
@@ -133,6 +133,16 @@
 
   .ads-input-password-toggle:not(:first-child) {
     margin-inline-start: var(--ads-input-gap);
+  }
+
+  /* The first at the end of the field: 12 px from its center to the text, as the clear button. */
+  .ads-input-password-toggle-first {
+    margin-inline-start: max(0px, 12px - var(--ads-input-icon-size) / 2 - var(--ads-input-gap));
+  }
+
+  /* Right after the clear button: 24 px between their centers, so that a finger does not empty the field (WCAG 2.5.8). */
+  :global(.ads-input-clear + .ads-input-suffix > .ads-input-password-toggle-first) {
+    margin-inline-start: max(0px, 24px - var(--ads-input-icon-size) - var(--ads-input-gap));
   }
 
   .ads-input-password-toggle:hover:not(:disabled) {
