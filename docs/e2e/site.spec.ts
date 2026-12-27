@@ -308,6 +308,41 @@ test.describe('navigation', () => {
     await expect(page.getByRole('searchbox')).toHaveValue('');
   });
 
+  test('search: the list closes when the reader goes elsewhere, keeps the query and opens again from the field', async ({ page }) => {
+    await open(page, '');
+    const field = page.getByRole('searchbox');
+    const list = page.locator('.sres');
+    // The field answers once the page has hydrated.
+    await expect(async () => {
+      await field.fill('');
+      await field.fill('butt');
+      await expect(list).toBeVisible({ timeout: 500 });
+    }).toPass();
+
+    // A press on the list itself is not a press elsewhere.
+    await list.click({ position: { x: 40, y: 3 } });
+    await expect(list).toBeVisible();
+
+    // A press on plain text, which takes no focus.
+    await page.locator('.home-lead').click({ position: { x: 5, y: 5 } });
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue('butt');
+
+    await field.click();
+    await expect(list).toBeVisible();
+
+    // The keyboard: from the field to the results the list stays, past them it closes.
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('link').first()).toBeFocused();
+    await expect(list).toBeVisible();
+    await page.locator('.hdr .nav a').first().focus();
+    await expect(list).toHaveCount(0);
+
+    // The focus of the field opens it as well.
+    await field.focus();
+    await expect(list.getByRole('link', { name: /Button/ })).toBeVisible();
+  });
+
   test('the skip link is the first tab stop and leads to the main content', async ({ page }) => {
     await open(page, 'docs/');
     await page.keyboard.press('Tab');
@@ -1621,6 +1656,38 @@ test.describe('home page', () => {
     await page.getByRole('option', { name: 'Pending' }).click();
     await expect(rows).toHaveCount(2);
     await expect(example).toContainText('2 of 8');
+  });
+
+  test('the example screen goes back to the first page when the search or the status changes', async ({ page }) => {
+    await open(page, '');
+    const example = page.getByRole('region', { name: /orders screen/ });
+    const rows = example.locator('tbody tr');
+    const search = example.getByRole('textbox', { name: 'Search orders' });
+    const active = example.locator('.ads-pagination [aria-current="page"]');
+    const toSecond = async () => {
+      await example.locator('.ads-pagination').getByText('2', { exact: true }).click();
+      await expect(active).toHaveText('2');
+      await expect(rows.first()).toContainText('Daniyar Abenov');
+    };
+    await expect(rows).toHaveCount(5);
+
+    // Seven orders match, so there still is a second page to stay on by mistake.
+    await toSecond();
+    await search.fill('a');
+    await expect(example).toContainText('7 of 8');
+    await expect(active).toHaveText('1');
+    await expect(rows.first()).toContainText('Aigerim Sadykova');
+
+    // One page of matches, then all the orders again: the second page does not come back.
+    await search.fill('');
+    await toSecond();
+    await example.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    await expect(rows).toHaveCount(2);
+    await example.locator('.ads-select').first().hover();
+    await example.locator('.ads-select-clear').first().click();
+    await expect(example).toContainText('8 of 8');
+    await expect(active).toHaveText('1');
   });
 });
 
@@ -4619,9 +4686,13 @@ test.describe('demos of a component page: reading order', () => {
         await page.keyboard.press('Tab');
       }
       await expect(demo.locator(':focus')).toHaveCount(0);
+      // The next example lies under the code: the code has closed, so that the focus is seen.
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await page.keyboard.press('Shift+Tab');
+      await expect(toggle).toBeFocused();
+      await toggle.press('Enter');
+      await (overflow ? pre : edit).focus();
       if (overflow) {
-        await expect(pre).toBeFocused();
         await page.keyboard.press('Shift+Tab');
       }
       await expect(edit).toBeFocused();
@@ -4660,6 +4731,110 @@ test.describe('demos of a component page: reading order', () => {
         await expect.poll(() => code.evaluate((panel) => panel.getAnimations().length)).toBe(0);
         await expect(code).toBeVisible({ visible: expanding });
       }
+    });
+  }
+
+  for (const [name, viewport] of [['a laptop', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
+    test.describe(`the open code on ${name}`, () => {
+      test.use({ viewport });
+      const toggleOf = (page: Page, i: number) => page.locator('section.demo').nth(i).locator('.demo-act button[aria-expanded]');
+      const settled = (page: Page, i: number) =>
+        expect.poll(() => page.locator('section.demo').nth(i).locator('.demo-code').evaluate((panel) => panel.getAnimations().length)).toBe(0);
+      const places = (page: Page) =>
+        page.locator('section.demo, .art h2[id], .ftr').evaluateAll((blocks) =>
+          blocks.map((block) => {
+            const r = block.getBoundingClientRect();
+            return [r.top + scrollY, r.height];
+          })
+        );
+      // Not rounded: a place at half a pixel goes up or down with the scroll of the page.
+      const stays = async (page: Page, before: number[][], when: string) => {
+        const after = await places(page);
+        expect(after.length, when).toBe(before.length);
+        const moved = after.flatMap((place, i) => place.map((value, side) => Math.abs(value - before[i][side])));
+        expect(Math.max(...moved), when).toBeLessThan(0.5);
+      };
+
+      test('no block of the page moves when the code opens and closes', async ({ page }) => {
+        await open(page, 'components/button/');
+        await toggleOf(page, 0).scrollIntoViewIfNeeded();
+        const before = await places(page);
+        for (const shown of [true, false]) {
+          await toggleOf(page, 0).click();
+          await expect(page.locator('section.demo').first().locator('.demo-code')).toBeVisible({ visible: shown });
+          await settled(page, 0);
+          await stays(page, before, shown ? 'open' : 'closed');
+        }
+      });
+
+      test('the code of another example closes the code open before it', async ({ page }) => {
+        await open(page, 'components/button/');
+        const code = (i: number) => page.locator('section.demo').nth(i).locator('.demo-code');
+        // The lower one first: the example above it is not covered and can be pressed.
+        for (const [now, last] of [[4, 0], [2, 4], [0, 2]]) {
+          await toggleOf(page, now).click();
+          await expect(code(now)).toBeVisible();
+          await expect(code(last)).toBeHidden();
+          await expect(page.locator('.demo-act button[aria-expanded="true"]')).toHaveCount(1);
+          await expect(toggleOf(page, now)).toBeFocused();
+        }
+      });
+
+      test('the code closes when the focus or a link of the page goes to a block under it', async ({ page }) => {
+        await open(page, 'components/button/');
+        const code = page.locator('section.demo').first().locator('.demo-code');
+        const under = page.locator('section.demo').nth(1); // wide: under the first one on a laptop too
+        const show = async () => {
+          await toggleOf(page, 0).press('Enter');
+          await expect(code).toBeVisible();
+          await settled(page, 0);
+        };
+        await show();
+        const button = under.locator('.demo-pre button').first();
+        await button.focus();
+        await expect(code).toBeHidden();
+        await expect(button).toBeFocused();
+        await show();
+        // The contents are hidden on a phone: the same link, pressed by its address.
+        await page.evaluate((id) => {
+          const link = document.body.appendChild(document.createElement('a'));
+          link.href = `#${id}`;
+          link.click();
+          link.remove();
+        }, await under.getAttribute('id'));
+        await expect(code).toBeHidden();
+      });
+
+      test('before the scripts load the code lies over the page as well, one at a time', async ({ browser, baseURL }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
+        const page = await context.newPage();
+        await page.goto('components/button/');
+        const source = (i: number) => page.locator('section.demo').nth(i).locator('.demo-source');
+        const before = await places(page);
+        for (const [now, last] of [[1, 0], [0, 1]]) {
+          await source(now).locator('summary').click();
+          await expect(source(now).locator('pre')).toBeVisible();
+          await expect(source(last).locator('pre')).toBeHidden();
+          await stays(page, before, `example ${now + 1} is open`);
+        }
+        await context.close();
+      });
+
+      test('the code of the last example can be scrolled to its end and lies over the blocks below', async ({ page }) => {
+        await open(page, 'components/button/');
+        const demo = page.locator('section.demo').last();
+        await demo.locator('.demo-act button[aria-expanded]').click();
+        const code = demo.locator('.demo-code');
+        await expect(code).toBeVisible();
+        await expect.poll(() => code.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        const seen = await code.evaluate((panel) => {
+          document.documentElement.style.scrollBehavior = 'auto';
+          panel.scrollIntoView({ block: 'end' });
+          const r = panel.getBoundingClientRect();
+          return { end: r.bottom <= innerHeight + 1, top: panel.contains(document.elementFromPoint(r.left + 20, r.bottom - 12)) };
+        });
+        expect(seen).toEqual({ end: true, top: true });
+      });
     });
   }
 
@@ -4706,29 +4881,6 @@ test.describe('demos of a component page: reading order', () => {
       });
     }
 
-    // With rows, the open code of a demo made its row taller and left a hole in the other column.
-    test('the code of a demo opens without moving the other column', async ({ page }) => {
-      await open(page, 'components/select/');
-      const demo = (i: number) => page.locator('section.demo').nth(i);
-      const boxes = async () => (await boxesOf(page)).slice(0, 4); // in the page, not in the window: the click may scroll
-      const before = await boxes();
-      await demo(0).getByRole('button', { name: 'Show code' }).click();
-      await expect(demo(0).locator('.demo-code')).toBeVisible();
-      // The columns are placed again by a ResizeObserver, in the next frame after the code shows: read until they are (once,
-      // right after the click, demo 3 was still in its old place on WebKit in CI, 659.8 px above).
-      await expect(async () => {
-        const after = await boxes();
-        const opened = after[0].bottom - before[0].bottom;
-        expect(opened).toBeGreaterThan(100);
-        // Firefox rounds the place in the page after the scroll by a few millionths of a pixel.
-        for (const i of [1, 3]) {
-          expect(Math.abs(after[i].top - before[i].top), `demo ${i + 1} (right column) stays`).toBeLessThan(0.5);
-          expect(Math.abs(after[i].bottom - before[i].bottom), `demo ${i + 1} (right column) keeps its height`).toBeLessThan(0.5);
-        }
-        expect(Math.abs(after[2].top - before[2].top - opened), 'demo 3 moves down by the height of the code').toBeLessThan(1.5);
-      }).toPass({ timeout: 5000 });
-    });
-
     // The code of a narrow demo drops down over the whole list, from the left column and from the right one alike.
     for (const index of [0, 1]) {
       test(`the open code of the ${index ? 'right' : 'left'} demo is as wide as the list and lies over the other column`, async ({ page }) => {
@@ -4752,25 +4904,6 @@ test.describe('demos of a component page: reading order', () => {
         expect(over).toBe(true);
       });
     }
-
-    test('the panel opened last lies on top of one opened before it', async ({ page }) => {
-      await open(page, 'components/select/');
-      const demo = (i: number) => page.locator('section.demo').nth(i);
-      // From the keyboard: a toggle may lie under the panel opened before it.
-      const show = async (i: number) => {
-        await demo(i).getByRole('button', { name: 'Show code' }).focus();
-        await page.keyboard.press('Enter');
-        await expect(demo(i).locator('.demo-code')).toBeVisible();
-      };
-      const z = (i: number) => demo(i).evaluate((section) => Number(getComputedStyle(section).zIndex));
-      await show(1);
-      await show(0);
-      expect(await z(0)).toBeGreaterThan(await z(1));
-      await demo(1).locator('.demo-act button[aria-expanded]').focus();
-      await page.keyboard.press('Enter'); // closed
-      await show(1);
-      expect(await z(1)).toBeGreaterThan(await z(0));
-    });
 
     test('"Hide code" stays at the bottom of the screen inside long code, closes it and gives the focus back to the toggle', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -4796,10 +4929,37 @@ test.describe('demos of a component page: reading order', () => {
       }).toPass({ timeout: 3000 });
       await hide.click();
       await expect(demo.locator('.demo-code')).toBeHidden();
-      const shown = demo.locator('.demo-act').getByRole('button', { name: 'Show code' });
-      await expect(shown).toBeFocused();
-      await expect(shown).toBeInViewport();
+      await expect(demo.locator('.demo-act').getByRole('button', { name: 'Show code' })).toBeFocused();
     });
+
+    for (const how of ['a press', 'Enter', 'Escape'] as const) {
+      test(`closing the code from its panel with ${how} neither scrolls the page nor shows the Tooltip of the toggle`, async ({ page }) => {
+        await open(page, 'components/select/');
+        const demo = page.locator('section.demo').nth(1);
+        const toggle = demo.locator('.demo-act button[aria-expanded]');
+        const code = demo.locator('.demo-code');
+        await toggle.click();
+        await expect.poll(() => code.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        await code.evaluate((panel) => {
+          document.documentElement.style.scrollBehavior = 'auto';
+          const r = panel.getBoundingClientRect();
+          scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
+        });
+        const hide = demo.locator('.demo-hide button');
+        await expect(hide).toBeInViewport();
+        await expect(toggle).not.toBeInViewport();
+        await hide.evaluate((button) => button.focus({ preventScroll: true }));
+        const before = await page.evaluate(() => scrollY);
+        if (how === 'a press') await hide.click();
+        else await page.keyboard.press(how);
+        await expect(code).toBeHidden();
+        await expect(toggle).toBeFocused();
+        await page.mouse.move(0, 0); // off whatever the code uncovered under the pointer
+        await page.waitForTimeout(500); // nothing happens: no smooth scroll starts, no Tooltip opens
+        expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(1);
+        await expect(page.getByRole('tooltip')).toHaveCount(0);
+      });
+    }
 
     test('with only the top of the code on the screen, "Hide code" stays 30 px under the top of the code', async ({ page }) => {
       await open(page, 'components/select/');

@@ -9,6 +9,9 @@
 
   const t = useT();
   let query = $state('');
+  /** The reader is in the search: the field has the focus or was pressed. The list of results shows only then. */
+  let active = $state(false);
+  let root: HTMLElement | undefined = $state();
   let input: HTMLInputElement | undefined = $state();
 
   interface Entry {
@@ -51,6 +54,16 @@
     if (['ArrowDown', 'ArrowUp', 'Escape'].includes(event.key)) event.preventDefault();
   }
 
+  /** A press may leave the focus where it was (a finger) or take it to nothing, so it is told apart by its place. */
+  function onWindowPointerdown(event: PointerEvent) {
+    active = !!root?.contains(event.target as Node);
+  }
+
+  function onFocusout(event: FocusEvent) {
+    // Without a new owner of the focus it is a press (Safari gives a pressed link no focus) or another window.
+    if (event.relatedTarget && !root?.contains(event.relatedTarget as Node)) active = false;
+  }
+
   function onWindowKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
     if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(target.tagName)) {
@@ -60,9 +73,9 @@
   }
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
+<svelte:window onkeydown={onWindowKeydown} onpointerdowncapture={onWindowPointerdown} />
 
-<div class="search" role="search">
+<div bind:this={root} class="search" role="search" onfocusin={() => (active = true)} onfocusout={onFocusout}>
   <label class="search-box">
     <Icon name="search" />
     <span class="sr-only">{t('search.label')}</span>
@@ -72,11 +85,12 @@
       type="search"
       placeholder={t('search.ph')}
       autocomplete="off"
+      oninput={() => (active = true)}
       onkeydown={onInputKeydown}
     />
     <kbd aria-hidden="true">/</kbd>
   </label>
-  {#if term}
+  {#if term && active}
     <div class="sres" role="region" aria-label={t('search.label')}>
       {#if results.length}
         <ul>

@@ -29,6 +29,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- Documentation site: the code of an example opens over the blocks below it, like a list that drops down, and nothing on the page moves. One code is open
+  at a time: another one closes it, and so does the focus or a link of the contents that goes to a block under it. Hide code no longer scrolls the page
+  back to the example and no longer leaves the tooltip of the Show code button on the screen.
+- Documentation site: it no longer says that the tests run only in Chromium (they run in Chromium, Firefox and WebKit), that `Drawer` and `Popover` are planned,
+  or that the home page has a roadmap. The README links the pages of `Table`, `Tree` and `Empty` too.
+- Documentation site: the list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
+  again when the field is pressed or gets the focus.
+- Documentation site: the table of orders on the home page goes back to its first page when the search or the status changes.
 - `Popover`, `Popconfirm`, `Tooltip`: in a card that opens on hover, an option of a `Select`, a day of a `DatePicker` or a button of a card opened from it can
   be reached with the mouse. Everything closed as soon as the pointer left the card. The same with a finger: the list closed right after the tap.
 - `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`: an `<svg>` can be the trigger. Nothing was shown, and nothing was said in the console.
