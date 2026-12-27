@@ -11,6 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- Documentation site: it no longer says that the tests run only in Chromium (they run in Chromium, Firefox and WebKit), that `Drawer` and `Popover` are planned,
+  or that the home page has a roadmap. The README links the pages of `Table`, `Tree` and `Empty` too.
+- Documentation site: the list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
+  again when the field is pressed or gets the focus.
+- Documentation site: the table of orders on the home page goes back to its first page when the search or the status changes.
 - `Popover`, `Popconfirm`, `Tooltip`: in a card that opens on hover, an option of a `Select`, a day of a `DatePicker` or a button of a card opened from it can
   be reached with the mouse. Everything closed as soon as the pointer left the card. The same with a finger: the list closed right after the tap.
 - `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`: an `<svg>` can be the trigger. Nothing was shown, and nothing was said in the console.

@@ -308,6 +308,41 @@ test.describe('navigation', () => {
     await expect(page.getByRole('searchbox')).toHaveValue('');
   });
 
+  test('search: the list closes when the reader goes elsewhere, keeps the query and opens again from the field', async ({ page }) => {
+    await open(page, '');
+    const field = page.getByRole('searchbox');
+    const list = page.locator('.sres');
+    // The field answers once the page has hydrated.
+    await expect(async () => {
+      await field.fill('');
+      await field.fill('butt');
+      await expect(list).toBeVisible({ timeout: 500 });
+    }).toPass();
+
+    // A press on the list itself is not a press elsewhere.
+    await list.click({ position: { x: 40, y: 3 } });
+    await expect(list).toBeVisible();
+
+    // A press on plain text, which takes no focus.
+    await page.locator('.home-lead').click({ position: { x: 5, y: 5 } });
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue('butt');
+
+    await field.click();
+    await expect(list).toBeVisible();
+
+    // The keyboard: from the field to the results the list stays, past them it closes.
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('link').first()).toBeFocused();
+    await expect(list).toBeVisible();
+    await page.locator('.hdr .nav a').first().focus();
+    await expect(list).toHaveCount(0);
+
+    // The focus of the field opens it as well.
+    await field.focus();
+    await expect(list.getByRole('link', { name: /Button/ })).toBeVisible();
+  });
+
   test('the skip link is the first tab stop and leads to the main content', async ({ page }) => {
     await open(page, 'docs/');
     await page.keyboard.press('Tab');
@@ -1621,6 +1656,38 @@ test.describe('home page', () => {
     await page.getByRole('option', { name: 'Pending' }).click();
     await expect(rows).toHaveCount(2);
     await expect(example).toContainText('2 of 8');
+  });
+
+  test('the example screen goes back to the first page when the search or the status changes', async ({ page }) => {
+    await open(page, '');
+    const example = page.getByRole('region', { name: /orders screen/ });
+    const rows = example.locator('tbody tr');
+    const search = example.getByRole('textbox', { name: 'Search orders' });
+    const active = example.locator('.ads-pagination [aria-current="page"]');
+    const toSecond = async () => {
+      await example.locator('.ads-pagination').getByText('2', { exact: true }).click();
+      await expect(active).toHaveText('2');
+      await expect(rows.first()).toContainText('Daniyar Abenov');
+    };
+    await expect(rows).toHaveCount(5);
+
+    // Seven orders match, so there still is a second page to stay on by mistake.
+    await toSecond();
+    await search.fill('a');
+    await expect(example).toContainText('7 of 8');
+    await expect(active).toHaveText('1');
+    await expect(rows.first()).toContainText('Aigerim Sadykova');
+
+    // One page of matches, then all the orders again: the second page does not come back.
+    await search.fill('');
+    await toSecond();
+    await example.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    await expect(rows).toHaveCount(2);
+    await example.locator('.ads-select').first().hover();
+    await example.locator('.ads-select-clear').first().click();
+    await expect(example).toContainText('8 of 8');
+    await expect(active).toHaveText('1');
   });
 });
 
