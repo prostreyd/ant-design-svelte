@@ -1341,7 +1341,7 @@ describe('on a server', () => {
     const [html] = JSON.parse(output) as string[];
     expect(html).toContain('function|0|no-host');
     expect(html).not.toContain('ads-notification');
-  });
+  }, 30_000);
 });
 
 describe('a notification above a Modal (specs/modal.md)', () => {

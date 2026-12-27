@@ -46,21 +46,39 @@ export function topmostLayer(): Layer | undefined {
   return stack[stack.length - 1];
 }
 
+/**
+ * Whether `target` is in `element`, also when it is in a shadow root inside it: `contains` stops at the edge of a shadow
+ * root, so the hosts are asked in turn.
+ */
+function holds(element: HTMLElement | null | undefined, target: Node | null): boolean {
+  if (!element) return false;
+  for (let node: Node | null | undefined = target; node; node = (node.getRootNode() as Partial<ShadowRoot>).host) {
+    if (element.contains(node)) return true;
+  }
+  return false;
+}
+
 /** The popup whose panel contains the anchor of `layer`: the one it was opened from. */
 function parentOf(layer: Layer): Layer | undefined {
   const anchor = layer.anchor();
   if (!anchor) return undefined;
   for (let index = stack.length - 1; index >= 0; index--) {
     const candidate = stack[index];
-    if (candidate !== layer && candidate.panel()?.contains(anchor)) return candidate;
+    if (candidate !== layer && holds(candidate.panel(), anchor)) return candidate;
   }
   return undefined;
 }
 
 /** Whether `target` belongs to the popup: its panel, its anchor, its owner, or any popup opened from it. */
 export function isInsideLayer(layer: Layer, target: Node): boolean {
-  if (layer.panel()?.contains(target) || layer.anchor()?.contains(target) || layer.owner?.()?.contains(target)) return true;
+  if (holds(layer.panel(), target) || holds(layer.anchor(), target) || holds(layer.owner?.(), target)) return true;
   return stack.some((other) => other !== layer && parentOf(other) === layer && isInsideLayer(other, target));
+}
+
+/** Whether `target` is in `panel` or in a popup opened from it (a Select in a card, a submenu), wherever that one is on the page. */
+export function isInsidePanel(panel: HTMLElement | null, target: Node): boolean {
+  if (holds(panel, target)) return true;
+  return stack.some((layer) => holds(panel, layer.anchor()) && isInsideLayer(layer, target));
 }
 
 /** How far a finger may move and still be a tap, in CSS pixels. */
@@ -103,8 +121,9 @@ function onTouchUp(event: PointerEvent): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-  // A press on the document always has a node as its target.
-  const target = event.target as Node;
+  // A press on the document always has a node as its target. `event.target` is not it when the press was in a shadow root:
+  // for a listener outside the root it is the host, which is outside of every popup in the root.
+  const target = event.composedPath()[0] as Node;
   if (event.pointerType !== 'touch') {
     // Topmost first. A copy, because a dismissal may unregister a layer.
     for (const layer of [...stack].reverse()) {

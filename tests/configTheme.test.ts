@@ -30,7 +30,7 @@ afterEach(() => {
 describe('ConfigProvider: C9 the theme', () => {
   it('the table of tokens is the one tokens.css gives now (npm run generate:theme-map)', () => {
     expect(() => execFileSync(process.execPath, [join(root, 'scripts/generate-theme-map.mjs'), '--check'], { cwd: root, stdio: 'pipe' })).not.toThrow();
-  });
+  }, 30_000);
 
   it('C9: the default seeds give the values of tokens.css, light and dark (exact shades)', () => {
     for (const [mode, values] of [

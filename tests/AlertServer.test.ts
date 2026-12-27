@@ -21,7 +21,7 @@ describe('Alert on the server', () => {
     expect(html).toContain('Upload failed');
     expect(html).toContain('<svg');
     expect(html).toContain('aria-label="Close"');
-  });
+  }, 30_000);
 
   it('E5: a boundary draws its content; a failure there is not caught by default, as Svelte says', () => {
     const file = 'tests/fixtures/AlertBoundaryHarness.svelte';

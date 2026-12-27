@@ -286,7 +286,7 @@
     {#if rt.popupMode}
       {#if !hidden}
         <Popup
-          open={open}
+          bind:open={() => open, () => rt.dismiss(node.key)}
           anchor={titleElements[node.key] ?? null}
           placement={bar ? 'bottomLeft' : 'rightTop'}
           offset={8}
@@ -299,7 +299,6 @@
           forceMount={rt.forceSubMenuRender}
           class={classList('ads-menu-popup', `ads-menu-popup-${data.theme ?? theme}`, data.popupClassName, rt.classNames?.popup)}
           style={styleText(rt.styles?.popup)}
-          onopenchange={() => rt.dismiss(node.key)}
         >
           {#if data.popupRender ?? rt.popupRender}
             {@const render = (data.popupRender ?? rt.popupRender)!}
@@ -376,7 +375,7 @@
           <MenuList nodes={overflowNodes} kind="popup" level={1} parentKey={OVERFLOW_KEY} {theme} />
         {/snippet}
         <Popup
-          open={rt.overflowOpen}
+          bind:open={() => rt.overflowOpen, () => rt.dismiss(OVERFLOW_KEY)}
           anchor={moreElement}
           placement="bottomRight"
           offset={8}
@@ -386,7 +385,6 @@
           layer="dropdown"
           class={classList('ads-menu-popup', `ads-menu-popup-${theme}`, rt.classNames?.popup)}
           style={styleText(rt.styles?.popup)}
-          onopenchange={() => rt.dismiss(OVERFLOW_KEY)}
         >
           {#if rt.popupRender}
             {@render rt.popupRender({ item: null, keys: [], children: overflowInner })}

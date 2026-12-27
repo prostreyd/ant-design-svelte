@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { configAttributes, configStyle } from '../config/portal.js';
+  import { configAttributes, configVariables } from '../config/portal.js';
   import { readConfig } from '../config/context.svelte.js';
   import { untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -251,22 +251,22 @@
     shown ? resolveContainer(container ?? (config.current.container as PopupContainer | undefined), anchorElement) : null;
   const layerPortal = createPortal(target);
 
-  $effect(() => {
-    if (panel) panel.style.zIndex = zIndex === undefined ? '' : String(zIndex);
-  });
-
-  // The styles of the root are written one property at a time: a `style` attribute written by Svelte would wipe the
-  // transform, the z-index and the sizes that the placement writes on the same element. The ones that left the
-  // object are removed again.
-  let appliedRootStyle: string[] = [];
-  $effect(() => {
-    const element = panel;
-    if (!element) return;
-    const next = Object.entries(rootStyle ?? {}).filter(([, value]) => value !== '' && value !== undefined && value !== null);
-    for (const name of appliedRootStyle) if (!next.some(([key]) => key === name)) element.style.removeProperty(name);
-    for (const [name, value] of next) element.style.setProperty(name, String(value));
-    appliedRootStyle = next.map(([name]) => name);
-  });
+  // The theme of the providers above, the `zIndex` and the styles of the root are written one property at a time, a later one
+  // over an earlier one. The root has no `style` attribute in the markup: one written by Svelte would wipe the transform and
+  // the sizes that the placement writes on the same element. What is no longer asked for is removed again.
+  // An attachment and not an effect of the component: it runs before the effects of the content, which may read a color of
+  // the theme (a Tag chooses its text by its background).
+  let written: { element: HTMLElement; names: string[] } | null = null;
+  const writeStyles = (element: HTMLElement) => {
+    const next: Record<string, string> = configVariables(config.current);
+    if (zIndex !== undefined) next['z-index'] = String(zIndex);
+    for (const [name, value] of Object.entries(rootStyle ?? {})) {
+      if (value !== '' && value !== undefined && value !== null) next[name] = String(value);
+    }
+    if (written?.element === element) for (const name of written.names) if (!(name in next)) element.style.removeProperty(name);
+    for (const [name, value] of Object.entries(next)) element.style.setProperty(name, value);
+    written = { element, names: Object.keys(next) };
+  };
 
   function measureAnchor(): Box {
     if (anchorElement) {
@@ -523,7 +523,7 @@
     if (!preventBlur || event.defaultPrevented) return;
     // Keep focus where it is, unless the press is on something that takes text.
     const target = event.target as Element;
-    if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     event.preventDefault();
   }
 
@@ -537,11 +537,11 @@
        before the popup opens from inside it. A popup is shown by something that is reachable, so it is never part of the page behind a layer. -->
   <div
     {...configAttrs}
-    style={configStyle(config.current)}
     class={panelClass}
     hidden={!shown || away}
     data-ads-overlay-keep=""
     bind:this={panel}
+    {@attach writeStyles}
     {@attach layerPortal.attach}
   >
     <div

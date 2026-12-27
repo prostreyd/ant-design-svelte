@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { registerLayer } from '../src/lib/internal/popup/layers';
 import { popupTriggers, type PopupTriggerOptions } from '../src/lib/internal/popup/triggers';
 
 // Whether a DOM event arrives while Svelte runs an effect or a template (an `{#if}` taking the focused node out of the page).
@@ -254,6 +255,50 @@ describe('popupTriggers: click and context menu', () => {
   });
 });
 
+describe('popupTriggers: focus and click together', () => {
+  /** What a browser sends for a press on a button: the focus comes between the press and the click. */
+  const pressOn = (focuses: boolean) => {
+    fire(anchor, 'pointerdown');
+    if (focuses) fire(anchor, 'focusin');
+    fire(anchor, 'click', { detail: 1 });
+  };
+
+  it('the press that opens it by the focus does not close it by its click; the next press does', () => {
+    attach({ trigger: ['focus', 'click'] });
+    pressOn(true);
+    expect(setOpen.mock.calls.map((call) => call[0])).toEqual([true]);
+    pressOn(false);
+    expect(setOpen.mock.calls.map((call) => call[0])).toEqual([true, false]);
+    pressOn(false);
+    expect(isOpen).toBe(true);
+  });
+
+  it('a press on a trigger that Tab has opened closes it, and so does Enter', () => {
+    attach({ trigger: ['focus', 'click'] });
+    fire(anchor, 'focusin');
+    pressOn(false);
+    expect(isOpen).toBe(false);
+    fire(anchor, 'focusin');
+    fire(anchor, 'click', { detail: 0 });
+    expect(isOpen).toBe(false);
+  });
+
+  it('a browser that does not focus a pressed button (Safari): the click opens and closes', () => {
+    attach({ trigger: ['focus', 'click'] });
+    pressOn(false);
+    expect(isOpen).toBe(true);
+    pressOn(false);
+    expect(isOpen).toBe(false);
+  });
+
+  it('the application refused the focus: the click asks once more', () => {
+    setOpen = vi.fn();
+    attach({ trigger: ['focus', 'click'] });
+    pressOn(true);
+    expect(setOpen.mock.calls.map((call) => call[0])).toEqual([true, true]);
+  });
+});
+
 describe('popupTriggers: no triggers, disabled and cleanup', () => {
   it('an empty list means the popup is only controlled', () => {
     attach({ trigger: [] });
@@ -293,15 +338,20 @@ describe('popupTriggers: no triggers, disabled and cleanup', () => {
   });
 });
 
-describe('popupTriggers: hover over a popup opened from the panel (`within`)', () => {
+describe('popupTriggers: hover over a popup opened from the panel', () => {
   let child: HTMLElement;
   let elsewhere: HTMLElement;
+  let removeLayer: () => void;
+  afterEach(() => removeLayer());
 
   const attachWithin = () => {
     child = document.createElement('div');
     elsewhere = document.createElement('div');
     document.body.append(child, elsewhere);
-    attach({ within: (node) => node === anchor || node === panel || node === child });
+    const inner = document.createElement('button');
+    panel.append(inner);
+    removeLayer = registerLayer({ id: 'child', panel: () => child, anchor: () => inner, outsidePress: () => true, escape: () => true, dismiss: () => {} });
+    attach();
     isOpen = true;
     fire(anchor, 'mouseenter');
     fire(anchor, 'mouseleave');
@@ -349,6 +399,73 @@ describe('popupTriggers: hover over a popup opened from the panel (`within`)', (
     fire(elsewhere, 'mouseover');
     vi.advanceTimersByTime(1000);
     expect(setOpen).not.toHaveBeenCalled();
+  });
+
+  it('an owner that gives no panel: the pointer and the focus that go elsewhere close the popup', () => {
+    attachWithin();
+    cleanup!();
+    attach({ trigger: ['hover', 'focus'], panel: undefined });
+    fire(anchor, 'mouseleave');
+    fire(child, 'mouseover');
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+    isOpen = true;
+    anchor.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: child }));
+    expect(isOpen).toBe(false);
+  });
+
+  it('`within` names one more place', () => {
+    attachWithin();
+    cleanup!();
+    attach({ within: (node) => node === elsewhere });
+    fire(anchor, 'mouseleave');
+    fire(elsewhere, 'mouseover');
+    vi.advanceTimersByTime(1000);
+    expect(isOpen).toBe(true);
+    fire(document.body, 'mouseover');
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+  });
+
+  it('focus moving into it keeps a `focus` popup open', () => {
+    attachWithin();
+    cleanup!();
+    attach({ trigger: ['focus'] });
+    anchor.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: child }));
+    expect(isOpen).toBe(true);
+    anchor.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: elsewhere }));
+    expect(isOpen).toBe(false);
+  });
+
+  it('after a tap on it, the events of the mouse close nothing; a while later the pointer leaving does', () => {
+    child = document.createElement('div');
+    attachWithin();
+    vi.advanceTimersByTime(50);
+    fire(anchor, 'mouseenter');
+    vi.advanceTimersByTime(200);
+    const tap = new Event('pointerdown', { bubbles: true });
+    Object.defineProperty(tap, 'pointerType', { value: 'touch' });
+    child.dispatchEvent(tap);
+    fire(panel, 'mouseleave');
+    fire(elsewhere, 'mouseover');
+    vi.advanceTimersByTime(700);
+    expect(isOpen).toBe(true);
+    vi.advanceTimersByTime(200);
+    fire(panel, 'mouseleave');
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+  });
+
+  it('the taps of the page are followed only while the popup is open', () => {
+    const removed = vi.spyOn(document, 'removeEventListener');
+    attachWithin();
+    vi.advanceTimersByTime(50);
+    fire(anchor, 'mouseenter');
+    vi.advanceTimersByTime(200);
+    isOpen = false;
+    fire(elsewhere, 'pointerdown');
+    expect(removed.mock.calls.map((call) => call[0])).toEqual(['pointerdown']);
+    removed.mockRestore();
   });
 
   it('cleaning up stops the watching', () => {

@@ -380,6 +380,17 @@ describe('Menu: where focus goes when an item of a popup is chosen with the poin
 });
 
 describe('Menu: the state of the popups as the parent holds it', () => {
+  it('an application that refuses to close a popup keeps it on the page after a press outside and after Escape', async () => {
+    render(MenuVetoHarness, { props: { items, openKeys: ['sub'] } });
+    await tick();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await advance(1000);
+    expect(byKey('sub')).toHaveAttribute('aria-expanded', 'true');
+    expect(popupOf('sub')!.closest<HTMLElement>('.ads-popup')!.hidden).toBe(false);
+    expect(popupOf('sub')!.closest('.ads-popup-frame')).toHaveAttribute('data-state', 'open');
+  });
+
   it('openKeys opens a popup from outside, and closing it from outside closes the popup', async () => {
     const view = render(Menu, { props: { items, openKeys: ['sub'] } });
     await tick();

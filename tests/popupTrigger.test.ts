@@ -33,6 +33,11 @@ describe('firstElementIn', () => {
     expect(firstElementIn(node)?.id).toBe('s');
   });
 
+  it('an svg is a trigger too, also inside the wrapper of another popup', () => {
+    expect(firstElementIn(wrapper('<svg id="v"></svg>'))?.id).toBe('v');
+    expect(firstElementIn(wrapper('<span data-ads-trigger><svg id="w"></svg></span>'))?.id).toBe('w');
+  });
+
   it('nothing: null', () => {
     expect(firstElementIn(wrapper('text'))).toBeNull();
     expect(firstElementIn(wrapper('<span data-ads-trigger></span>'))).toBeNull();

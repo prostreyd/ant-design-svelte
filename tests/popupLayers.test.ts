@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isInsideLayer, openLayers, registerLayer, topmostLayer, type Layer } from '../src/lib/internal/popup/layers';
+import { isInsideLayer, isInsidePanel, openLayers, registerLayer, topmostLayer, type Layer } from '../src/lib/internal/popup/layers';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -180,6 +180,52 @@ describe('layer registry: nesting (R13)', () => {
     const a = layer('a', el('div'), el('button'));
     const b = layer('b', el('div'), el('button'));
     expect(isInsideLayer(a, b.panel()!)).toBe(false);
+  });
+});
+
+describe('layer registry: shadow roots (R9)', () => {
+  const pressIn = (target: Element) => target.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+  const rootIn = (host: HTMLElement) => host.attachShadow({ mode: 'open' }) as unknown as HTMLElement;
+
+  it('a popup in a shadow root: a press on its panel or its anchor is inside, one beside them in the same root is not', () => {
+    const root = rootIn(el('div'));
+    const [panel, anchor, beside] = [el('div', root), el('button', root), el('p', root)];
+    const popup = layer('a', panel, anchor);
+    pressIn(el('button', panel));
+    pressIn(anchor);
+    expect(popup.dismiss).not.toHaveBeenCalled();
+    pressIn(beside);
+    expect(popup.dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('a web component inside a panel: a press in its own shadow root, however deep, is inside', () => {
+    const panel = el('div');
+    const popup = layer('a', panel, el('button'));
+    const deeper = rootIn(el('div', rootIn(el('div', panel))));
+    pressIn(el('button', deeper));
+    expect(popup.dismiss).not.toHaveBeenCalled();
+    pressIn(el('button', rootIn(el('div'))));
+    expect(popup.dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('a popup opened from a web component inside a panel is a child of that panel', () => {
+    const outer = layer('outer', el('div'), el('button'));
+    const inner = layer('inner', el('div'), el('button', rootIn(el('div', outer.panel()!))));
+    pressIn(inner.panel()!);
+    expect(outer.dismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe('isInsidePanel', () => {
+  it('the panel and what was opened from it, but not its anchor or a popup beside it', () => {
+    const [panel, anchor] = [el('div'), el('button')];
+    layer('a', panel, anchor);
+    const child = layer('b', el('div'), el('button', panel));
+    const grandchild = layer('c', el('div'), el('button', child.panel()!));
+    const beside = layer('d', el('div'), el('button'));
+    layer('point', el('div'), null);
+    expect([panel, child.panel()!, grandchild.panel()!, anchor, beside.panel()!].map((node) => isInsidePanel(panel, node))).toEqual([true, true, true, false, false]);
+    expect(isInsidePanel(null, panel)).toBe(false);
   });
 });
 

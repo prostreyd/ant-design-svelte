@@ -504,6 +504,16 @@ describe('Popup: focus stays where it is (R12)', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  it.each([['', false], ['true', false], ['plaintext-only', false], ['false', true]])('an editor with contenteditable="%s" in the panel: the press is stopped: %s', async (value, stopped) => {
+    await mountOpen({ preventBlur: true });
+    const editor = document.createElement('div');
+    editor.setAttribute('contenteditable', value);
+    screen.getByTestId('content').append(editor);
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    editor.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(stopped);
+  });
+
   it('without preventBlur a press is left alone', async () => {
     await mountOpen();
     const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });

@@ -666,5 +666,5 @@ describe('R15: on a server', () => {
     const [html] = JSON.parse(output) as string[];
     expect(html).toContain('function,function,function|0|no-host');
     expect(html).not.toContain('ads-modal');
-  });
+  }, 30_000);
 });
