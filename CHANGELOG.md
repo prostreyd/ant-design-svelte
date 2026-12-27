@@ -23,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   harm, a long run that could find nothing new. It is read before tests are written or run.
 - The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
   shared cause in the shared code.
+- The rules for AI assistants: a fault with a high harm is always in the first group of the queue (A), also when it is rare and seen at once, as it
+  holds a release back. The places after it move (`A16 (H1 F3 S2 R1)` was B1), and the scenarios of the check in three views have the new ones.
 
 ## [0.36.4] - 2026-12-26
 
