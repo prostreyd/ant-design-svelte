@@ -191,6 +191,21 @@ describe('page registry', () => {
     }
   });
 
+  it('the README of the package links the page and the notes of every ready component', () => {
+    const readme = read('README.md');
+    const ready = componentGroups.flatMap((group) => group.items).filter((item) => item.phase === 'now');
+    expect(ready.filter((item) => !readme.includes(`](https://prostreyd.github.io/ant-design-svelte${item.path})`)).map((item) => item.name)).toEqual([]);
+    expect(ready.filter((item) => !readme.includes(`](./src/lib/${item.name}/README.md)`)).map((item) => item.name)).toEqual([]);
+  });
+
+  it('the general texts name no plans, which go stale when a component is released', () => {
+    for (const key of ['mod.w2', 'intro.status', 'faq.a5', 'faq.lead', 'seo.components', 'seo.faq'] as const) {
+      for (const lang of ['en', 'ru', 'zh'] as const) {
+        expect(strings[key][lang], `${key} ${lang}`).not.toMatch(/planned|roadmap|запланирован|дорожн|计划|路线图/i);
+      }
+    }
+  });
+
   it('builds the roadmap from the same list: every component is in exactly one phase', () => {
     const names = componentGroups.flatMap((group) => group.items.map((item) => item.name));
     expect(new Set(names).size).toBe(names.length);

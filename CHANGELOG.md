@@ -36,6 +36,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
+- The site no longer says that the tests run only in Chromium (they run in Chromium, Firefox and WebKit), that `Drawer` and `Popover` are planned,
+  or that the home page has a roadmap. The README links the pages of `Table`, `Tree` and `Empty` too.
 - The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
   harm, a long run that could find nothing new. It is read before tests are written or run.
 - The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
