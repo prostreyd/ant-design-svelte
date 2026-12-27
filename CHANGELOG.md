@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.5] - 2026-12-27
+
 ### Changed
 
 - `TimePicker`, `TimeRangePicker`: with 12 hours the field asks for the width of its longest time, so the half of the day is seen. A field with 24 hours is as
