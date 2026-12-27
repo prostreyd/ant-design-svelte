@@ -11,6 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- Documentation site: it no longer says that the tests run only in Chromium (they run in Chromium, Firefox and WebKit), that `Drawer` and `Popover` are planned,
+  or that the home page has a roadmap. The README links the pages of `Table`, `Tree` and `Empty` too.
+- Documentation site: the list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
+  again when the field is pressed or gets the focus.
+- Documentation site: the table of orders on the home page goes back to its first page when the search or the status changes.
 - `Popover`, `Popconfirm`, `Tooltip`: in a card that opens on hover, an option of a `Select`, a day of a `DatePicker` or a button of a card opened from it can
   be reached with the mouse. Everything closed as soon as the pointer left the card. The same with a finger: the list closed right after the tap.
 - `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`: an `<svg>` can be the trigger. Nothing was shown, and nothing was said in the console.
@@ -34,11 +39,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Documentation
 
-- The site no longer says that the tests run only in Chromium (they run in Chromium, Firefox and WebKit), that `Drawer` and `Popover` are planned,
-  or that the home page has a roadmap. The README links the pages of `Table`, `Tree` and `Empty` too.
-- The list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
-  again when the field is pressed or gets the focus.
-- The table of orders on the home page goes back to its first page when the search or the status changes.
 - The rules for AI assistants ask for a journal of the checks that failed their purpose: a test that was green and missed a fault, a check that did
   harm, a long run that could find nothing new. It is read before tests are written or run.
 - The rules for AI assistants ask every fix to name the root of the fault first, to look for the same fault in the whole library, and to mend a
