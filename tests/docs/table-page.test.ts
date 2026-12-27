@@ -154,6 +154,28 @@ describe('Table page: examples', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Selected: 1');
   });
 
+  it('own-search: a search on another page shows its results from page 1, and a cleared one stays there', async () => {
+    const { container } = render(component('own-search'));
+    const user = userEvent.setup();
+    const page = () => container.querySelector('.ads-pagination [aria-current="page"]')?.textContent?.trim();
+    const titles = () => [...container.querySelectorAll('tbody .ads-table-row')].map((row) => row.querySelector('td')!.textContent!.trim());
+    const second = async () => {
+      await user.click(screen.getByRole('button', { name: 'Page 2' }));
+      expect(page()).toBe('2');
+    };
+    await second();
+    expect(titles()).toEqual(['The Time Machine', 'Frankenstein', 'The Trial', 'Brave New World']);
+    // Six titles match: there still is a second page to stay on by mistake.
+    await user.type(screen.getByRole('textbox', { name: 'Search titles' }), 'the');
+    expect(page()).toBe('1');
+    expect(titles()).toEqual(['The Great Gatsby', 'The Hobbit', 'The Time Machine', 'The Trial']);
+    await second();
+    expect(titles()).toEqual(['The Old Man and the Sea', 'The Catcher in the Rye']);
+    await user.clear(screen.getByRole('textbox', { name: 'Search titles' }));
+    expect(page()).toBe('1');
+    expect(titles()).toHaveLength(4);
+  });
+
   it('fixed: Edit names its row and tells below the table', async () => {
     render(component('fixed'));
     await userEvent.setup().click(screen.getByRole('button', { name: 'Edit Edward 3' }));

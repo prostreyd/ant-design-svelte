@@ -29,6 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- Documentation site: the `Table` page has an example with a search of your own above the table, which goes back to the first page when the search changes.
 - Documentation site: the code of an example opens over the blocks below it, like a list that drops down, and nothing on the page moves. One code is open
   at a time: another one closes it, and so does the focus or a link of the contents that goes to a block under it. Hide code no longer scrolls the page
   back to the example and no longer leaves the tooltip of the Show code button on the screen.

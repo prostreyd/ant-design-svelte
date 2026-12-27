@@ -535,8 +535,8 @@ Unit coverage of `src/lib/Table/` on 2026-12-09: 100 % of the branches, 99.8 % o
 
 ## The page on the documentation site
 
-Done (stage 6): `/components/table/`, 25 examples (most take a whole row; editable cells, editable rows and Ajax were added
-on 2026-12-09 at the owner's request, the Ajax example in place of the server one), the API tables of `Table`, columns, `rowSelection`,
+Done (stage 6): `/components/table/`, 26 examples (most take a whole row; editable cells, editable rows and Ajax were added
+on 2026-12-09 at the owner's request, the Ajax example in place of the server one; a search of the app above the table on 2026-12-27), the API tables of `Table`, columns, `rowSelection`,
 `expandable`, `pagination`, locale and the summary parts, methods, keys, tokens and accessibility. Looked at on 2026-12-08 at
 320, 390, 768, 1024, 1100 and 1440 px, light and dark: nothing wider than the window. A real phone and tablet are **not
 checked**.

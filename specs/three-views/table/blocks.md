@@ -32,6 +32,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `resizable` | Resizable columns | the edge of a column by 40 presses of an arrow key (cases) | ok | ok | ok | ok | ok | ok |
 | `responsive` | Responsive columns | looked at in 320, 768, 1024 and 1440 px (cases) | ok | ok | ok | ok | ok | ok |
 | `pagination` | Pages | the places above and below the table (cases), the next page | ok | ok | ok | ok | ok | ok |
+| `own-search` | Own search above the table | page 2, "the" typed, a word with no match, the field cleared (cases) | ok | ok | ok | ok | ok | ok |
 | `empty` | Empty and loading | `loading` pressed (cases) | ok | ok | ok | ok | ok | ok |
 | `semantic` | Classes and styles of the parts | nothing to press; the parts looked at (cases) | ok | ok | ok | ok | ok | ok |
 | `#api` | API |  | ok | ok | ok | ok | ok | ok |
@@ -72,4 +73,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   Also tried: `renderEmpty` of ConfigProvider, fractional sizes of the text, a table wider than the screen.
 - **Left as it is** (outside the examples, every width): a word longer than its column makes a table without a fixed layout wider; it scrolls in its place.
 
-<!-- three-views stamp: date=2026-12-25 component=4013b31275ca sections=b3b4adc88c2c basic=cdc4bfaa4b6a markup=c6459c31be8d selection=09a00a5ffa36 radio=daed17db37d6 sort-filter=f4c7d4ab04a1 multiple-sorter=146d9730867c filter-tree=b57990d828f3 custom-filter=de3b80d1ace3 ajax=4b578b342f55 size=e428f013948f expand=8563db5e6919 tree-data=f4b31d24bec4 fixed=0a7a690cf596 sticky=9a95ce622e88 ellipsis=23ed33098263 colspan=51d41bf0ec86 editable-cells=66c666e74d3c editable-rows=01ac971f9020 summary=92a7d38d8b46 virtual=77256ce07de3 resizable=acaef78a2342 responsive=f351275c316c pagination=85c702edf798 empty=db818e788317 semantic=92eb43f0a79f #api=b3b4adc88c2c #keyboard=b3b4adc88c2c #tokens=b3b4adc88c2c -->
+<!-- three-views stamp: date=2026-12-27 component=4013b31275ca sections=b3b4adc88c2c basic=cdc4bfaa4b6a markup=c6459c31be8d selection=09a00a5ffa36 radio=daed17db37d6 sort-filter=f4c7d4ab04a1 multiple-sorter=146d9730867c filter-tree=b57990d828f3 custom-filter=de3b80d1ace3 ajax=4b578b342f55 size=e428f013948f expand=8563db5e6919 tree-data=f4b31d24bec4 fixed=0a7a690cf596 sticky=9a95ce622e88 ellipsis=23ed33098263 colspan=51d41bf0ec86 editable-cells=66c666e74d3c editable-rows=01ac971f9020 summary=92a7d38d8b46 virtual=77256ce07de3 resizable=acaef78a2342 responsive=f351275c316c pagination=85c702edf798 own-search=dd6545018538 empty=6a68c546f2dc semantic=62446adaf2aa #api=b3b4adc88c2c #keyboard=b3b4adc88c2c #tokens=b3b4adc88c2c -->

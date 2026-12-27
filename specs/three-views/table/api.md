@@ -126,8 +126,8 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `resizeColumn` | locale | `resizable` |  |
 | `loading` | locale | `ajax`, `empty` |  |
 | `placement` | pagination | `pagination` |  |
-| `current` | pagination | `ajax` |  |
-| `pageSize` | pagination | `selection`, `ajax`, `editable-rows` |  |
+| `current` | pagination | `ajax`, `own-search` |  |
+| `pageSize` | pagination | `selection`, `ajax`, `editable-rows`, `own-search` |  |
 | `defaultCurrent` | pagination | not visual | in no example; its scenarios draw it: `g-default-current`, `g-default-current-live`, `g-first` |
 | `defaultPageSize` | pagination | `pagination` |  |
 | `type` | selection | not visual | names the entry, draws nothing by itself |
