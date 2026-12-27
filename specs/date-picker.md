@@ -143,7 +143,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
   button does that, and leaving the panel without it changes nothing. OK takes a typed date that reads and is allowed as well
-  (2026-12-02: it was off for a typed text, and only Enter took it).
+  (2026-12-02: it was off for a typed text, and only Enter took it). Tab past an end of the panel is a way of leaving too (2026-12-27: it dropped a typed date).
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it, and take a
   typed date as F2 says.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
@@ -216,7 +216,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   past it, a press outside, the focus going away) takes what makes a complete range and does not wait for OK, such as one new end
   of a range, and typed dates; else the value comes back.
 - **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen, with the ends as they stand.
-- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its two dates cannot be chosen together,
+- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its two dates cannot be chosen together
+  (also when a disabled end would stand on the wrong side of the other one),
   judged by each other and not by what was chosen before; the clear button empties the ends that are not disabled.
 - **R7.** With a time and `needConfirm={false}` the panel stays on the end; the range is taken once both ends are chosen and in
   order, and when the field is left.

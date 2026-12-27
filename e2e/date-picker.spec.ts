@@ -270,6 +270,25 @@ test.describe('the keyboard in a real browser', () => {
     await expect(dialog(page)).toBeHidden();
   });
 
+  test('F2: Shift+Tab out of the panel takes a typed date; Escape drops it', async ({ page }) => {
+    const field = page.getByTestId('basic');
+    const enter = async (text: string) => {
+      await field.click();
+      await field.fill(text);
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('gridcell');
+    };
+    await enter('2026-12-20');
+    for (let step = 0; step < 8 && (await dialog(page).isVisible()); step++) await page.keyboard.press('Shift+Tab');
+    await expect(dialog(page)).toBeHidden();
+    await expect(field).toHaveValue('2026-12-20');
+    await expect(page.getByTestId('value')).toHaveText('2026-12-20');
+    await enter('2026-12-22');
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveValue('2026-12-20');
+    await expect(page.getByTestId('value')).toHaveText('2026-12-20');
+  });
+
   test('typing a date and Enter takes it', async ({ page }) => {
     const field = page.getByTestId('basic');
     await field.click();
@@ -684,6 +703,21 @@ test.describe('the range (R1 to R5)', () => {
     await expect(dialog(page)).toBeHidden();
     await expect(start).toHaveValue('2026-12-10');
     await expect(end).toHaveValue('2026-12-20');
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-10 / 2026-12-20');
+  });
+
+  test('F2: Shift+Tab out of the panel takes the typed end', async ({ page }) => {
+    const inputs = page.getByTestId('stay').locator('input');
+    await inputs.first().click();
+    await cell(page, 'December 10, 2026').click();
+    await cell(page, 'December 12, 2026').click();
+    await expect(page.getByTestId('stay-value')).toHaveText('2026-12-10 / 2026-12-12');
+    await inputs.last().click();
+    await inputs.last().fill('2026-12-20');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('gridcell');
+    for (let step = 0; step < 16 && (await dialog(page).isVisible()); step++) await page.keyboard.press('Shift+Tab');
+    await expect(dialog(page)).toBeHidden();
     await expect(page.getByTestId('stay-value')).toHaveText('2026-12-10 / 2026-12-20');
   });
 

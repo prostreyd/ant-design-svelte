@@ -20,7 +20,7 @@
   import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, timeOfDay, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, timeOfDay, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import type { DateRange } from '../internal/picker-core/types.js';
   import Popup from '../internal/popup/Popup.svelte';
@@ -79,6 +79,10 @@
     style: ownStyle = undefined,
     id = undefined,
     autofocus = false,
+    // A group cannot be required or invalid, so what a `Form.Item` says of the field goes to the two inputs (A3).
+    'aria-required': required = undefined,
+    'aria-invalid': ariaInvalid = undefined,
+    'aria-describedby': describedby = undefined,
     ...rest
   }: TimeRangePickerProps = $props();
 
@@ -139,6 +143,11 @@
   );
   /** A chosen time has no milliseconds. */
   const normalize = (date: Date) => withTime(date, {});
+  /** The day of one date with the time of another. */
+  function atTimeOf(day: Date, time: Date): Date {
+    const { hour, minute, second } = partsOf(time);
+    return withTime(day, { hour, minute, second });
+  }
   const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
   const allowed = (date: Date, end: End) => isTimeAllowed(date, disabledTimes(date, end));
 
@@ -166,8 +175,17 @@
     if (popupOpen) untrack(() => (opened = new Date()));
   });
 
-  /** What the columns of an end start from: its time, else the default time, else the start of today. */
-  const baseOf = (end: End) => range.shown[end] ?? validDate(defaultOpenValue) ?? startOf(opened, 'date');
+  /**
+   * What the columns of an end start from: its time, else the default time, else the start of the day. The day is the one the
+   * end had before the order dropped it, else that of the other end; only without both the default one, else today (T4).
+   */
+  function baseOf(end: End): Date {
+    const own = range.shown[end];
+    if (own) return own;
+    const from = validDate(defaultOpenValue) ?? startOf(opened, 'date');
+    const day = values[end] ?? range.shown[(1 - end) as End];
+    return day ? atTimeOf(day, from) : from;
+  }
 
   let root: HTMLDivElement | undefined = $state();
   let panelFrame: HTMLElement | null = $state(null);
@@ -183,13 +201,13 @@
     waits: () => needConfirm,
     timed: () => true,
     reversed,
+    // The ends are compared by the time of day, so the times change places and each end keeps its day (R2, T4).
+    swap: ([start, end]) => [atTimeOf(start, end), atTimeOf(end, start)],
     takes,
     stands: allowed,
     read: (text, end) => {
       const read = parseTime(text, patterns, calendar);
-      if (!read) return null;
-      const { hour, minute, second } = partsOf(read);
-      return withTime(baseOf(end), { hour, minute, second });
+      return read && atTimeOf(baseOf(end), read);
     },
     change: (next, ends) => {
       value = next;
@@ -222,7 +240,7 @@
   // ---- The keyboard and the focus -----------------------------------------------------------------------------
 
   const handlePanelKeydown = (event: KeyboardEvent) =>
-    panelKeydown(event, panelFrame, range.close, inputs[range.active] as HTMLInputElement);
+    panelKeydown(event, panelFrame, range, inputs[range.active] as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,
@@ -253,6 +271,7 @@
     range.drafts[1] ?? write(range.shown[1])
   ]);
   const names = $derived(inputLabels ?? texts.range);
+  const inputSize = $derived(timeSize(formats[0], calendar));
   const placeholders = $derived(placeholder ?? texts.range);
   const clearConfig = $derived(typeof allowClear === 'object' ? allowClear : undefined);
 
@@ -273,7 +292,7 @@
   function inputOf(end: End): HTMLInputAttributes & { description?: string } {
     return {
       autocomplete: 'off',
-      size: 10,
+      size: inputSize,
       id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
       class: classNames?.input,
       style: styleText(styles?.input),
@@ -283,7 +302,9 @@
       'aria-haspopup': 'dialog',
       'aria-expanded': popupOpen && range.active === end,
       'aria-controls': popupOpen && range.active === end ? panelId : undefined,
-      'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      'aria-required': required,
+      'aria-invalid': resolved.status === 'error' ? 'true' : ariaInvalid,
+      'aria-describedby': describedby,
       description: write(range.shown[end]),
       value: shownTexts[end],
       placeholder: placeholders[end],

@@ -376,7 +376,7 @@
   // ---- The keyboard and the focus -----------------------------------------------------------------------------
 
   const handlePanelKeydown = (event: KeyboardEvent) =>
-    panelKeydown(event, panelFrame, range.close, inputs[range.active] as HTMLInputElement);
+    panelKeydown(event, panelFrame, range, inputs[range.active] as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,

@@ -38,6 +38,18 @@ async function hour(user: User, text: string, confirm = true) {
 }
 
 describe('TimeRangePicker: the field', () => {
+  it('Safari: the Enter that ends a composition is not marked as composing (keyCode 229) and takes nothing', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { onchange } });
+    await userEvent.setup().type(start(), '10:00:00');
+    await fireEvent.keyDown(start(), { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(document.activeElement).toBe(start());
+    expect(dialog()).toHaveAccessibleName('Choose start time');
+    await fireEvent.keyDown(start(), { key: 'Enter', keyCode: 13 });
+    expect(document.activeElement).toBe(end());
+    expect(texts()).toEqual(['10:00:00', '']);
+  });
+
   it('R1: two inputs with names from the locale, an arrow between them, a group with the given name', () => {
     render(TimeRangePicker, { props: { value: two, 'aria-label': 'Shift' } });
     expect(screen.getByRole('group', { name: 'Shift' })).toBe(root());
@@ -359,6 +371,40 @@ describe('TimeRangePicker: choosing', () => {
     expect(times(onchange.mock.lastCall?.[0])).toEqual(['08:00:00', '12:00:00']);
   });
 
+  it.each([
+    ['start', [true, false], [at('12:00'), at('17:00')], 'Early', 'Late'],
+    ['end', [false, true], [at('09:00'), at('12:00')], 'Late', 'Early']
+  ] as const)('R6: a preset that a disabled %s would put out of order is off', async (_, disabled, value, wrong, right) => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, {
+      props: {
+        needConfirm: false,
+        value: [...value],
+        disabled: [...disabled],
+        onchange,
+        presets: [
+          { label: 'Early', value: [at('08:00'), at('11:00')] },
+          { label: 'Late', value: [at('13:00'), at('18:00')] }
+        ]
+      }
+    });
+    const user = await openAt(disabled[0] ? end : start);
+    expect(button(wrong)).toBeDisabled();
+    await user.click(button(wrong));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(texts()).toEqual(value.map((date) => time(date)));
+    await user.click(button(right));
+    expect(times(onchange.mock.lastCall?.[0])).toEqual(disabled[0] ? ['12:00:00', '18:00:00'] : ['08:00:00', '12:00:00']);
+  });
+
+  it('R6: with order={false} the same preset can be chosen', async () => {
+    render(TimeRangePicker, {
+      props: { order: false, value: [at('12:00'), at('17:00')], disabled: [true, false], presets: [{ label: 'Early', value: [at('08:00'), at('11:00')] }] }
+    });
+    await openAt(end);
+    expect(button('Early')).toBeEnabled();
+  });
+
   it('R6: with OK asked a preset fills both ends and one OK takes them', async () => {
     const onchange = vi.fn();
     render(TimeRangePicker, { props: { onchange, presets: [{ label: 'Day', value: [at('09:00'), at('17:00')] }] } });
@@ -440,6 +486,70 @@ describe('TimeRangePicker: choosing', () => {
     await hour(user, '09');
     await hour(user, '17');
     expect(onchange.mock.lastCall?.[0].map(full)).toEqual(['2020-01-02 09:00:00.000', '2020-01-02 17:00:00.000']);
+  });
+
+  // A day that is not the day of the test: an end that was dropped has to come back to it.
+  const past = (hour: number, day = 10) => new Date(2020, 0, day, hour);
+  it.each([
+    ['the start goes past the old end', start, ['14', '16'], ['2020-01-10 14:00:00.000', '2020-01-10 16:00:00.000']],
+    ['the end goes before the old start', end, ['08', '07'], ['2020-01-10 07:00:00.000', '2020-01-10 08:00:00.000']]
+  ])('T4, R2: an end dropped by the order keeps its date, chosen and typed: %s', async (_, first, hours, told) => {
+    const onchange = vi.fn();
+    const view = render(TimeRangePicker, { props: { value: [past(10), past(12)], onchange } });
+    const user = await openAt(first);
+    for (const text of hours) await hour(user, text);
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(told);
+    view.unmount();
+    removePopups();
+    onchange.mockClear();
+    render(TimeRangePicker, { props: { value: [past(10), past(12)], onchange } });
+    const other = first === start ? end : start;
+    for (const [input, text] of [[first, hours[0]], [other, hours[1]]] as const) {
+      await user.clear(input());
+      await user.type(input(), `${text}:00:00{Enter}`);
+    }
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(told);
+  });
+
+  it('T4: a dropped end comes back to its own day, not to the day of the other end', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { value: [past(10), past(12, 11)], onchange } });
+    const user = await openAt();
+    await hour(user, '14');
+    await hour(user, '16');
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(['2020-01-10 14:00:00.000', '2020-01-11 16:00:00.000']);
+  });
+
+  it('R2: two ends that swap change their times and keep their own days', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { value: [past(9), past(17, 11)], onchange } });
+    const user = await openAt();
+    await hour(user, '11');
+    await hour(user, '10');
+    expect(texts()).toEqual(['10:00:00', '11:00:00']);
+    expect(onchange).toHaveBeenCalledOnce();
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(['2020-01-10 10:00:00.000', '2020-01-11 11:00:00.000']);
+  });
+
+  it('R2, R6: a preset out of order is put in order by its times, each on its own day', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { needConfirm: false, onchange, presets: [{ label: 'Night', value: [past(22), past(6, 11)] }] } });
+    const user = await openAt();
+    await user.click(button('Night'));
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(['2020-01-10 06:00:00.000', '2020-01-11 22:00:00.000']);
+  });
+
+  it('T4: an end that was empty takes the date of the other end and the time of defaultOpenValue', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, {
+      props: { value: [past(10), null], allowEmpty: [false, true], defaultOpenValue: new Date(2026, 5, 1, 18, 30), onchange }
+    });
+    const user = await openAt(end);
+    await user.click(option('Hour', '19'));
+    expect(end()).toHaveValue('19:30:00');
+    await user.click(button('OK'));
+    await user.click(button('OK'));
+    expect(onchange.mock.lastCall?.[0].map(full)).toEqual(['2020-01-10 10:00:00.000', '2020-01-10 19:30:00.000']);
   });
 
   it('a value from the parent is shown at once and calls nothing; invalid ends are empty', async () => {

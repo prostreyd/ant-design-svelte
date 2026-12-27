@@ -1198,6 +1198,8 @@
 
   /* In a compact block the corners and the overlap come from the block; the rule of `underlined` still wins. */
   .ads-select-compact {
+    /* As wide as its content in a row where a date or time field stands beside it (specs/space.md, C15). */
+    width: var(--ads-compact-width, 100%);
     /* The value stays readable: the block takes the room from its other controls first (specs/space.md, C15). */
     min-width: auto;
     margin-inline-end: var(--ads-compact-mi, 0px);

@@ -175,8 +175,14 @@ export function parse(text: string, patterns: readonly string[], data?: Calendar
     // `dayjs` reads AM and PM in the letter case of the pattern only: the other cases are tried as well.
     for (const written of new Set([value, value.toLocaleLowerCase(), value.toLocaleUpperCase()])) {
       const read = dayjs(written, form, name);
-      // The comparison is the strictness: it also refuses a day that its month does not have.
-      if (read.isValid() && read.locale(name).format(form).toLocaleLowerCase() === value.toLocaleLowerCase()) return read.toDate();
+      if (!read.isValid()) continue;
+      // `dayjs` takes some words for the wrong half of the day (the Russian "дня", the Chinese "中午"): the other half is
+      // tried as well.
+      const date = read.toDate();
+      for (const each of [date, withTime(date, { hour: (date.getHours() + 12) % 24 })]) {
+        // The comparison is the strictness: it also refuses a day that its month does not have.
+        if (format(each, form, data).toLocaleLowerCase() === value.toLocaleLowerCase()) return each;
+      }
     }
   }
   return null;

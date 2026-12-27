@@ -28,6 +28,8 @@ export interface RangePickerOptions {
   timed: () => boolean;
   /** Whether the range ends before it starts and the order matters. */
   reversed: (range: DateRange) => boolean;
+  /** Two ends the wrong way round, put in order; without it they change places. */
+  swap?: (range: [Date, Date]) => DateRange;
   /** Whether a date can be the value of an end, beside what is chosen now. */
   takes: (date: Date, end: End) => boolean;
   /** Whether a date can stand at an end; `from` is the other end it is judged beside, when one is given. */
@@ -126,6 +128,8 @@ export function createRangePicker(options: RangePickerOptions) {
     return !fits(range, end, range[other]) || !fits(range, other, range[end]);
   }
 
+  const swap = options.swap ?? (([start, end]: [Date, Date]): DateRange => [end, start]);
+
   /**
    * What is applied once an end is done (R3, R4): an end kept from before that breaks the order, or that cannot stand beside
    * the new one, is dropped and asked again; two ends chosen now swap. A disabled end stays, and the one that breaks its
@@ -138,7 +142,7 @@ export function createRangePicker(options: RangePickerOptions) {
     const off = options.off();
     if (off[0] || (!touched[1] && !off[1])) return [range[0], null];
     if (off[1] || !touched[0]) return [null, range[1]];
-    return [range[1], range[0]];
+    return swap(range as [Date, Date]);
   }
 
   function commit(range: DateRange | null): void {
@@ -238,8 +242,11 @@ export function createRangePicker(options: RangePickerOptions) {
     const off = options.off();
     const values = options.values();
     const given: DateRange = [off[0] ? values[0] : dates[0], off[1] ? values[1] : dates[1]];
+    const reversed = options.reversed(given);
+    // A disabled end cannot move: the preset would lose its other end.
+    if (reversed && (off[0] || off[1])) return true;
     // It is judged as it would be taken: in order, the end after the start.
-    const range: DateRange = !off[0] && !off[1] && options.reversed(given) ? [given[1], given[0]] : given;
+    const range = reversed ? swap(given as [Date, Date]) : given;
     return !fits(range, 0) || !fits(range, 1, range[0]);
   }
 
@@ -306,7 +313,9 @@ export function createRangePicker(options: RangePickerOptions) {
   /** The keys of an input. */
   function keydown(end: End, event: KeyboardEvent): void {
     const off = options.off();
-    if (event.defaultPrevented || event.isComposing || off[end]) return;
+    // A composing key belongs to the input method. 229: Safari sends the Enter that ends a composition after it, no longer
+    // marked as composing.
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || off[end]) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       options.setOpen(true);

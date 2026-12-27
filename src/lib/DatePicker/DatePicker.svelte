@@ -324,7 +324,7 @@
     single.keydown(event);
   }
 
-  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, single.close, input as HTMLInputElement);
+  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, single, input as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,

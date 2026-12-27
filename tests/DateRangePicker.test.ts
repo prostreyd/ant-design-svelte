@@ -499,6 +499,17 @@ describe('DateRangePicker: choosing', () => {
     expect(button('Any')).toBeEnabled();
   });
 
+  it('a quick choice that a disabled end would put out of order is off, so the other end is never lost', async () => {
+    const onchange = vi.fn();
+    const presets = [{ label: 'Early', value: [date('2026-12-01'), date('2026-12-05')] as [Date, Date] }];
+    render(DateRangePicker, { props: { value: two, disabled: [true, false], presets, onchange } });
+    const user = await openAt(end);
+    expect(button('Early')).toBeDisabled();
+    await user.click(button('Early'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect([start().value, end().value]).toEqual(['2026-12-10', '2026-12-20']);
+  });
+
   it('R6: a preset with a time that disabledTime refuses is off', () => {
     const presets = [{ label: 'Night', value: [new Date(2026, 11, 1, 3), new Date(2026, 11, 2, 12)] as [Date, Date] }];
     render(DateRangePicker, { props: { showTime: true, presets, disabledTime: () => ({ disabledHours: () => [3] }), open: true } });

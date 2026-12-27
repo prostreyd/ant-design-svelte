@@ -22,6 +22,14 @@ const offset = (page: Page, name: string) =>
     const item = list.querySelector('[aria-selected="true"]') as HTMLElement;
     return Math.round(item.getBoundingClientRect().top - list.getBoundingClientRect().top);
   });
+/** The fields of a part of the lab whose text is longer than the room for it. */
+const cut = (page: Page, id: string) =>
+  page
+    .getByTestId(id)
+    .locator('.ads-picker-input')
+    .evaluateAll((inputs) =>
+      (inputs as HTMLInputElement[]).filter((input) => input.scrollWidth > input.clientWidth).map((input) => `${input.value}: ${input.scrollWidth} in ${input.clientWidth}`)
+    );
 const focused = (page: Page) =>
   page.evaluate(() => {
     const element = document.activeElement as HTMLElement;
@@ -85,6 +93,30 @@ test.describe('the field (F5, F7, F8)', () => {
     await expect(page.getByTestId('value')).toHaveText('none');
     await expect(dialog(page)).toBeHidden();
     expect(await box(rootOf(field))).toEqual(before);
+  });
+
+  test('F8: with 12 hours the whole time is seen in a field of its own width, in every language', async ({ page }) => {
+    expect(await cut(page, 'own-width')).toEqual([]);
+  });
+
+  test('F8: a field without 12 hours keeps its width', async ({ page }) => {
+    const widths = (id: string) => page.getByTestId(id).evaluate((input: HTMLInputElement) => input.size);
+    expect(await widths('plain')).toBe(10);
+  });
+
+  test('F8: the center of the clear button is 12px or more from the text, as in an Input', async ({ page }) => {
+    const away = await page
+      .getByTestId('clears')
+      .locator('button')
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { x, width } = button.getBoundingClientRect();
+          const inputs = [...button.parentElement!.querySelectorAll('input')];
+          return Math.round((x + width / 2 - inputs[inputs.length - 1]!.getBoundingClientRect().right) * 10) / 10;
+        })
+      );
+    expect(away).toHaveLength(9);
+    for (const each of away) expect(each).toBeGreaterThanOrEqual(12);
   });
 
   test('F7: at the side of the window the panel stays inside it', async ({ page }) => {
@@ -232,6 +264,31 @@ test.describe('the columns (T2, T3)', () => {
   });
 });
 
+test.describe('a double press on a number', () => {
+  test('chooses the number that was pressed first, not the one that came under the pointer', async ({ page }) => {
+    const field = page.getByTestId('live');
+    await field.click();
+    await expect.poll(() => offset(page, 'Hour')).toBe(0);
+    await option(page, 'Hour', '12').dblclick();
+    await expect.poll(() => offset(page, 'Hour')).toBe(0);
+    await expect(field).toHaveValue('12:00:00');
+    await expect(option(page, 'Hour', '12')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('live-value')).toHaveText('12:00:00');
+    await option(page, 'Minute', '05').dblclick();
+    await expect(page.getByTestId('live-value')).toHaveText('12:05:00');
+  });
+
+  test('two presses one after another on two numbers choose the second', async ({ page }) => {
+    await page.getByTestId('live').click();
+    await expect.poll(() => offset(page, 'Hour')).toBe(0);
+    await option(page, 'Hour', '10').click();
+    await option(page, 'Hour', '12').click();
+    await option(page, 'Minute', '05').click();
+    await option(page, 'Second', '03').click();
+    await expect(page.getByTestId('live-value')).toHaveText('12:05:03');
+  });
+});
+
 test.describe('scrolling (T9, T10)', () => {
   const scrollTop = (page: Page, name: string) => column(page, name).evaluate((list) => Math.round(list.scrollTop));
 
@@ -334,6 +391,40 @@ test.describe('the keyboard in a real browser', () => {
     for (let step = 0; step < 4; step++) await page.keyboard.press('Tab');
     await expect(dialog(page)).toBeHidden();
     await expect(page.getByTestId('value')).toHaveText('none');
+  });
+
+  for (const [key, title] of [['Tab', 'past its end'], ['Shift+Tab', 'before its beginning']] as const) {
+    test(`F2, F3: without OK ${key} out of the panel, ${title}, takes the typed time; Escape drops it`, async ({ page }) => {
+      const field = page.getByTestId('live');
+      const enter = async (text: string) => {
+        await field.click();
+        await field.fill(text);
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => focused(page)).toBe(`Hour ${text.slice(0, 2)}`);
+      };
+      await enter('11:22:33');
+      for (let step = 0; step < 6 && (await dialog(page).isVisible()); step++) await page.keyboard.press(key);
+      await expect(dialog(page)).toBeHidden();
+      await expect(field).toHaveValue('11:22:33');
+      await expect(page.getByTestId('live-value')).toHaveText('11:22:33');
+      await enter('13:00:00');
+      await page.keyboard.press('Escape');
+      await expect(field).toHaveValue('11:22:33');
+      await expect(page.getByTestId('live-value')).toHaveText('11:22:33');
+    });
+  }
+
+  test('R5: without OK Tab out of the panel takes the end that was chosen', async ({ page }) => {
+    const inputs = page.getByTestId('live-shift').locator('input');
+    await inputs.first().click();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focused(page)).toBe('Hour 09');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    for (let step = 0; step < 6 && (await dialog(page).isVisible()); step++) await page.keyboard.press('Tab');
+    await expect(dialog(page)).toBeHidden();
+    await expect(inputs.first()).toHaveValue('10:00:00');
+    await expect(page.getByTestId('live-shift-value')).toHaveText('10:00:00 / 17:00:00');
   });
 
   test('the arrows walk a column and cross to the next; the focused number stays in view and shows its outline', async ({ page }) => {

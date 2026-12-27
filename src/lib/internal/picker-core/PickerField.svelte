@@ -332,7 +332,8 @@
     justify-content: center;
     box-sizing: border-box;
     margin: 0;
-    margin-inline-start: var(--ads-input-gap);
+    /* The press area is 24px (WCAG 2.5.8): the gap is at least the half of it that the icon does not take. */
+    margin-inline-start: max(var(--ads-input-gap), 12px - var(--ads-input-icon-size) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;

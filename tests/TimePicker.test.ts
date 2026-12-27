@@ -8,7 +8,7 @@ import ru from '../src/lib/DatePicker/locales/ru';
 import zhCn from '../src/lib/DatePicker/locales/zh-cn';
 import en from '../src/lib/DatePicker/locales/en';
 import TimePicker from '../src/lib/TimePicker/TimePicker.svelte';
-import { parseTime } from '../src/lib/internal/picker-core/adapter';
+import { format as write, parseTime } from '../src/lib/internal/picker-core/adapter';
 import { columnPattern, timeOfDay } from '../src/lib/internal/picker-core/time';
 import {
   at,
@@ -443,6 +443,17 @@ describe('TimePicker: the field', () => {
     await userEvent.setup().type(field(), '10:00:00');
     await fireEvent.keyDown(field(), { key: 'Enter', isComposing: true });
     expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('Safari: the Enter that ends a composition is not marked as composing (keyCode 229) and takes nothing', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { ...named, onchange } });
+    await userEvent.setup().type(field(), '10:00:00');
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(onchange).not.toHaveBeenCalled();
+    expect(field()).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.keyDown(field(), { key: 'Enter', keyCode: 13 });
+    expect(time(onchange.mock.lastCall?.[0])).toBe('10:00:00');
   });
 
   it('focus() and blur(); onfocus and onblur once for the field and its panel', async () => {
@@ -1020,6 +1031,38 @@ describe('TimePicker: the language (L1, L2)', () => {
   });
 });
 
+describe('the width of the field (F8)', () => {
+  it.each([
+    [{}, 10],
+    [{ use12Hours: true }, 11],
+    [{ use12Hours: true, locale: ru }, 15],
+    [{ use12Hours: true, locale: zhCn }, 13],
+    [{ format: 'HH:mm' }, 10],
+    [{ format: ['h:mm:ss A', 'HH:mm'] }, 11],
+    // What a function writes is not known.
+    [{ format: () => 'a quarter past nine' }, 10]
+  ] as const)('%o: room for %d characters, the longest time of the day', (props, size) => {
+    render(TimePicker, { props: { ...named, ...props } as never });
+    expect(field()).toHaveAttribute('size', String(size));
+  });
+});
+
+describe('a press on a number', () => {
+  it('the second click of a double click that lands on another number chooses nothing; on the same one it stays chosen', async () => {
+    render(TimePicker, { props: named });
+    await userEvent.setup().click(field());
+    await fireEvent.click(option('Hour', '05'), { detail: 1 });
+    await fireEvent.click(option('Hour', '08'), { detail: 2 });
+    expect(selected('Hour')).toEqual(['05']);
+    await fireEvent.click(option('Minute', '05'), { detail: 2 });
+    expect(selected('Minute')).toEqual(['00']);
+    await fireEvent.click(option('Hour', '05'), { detail: 3 });
+    expect(selected('Hour')).toEqual(['05']);
+    await fireEvent.click(option('Hour', '08'), { detail: 1 });
+    expect(selected('Hour')).toEqual(['08']);
+  });
+});
+
 describe('reading a time (the adapter)', () => {
   it('reads by the first pattern that fits, strictly', () => {
     expect(time(parseTime(' 13:05 ', ['HH:mm']))).toBe('13:05:00');
@@ -1027,6 +1070,23 @@ describe('reading a time (the adapter)', () => {
     expect(parseTime('', ['HH:mm'])).toBeNull();
     expect(parseTime('7:15', ['HH:mm'])).toBeNull();
     expect(parseTime('24:00', ['HH:mm'])).toBeNull();
+  });
+
+  // Some languages have more than two words for the half of the day, and one word may belong to hours of both halves.
+  it.each([['en', en], ['ru', ru], ['zh-cn', zhCn]] as const)('F2, L2: every hour written in %s is read back', (_, locale) => {
+    for (const pattern of ['h:mm:ss a', 'h:mm A', 'Ah:mm', 'hh:mm A']) {
+      for (let hour = 0; hour < 24; hour++) {
+        const text = write(new Date(2026, 0, 1, hour, 5), pattern, locale.calendar);
+        expect(time(parseTime(text, [pattern], locale.calendar)), `${pattern}: ${text}`).toBe(`${String(hour).padStart(2, '0')}:05:00`);
+        expect(time(parseTime(text.toUpperCase(), [pattern], locale.calendar)), text).toBe(`${String(hour).padStart(2, '0')}:05:00`);
+      }
+    }
+    expect(parseTime('13:05 дня', ['h:mm a'], locale.calendar)).toBeNull();
+  });
+
+  it('F2, L2: a half of the day that does not go with the hour is refused', () => {
+    expect(parseTime('1:05 вечера', ['h:mm a'], ru.calendar)).toBeNull();
+    expect(parseTime('9:05 дня', ['h:mm a'], ru.calendar)).toBeNull();
   });
 
   it('a pattern that names a date reads it; text in brackets is no token', () => {

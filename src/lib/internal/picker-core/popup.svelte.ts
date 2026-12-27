@@ -117,10 +117,15 @@ export function createFieldFocus(options: FieldFocusOptions) {
 }
 
 /**
- * The keys of a panel: Escape closes it and returns to the field; Tab past either end of it closes it and goes on from the
- * field (the panel stands at the end of the page, not after the field).
+ * The keys of a panel: Escape closes it and returns to the field; Tab past either end of it leaves it (what is taken on
+ * leaving is taken) and goes on from the field (the panel stands at the end of the page, not after the field).
  */
-export function panelKeydown(event: KeyboardEvent, panel: HTMLElement | null, close: () => void, field: HTMLElement): void {
+export function panelKeydown(
+  event: KeyboardEvent,
+  panel: HTMLElement | null,
+  { close, leave }: { close: () => void; leave: () => void },
+  field: HTMLElement
+): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     close();
@@ -132,7 +137,7 @@ export function panelKeydown(event: KeyboardEvent, panel: HTMLElement | null, cl
   const edge = event.shiftKey ? reached[0] : reached[reached.length - 1];
   if (event.target !== edge) return;
   if (event.shiftKey) event.preventDefault();
-  close();
+  leave();
   // Forward, the browser moves on from the field to the element after it.
   focusQuietly(field);
 }

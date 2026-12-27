@@ -166,8 +166,9 @@ export function createSinglePicker(options: SinglePickerOptions) {
 
   /** The keys of the input. */
   function keydown(event: KeyboardEvent): void {
-    // A composing key belongs to the input method (an Enter that picks a character takes nothing).
-    if (event.defaultPrevented || event.isComposing || options.disabled()) return;
+    // A composing key belongs to the input method (an Enter that picks a character takes nothing). 229: Safari sends the Enter
+    // that ends a composition after it, no longer marked as composing.
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || options.disabled()) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       options.setOpen(true);

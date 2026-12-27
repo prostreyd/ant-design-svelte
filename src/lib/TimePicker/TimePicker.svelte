@@ -19,7 +19,7 @@
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -199,7 +199,7 @@
     single.keydown(event);
   }
 
-  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, single.close, input as HTMLInputElement);
+  const handlePanelKeydown = (event: KeyboardEvent) => panelKeydown(event, panelFrame, single, input as HTMLInputElement);
 
   const focusState = createFieldFocus({
     root: () => root,
@@ -283,7 +283,7 @@
 >
   <PickerInput
     autocomplete="off"
-    size={10}
+    size={timeSize(formats[0], calendar)}
     {...rest}
     id={id ?? `${uid}-input`}
     bind:element={input}

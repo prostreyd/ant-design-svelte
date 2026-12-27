@@ -6,6 +6,7 @@ import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TimePicker from '../src/lib/TimePicker/TimePicker.svelte';
 import TimeRangePicker from '../src/lib/TimePicker/TimeRangePicker.svelte';
+import TimeRangeForm from './fixtures/TimeRangeFormHarness.svelte';
 import { at, button, column, dialog, field, option, removePopups, selected, time } from './timePickerHelpers';
 
 const named = { 'aria-label': 'Start' };
@@ -234,6 +235,25 @@ describe('TimeRangePicker for assistive technology (A3)', () => {
 
 describe('axe (A4)', () => {
   const check = async () => expect((await axe.run(document.body, AXE)).violations).toEqual([]);
+
+  it('A3, A4: a required range in a Form: the group has the label, each input is required and says the error', async () => {
+    render(TimeRangeForm);
+    const group = screen.getByRole('group', { name: 'Shift' });
+    const inputs = screen.getAllByRole('combobox');
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) {
+      expect(input).toBeRequired();
+      expect(input).toHaveAccessibleDescription('Local time');
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    }
+    await check();
+    await userEvent.setup().click(button('Send'));
+    await waitFor(() => expect(inputs[0]).toHaveAttribute('aria-invalid', 'true'));
+    expect(inputs[1]).toHaveAttribute('aria-invalid', 'true');
+    for (const input of inputs) expect(input.getAttribute('aria-describedby')).toBeTruthy();
+    for (const name of ['aria-required', 'aria-invalid', 'aria-describedby']) expect(group).not.toHaveAttribute(name);
+    await check();
+  });
 
   it.each([
     ['closed', {}],

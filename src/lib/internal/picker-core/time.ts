@@ -3,7 +3,7 @@
  * in them, which are disabled, and the time that a choice gives.
  */
 import { isProduction } from '../env.js';
-import { partsOf, withTime } from './adapter.js';
+import { createDate, format, partsOf, withTime, type CalendarData } from './adapter.js';
 import type { RangeEnd } from './types.js';
 
 export interface TimeOptions {
@@ -104,6 +104,18 @@ export function columnPattern(component: string, formats: ReadonlyArray<unknown>
 
 /** The default pattern of a time picker: with 12 hours the hour has no leading zero. */
 export const timeFormatOfPicker = (use12Hours: boolean | undefined): string => (use12Hours ? 'h:mm:ss a' : 'HH:mm:ss');
+
+/**
+ * The width of the input in characters (`size`): the longest time the pattern writes in the language, so that the half of the
+ * day is seen, and no less than `least`. A character of Chinese is as wide as two. What a function writes is not known.
+ */
+export function timeSize(pattern: unknown, calendar: CalendarData | undefined, least = 10): number {
+  if (typeof pattern !== 'string') return least;
+  const widths = Array.from({ length: 24 }, (_, hour) =>
+    [...format(createDate(2000, 11, 20, hour, 58, 58), pattern, calendar)].reduce((sum, letter) => sum + (letter > '\u2e7f' ? 2 : 1), 0)
+  );
+  return Math.max(least, ...widths);
+}
 
 export const isTwelveHours = (columns: readonly TimeColumn[]): boolean => columns.includes('period');
 

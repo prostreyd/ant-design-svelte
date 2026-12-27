@@ -122,6 +122,17 @@ describe('SpaceCompact', () => {
     expect(cell).toHaveAttribute('title', 'Scheme');
   });
 
+  it('C15: a row that is not a block says that a date or time field is in it; a block and a column do not', async () => {
+    // The class is what gives a Select the width of its content; the layout itself is in e2e/narrow.spec.ts.
+    const fits = () => block().classList.contains('ads-space-compact-fits');
+    const view = render(CompactPickerHarness, { props: { block: false } });
+    await waitFor(() => expect(fits()).toBe(true));
+    for (const props of [{ block: true }, { block: false, vertical: true }, { vertical: false, field: 'none' }] as const) {
+      await view.rerender(props);
+      await waitFor(() => expect(fits()).toBe(false));
+    }
+  });
+
   describe('C17: a block that takes a column on a narrow screen', () => {
     // The class is what the media query of the component reads; the layout itself is in e2e/phone.spec.ts.
     const stacks = () => block().classList.contains('ads-space-compact-stacks');

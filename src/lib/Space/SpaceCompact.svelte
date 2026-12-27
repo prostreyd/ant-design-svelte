@@ -57,6 +57,8 @@
     return () => observer.disconnect();
   }
 
+  // A row as wide as its controls has no width for a Select to fill beside a date or time field (C15).
+  const fits = $derived(!block && !isVertical && pickers > 0);
   const stacks = $derived(block && !isVertical && pickers > 0 && parts > 2);
 </script>
 
@@ -67,6 +69,7 @@
     isVertical && 'ads-space-compact-vertical',
     block && 'ads-space-compact-block',
     stacks && 'ads-space-compact-stacks',
+    fits && 'ads-space-compact-fits',
     // Reading the size here also reports a value outside the contract when there is no control to read it.
     blockSize && `ads-space-compact-${blockSize}`,
     customClass
@@ -113,6 +116,12 @@
     --ads-compact-mb: 0px;
     /* A control that fills what the others leave (a picker) grows along a row, not down a column (C15). */
     --ads-compact-grow: 1;
+    --ads-compact-width: 100%;
+  }
+
+  /* Every control starts from its content: a Select that asks for the whole width would press the picker together (C15). */
+  .ads-space-compact-fits > :global(*) {
+    --ads-compact-width: auto;
   }
 
   .ads-space-compact-vertical > :global(*) {

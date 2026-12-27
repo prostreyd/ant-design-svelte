@@ -331,7 +331,14 @@ export const REGISTRY: Record<string, Entry> = {
     key: { name: 'timePicker', defaults: [{ allowClear: false }, { variant: 'filled' }] },
     english: {}
   },
-  TimeRangePicker: { common: {}, size: both, disabled: true, variant: true, key: { name: 'timePicker', defaults: [{ variant: 'filled' }] } },
+  TimeRangePicker: {
+    // What describes the field goes to the inputs, not to the group (A3 of specs/time-picker.md).
+    common: { aria: 'input' },
+    size: both,
+    disabled: true,
+    variant: true,
+    key: { name: 'timePicker', defaults: [{ variant: 'filled' }] }
+  },
   Tooltip: { props: { open: true, title: 'Tip', children: anchor }, common: { panel: true }, key: { name: 'tooltip', look: false } },
   Tree: { props: { treeData: [{ key: 'a', title: 'A' }] }, common: {}, disabled: NOT_A_FIELD, key: { name: 'tree' } },
   TreeNode: { common: { child: 'style' }, disabled: NOT_A_FIELD, key: 'a part of Tree' },

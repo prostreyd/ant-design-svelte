@@ -57,6 +57,23 @@ test.describe('Space C15: a compact block with less room', () => {
   }
 });
 
+test.describe('Space C15: a compact row that is not a block, with room to spare', () => {
+  test('a date or a time beside a Select is seen whole, and the Select shows its value', async ({ page }) => {
+    // Only the part after `#` changes, which loads nothing by itself.
+    await page.goto('/#time-picker');
+    await page.reload();
+    const rows = page.getByTestId('beside-select');
+    await expect(rows).toBeVisible();
+    expect(
+      await rows.locator('.ads-picker-input').evaluateAll((inputs) =>
+        (inputs as HTMLInputElement[]).filter((input) => input.scrollWidth > input.clientWidth).map((input) => `${input.value}: ${input.scrollWidth} in ${input.clientWidth}`)
+      )
+    ).toEqual([]);
+    expect(await cutTexts(rows)).toEqual([]);
+    expect(await past(rows)).toBe(0);
+  });
+});
+
 test.describe('Space C16: a compact row that is not a block', () => {
   test('it is no wider than its container: its controls shrink, and the value of the Select stays', async ({ page }) => {
     expect(await past(page.getByTestId('row-narrow'))).toBe(0);

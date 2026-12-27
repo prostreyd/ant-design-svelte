@@ -114,7 +114,7 @@ The props of `TimePicker`, with:
 | `onok` | `(value: DateRange) => void` | — | |
 | `onfocus`, `onblur` | `(event: FocusEvent, info: { range }) => void` | — | Once for the whole field and its panel. |
 
-The other attributes go to the root, which is a `group`. Methods: `focus()` (the end that is asked), `blur()`.
+The other attributes go to the root, which is a `group`, except those named in A3. Methods: `focus()` (the end that is asked), `blur()`.
 
 ## Behavior
 
@@ -122,9 +122,10 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 
 - **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
 - **F2.** Typing a time that reads by `format` and is allowed marks it in the columns; Enter takes it; leaving the field takes it
-  too, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
+  too, also with Tab past an end of the panel, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
   any letter case. A typed text is kept when the focus goes to the columns, also in a range with `needConfirm`; the date of a
-  text read by a pattern of a time alone is not used (T4).
+  text read by a pattern of a time alone is not used (T4). A key of an input method takes nothing, also the Enter that Safari
+  sends after the composition (`keyCode` 229).
 - **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. OK takes
   a typed time that reads and is allowed as well (it is off for a text that does not read and for a refused time; in a range
   it takes the typed end). Without `needConfirm` every choice is taken at once and the panel stays open.
@@ -134,6 +135,9 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **F6.** A change of `value` from outside is shown at once; it calls nothing.
 - **F7.** The panel follows the field (the popup primitive): flips, moves in at a side, stays with a scrolling parent.
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the field of `DatePicker`; in a `SpaceCompact` it is joined.
+  An input has room for the longest time its first pattern writes in the language, and for 10 characters at least: with 12 hours
+  the half of the day is seen. The room for what a function writes is 10 characters. The press area of the clear button is
+  24px wide in every size.
 
 ### The columns
 
@@ -146,7 +150,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
   column of AM and PM does not scroll: both stay in view, whichever is chosen.
 - **T3.** The panel is wide enough for "Now" and "OK" in every shipped locale, also with one column; the columns share the width.
 - **T4.** A chosen time keeps the date of the value; with no value it takes the date of `defaultOpenValue`, else today. A value
-  with a chosen time has no milliseconds.
+  with a chosen time has no milliseconds. In a range an end that the order dropped (R2) comes back on its own date, and an end that
+  was empty takes the date of the other end.
 - **T5.** Steps, disabled times and `hideDisabledOptions` are honoured. A value or a typed time between two steps is kept and
   shown; its column marks nothing. AM or PM with no allowed hour is disabled.
 - **T6.** A disabled time is not taken by any path (a column, typing, "Now", OK, a preset); OK and "Now" are disabled for it.
@@ -160,18 +165,22 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
   Scrolling done by the component, and a panel that closes while a column moves, choose nothing. A column still being
   scrolled when another comes to rest is left alone; a press on a number wins over a scroll that has not come to rest.
 - **T11.** A panel opened again starts its columns from the time, not from where the arrows left the focus.
+- **T12.** A pressed number goes to the top of its column, so the second click of a double click meets another number: it chooses
+  nothing.
 
 ### Range
 
 - **R1.** Two inputs with a separator; the one that is asked has a line under it. One set of columns shows the time of that end.
 - **R2.** Ends are compared by the time of day. With `order`, once an end is done (OK, Enter or leaving): an end kept from before
-  that is now on the wrong side is dropped and asked again; two ends chosen since the opening swap; a disabled end never moves.
+  that is now on the wrong side is dropped and asked again; two ends chosen since the opening swap their times, and each
+  keeps its own day; a disabled end never moves.
   With `order={false}` the end may be before the start (a night shift).
 - **R3.** After the first end is done the panel asks for the other and the focus moves to its input. `allowEmpty` lets an end
   stay empty; a disabled end is not asked.
 - **R4.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen.
-- **R5.** Leaving the field takes what makes a complete range and does not wait for OK; else the value comes back.
-- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its times cannot be chosen.
+- **R5.** Leaving the field, also with Tab past an end of the panel, takes what makes a complete range and does not wait for OK; else the value comes back.
+- **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its times cannot be chosen, or when a
+  disabled end would stand on the wrong side of the other one.
 - **R7.** The clear button empties the ends that are not disabled.
 
 ## Keyboard and screen readers
@@ -190,7 +199,8 @@ The other attributes go to the root, which is a `group`. Methods: `focus()` (the
 - **A1.** The input is a `combobox` with `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the panel is a `dialog` with
   a name; each column is a `listbox` with a name, its numbers `option`s with `aria-selected` and `aria-disabled`.
 - **A2.** The clear, OK and "Now" buttons have names from the locale.
-- **A3.** Range: the root is a `group`; each input is named; the dialog says which end is asked.
+- **A3.** Range: the root is a `group`; each input is named; the dialog says which end is asked. A group cannot be required or
+  invalid, so `aria-required`, `aria-invalid` and `aria-describedby` (a `Form.Item` gives them) go to both inputs.
 - **A4.** Axe: no violations in every state; contrast 4.5:1 with `tokens-accessible.css` and in the dark theme; the chosen and
   disabled numbers stay visible in forced colors.
 - **A5.** Right-to-left mirrors the panel and swaps the side arrows.
@@ -206,7 +216,8 @@ either), and for the Enter that chooses a number it says only the key.
 - **L1.** The locales of DatePicker (`svelte-ant-design/locales/en`, `ru`, `zh-cn`) serve both pickers. `texts` gets an
   **optional** block for the time (placeholder, name of the dialog, the two ends); a locale of a consumer without it still type
   checks and falls back to English.
-- **L2.** AM and PM are written as the calendar of the locale writes them.
+- **L2.** AM and PM are written as the calendar of the locale writes them, and every time so written is read back (the Russian "1:05
+  дня", the Chinese "中午").
 - **L3.** A `locale` that is not a language package (`null`, `{}`, no `texts` or no `patterns`) throws a `RangeError` outside production; in production
   the language of the providers above, else English, is used. The same for DatePicker (its D6). Tests: `tests/pickerLocale.test.ts`.
 
@@ -290,6 +301,23 @@ T1, and an invalid `Date` in `defaultOpenValue` is none. The three views check o
   "Typed before hydration"): while the user is in the field it stays there and the panel opens; when the user has left, a valid text
   becomes the value. Before, it was lost. Tests: `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way").
 
+## Implementation notes (2026-12-27)
+
+What was fixed, and the way of finding tests (values in groups, limits, pairs, a table of decisions, changes of state) that
+shows each:
+
+- An end dropped by the order came back on the day of the panel (T4), and two ends that swap took each other's day (R2).
+  Changes of state: every step with ends on different days that are not today.
+- A quick choice emptied the end beside a disabled one (R6). A table of decisions: a disabled end, the order kept or broken.
+- The second click of a double click chose another number (T12). Changes of state: the column moves between two clicks.
+- Tab past an end of the panel dropped a typed time without OK (F2, R5). A table of decisions: every way out, with and without OK.
+- "1:05 дня" and "中午" were not read back (L2). Values in groups: every hour in every language.
+- With 12 hours the half of the day was cut, and beside a `Select` the time (F8; specs/space.md, C15). Pairs: the longest text, the
+  language, the neighbor.
+- `aria-required` of a `Form.Item` stood on the group (A3). Pairs: a range and a required item.
+- The Enter that Safari sends after a composition took the text (F2). Values in groups: the kinds of a key press.
+- The clear button was 1px nearer to the text than the one of Input, with a press area under 24px (F8). Limits: the smallest area.
+
 ## Dependencies
 
 | What | How | State |
@@ -327,7 +355,7 @@ options (`order`, `allowEmpty`, disabled end), presets.
 |---|---|---|
 | WAI-ARIA | test | `tests/TimePickerA11y.test.ts`, `e2e/time-picker.spec.ts` (combobox with a dialog and listboxes, APG) |
 | Forced colors | test | `e2e/forced-colors.spec.ts` |
-| IME | test | `e2e/time-picker-ime.chromium.spec.ts` (Enter while composing takes nothing) |
+| IME | test | `e2e/time-picker-ime.chromium.spec.ts` (Enter while composing takes nothing), `tests/TimePicker.test.ts` and `tests/TimeRangePicker.test.ts` (the Enter of Safari) |
 | Touch | test | `e2e/time-picker.spec.ts` (taps and column scrolling); a real phone is a manual check |
 | Browsers | test | `e2e/time-picker.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor` |

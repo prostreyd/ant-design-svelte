@@ -163,6 +163,19 @@
     root?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus({ preventScroll: true });
   }
 
+  /** The number of the first click of a series. */
+  let pressed: { column: TimeColumn; value: number } | undefined;
+
+  /**
+   * The first click puts its number at the top of the column, so the second one of a double click lands on another number:
+   * that one was not meant.
+   */
+  function press(event: MouseEvent, column: TimeColumn, value: number, disabled: boolean): void {
+    if (event.detail <= 1) pressed = { column, value };
+    else if (pressed?.column !== column || pressed.value !== value) return;
+    choose(column, value, disabled);
+  }
+
   function choose(column: TimeColumn, value: number, disabled: boolean): void {
     if (disabled) return;
     // A press wins over a scroll of the column that has not come to rest.
@@ -327,7 +340,7 @@
             aria-selected={selected}
             aria-disabled={item.disabled ? 'true' : undefined}
             data-ads-value={item.value}
-            onclick={() => choose(column, item.value, item.disabled)}
+            onclick={(event) => press(event, column, item.value, item.disabled)}
             onkeydown={(event) => handleKeydown(event, column)}
           >
             {#if cellRender}{@render cellRender({

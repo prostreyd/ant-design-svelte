@@ -143,6 +143,8 @@ Enum props follow the Button rule: a value outside the contract throws in develo
   direction it may grow (`--ads-compact-grow`). Before, both could shrink to nothing and the value was cut at every width.
   Since 2026-12-23 it is no narrower than a date, a range than two, while the others have 200px (150px) left: beside an Input the
   date was cut by 5px.
+  In a row that is not a `block`, a `Select` beside a date or time field is as wide as its content (2026-12-27): it asked for the
+  whole width of a row that is only as wide as its controls, and the time was cut. A row without such a field is as before.
   A value longer than the room can push the block past its container, as in React and Vue.
 - **C16.** A compact row that is not a `block` is no wider than its container: its controls shrink (2026-12-03). **A difference:**
   React and Vue let such a row stick out (black box, 289 px in 238 px).
