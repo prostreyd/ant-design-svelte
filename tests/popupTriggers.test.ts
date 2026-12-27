@@ -401,6 +401,19 @@ describe('popupTriggers: hover over a popup opened from the panel', () => {
     expect(setOpen).not.toHaveBeenCalled();
   });
 
+  it('an owner that gives no panel: the pointer and the focus that go elsewhere close the popup', () => {
+    attachWithin();
+    cleanup!();
+    attach({ trigger: ['hover', 'focus'], panel: undefined });
+    fire(anchor, 'mouseleave');
+    fire(child, 'mouseover');
+    vi.advanceTimersByTime(100);
+    expect(isOpen).toBe(false);
+    isOpen = true;
+    anchor.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: child }));
+    expect(isOpen).toBe(false);
+  });
+
   it('`within` names one more place', () => {
     attachWithin();
     cleanup!();

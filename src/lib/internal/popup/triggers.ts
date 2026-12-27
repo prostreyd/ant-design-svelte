@@ -60,9 +60,11 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       else timer = setTimeout(apply, delay);
     };
 
+    /** The node is in the panel or in a popup opened from it. */
+    const inPanel = (node: Node) => isInsidePanel(options.panel?.() ?? null, node);
     /** The node is in the anchor, in the panel, in a popup opened from the panel, or where the owner says. */
     const within = (node: Node) =>
-      anchor.contains(node) || isInsidePanel(options.panel?.() ?? null, node) || options.within?.(node) === true;
+      anchor.contains(node) || inPanel(node) || options.within?.(node) === true;
 
     // The pointer is followed over the whole page after it left the anchor or the panel: it may be on a popup opened
     // from the panel, which is somewhere else in the page.
@@ -157,7 +159,7 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
     const onFocusOut = (event: FocusEvent) => {
       const next = event.relatedTarget;
       // Focus moving into the panel (a link in a Popover) keeps it open.
-      if (next instanceof Node && isInsidePanel(options.panel?.() ?? null, next)) return;
+      if (next instanceof Node && inPanel(next)) return;
       // The browser also reports a lost focus while an `{#if}` takes the focused anchor out of the page, in the middle of the
       // teardown, where the owner's state must not be written. The close then waits for the end of the task; an anchor that
       // is gone by then has nothing left to close.
