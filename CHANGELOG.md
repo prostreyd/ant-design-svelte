@@ -23,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - In an open shadow root a press in the panel of a `Select`, a `Popover` or another popup whose `container` is in that root is a press inside: it no longer
   closes the panel. Other behavior in a shadow root has not been checked.
 - `Modal` and `Drawer`: the focus goes back to an `<svg>` with a `tabindex` that opened them.
+- Documentation site: the list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
+  again when the field is pressed or gets the focus.
 
 ### Tests
 

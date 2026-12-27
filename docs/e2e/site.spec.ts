@@ -308,6 +308,41 @@ test.describe('navigation', () => {
     await expect(page.getByRole('searchbox')).toHaveValue('');
   });
 
+  test('search: the list closes when the reader goes elsewhere, keeps the query and opens again from the field', async ({ page }) => {
+    await open(page, '');
+    const field = page.getByRole('searchbox');
+    const list = page.locator('.sres');
+    // The field answers once the page has hydrated.
+    await expect(async () => {
+      await field.fill('');
+      await field.fill('butt');
+      await expect(list).toBeVisible({ timeout: 500 });
+    }).toPass();
+
+    // A press on the list itself is not a press elsewhere.
+    await list.click({ position: { x: 40, y: 3 } });
+    await expect(list).toBeVisible();
+
+    // A press on plain text, which takes no focus.
+    await page.locator('.home-lead').click({ position: { x: 5, y: 5 } });
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue('butt');
+
+    await field.click();
+    await expect(list).toBeVisible();
+
+    // The keyboard: from the field to the results the list stays, past them it closes.
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('link').first()).toBeFocused();
+    await expect(list).toBeVisible();
+    await page.locator('.hdr .nav a').first().focus();
+    await expect(list).toHaveCount(0);
+
+    // The focus of the field opens it as well.
+    await field.focus();
+    await expect(list.getByRole('link', { name: /Button/ })).toBeVisible();
+  });
+
   test('the skip link is the first tab stop and leads to the main content', async ({ page }) => {
     await open(page, 'docs/');
     await page.keyboard.press('Tab');
