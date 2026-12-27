@@ -51,8 +51,9 @@ export function openOverlay(options: OverlayOptions): () => void {
   const undo: (() => void)[] = [];
   const close = () => runAll(undo.splice(0).reverse());
   try {
-    const active = document.activeElement;
-    const previous = active instanceof HTMLElement && active !== document.body ? active : null;
+    // An `<svg>` with a `tabindex` takes focus too, and is no `HTMLElement`.
+    const active = document.activeElement as HTMLElement | null;
+    const previous = active !== document.body ? active : null;
     undo.push(() => {
       if (options.restoreFocus === false || !previous || !previous.isConnected) return;
       // Where focus is now decides: inside the layer or lost on the body, it comes back; anywhere else, somebody put it there.

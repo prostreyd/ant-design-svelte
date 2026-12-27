@@ -389,7 +389,7 @@ changes (nothing public: the primitive is internal):
 - `Popup` takes `rootClass` and `rootStyle` (the positioned element) and `arrowClass` and `arrowStyle` (the arrow). The root
   style is written one property at a time with `setProperty`, because a `style` attribute written by Svelte would wipe the
   transform, the z-index and the sizes that the placement writes on the same element; properties that left the object are
-  removed. The arrow gets an outline in `forced-colors: active`, so it does not melt into the page.
+  removed. Since 2026-12-27 the theme of a `ConfigProvider` and the `zIndex` are written the same way, in one place. The arrow gets an outline in `forced-colors: active`, so it does not melt into the page.
 - `popupTriggers`: after a tap the browser sends compatibility mouse events (`mouseenter`, then at once `mouseleave`), and
   the second closed what the focus had opened 100 ms before. A `mouseleave` that comes within 800 ms of a touch `pointerdown`
   on the anchor is ignored; a mouse or a pen press does not hold anything open. A tap elsewhere still closes the popup through
@@ -433,7 +433,7 @@ public; no change for the other users):
   is not outside, and a popup that holds it is the parent.
 - `popupTriggers` takes `within`: with the hover trigger, after the pointer left the anchor or the panel the page is
   watched, and while the pointer is on a node that `within` names (a popup opened from the panel, as a submenu) the popup
-  stays; leaving it, or leaving the window from it, closes after the leave delay. The Menu keeps its own handling of its
+  stays (since 2026-12-27 a popup opened from the panel needs no `within`, see "Found by reading the code"); leaving it, or leaving the window from it, closes after the leave delay. The Menu keeps its own handling of its
   own submenus.
 
 Tests: `tests/popupPlacement.test.ts`, `tests/popupTriggers.test.ts`, `tests/Dropdown*.test.ts`, `e2e/dropdown.spec.ts`.
@@ -742,6 +742,31 @@ neither side fits, with `auto` and with `hidden`; the width of a Popover and a D
 
 None: the primitive is internal. Each component built on it documents its popup props on its own page.
 
+## Found by reading the code (2026-12-27)
+
+The code of the primitive was read line by line together with its callers. Eight faults were fixed; each has a test that failed before
+the fix (`e2e/popup-cases.spec.ts` in the three engines, and the unit tests named below). "Way" is which of the five ways of choosing test
+cases (rules for AI assistants, 9.1) should have found it.
+
+| Place | Fault and its root | Now | Way |
+|---|---|---|---|
+| A10 (H1 F2 S2 R1) | From a card opened by hover nothing could be chosen with the mouse in a `Select`, a `DatePicker` or a card opened from it: `popupTriggers` knew of popups opened from the panel only when the owner gave `within`, and only two owners did | the registry answers (`isInsidePanel`), for every owner, for the pointer and for the focus | states: one more step after the opening |
+| A12 (H1 F2 S2 R3) | The same with a finger: the events of the mouse that follow a tap were ignored on the trigger, not on the panel | every close by the pointer ignores them, after a tap on the trigger, on the panel or on what was opened from it | states, with touch |
+| A16 (H1 F3 S2 R1) | In a shadow root a press in a panel closed it: a listener on the document sees the host in `event.target` | the first node of `composedPath()`, and `holds`, which goes on from a shadow root to its host, so a web component inside a panel is inside too | groups of values: where the page is mounted |
+| A22 (H2 F2 S1 R1) | A `Tooltip` on an `<svg>` was never shown, with no warning: `firstElementIn` took only an `HTMLElement` | any element is a trigger | groups of values: the kind of the child |
+| B4 (H2 F2 S2 R1) | A change of the theme of a `ConfigProvider` moved an open card, and took the layer, the shadow and the `zIndex` from a closed one: the theme was a `style` attribute on the element that the placement writes to | one writer, one property at a time (`writeStyles`): theme, `zIndex`, `rootStyle` | pairs: theme and an open panel |
+| B4 (H2 F2 S2 R1) | `trigger={['focus', 'click']}`: one press opened by its focus and closed by its click | the click of the press that opened it is left out; a click with no pointer behind it (Enter) is not | pairs of triggers |
+| B7 (H2 F3 S1 R1) | A submenu of the `Menu` disappeared though the application kept its key in `openKeys`: `open` was given one way, and the panel closed itself | a function binding, as in the other owners | the chain of a controlled value |
+| C1 (H2 F3 S2 R1) | With `preventBlur` an editor with `contenteditable="plaintext-only"` could not take the focus | every value but `false` | groups of values |
+
+- **The styles are written by an attachment**, not by an effect of the component: it runs before the effects of the content, and a `Tag` reads its
+  background when it is drawn to choose the color of its text.
+- **Shadow roots are not a promise of the library.** The presses and what was opened from a panel are right in an open root. The rest was
+  not checked: many components read `document.activeElement`, which is the host for a page inside a root.
+- **The same root elsewhere:** `openOverlay` gave the focus back only to an `HTMLElement`, so a `Modal` or a modal `Drawer` opened from an `<svg>` with a `tabindex` lost
+  it; fixed (`tests/overlay.test.ts`).
+- Unit tests: `tests/popupTriggers.test.ts`, `tests/popupTrigger.test.ts`, `tests/popupLayers.test.ts`, `tests/Popup.test.ts`, `tests/MenuPopup.test.ts`.
+
 ## Quality matrix
 
 | Row | Status | Where |
@@ -749,8 +774,8 @@ None: the primitive is internal. Each component built on it documents its popup 
 | WAI-ARIA | n/a | no role of its own: the component gives the role and the name (R14), and its own tests check them |
 | Forced colors | test | `e2e/forced-colors.spec.ts` (the Tooltip and Popover cases): the arrow, the only thing the primitive draws; the box is the component's |
 | IME | n/a | it has no text input of its own |
-| Touch | test | `e2e/popup.spec.ts` (emulated touch, three engines) and `e2e/popup-touch.chromium.spec.ts`: a tap outside closes, a scroll does not. A real touch device is **not checked** |
-| Browsers | test | `e2e/popup.spec.ts` and `e2e/popup-box.spec.ts` (Chromium, Firefox and WebKit) |
+| Touch | test | `e2e/popup.spec.ts` and `e2e/popup-cases.spec.ts` (emulated touch, three engines) and `e2e/popup-touch.chromium.spec.ts`: a tap outside closes, a scroll does not, a tap in a popup opened from a hover card keeps the card. A real touch device is **not checked** |
+| Browsers | test | `e2e/popup.spec.ts`, `e2e/popup-box.spec.ts` and `e2e/popup-cases.spec.ts` (Chromium, Firefox and WebKit) |
 | Browser floor | test | `npm run test:floor`: no check of its own; the Select, Tooltip, Popover and Dropdown checks of `scripts/floor/smoke.cjs` open it, place it and close it |
 | Screen reader | n/a | no speech of its own; the Orca tests of Select, Tooltip and Dropdown cover what it holds |
 

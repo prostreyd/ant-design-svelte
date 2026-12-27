@@ -9,6 +9,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Popover`, `Popconfirm`, `Tooltip`: in a card that opens on hover, an option of a `Select`, a day of a `DatePicker` or a button of a card opened from it can
+  be reached with the mouse. Everything closed as soon as the pointer left the card. The same with a finger: the list closed right after the tap.
+- `Tooltip`, `Popover`, `Popconfirm`, `Dropdown`: an `<svg>` can be the trigger. Nothing was shown, and nothing was said in the console.
+- `Popover`, `Popconfirm`, `Tooltip`: with `trigger={['focus', 'click']}` a press opens the card. It opened and closed at once.
+- A change of the theme of a `ConfigProvider` (`colorPrimary` and other tokens) no longer moves an open card, tip or list away from its trigger, and one that
+  was closed keeps its layer, its shadow and its `zIndex`.
+- `Menu`: a submenu in a popup stays when the application keeps its key in `openKeys`. A press outside or Escape hid it, while `openKeys` and
+  `aria-expanded` said that it was open.
+- `Select`, `DatePicker`, `TimePicker`: an editor with `contenteditable="plaintext-only"` in `popupRender` or `extraFooter` takes the focus.
+- In an open shadow root a press in the panel of a `Select`, a `Popover` or another popup whose `container` is in that root is a press inside: it no longer
+  closes the panel. Other behavior in a shadow root has not been checked.
+- `Modal` and `Drawer`: the focus goes back to an `<svg>` with a `tabindex` that opened them.
+
 ### Tests
 
 - The browser tests that look at every page of the site open a page twice, not six times, and turn it into the other widths and themes. They

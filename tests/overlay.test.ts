@@ -126,6 +126,14 @@ describe('openOverlay (O5)', () => {
     expect(document.activeElement).toBe(get('trigger'));
   });
 
+  it('gives focus back to an svg that had it', () => {
+    get('app').insertAdjacentHTML('beforeend', '<svg id="drawing" tabindex="0" role="button"></svg>');
+    get('drawing').focus();
+    expect(document.activeElement).toBe(get('drawing'));
+    open()();
+    expect(document.activeElement).toBe(get('drawing'));
+  });
+
   it('gives focus back after the page is reachable again, because an inert element cannot take it', () => {
     get('trigger').focus();
     const order: string[] = [];

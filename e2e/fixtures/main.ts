@@ -58,6 +58,7 @@ import TableLab from './TableLab.svelte';
 import TableSpeechLab from './TableSpeechLab.svelte';
 import FieldClickLab from './FieldClickLab.svelte';
 import RoomLab from './RoomLab.svelte';
+import PopupCasesLab from './PopupCasesLab.svelte';
 
 const accessible = document.createElement('style');
 accessible.dataset.stand = 'tokens-accessible';
@@ -127,7 +128,8 @@ const pages: Record<string, typeof App> = {
   '#typography': TypographyLab,
   '#dropdown': DropdownLab,
   '#field-click': FieldClickLab,
-  '#room': RoomLab
+  '#room': RoomLab,
+  '#popup-cases': PopupCasesLab
 };
 // After the font is loaded (font.ts): a width must not change under a running test.
 fontsReady.then(() => mount(pages[location.hash] ?? App, { target }));

@@ -19,11 +19,14 @@ export interface TriggerElements {
   focusTarget: HTMLElement | null;
 }
 
-/** The first element of `wrapper`, looking through the wrappers of other popups. */
+/**
+ * The first element of `wrapper`, looking through the wrappers of other popups. It may be an `<svg>`, which is no
+ * `HTMLElement` but has all that a trigger is asked for: a rectangle, attributes, events and focus.
+ */
 export function firstElementIn(wrapper: HTMLElement): HTMLElement | null {
   let node = wrapper.firstElementChild;
-  while (node instanceof HTMLElement && node.hasAttribute(TRIGGER_WRAPPER)) node = node.firstElementChild;
-  return node instanceof HTMLElement ? node : null;
+  while (node?.hasAttribute(TRIGGER_WRAPPER)) node = node.firstElementChild;
+  return node as HTMLElement | null;
 }
 
 /** The element of `element` that takes focus, else `element` itself: where a description or a state is announced. */

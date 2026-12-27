@@ -6,6 +6,7 @@
  * It does not own the open state: it asks for the new state through `setOpen`.
  */
 import type { Attachment } from 'svelte/attachments';
+import { isInsidePanel } from './layers.js';
 import { insideReaction } from './reaction.svelte.js';
 import type { PopupPoint, PopupSource, PopupTrigger } from './types.js';
 
@@ -20,12 +21,12 @@ export interface PopupTriggerOptions {
   mouseEnterDelay?: number;
   /** Delay before the popup hides after the pointer left, in seconds. React default 0.1. */
   mouseLeaveDelay?: number;
-  /** The panel, for the hover bridge and for focus moving into it. */
-  panel?: () => HTMLElement | null;
   /**
-   * Hover only: whether a node belongs to the popup although it is outside the anchor and the panel (a popup opened
-   * from inside the panel, as a submenu). While the pointer is on such a node the popup stays open.
+   * The panel, for the hover bridge and for focus moving into it. While the pointer is on it, or on a popup opened from
+   * inside it (a Select in a card, a submenu), the popup stays open.
    */
+  panel?: () => HTMLElement | null;
+  /** Hover only: whether a node belongs to the popup besides the anchor, the panel and what was opened from the panel. */
   within?: (node: Node) => boolean;
   /** Called with the pointer position when the context menu asks to open the popup. */
   onpoint?: (point: PopupPoint) => void;
@@ -53,13 +54,18 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       const apply = () => {
         timer = undefined;
         if (options.open() !== open) options.setOpen(open, { source: 'trigger' });
+        if (open && has('hover')) followTaps();
       };
       if (delay <= 0) apply();
       else timer = setTimeout(apply, delay);
     };
 
-    // With `within`, the pointer is followed over the whole page after it left the anchor or the panel: it may be on a
-    // popup opened from the panel, which is somewhere else in the page.
+    /** The node is in the anchor, in the panel, in a popup opened from the panel, or where the owner says. */
+    const within = (node: Node) =>
+      anchor.contains(node) || isInsidePanel(options.panel?.() ?? null, node) || options.within?.(node) === true;
+
+    // The pointer is followed over the whole page after it left the anchor or the panel: it may be on a popup opened
+    // from the panel, which is somewhere else in the page.
     let watching = false;
     let leaving = false;
     const onOver = (event: Event) => {
@@ -67,7 +73,7 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
         unwatch();
         return;
       }
-      if (options.within!(event.target as Node)) {
+      if (within(event.target as Node)) {
         clear();
         leaving = false;
       } else if (!leaving) leave();
@@ -77,7 +83,7 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       if (event.relatedTarget === null && options.open() && !leaving) leave();
     };
     const watch = () => {
-      if (!options.within || watching) return;
+      if (watching) return;
       watching = true;
       document.addEventListener('mouseover', onOver);
       document.addEventListener('mouseout', onOut);
@@ -94,6 +100,7 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       request(true, enterDelay);
     };
     const leave = () => {
+      if (afterTouch()) return;
       leaving = true;
       watch();
       request(false, leaveDelay);
@@ -115,13 +122,19 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
     };
 
     // A finger has no "leaving". After a tap the browser sends compatibility mouse events (`mouseenter`, then at once
-    // `mouseleave`), and the second one would close what the first one opened. The tip of a tap stays until a tap
-    // somewhere else, or `Escape`, or the focus leaving (the popup closes it on an outside tap).
+    // `mouseleave`), and the second one would close what the first one opened, or the card whose Select was tapped. What a
+    // tap opened stays until a tap somewhere else, or `Escape`, or the focus leaving (the popup closes it on an outside tap).
     let touchedAt = -Infinity;
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === 'touch') touchedAt = performance.now();
     };
     const afterTouch = () => performance.now() - touchedAt < TOUCH_COMPAT_MS;
+    // While the popup is open a tap counts wherever it is: in the panel, or on an option of a Select opened from it.
+    const onPagePointerDown = (event: PointerEvent) => {
+      if (options.open()) onPointerDown(event);
+      else document.removeEventListener('pointerdown', onPagePointerDown, true);
+    };
+    const followTaps = () => document.addEventListener('pointerdown', onPagePointerDown, true);
 
     const onMouseEnter = () => {
       bindPanel();
@@ -129,14 +142,22 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
     };
     const onMouseLeave = () => {
       bindPanel();
-      if (afterTouch()) return;
       leave();
     };
-    const onFocusIn = () => request(true, 0);
+    // With `focus` and `click` together a press opens the popup when it focuses the trigger, and its `click` comes after: it
+    // is the same press and must not close what it opened. Only a press after that one closes. A click with no pointer
+    // behind it (`detail` 0: a key, a screen reader) is always one of its own.
+    let openedByFocus = false;
+    const onPress = () => (openedByFocus = false);
+    const onFocusIn = () => {
+      const was = options.open();
+      request(true, 0);
+      openedByFocus = !was && options.open();
+    };
     const onFocusOut = (event: FocusEvent) => {
       const next = event.relatedTarget;
       // Focus moving into the panel (a link in a Popover) keeps it open.
-      if (next instanceof Node && options.panel?.()?.contains(next)) return;
+      if (next instanceof Node && isInsidePanel(options.panel?.() ?? null, next)) return;
       // The browser also reports a lost focus while an `{#if}` takes the focused anchor out of the page, in the middle of the
       // teardown, where the owner's state must not be written. The close then waits for the end of the task; an anchor that
       // is gone by then has nothing left to close.
@@ -148,7 +169,11 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       }
       request(false, 0);
     };
-    const onClick = () => request(!options.open(), 0);
+    const onClick = (event: MouseEvent) => {
+      const same = openedByFocus && event.detail > 0;
+      openedByFocus = false;
+      if (!same) request(!options.open(), 0);
+    };
     const onContextMenu = (event: MouseEvent) => {
       event.preventDefault();
       options.onpoint?.({ x: event.clientX, y: event.clientY });
@@ -169,12 +194,16 @@ export function popupTriggers(options: PopupTriggerOptions): Attachment<HTMLElem
       add('focusin', onFocusIn as EventListener);
       add('focusout', onFocusOut as EventListener);
     }
-    if (has('click')) add('click', onClick);
+    if (has('click')) {
+      add('pointerdown', onPress);
+      add('click', onClick as EventListener);
+    }
     if (has('contextMenu')) add('contextmenu', onContextMenu as EventListener);
 
     return () => {
       clear();
       unwatch();
+      document.removeEventListener('pointerdown', onPagePointerDown, true);
       for (const [type, listener] of listeners) anchor.removeEventListener(type, listener);
       for (const panel of bound) {
         panel.removeEventListener('mouseenter', enterPanel);
