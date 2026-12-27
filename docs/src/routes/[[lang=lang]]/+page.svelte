@@ -25,6 +25,9 @@
   let query = $state('');
   let status = $state<string | undefined>(undefined);
   let selected = $state<(string | number)[]>([]);
+  let current = $state(1);
+  /** The page filters the records itself, so the table cannot know that these are other results: they start from page 1. */
+  const firstPage = () => (current = 1);
   const rows = $derived(
     orders.filter(
       (o) => (!status || o.status === status) && (!query || `${o.id} ${o.customer}`.toLowerCase().includes(query.toLowerCase()))
@@ -98,15 +101,15 @@
             <Button type="primary" icon={iPlus}>New order</Button>
           </div>
           <div class="home-toolbar">
-            <Input aria-label="Search orders" placeholder="Search by order or customer" prefix={iSearch} allowClear bind:value={query} style="width: 260px" />
-            <Select aria-label="Status" placeholder="Any status" allowClear options={['Paid', 'Pending', 'Shipped', 'Refunded']} bind:value={status} style="width: 160px" />
+            <Input aria-label="Search orders" placeholder="Search by order or customer" prefix={iSearch} allowClear bind:value={query} onchange={firstPage} style="width: 260px" />
+            <Select aria-label="Status" placeholder="Any status" allowClear options={['Paid', 'Pending', 'Shipped', 'Refunded']} bind:value={status} onchange={firstPage} style="width: 160px" />
             <div class="home-date"><DatePicker aria-label="Date" /></div>
           </div>
           <Table
             aria-label="Orders"
             size="middle"
             dataSource={rows}
-            pagination={{ pageSize: 5 }}
+            pagination={{ pageSize: 5, current, onchange: (page) => (current = page) }}
             rowSelection={{ selectedRowKeys: selected, onchange: (keys) => (selected = keys) }}
             columns={[
               { title: 'Order', dataIndex: 'id', render: idCell, responsive: ['sm'] },

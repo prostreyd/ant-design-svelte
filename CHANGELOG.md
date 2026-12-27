@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `Modal` and `Drawer`: the focus goes back to an `<svg>` with a `tabindex` that opened them.
 - Documentation site: the list of the search in the header closes with a press outside it and when Tab leaves it. The query stays, and the list opens
   again when the field is pressed or gets the focus.
+- Documentation site: the table of orders on the home page goes back to its first page when the search or the status changes.
 
 ### Tests
 
