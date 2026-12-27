@@ -165,6 +165,22 @@ describe('F6: a value the owner gives while a choice waits for OK', () => {
     expect(told(onok)).toEqual(['2020-01-10 18:00:00', '2020-01-10 20:00:00']);
   });
 
+  it.each(['TimeRangePicker', 'DateRangePicker'])('%s: other times written in oncalendarchange do not end the choice, of a number or a preset', async (name) => {
+    const onok = vi.fn();
+    const half = (range: unknown) => (range as Array<Date | null>).map((date) => date && new Date(2020, 0, 10, date.getHours(), 30));
+    const presets = [{ label: 'Shift', value: [past(10, 6), past(10, 14)] }];
+    owner(pickers[name], { value: [past(10, 9), past(10, 17)], showTime: true, name: 'oncalendarchange', answer: half, presets, onok });
+    const user = userEvent.setup();
+    await user.click(inputs()[0]);
+    await choose(user, '10');
+    await choose(user, '18');
+    expect(told(onok)).toEqual(['2020-01-10 10:00:00', '2020-01-10 18:00:00']);
+    await user.click(inputs()[0]);
+    await user.click(button('Shift'));
+    await user.click(button('OK'));
+    expect(told(onok)).toEqual(['2020-01-10 06:00:00', '2020-01-10 14:00:00']);
+  });
+
   it('a range without OK: what the owner writes in onchange does not end the choice', async () => {
     const onchange = vi.fn();
     const later = (range: unknown) => (range as Date[]).map((date) => new Date(date.getTime() + 60_000));
@@ -193,6 +209,66 @@ describe('F6: a value the owner gives while a choice waits for OK', () => {
   });
 });
 
+describe('F3: a text that is not a value, typed over a choice that waits for OK', () => {
+  const values = (name: string) => (name.includes('Range') ? [past(10, 9), past(10, 17)] : past(10, 9));
+
+  it.each(all.flatMap((name) => ['99', ''].map((text) => [name, text])))('%s, "%s": neither OK nor Enter takes the choice under it', async (name, text) => {
+    const onchange = vi.fn();
+    render(pickers[name], { props: { value: values(name), showTime: true, onchange } });
+    const user = userEvent.setup();
+    await user.click(inputs()[0]);
+    await user.click(option('Hour', '11'));
+    expect(button('OK')).toBeEnabled();
+    await fireEvent.input(inputs()[0], { target: { value: text } });
+    expect(button('OK')).toBeDisabled();
+    await fireEvent.keyDown(inputs()[0], { key: 'Enter' });
+    expect(inputs()[0]).toHaveValue(text);
+    expect(inputs()[0]).toHaveFocus();
+    expect(onchange).not.toHaveBeenCalled();
+    // A number chosen after it takes the place of the text.
+    await user.click(option('Hour', '12'));
+    expect(button('OK')).toBeEnabled();
+  });
+
+  it('TimePicker: a refused time is not taken, nor is the choice under it', async () => {
+    const onchange = vi.fn();
+    render(TimePicker, { props: { value: past(10, 9), disabledTime: () => ({ disabledHours: () => [3] }), onchange } });
+    const user = userEvent.setup();
+    await user.click(inputs()[0]);
+    await user.click(option('Hour', '11'));
+    await fireEvent.input(inputs()[0], { target: { value: '03:00:00' } });
+    expect(button('OK')).toBeDisabled();
+    await fireEvent.keyDown(inputs()[0], { key: 'Enter' });
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it('TimeRangePicker: an end that may stay empty is confirmed empty, also when its text was deleted', async () => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { allowEmpty: [false, true], onchange } });
+    const user = userEvent.setup();
+    await user.click(inputs()[0]);
+    await choose(user, '09');
+    await user.type(inputs()[1], '1');
+    expect(button('OK')).toBeDisabled();
+    await user.clear(inputs()[1]);
+    await user.click(button('OK'));
+    expect(told(onchange)).toEqual(['2026-12-15 09:00:00', 'null']);
+  });
+
+  it('DatePicker, several dates: the empty input beside the tags does not stop OK', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { multiple: true, needConfirm: true, value: [past(10, 0)], onchange } });
+    const user = userEvent.setup();
+    await user.click(inputs()[0]);
+    await user.click(screen.getAllByRole('gridcell')[20]);
+    await user.type(inputs()[0], '9');
+    expect(button('OK')).toBeDisabled();
+    await user.clear(inputs()[0]);
+    await user.click(button('OK'));
+    expect(onchange.mock.lastCall?.[0]).toHaveLength(2);
+  });
+});
+
 describe('F2: the Enter of a field in a form', () => {
   // `fireEvent` gives `false` when the default action of the key, the sending of the form, is prevented.
   const enter = () => fireEvent.keyDown(inputs()[0], { key: 'Enter' });
@@ -214,6 +290,14 @@ describe('F2: the Enter of a field in a form', () => {
 });
 
 describe('T7: "Now" has no part smaller than the columns', () => {
+  it.each(all)('%s: it is judged as it would be taken, without the seconds that are not shown', async (name) => {
+    const format = name.startsWith('Time') ? 'HH:mm' : undefined;
+    const disabledTime = () => ({ disabledSeconds: () => [45] });
+    render(pickers[name], { props: { format, showTime: { format: 'HH:mm' }, disabledTime } });
+    await userEvent.setup().click(inputs()[0]);
+    expect(button('Now')).toBeEnabled();
+  });
+
   it.each([
     ['HH:mm', '10:30:00'],
     ['HH', '10:00:00'],
@@ -280,7 +364,71 @@ describe('T7: "Now" has no part smaller than the columns', () => {
   });
 });
 
+describe('T11: the arrows and the Tab key start from the time of the end that is asked', () => {
+  it.each(['TimeRangePicker', 'DateRangePicker'])('%s: not from the number chosen for the other end', async (name) => {
+    render(pickers[name], { props: { value: [past(10, 9), past(10, 17)], showTime: true } });
+    const user = userEvent.setup();
+    const stop = () => screen.getByRole('listbox', { name: 'Hour' }).querySelector('[tabindex="0"]')?.textContent?.trim();
+    await user.click(inputs()[0]);
+    await user.click(option('Hour', '10'));
+    expect(stop()).toBe('10');
+    await user.click(button('OK'));
+    expect(inputs()[1]).toHaveFocus();
+    expect(stop()).toBe('17');
+  });
+});
+
+describe('F2: Tab past the end of the panel', () => {
+  it.each(all)('%s: without OK the typed time is taken', async (name) => {
+    const onchange = vi.fn();
+    const value = name.includes('Range') ? [past(10, 9), past(10, 17)] : past(10, 9);
+    render(pickers[name], { props: { value, showTime: true, needConfirm: false, onchange } });
+    await userEvent.setup().click(inputs()[0]);
+    await fireEvent.input(inputs()[0], { target: { value: inputs()[0].value.replace('09:', '10:') } });
+    button('Now').focus();
+    await fireEvent.keyDown(button('Now'), { key: 'Tab' });
+    expect(told(onchange)[0]).toBe('2020-01-10 10:00:00');
+    expect(onchange).toHaveBeenCalledOnce();
+    expect(inputs()[0]).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('T9: a column the user scrolled stays where it is', () => {
+  it.each(all)('%s: when the owner gives other disabled times', async (name) => {
+    const value = name.includes('Range') ? [past(10, 9), past(10, 17)] : past(10, 9);
+    const props = (hour: number) => ({ value, showTime: true, disabledTime: () => ({ disabledHours: () => [hour] }) });
+    const view = render(pickers[name], { props: props(1) });
+    await userEvent.setup().click(inputs()[0]);
+    const list = screen.getByRole('listbox', { name: 'Hour' });
+    list.querySelectorAll('[role="option"]').forEach((item, index) => Object.defineProperty(item, 'offsetTop', { value: index * 28 }));
+    const frames = () => new Promise((resolve) => setTimeout(resolve, 50));
+    await frames();
+    list.scrollTop = 28 * 3;
+    await view.rerender(props(2));
+    await frames();
+    expect(option('Hour', '02')).toHaveAttribute('aria-disabled', 'true');
+    expect(list.scrollTop).toBe(28 * 3);
+    // Another number still goes to the top.
+    await userEvent.setup().click(option('Hour', '12'));
+    await frames();
+    expect(list.scrollTop).toBe(28 * 12);
+  });
+});
+
 describe('null in a prop that is filled later is as not given', () => {
+  it('DateRangePicker: presets, where the width of the window is asked', () => {
+    // jsdom has no `matchMedia`, so without it the width is never counted.
+    const matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    try {
+      render(DateRangePicker, { props: { presets: null, open: true } as never });
+      expect(inputs()).toHaveLength(2);
+      expect(matchMedia).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   const ranges = ['TimeRangePicker', 'DateRangePicker'];
   const dates = ['DatePicker', 'DateRangePicker'];
   it.each([

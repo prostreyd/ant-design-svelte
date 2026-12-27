@@ -69,7 +69,8 @@ export function createSinglePicker(options: SinglePickerOptions) {
   }
 
   // A typed text that names a date that can be taken is as good as one that waits: OK takes it.
-  const canConfirm = $derived(typed() !== null || (pending !== null && pending.every(options.takes)));
+  // A text that names none stands in the field in place of the choice under it, so that choice is not taken (F2, F3).
+  const canConfirm = $derived(typed() !== null || (!unread() && pending !== null && pending.every(options.takes)));
 
   const focusField = () => options.field()?.focus({ preventScroll: true });
 
@@ -124,7 +125,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
   function confirm(): void {
     const date = typed();
     if (date) take(date);
-    if (!pending || !pending.every(options.takes)) return;
+    if (!pending || !canConfirm) return;
     const dates = pending as Date[];
     commit(dates);
     options.confirmed(dates);
@@ -137,6 +138,11 @@ export function createSinglePicker(options: SinglePickerOptions) {
     if (draft === null) return null;
     const date = options.read(draft);
     return date && options.takes(date) ? date : null;
+  }
+
+  /** The text in the field cannot be taken. Beside the tags of several dates an empty input is no text. */
+  function unread(): boolean {
+    return draft !== null && typed() === null && !(options.multiple() && draft === '');
   }
 
   function type(value: string): void {

@@ -4,7 +4,7 @@
    * time picker (specs/time-picker.md, T1 to T10). Each column is a listbox with one Tab stop: the arrows move in it and
    * between the columns, Enter takes.
    */
-  import { tick, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
   import { format, partsOf, withTime } from './adapter.js';
   import type { DatePickerLocale } from './locale.js';
@@ -98,9 +98,13 @@
   let moved = $state<Partial<Record<TimeColumn, number>>>({});
   let root: HTMLDivElement | undefined = $state();
 
-  // The next opening starts from the time again.
+  // The next opening starts from the time again, and so does the other end of a range: a column still moving was scrolled for
+  // the end before it.
   $effect(() => {
-    if (!open) moved = {};
+    void open;
+    void range;
+    moved = {};
+    stopScrolling();
   });
 
   /**
@@ -121,6 +125,18 @@
 
   const listOf = (column: TimeColumn) => root?.querySelector<HTMLElement>(`[data-ads-column="${column}"]`);
 
+  /** The time shown and the place its columns start from: only another one of these moves the columns by itself. */
+  const place = $derived(
+    [
+      range,
+      time.getTime(),
+      ...lists.map(({ column, items }) => {
+        const start = startNumber(column, items);
+        return `${column} ${items.findIndex((item) => item.value === start)}`;
+      })
+    ].join()
+  );
+
   /** Puts the number a column starts from at its top. What the component scrolls chooses nothing. */
   function scrollToTime(): void {
     for (const { column, items } of lists) {
@@ -136,9 +152,10 @@
   }
 
   $effect(() => {
-    void time.getTime();
-    void columns;
-    scrollToTime();
+    void place;
+    // The numbers that are disabled may change every second (a limit that follows the clock): a column the user scrolled
+    // stays where it is then.
+    untrack(scrollToTime);
     // A panel that opens is measured after it is shown.
     const frame = requestAnimationFrame(scrollToTime);
     return () => cancelAnimationFrame(frame);

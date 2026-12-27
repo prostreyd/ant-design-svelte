@@ -126,7 +126,8 @@ The other attributes go to the root, which is a `group`, except those named in A
   any letter case. A typed text is kept when the focus goes to the columns, also in a range with `needConfirm`; the date of a
   text read by a pattern of a time alone is not used (T4). A key of an input method takes nothing, also the Enter that Safari
   sends after the composition (`keyCode` 229). Enter in the field never sends the form around: it opens the panel, takes what
-  is typed or waits, and with a text that does not read, or an open panel with nothing chosen, it does nothing.
+  is typed or waits, and with a text that does not read, or an open panel with nothing chosen, it does nothing. A text that is
+  not taken stands in place of the choice under it: neither Enter nor OK takes that choice.
 - **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. OK takes
   a typed time that reads and is allowed as well (it is off for a text that does not read and for a refused time; in a range
   it takes the typed end). Without `needConfirm` every choice is taken at once and the panel stays open.
@@ -168,13 +169,16 @@ The other attributes go to the root, which is a `group`, except those named in A
   `TimePicker` the date becomes today. In a range an end that has a date keeps it, and an empty end takes today; where that would
   put the start on a later day than the end, it takes the date of the other end.
 - **T8.** `cellRender` draws the content of a number; the option keeps its text as its name.
-- **T9.** A column scrolls by wheel and by touch before and after a choice, and a scrolling column does not scroll the page.
+- **T9.** A column scrolls by wheel and by touch before and after a choice, and a scrolling column does not scroll the page. It stays
+  where the user scrolled it when only the disabled numbers change (a limit that follows the clock).
 - **T10.** `changeOnScroll`: when a column the user scrolled (wheel, finger, scrollbar, Page Up and Down) comes to rest for
   150ms, the number at its top is chosen, as a press would (`needConfirm` applies), and the column is put on it; a disabled
   number gives way to the nearest one that can be chosen. A held finger or scrollbar chooses nothing until released.
-  Scrolling done by the component, and a panel that closes while a column moves, choose nothing. A column still being
+  Scrolling done by the component, and a panel that closes, or a range that asks its other end, while a column moves, choose
+  nothing. A column still being
   scrolled when another comes to rest is left alone; a press on a number wins over a scroll that has not come to rest.
-- **T11.** A panel opened again starts its columns from the time, not from where the arrows left the focus.
+- **T11.** A panel opened again, or asked for the other end of a range, starts its columns from the time, not from where the arrows
+  left the focus.
 - **T12.** A pressed number goes to the top of its column, so the second click of a double click meets another number: it chooses
   nothing.
 
@@ -342,6 +346,11 @@ What was in doubt and is decided, in the four pickers unless said otherwise (`te
   value that the owner sets when the panel opens came between the first key and the second.
 - Enter that opened the panel, or stood on "99", sent the form (F2). A table of decisions: the states of the field in a form.
 - `null` in a prop that is filled later threw an error (F9). Values in groups: not given, `null`, a value.
+- OK and Enter took the choice under a text that is not a time, "99" or an empty one (F2, F3). A table of decisions: what is typed
+  and what waits.
+- In a range the arrows started the second end from the number of the first (T11), and a column still moving chose its number for
+  the other end (T10). Changes of state: the other end is asked in every state of a column.
+- A limit that changes every second put a scrolled column back each time (T9). Changes of state: a new prop while the user scrolls.
 
 ## Dependencies
 

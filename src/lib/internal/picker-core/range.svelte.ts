@@ -228,6 +228,8 @@ export function createRangePicker(options: RangePickerOptions) {
   const canConfirm = $derived.by(() => {
     // A typed text that names a date the end can take is as good as one that was chosen: OK takes it.
     if (typed(active) !== null) return true;
+    // A text that names none stands in the input in place of the choice under it, so that choice is not taken (F2, F3).
+    if (unread(active)) return false;
     const date = picking?.[active];
     if (date) return options.takes(date, active);
     // An end that may stay empty can be confirmed empty once the other is chosen.
@@ -290,6 +292,11 @@ export function createRangePicker(options: RangePickerOptions) {
     if (draft === null) return null;
     const date = options.read(draft, end);
     return date && options.takes(date, end) ? date : null;
+  }
+
+  /** The text in an input cannot be taken. In an end with nothing chosen an empty input is no text. */
+  function unread(end: End): boolean {
+    return drafts[end] !== null && typed(end) === null && !(drafts[end] === '' && shown[end] === null);
   }
 
   function type(end: End, value: string): void {

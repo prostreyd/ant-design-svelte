@@ -626,6 +626,20 @@ describe('TimeRangePicker: choosing', () => {
     await fireEvent.scroll(list);
     await waitFor(() => expect(start()).toHaveValue('06:00:00'));
   });
+
+  it('T10: a column still moving when the other end is asked chooses nothing for it', async () => {
+    render(TimeRangePicker, { props: { value: two, changeOnScroll: true } });
+    const user = await openAt();
+    const list = screen.getByRole('listbox', { name: 'Hour' });
+    list.querySelectorAll('[role="option"]').forEach((item, index) => Object.defineProperty(item, 'offsetTop', { value: index * 28 }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await fireEvent.wheel(list);
+    list.scrollTop = 28 * 6;
+    await fireEvent.scroll(list);
+    await user.click(end());
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(texts()).toEqual(['09:00:00', '17:00:00']);
+  });
 });
 
 describe('TimeRangePicker: wrong values', () => {

@@ -141,7 +141,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
 - **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it; Enter takes it; leaving the field takes it
   too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
-  Enter in the field never sends the form around: it opens the panel, takes what is typed or waits, or does nothing.
+  Enter in the field never sends the form around: it opens the panel, takes what is typed or waits, or does nothing. A text that is
+  not taken stands in place of the choice under it: neither Enter nor OK takes that choice (2026-12-27).
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
   button does that, and leaving the panel without it changes nothing. OK takes a typed date that reads and is allowed as well
   (2026-12-02: it was off for a typed text, and only Enter took it). Tab past an end of the panel is a way of leaving too (2026-12-27: it dropped a typed date).
