@@ -22,7 +22,10 @@
     onelement: (end: End, element: HTMLInputElement | undefined) => void;
   }
 
-  let { marked, separator, input, element, onelement }: Props = $props();
+  let { marked, separator: between, input, element, onelement }: Props = $props();
+
+  // `null` is as not given.
+  const separator = $derived(between ?? undefined);
 
   const fields = $state<PickerInput[]>([]);
 

@@ -5,6 +5,7 @@
  */
 import { untrack } from 'svelte';
 import { isValidDate } from './adapter.js';
+import { sameDates, watchOwner } from './owner.svelte.js';
 import type { DateRange } from './types.js';
 
 /** The start (0) or the end (1) of a range. */
@@ -18,6 +19,8 @@ export interface RangePickerOptions {
   setOpen: (open: boolean) => void;
   /** The value the owner holds. */
   values: () => DateRange;
+  /** The date without the parts the picker does not hold. */
+  whole: (date: Date) => Date;
   /** The ends that are disabled. */
   off: () => [boolean, boolean];
   /** The ends that may stay empty. */
@@ -101,6 +104,14 @@ export function createRangePicker(options: RangePickerOptions) {
     });
   });
 
+  // Another value from the owner is shown at once: the ends chosen on the old one and not taken yet are dropped and asked
+  // again. A text that is being typed stays (F6).
+  const tell = watchOwner(options.values, options.whole, (next) => {
+    if (!picking || sameDates(next, picking)) return;
+    picking = null;
+    touched = [false, false];
+  });
+
   /** A range that can be taken: both ends, or an end that may stay empty; not two empty ones. */
   const complete = (range: DateRange) =>
     (range[0] !== null || range[1] !== null) &&
@@ -149,9 +160,8 @@ export function createRangePicker(options: RangePickerOptions) {
     picking = null;
     drafts = [null, null];
     const next = range ?? EMPTY_RANGE;
-    const values = options.values();
-    if (next.every((date, end) => date?.getTime() === values[end]?.getTime())) return;
-    options.change(range, next);
+    if (sameDates(next, options.values())) return;
+    tell(() => options.change(range, next));
   }
 
   function activate(end: End, move = false): void {
@@ -171,9 +181,10 @@ export function createRangePicker(options: RangePickerOptions) {
     drafts[end] = null;
     touched[end] = true;
     latest = end;
-    picking = done ? resolve(next) : next;
-    options.calendarChange(picking, end);
-    return picking;
+    const range = done ? resolve(next) : next;
+    picking = range;
+    tell(() => options.calendarChange(range, end));
+    return range;
   }
 
   /**
@@ -259,7 +270,7 @@ export function createRangePicker(options: RangePickerOptions) {
     picking = range;
     drafts = [null, null];
     options.presetShown?.(dates[0]);
-    options.calendarChange(range, active);
+    tell(() => options.calendarChange(range, active));
     if (!options.waits()) finish(range, reachable());
   }
 
@@ -323,18 +334,17 @@ export function createRangePicker(options: RangePickerOptions) {
       return;
     }
     if (event.key === 'Enter') {
+      // It never sends the form around: it opens the panel, takes what is chosen, or stands on a text that is not a value (F2).
+      event.preventDefault();
       const date = typed(end);
       if (date) {
-        event.preventDefault();
         active = end;
         // Enter says that this end is done.
         const range = put(date, end, !options.waits());
         if (options.waits()) confirm();
         else advance(range, end);
-      } else if (picking && options.waits()) {
-        event.preventDefault();
-        confirm();
-      } else if (!options.open()) options.setOpen(true);
+      } else if (picking && options.waits()) confirm();
+      else if (!options.open()) options.setOpen(true);
       return;
     }
     if (event.key === 'Tab') {

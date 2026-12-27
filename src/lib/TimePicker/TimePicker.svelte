@@ -19,7 +19,7 @@
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnPattern, columnsOf, givenFormats, inColumns, isTimeAllowed, timeFormatOfPicker, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -122,8 +122,8 @@
   }
 
   const values = $derived<Date[]>(isValidDate(value) ? [value] : []);
-  /** A chosen time has no milliseconds. */
-  const normalize = (date: Date) => withTime(date, {});
+  /** "Now", for the moment of it (T7). */
+  const present = (moment: Date) => inColumns(moment, columnsOf(pattern, options));
   const disabledTimes = (date: Date | null) => disabledTime?.(date) ?? {};
   const takes = (date: Date) => isTimeAllowed(date, disabledTimes(date));
 
@@ -152,6 +152,7 @@
     disabled: () => disabled,
     multiple: () => false,
     values: () => values,
+    whole: (date) => withTime(date, {}),
     waits: () => needConfirm,
     timed: () => true,
     takes,
@@ -246,8 +247,8 @@
       type="link"
       size="small"
       class="ads-picker-today"
-      disabled={!takes(normalize(opened))}
-      onclick={() => choose(normalize(new Date()))}>{locale.texts.now}</Button
+      disabled={!takes(present(opened))}
+      onclick={() => choose(present(new Date()))}>{locale.texts.now}</Button
     >
   {/if}
   {#if needConfirm}

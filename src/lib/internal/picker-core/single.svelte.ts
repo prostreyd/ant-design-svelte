@@ -4,6 +4,7 @@
  * and `TimePicker` use it; each says what a value is and draws its own panel.
  */
 import { untrack } from 'svelte';
+import { sameDates, watchOwner } from './owner.svelte.js';
 
 export interface SinglePickerOptions {
   /** Whether the panel is shown. */
@@ -16,6 +17,8 @@ export interface SinglePickerOptions {
   multiple: () => boolean;
   /** The values the owner holds. */
   values: () => Date[];
+  /** The date without the parts the picker does not hold. */
+  whole: (date: Date) => Date;
   /** Whether a choice waits for OK. */
   waits: () => boolean;
   /**
@@ -85,13 +88,18 @@ export function createSinglePicker(options: SinglePickerOptions) {
     });
   });
 
+  // Another value from the owner is shown at once: what was chosen on the old one and waits is dropped. A text that is being
+  // typed stays: a value that comes with the first key, or later, would cut it (F6).
+  const tell = watchOwner(options.values, options.whole, (next) => {
+    if (pending && !sameDates(next, pending)) pending = null;
+  });
+
   /** Takes the dates as the values; tells the owner when they are others. */
   function commit(dates: Date[]): void {
     draft = null;
     pending = null;
-    const values = options.values();
-    if (dates.length === values.length && dates.every((date, index) => date.getTime() === values[index].getTime())) return;
-    options.change(dates);
+    if (sameDates(dates, options.values())) return;
+    tell(() => options.change(dates));
   }
 
   /** A date chosen in the panel, typed, or taken from a preset: it waits for OK where one is asked. */
@@ -176,15 +184,14 @@ export function createSinglePicker(options: SinglePickerOptions) {
       return;
     }
     if (event.key === 'Enter') {
+      // It never sends the form around: it opens the panel, takes what is chosen, or stands on a text that is not a value (F2).
+      event.preventDefault();
       const date = typed();
       if (date) {
-        event.preventDefault();
         take(date);
         if (options.waits()) confirm();
-      } else if (pending) {
-        event.preventDefault();
-        confirm();
-      } else if (!options.open()) options.setOpen(true);
+      } else if (pending) confirm();
+      else if (!options.open()) options.setOpen(true);
       return;
     }
     if (event.key === 'Backspace' && options.multiple() && !draft && !options.readOnly?.() && chosenDates.length > 0) {

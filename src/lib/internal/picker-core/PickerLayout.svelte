@@ -26,7 +26,10 @@
     children: Snippet;
   }
 
-  let { inert, presets, extraFooter, mode, actions, classNames, styles, children }: Props = $props();
+  let { inert, presets, extraFooter: extra, mode, actions, classNames, styles, children }: Props = $props();
+
+  // `null` is as not given.
+  const extraFooter = $derived(extra ?? undefined);
 </script>
 
 <div class={classList('ads-picker-popup', classNames?.popup)} style={styleText(styles?.popup)} {inert}>

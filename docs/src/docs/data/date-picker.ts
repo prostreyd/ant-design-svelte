@@ -108,7 +108,7 @@ export const apiRows: ApiRow[] = [
   row('minDate', l('The first date that can be chosen; the panel does not go before it.', 'Первая доступная дата; панель не уходит раньше неё.', '最早可选日期；面板不会翻到它之前。'), 'Date'),
   row('maxDate', l('The last date that can be chosen.', 'Последняя доступная дата.', '最晚可选日期。'), 'Date'),
   row('needConfirm', l('The value changes on OK only; on by default with <code>showTime</code>.', 'Значение меняется только по OK; по умолчанию включено с <code>showTime</code>.', '点击确定后才改变值；<code>showTime</code> 时默认开启。'), 'boolean'),
-  row('showNow', l('The "Today" button of a date picker, "Now" with a time.', 'Кнопка «Сегодня» у выбора даты, «Сейчас» — со временем.', '日期选择的“今天”按钮，带时间时为“此刻”。'), 'boolean', 'true'),
+  row('showNow', l('The "Today" button of a date picker, "Now" with a time. Without a column of seconds the seconds are zero.', 'Кнопка «Сегодня» у выбора даты, «Сейчас» — со временем. Без колонки секунд секунды равны нулю.', '日期选择的“今天”按钮，带时间时为“此刻”。没有秒列时秒数为零。'), 'boolean', 'true'),
   row('showWeek', l('A column of week numbers (always with <code>picker="week"</code>).', 'Колонка номеров недель (всегда при <code>picker="week"</code>).', '显示周序号列（<code>picker="week"</code> 时始终显示）。'), 'boolean', 'false'),
   row('presets', l('Quick choices beside the panel.', 'Быстрые варианты рядом с панелью.', '面板旁的预设项。'), '{ label: string | Snippet; value: Date | (() => Date) }[]', '[]'),
   row('mode', l('The panel that is shown; the parent holds it.', 'Показанная панель; ею управляет родитель.', '当前显示的面板，由父组件控制。'), "'date' | 'month' | 'quarter' | 'year' | 'decade'"),

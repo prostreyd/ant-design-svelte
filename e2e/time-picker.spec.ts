@@ -458,6 +458,25 @@ test.describe('the keyboard in a real browser', () => {
     await expect(dialog(page)).toBeHidden();
   });
 
+  test('F2: Enter in a field of a form opens the panel and sends nothing, also with a text that is not a value', async ({ page }) => {
+    const form = page.getByTestId('form');
+    // A field of each kind: a time, the start of times, a date, the start of dates.
+    for (const index of [0, 1, 3, 4]) {
+      const field = form.getByRole('combobox').nth(index);
+      await field.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog(page)).toBeVisible();
+      await field.fill('99');
+      await page.keyboard.press('Enter');
+      await expect(field).toHaveValue('99');
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden();
+    }
+    // The one submission is the one of the button: a field that sent the form would be counted before it.
+    await form.getByRole('button', { name: 'Send' }).press('Enter');
+    await expect(page.getByTestId('sent')).toHaveText('1');
+  });
+
   test('typing a time and Enter takes it', async ({ page }) => {
     const field = page.getByTestId('basic');
     await field.focus();

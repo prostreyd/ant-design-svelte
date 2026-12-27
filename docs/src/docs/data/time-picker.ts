@@ -102,7 +102,7 @@ export const apiRows: ApiRow[] = [
   row('hideDisabledOptions', l('Disabled numbers are not shown.', 'Недоступные числа не показываются.', '隐藏禁用的数值。'), 'boolean', 'false'),
   row('defaultOpenValue', l('The time and the date a choice starts from; today at 00:00:00 without it.', 'Время и дата, с которых начинается выбор; без него — сегодня в 00:00:00.', '选择时的初始时间和日期；缺省为今天 00:00:00。'), 'Date'),
   row('needConfirm', l('The value changes on OK only.', 'Значение меняется только по OK.', '点击确定后才改变值。'), 'boolean', 'true'),
-  row('showNow', l('The "Now" button.', 'Кнопка «Сейчас».', '“此刻”按钮。'), 'boolean', 'true'),
+  row('showNow', l('The "Now" button. With <code>HH:mm</code> the seconds are zero. In a range an end that has a date keeps it.', 'Кнопка «Сейчас». При <code>HH:mm</code> секунды равны нулю. В диапазоне конец, у которого есть дата, её сохраняет.', '“此刻”按钮。格式为 <code>HH:mm</code> 时秒数为零。范围选择时，已有日期的一端保留原日期。'), 'boolean', 'true'),
   row('changeOnScroll', l('The number a column comes to rest on, after the user scrolled it, is chosen.', 'Выбирается число, на котором колонка остановилась после прокрутки пользователем.', '用户滚动后，列停下时顶部的数字即被选中。'), 'boolean', 'false'),
   row('cellRender', l('The content of a number: <code>{ column, value, text, selected, disabled, range }</code>.', 'Содержимое числа: <code>{ column, value, text, selected, disabled, range }</code>.', '数字内容：<code>{ column, value, text, selected, disabled, range }</code>。'), 'Snippet<[cell: TimeCell]>'),
   row('extraFooter', l('Under the columns.', 'Под колонками.', '时间列下方内容。'), 'string | Snippet'),

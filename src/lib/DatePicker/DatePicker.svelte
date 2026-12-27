@@ -33,7 +33,7 @@
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { givenFormats, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -147,7 +147,7 @@
   // ---- The value and its text --------------------------------------------------------------------------------
 
   /** A time is chosen next to the date of a date picker that holds one value. */
-  const timed = $derived(!multiple && showTime !== false && resolved.picker === 'date');
+  const timed = $derived(!multiple && Boolean(showTime) && resolved.picker === 'date');
   const timeOptions = $derived<TimeOptions>(typeof showTime === 'object' ? showTime : {});
   const given = $derived(givenFormats(format));
   /** The pattern of the time panel: the one of `showTime`, else the one of the values, else the default. */
@@ -174,6 +174,9 @@
    * it keeps the time, without the milliseconds.
    */
   const normalize = (date: Date) => (timed ? withTime(date, {}) : startOf(date, unit, calendar));
+
+  /** "Today", or "Now", for the moment of it (T4). */
+  const present = (moment: Date) => (timed ? inColumns(moment, columnsOf(timePattern, timeOptions)) : normalize(moment));
 
   const disabledTimes = (date: Date | null) => disabledTime?.(date) ?? {};
 
@@ -237,6 +240,7 @@
     readOnly: () => inputReadOnly,
     multiple: () => Boolean(multiple),
     values: () => values,
+    whole: normalize,
     waits: () => waits,
     timed: () => timed,
     takes,
@@ -297,7 +301,7 @@
 
   /** "Today", or "Now" where a time is chosen. */
   function chooseNow(): void {
-    const now = normalize(new Date());
+    const now = present(new Date());
     panelView.setView(now);
     single.take(now);
   }
@@ -404,7 +408,7 @@
 
 {#snippet actions()}
   {#if showPresent}
-    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today))} onclick={chooseNow}
+    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(present(panelView.today))} onclick={chooseNow}
       >{timed ? locale.texts.now : locale.texts.today}</Button
     >
   {/if}
@@ -511,7 +515,7 @@
 >
   <PickerLayout
     inert={!popupOpen}
-    presets={presets.map((preset) => ({ label: preset.label, disabled: !takes(presetDate(preset)), onpick: () => choosePreset(preset) }))}
+    presets={(presets ?? []).map((preset) => ({ label: preset.label, disabled: !takes(presetDate(preset)), onpick: () => choosePreset(preset) }))}
     {extraFooter}
     mode={panelView.mode}
     actions={showPresent || waits ? actions : undefined}

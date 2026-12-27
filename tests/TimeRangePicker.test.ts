@@ -479,6 +479,29 @@ describe('TimeRangePicker: choosing', () => {
     expect(queryButton('Now')).toBeNull();
   });
 
+  it.each([
+    ['of its own day', [new Date(2020, 0, 10, 9), new Date(2020, 0, 11, 17)], 0, undefined, ['2020-01-10 10:30:15.000', '2020-01-11 17:00:00.000']],
+    ['of its own day, the end', [new Date(2020, 0, 10, 9), new Date(2020, 0, 11, 17)], 1, undefined, ['2020-01-10 09:00:00.000', '2020-01-11 10:30:15.000']],
+    ['of today, whatever defaultOpenValue is', null, 0, new Date(2020, 0, 2), ['2026-12-01 10:30:15.000', 'null']],
+    ['of today, at the end of a shift that began before', [new Date(2026, 10, 30, 9), null], 1, undefined, ['2026-11-30 09:00:00.000', '2026-12-01 10:30:15.000']],
+    ['of today, at the start of one that ends later', [null, new Date(2026, 11, 2, 17)], 0, undefined, ['2026-12-01 10:30:15.000', '2026-12-02 17:00:00.000']],
+    ['of the day of an end long ago', [null, new Date(2020, 0, 10, 17)], 0, undefined, ['2020-01-10 10:30:15.000', '2020-01-10 17:00:00.000']],
+    ['of the day of a start in the future', [new Date(2030, 0, 10, 9), null], 1, undefined, ['2030-01-10 09:00:00.000', '2030-01-10 10:30:15.000']]
+  ] as Array<[string, never, number, Date | undefined, string[]]>)('T7: Now is the time %s', async (_, value, asked, defaultOpenValue, ends) => {
+    const oncalendarchange = vi.fn();
+    render(TimeRangePicker, { props: { value, defaultOpenValue, oncalendarchange } });
+    const user = await openAt(asked ? end : start);
+    await user.click(button('Now'));
+    expect(oncalendarchange.mock.lastCall?.[0].map(full)).toEqual(ends);
+  });
+
+  it('T6, T7: Now is judged on the day it would have', async () => {
+    const disabledTime = (date: Date | null) => (date?.getFullYear() === 2020 ? { disabledHours: () => [10] } : {});
+    render(TimeRangePicker, { props: { value: [new Date(2020, 0, 10, 9), new Date(2020, 0, 10, 17)], disabledTime } });
+    await openAt();
+    expect(button('Now')).toBeDisabled();
+  });
+
   it('T4: an end keeps its date; an empty end takes the date of defaultOpenValue', async () => {
     const onchange = vi.fn();
     render(TimeRangePicker, { props: { defaultOpenValue: new Date(2020, 0, 2, 3), onchange } });

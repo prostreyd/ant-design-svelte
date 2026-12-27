@@ -15,6 +15,7 @@
   const evening = at(22, 35, 48);
   const written = (date: Date | null) => (date ? date.toTimeString().slice(0, 8) : 'none');
   const day: [Date, Date] = [at(9), at(17, 30)];
+  let sent = $state(0);
 </script>
 
 <main class="lab">
@@ -114,6 +115,22 @@
     <SpaceCompact data-testid="select-input">{@render train()}<Input aria-label="Text" value="A text" /></SpaceCompact>
     <SpaceCompact data-testid="select-empty"><Select aria-label="Empty" options={['Departure']} /><TimePicker aria-label="Time by an empty one" value={evening} /></SpaceCompact>
   </section>
+
+  <!-- Enter in a field of a form. -->
+  <form
+    data-testid="form"
+    onsubmit={(event) => {
+      event.preventDefault();
+      sent += 1;
+    }}
+  >
+    <TimePicker aria-label="Form time" />
+    <TimeRangePicker aria-label="Form times" />
+    <DatePicker aria-label="Form date" />
+    <DateRangePicker aria-label="Form dates" />
+    <button type="submit">Send</button>
+    <output data-testid="sent">{sent}</output>
+  </form>
 
   <section data-testid="clears">
     {#each ['large', 'medium', 'small'] as const as size (size)}

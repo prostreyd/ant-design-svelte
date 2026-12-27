@@ -20,7 +20,7 @@
   import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { columnPattern, givenFormats, isTimeAllowed, timeFormatOfPicker, timeOfDay, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnPattern, columnsOf, givenFormats, inColumns, isTimeAllowed, timeFormatOfPicker, timeOfDay, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import type { DateRange } from '../internal/picker-core/types.js';
   import Popup from '../internal/popup/Popup.svelte';
@@ -187,6 +187,19 @@
     return day ? atTimeOf(day, from) : from;
   }
 
+  /**
+   * "Now" for the end asked (T7). An end that has a day keeps it. An empty one takes today: a shift that began yesterday ends
+   * now; only where that would put the start on a later day than the end it takes the day of the other end.
+   */
+  function present(moment: Date): Date {
+    const end = range.active;
+    const other = range.shown[(1 - end) as End];
+    const today = startOf(moment, 'date');
+    const crossed = other && (end === 0 ? today > other : startOf(other, 'date') > today);
+    const day = range.shown[end] ?? values[end] ?? (crossed ? other : moment);
+    return atTimeOf(day, inColumns(moment, columnsOf(pattern, options)));
+  }
+
   let root: HTMLDivElement | undefined = $state();
   let panelFrame: HTMLElement | null = $state(null);
   const inputs: Array<HTMLInputElement | undefined> = $state([]);
@@ -196,8 +209,9 @@
     open: () => popupOpen,
     setOpen,
     values: () => values,
+    whole: normalize,
     off: () => off,
-    allowEmpty: () => allowEmpty,
+    allowEmpty: () => allowEmpty ?? [false, false],
     waits: () => needConfirm,
     timed: () => true,
     reversed,
@@ -328,8 +342,8 @@
       type="link"
       size="small"
       class="ads-picker-today"
-      disabled={!takes(normalize(opened), range.active)}
-      onclick={() => choose(normalize(new Date()))}>{locale.texts.now}</Button
+      disabled={!takes(present(opened), range.active)}
+      onclick={() => choose(present(new Date()))}>{locale.texts.now}</Button
     >
   {/if}
   {#if needConfirm}
@@ -392,7 +406,7 @@
 >
   <PickerLayout
     inert={!popupOpen}
-    presets={presets.map((preset) => ({
+    presets={(presets ?? []).map((preset) => ({
       label: preset.label,
       disabled: range.presetOff(presetRange(preset)),
       onpick: () => range.choosePreset(presetRange(preset))

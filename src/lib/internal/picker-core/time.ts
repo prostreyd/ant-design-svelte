@@ -50,13 +50,13 @@ export interface TimeItem {
   disabled: boolean;
 }
 
-/** The patterns of a `format` prop: an empty one is none. */
-export const givenFormats = <Format>(format: Format | Format[] | undefined): Format[] =>
-  (format === undefined ? [] : [format].flat() as Format[]).filter((entry) => entry !== '');
+/** The patterns of a `format` prop: an empty one is none, `null` is as not given. */
+export const givenFormats = <Format>(format: Format | Format[] | null | undefined): Format[] =>
+  (format === undefined || format === null ? [] : [format].flat() as Format[]).filter((entry) => entry !== '');
 
 /** The pattern of the time that is given; one that names no hour, minute or second (an empty one) counts as none. */
 export const ownTimeFormat = (options: TimeOptions): string | undefined =>
-  options.format !== undefined && columnsOf(options.format, options).some((column) => column !== 'period') ? options.format : undefined;
+  options.format && columnsOf(options.format, options).some((column) => column !== 'period') ? options.format : undefined;
 
 /** The pattern of the time: the one given, else the default of the hours and the seconds asked for. */
 export function timeFormat(options: TimeOptions): string {
@@ -161,6 +161,16 @@ export function itemsOf(
     }));
   }
   return options.hideDisabledOptions ? items.filter((item) => !item.disabled) : items;
+}
+
+/**
+ * "Now" as the columns can give it: the parts smaller than the smallest column are zero, as in a time that is typed. A pattern
+ * that names no hour, minute or second hides the whole time: it stays.
+ */
+export function inColumns(time: Date, columns: readonly TimeColumn[]): Date {
+  if (columns.includes('second')) return withTime(time, {});
+  if (columns.includes('minute')) return withTime(time, { second: 0 });
+  return withTime(time, columns.includes('hour') ? { minute: 0, second: 0 } : {});
 }
 
 /** The number of a column that the time has. */

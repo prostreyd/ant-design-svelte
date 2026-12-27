@@ -41,7 +41,7 @@
 {/snippet}
 
 <div {...rest} class={className} style={customStyle} bind:this={element}>
-  {#if prefix !== undefined}
+  {#if prefix !== undefined && prefix !== null}
     <span class={classList('ads-picker-prefix', typeof prefix === 'string' && 'ads-picker-part-text', parts?.prefix?.class)} style={styleText(parts?.prefix?.style)}
       >{@render content(prefix)}</span
     >
@@ -55,7 +55,7 @@
       tabindex={clear.tabIndex}
       onclick={clear.onclear}
     >
-      {#if clear.icon === undefined}<Icon name="clear" />{:else}{@render content(clear.icon)}{/if}
+      {#if clear.icon === undefined || clear.icon === null}<Icon name="clear" />{:else}{@render content(clear.icon)}{/if}
     </button>
   {/if}
   {#if suffix !== null}

@@ -141,6 +141,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
 - **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it; Enter takes it; leaving the field takes it
   too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
+  Enter in the field never sends the form around: it opens the panel, takes what is typed or waits, or does nothing.
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
   button does that, and leaving the panel without it changes nothing. OK takes a typed date that reads and is allowed as well
   (2026-12-02: it was off for a typed text, and only Enter took it). Tab past an end of the panel is a way of leaving too (2026-12-27: it dropped a typed date).
@@ -149,11 +150,17 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden, so the field does not change size. Below 400 px a range field has one place for it and for the suffix icon
   ([narrow-screens.md](narrow-screens.md), N6).
-- **F6.** A change of `value` from outside is shown at once; it calls nothing.
+- **F6.** A change of `value` from outside is shown at once; it calls nothing. What was chosen on the old value and not confirmed is
+  dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
+  No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
+  what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.
 - **F7.** The panel follows the field (the popup primitive): flips at the window edge, takes the other alignment or moves in
   when it would stick out at a side, and stays with a scrolling parent.
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the fields of `Input` and `Select` (one browser test compares
   them); in a `SpaceCompact` it is joined (`specs/space.md`, C10); the panel is not.
+- **F9.** `null` in `format`, `prefix`, `extraFooter`, `allowClear.clearIcon`, `showTime` and its `format`, `presets`, `separator`
+  and `allowEmpty` is as not given: such a value often comes later, with the data of the application. In `status`, `placement` and
+  `mode` it is a wrong value (a `RangeError` outside production), and `suffix={null}` hides the icon.
 
 ### The panels
 
@@ -182,7 +189,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **T3.** A time chosen before a date takes the date of `defaultOpenValue` or today; a date chosen before a time takes the
   time of `defaultOpenValue`, else the start of the day. A value with a time has no milliseconds.
 - **T4.** With a time the value waits for OK (`needConfirm` is on unless set); with `needConfirm={false}` every choice is taken
-  and the panel stays open. "Now" fills the present moment.
+  and the panel stays open. "Now" fills the present moment; the parts of the time
+  smaller than the smallest column are zero, as in a time that is typed. Without any column of a time the moment stays whole.
 - **T5.** A value or a typed text whose time is disabled is not taken; OK and "Now" are disabled for such a time. With
   `needConfirm={false}` a refused moment can be reached (a day brings the time chosen so far, a time its day): it is shown, not
   taken, and leaving the field brings the value back. In a range an end that cannot stand when the other one is done (its time,
@@ -230,7 +238,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 | Arrow Up, Left, Right | the caret | a week up, a day back, forward |
 | Home, End | the caret | the first, the last day of the week |
 | Page Up, Page Down | — | the month before, after; with Shift the year |
-| Enter | takes the typed date | chooses the cell |
+| Enter | opens the panel; takes the typed date or what waits; never sends the form around | chooses the cell |
 | Space | types | chooses the cell |
 | Escape | closes the panel and restores the text | closes, the focus returns to the input |
 | Tab | to the next element; the panel closes | through the header buttons, the grid (one stop), the footer |
@@ -357,6 +365,12 @@ is in `internal/picker-core` holds for `TimePicker` and `TimeRangePicker` too.
 - **Typed before hydration.** A text typed into the field before the scripts ran is taken as one edit, as in Input (`specs/input.md`,
   "Typed before hydration"): while the user is in the field it stays there and the panel opens; when the user has left, a valid text
   becomes the value (a range: both ends, as one change). Before, it was lost. Tests: `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts` ("a page whose scripts are still on the way").
+
+## Implementation notes (2026-12-27)
+
+Decided with TimePicker, in the code the pickers share: a value given while a choice waits (F6), Enter in a form (F2), `null` in a
+prop (F9), "Now" without the parts smaller than the columns (T4). The reasons are in `specs/time-picker.md`, the notes of that date; the
+tests are in `tests/pickerOwner.test.ts`.
 
 ## Dependencies
 

@@ -33,7 +33,7 @@
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { givenFormats, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -147,7 +147,7 @@
 
   // ---- The value and its text --------------------------------------------------------------------------------
 
-  const timed = $derived(showTime !== false && resolved.picker === 'date');
+  const timed = $derived(Boolean(showTime) && resolved.picker === 'date');
   const timeOptions = $derived<TimeOptions>(typeof showTime === 'object' ? showTime : {});
   const given = $derived(givenFormats(format));
   const timePattern = $derived(
@@ -176,6 +176,9 @@
   let hover = $state<Date | null>(null);
 
   const normalize = (date: Date) => (timed ? withTime(date, {}) : startOf(date, unit, calendar));
+
+  /** "Today", or "Now", for the moment of it (T4). */
+  const present = (moment: Date) => inColumns(moment, columnsOf(timePattern, timeOptions));
   const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
 
   /**
@@ -235,8 +238,9 @@
     open: () => popupOpen,
     setOpen,
     values: () => values,
+    whole: normalize,
     off: () => off,
-    allowEmpty: () => allowEmpty,
+    allowEmpty: () => allowEmpty ?? [false, false],
     waits: () => waits,
     timed: () => timed,
     reversed,
@@ -280,7 +284,7 @@
 
   let narrow = $state(false);
   const narrowQuery = $derived(
-    `(max-width: ${TWO_CALENDARS + (presets.length > 0 ? BESIDE.presets : 0) + (timed ? BESIDE.time : 0)}px)`
+    `(max-width: ${TWO_CALENDARS + (presets?.length > 0 ? BESIDE.presets : 0) + (timed ? BESIDE.time : 0)}px)`
   );
   $effect(() => {
     if (typeof matchMedia === 'undefined') return;
@@ -363,7 +367,7 @@
   }
 
   function chooseNow(): void {
-    const now = normalize(new Date());
+    const now = present(new Date());
     panelView.setView(now);
     range.take(now);
   }
@@ -510,7 +514,7 @@
 
 {#snippet actions()}
   {#if showPresent}
-    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(normalize(panelView.today), range.active)} onclick={chooseNow}
+    <Button type="link" size="small" class="ads-picker-today" disabled={!takes(present(panelView.today), range.active)} onclick={chooseNow}
       >{locale.texts.now}</Button
     >
   {/if}
@@ -572,7 +576,7 @@
 >
   <PickerLayout
     inert={!popupOpen}
-    presets={presets.map((preset) => ({
+    presets={(presets ?? []).map((preset) => ({
       label: preset.label,
       disabled: range.presetOff(presetRange(preset)),
       onpick: () => range.choosePreset(presetRange(preset))

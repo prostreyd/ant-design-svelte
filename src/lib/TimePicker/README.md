@@ -29,6 +29,8 @@ import 'svelte-ant-design/tokens.css';
   `defaultOpenValue`, else today.
 - `format` writes and reads the text of the field with the patterns of `dayjs` (`HH:mm:ss` by default, `h:mm:ss a` with
   `use12Hours`), or is a function; the pattern decides the columns.
+- A `value` given from outside is shown at once: a time chosen and not yet confirmed is dropped, a text that is being typed stays.
+- Enter in the field opens the panel or takes a typed time; it never sends the form around.
 - The value waits for OK (`needConfirm={false}` takes every choice). With `changeOnScroll` the number a column comes to rest on
   after a scroll is chosen.
 - `disabledTime` takes hours, minutes and seconds out; `hourStep`, `minuteStep` and `secondStep` set the distance between them.

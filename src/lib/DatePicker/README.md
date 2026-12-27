@@ -28,6 +28,8 @@ import 'svelte-ant-design/tokens.css';
 
 - Values are native `Date` objects. A week, a month, a quarter or a year is its first day.
 - `format` writes and reads the text of the field with the patterns of `dayjs` (`YYYY-MM-DD` by default), or is a function.
+- A `value` given from outside is shown at once: a date chosen and not yet confirmed is dropped, a text that is being typed stays.
+- Enter in the field opens the panel or takes a typed date; it never sends the form around.
 - With `showTime` the value waits for OK (`needConfirm={false}` takes every choice).
 - `DateRangePicker` asks for the start and then the end and calls `onchange` once; with `order` (the default) two ends chosen now
   swap when they are the wrong way round, and an end kept from before is asked again.

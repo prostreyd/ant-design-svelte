@@ -125,19 +125,26 @@ The other attributes go to the root, which is a `group`, except those named in A
   too, also with Tab past an end of the panel, unless `needConfirm`. A text that does not read, or a disabled time, is thrown away on leaving. AM and PM are read in
   any letter case. A typed text is kept when the focus goes to the columns, also in a range with `needConfirm`; the date of a
   text read by a pattern of a time alone is not used (T4). A key of an input method takes nothing, also the Enter that Safari
-  sends after the composition (`keyCode` 229).
+  sends after the composition (`keyCode` 229). Enter in the field never sends the form around: it opens the panel, takes what
+  is typed or waits, and with a text that does not read, or an open panel with nothing chosen, it does nothing.
 - **F3.** With `needConfirm` a choice waits for OK or Enter, which close the panel; leaving without them changes nothing. OK takes
   a typed time that reads and is allowed as well (it is off for a text that does not read and for a refused time; in a range
   it takes the typed end). Without `needConfirm` every choice is taken at once and the panel stays open.
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden.
-- **F6.** A change of `value` from outside is shown at once; it calls nothing.
+- **F6.** A change of `value` from outside is shown at once; it calls nothing. What was chosen on the old value and not confirmed is
+  dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
+  No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
+  what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.
 - **F7.** The panel follows the field (the popup primitive): flips, moves in at a side, stays with a scrolling parent.
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the field of `DatePicker`; in a `SpaceCompact` it is joined.
   An input has room for the longest time its first pattern writes in the language, and for 10 characters at least: with 12 hours
   the half of the day is seen. The room for what a function writes is 10 characters. The press area of the clear button is
   24px wide in every size.
+- **F9.** `null` in `format`, `prefix`, `extraFooter`, `allowClear.clearIcon`, and in a range in `presets`, `separator` and
+  `allowEmpty`, is as not given: such a value often comes later, with the data of the application. In `status` and `placement` it
+  is a wrong value (a `RangeError` outside production), and `suffix={null}` hides the icon.
 
 ### The columns
 
@@ -156,7 +163,10 @@ The other attributes go to the root, which is a `group`, except those named in A
   shown; its column marks nothing. AM or PM with no allowed hour is disabled.
 - **T6.** A disabled time is not taken by any path (a column, typing, "Now", OK, a preset); OK and "Now" are disabled for it.
   `disabledTime` gets the time shown as chosen, `null` before one is chosen.
-- **T7.** "Now" fills the present moment; with `needConfirm` it waits for OK.
+- **T7.** "Now" fills the present moment; with `needConfirm` it waits for OK. The parts smaller than the
+  smallest column are zero, as in a time that is typed (`HH:mm`: no seconds), and it is judged as it would be taken (T6). In
+  `TimePicker` the date becomes today. In a range an end that has a date keeps it, and an empty end takes today; where that would
+  put the start on a later day than the end, it takes the date of the other end.
 - **T8.** `cellRender` draws the content of a number; the option keeps its text as its name.
 - **T9.** A column scrolls by wheel and by touch before and after a choice, and a scrolling column does not scroll the page.
 - **T10.** `changeOnScroll`: when a column the user scrolled (wheel, finger, scrollbar, Page Up and Down) comes to rest for
@@ -191,7 +201,7 @@ The other attributes go to the root, which is a `group`, except those named in A
 | Arrow Up | the caret | the number before |
 | Arrow Left, Right | the caret | the column beside (mirrored in right-to-left) |
 | Home, End | the caret | the first, the last number |
-| Enter | takes the typed or waiting time | chooses the number; on the chosen one, when something waits for OK, confirms |
+| Enter | opens the panel; takes the typed or waiting time; never sends the form around | chooses the number; on the chosen one, when something waits for OK, confirms |
 | Space | types | chooses the number |
 | Escape | closes the panel and restores the text | closes, the focus returns to the input |
 | Tab | to the next element; the panel closes | through the columns (one stop each) and the footer |
@@ -317,6 +327,21 @@ shows each:
 - `aria-required` of a `Form.Item` stood on the group (A3). Pairs: a range and a required item.
 - The Enter that Safari sends after a composition took the text (F2). Values in groups: the kinds of a key press.
 - The clear button was 1px nearer to the text than the one of Input, with a press area under 24px (F8). Limits: the smallest area.
+
+What was in doubt and is decided, in the four pickers unless said otherwise (`tests/pickerOwner.test.ts`):
+
+- "Now" in a range took today's date, so a range of another day could end years before it started, and the field did not show
+  it (T7). Changes of state: every way to fill an end, with a value of another day. An empty end does not take the date of the
+  other one: a night shift that began yesterday ends today.
+- "Now" kept the seconds that `HH:mm` does not show: "Now" and then the same minute typed came out as two ends the wrong way
+  round (T7). Pairs: the columns shown, the way a time is given.
+- A value given while a choice waited was not shown, and OK put the choice on the old date (F6). Changes of state: a new value
+  in every state of the panel. Keeping the choice on the new date was tried and not taken: a button of the owner in
+  `extraFooter` would seem dead. The price: a value that changes every second leaves no time to choose with OK, and
+  an answer to `oncalendarchange` that comes later than the next choice takes that choice back. A typed text is not dropped: a
+  value that the owner sets when the panel opens came between the first key and the second.
+- Enter that opened the panel, or stood on "99", sent the form (F2). A table of decisions: the states of the field in a form.
+- `null` in a prop that is filled later threw an error (F9). Values in groups: not given, `null`, a value.
 
 ## Dependencies
 
