@@ -638,8 +638,8 @@ costs scrolling performance.
   anchor and where its own containing block starts. That offset is measured, not assumed: the rectangle of
   the panel minus the translation applied last. So it holds for a `body` that is positioned or has a margin,
   and for a `container` with a `transform`, `filter` or `contain` (the old note in "Still open").
-- **The exception.** An anchor that does not move with the page (a point anchor, or an element inside a
-  `position: fixed` ancestor) gets a `position: fixed` panel (`data-fixed`), so the panel stays with it.
+- **The exception.** An anchor that does not move with the page (a point anchor with no `owner`, see decision 15, or an
+  element inside a `position: fixed` ancestor) gets a `position: fixed` panel (`data-fixed`), so the panel stays with it.
 - **B. Cheaper placement.** The panel stays at `left: 0; top: 0` and is moved with `transform: translate()`,
   so measuring its natural size needs no write and no forced layout; nothing is written when the placement did
   not change (a change below 0.01 px is noise); the translation is rounded to a device pixel, where a layout
@@ -791,10 +791,13 @@ in Playwright (`e2e/popup.spec.ts`).
 - R3: stays attached after a page scroll, a scroll of an ancestor, a resize of the window, and a change
   of the size of the anchor and of the panel (e2e).
 - R3 (decision 13): at every `scroll` event of the page the panel is where it belongs, with no repositioning
-  step in between (e2e, three engines; it fails with a fixed panel); a fixed anchor and a point anchor keep a
-  fixed panel; a `container` that is positioned, or has a `transform`, still gets a panel next to the anchor;
+  step in between (e2e, three engines; it fails with a fixed panel); a fixed anchor and a point anchor with
+  no owner keep a fixed panel; a `container` that is positioned, or has a `transform`, still gets a panel next to the anchor;
   nothing is written when the placement did not change; a change below 0.01 px is not written.
 - R4: element anchor, point anchor, `null` anchor renders nothing.
+- R4 (decision 15): a point with an owner moves with it (a scroll of the page and of a box, a layout change), is fixed with a
+  fixed owner, keeps its place while the popup is closed; it closes once when the point leaves the window or the box, and
+  not at the edge; a parent that refuses is asked once for each time.
 - R5: `matchWidth` `true`, a number smaller and larger than the anchor, `false`; the width is a minimum.
 - R6: arrow points at the anchor on every placement, after a flip, with `pointAtCenter`.
 - R7: `open` controls; `onopenchange` is called once per change with the right `source`; no call for a
@@ -863,3 +866,23 @@ A panel that fits is not moved. `keepInWidth` is step 4 alone, at any width: the
 
 An aligned panel (`bottomRight`) is also moved along the edge into the window; before, it only flipped (R2). A panel leaves with an anchor that was scrolled out (R3). The Dropdown and the
 fields keep their own rules. `turnSide` replaces `keepInNarrowWidth` in the Popover. Tests: `tests/popupPlacement.test.ts`, `e2e/room.spec.ts`.
+
+## A point moves with its owner (decision 15, 2026-12-28)
+
+**The problem.** A point was kept in the coordinates of the window, so an open context menu stayed on the screen while the
+page scrolled its element away from under it.
+
+**Decision (maintainer, 2026-12-28).** A point given together with an `owner` belongs to the owner.
+
+- Its distance from the top left corner of the owner is taken once, when the point is given, and the place of the point is
+  counted from the owner after that. Everything of R3 and decision 13 then holds for it: a page scroll moves both in the same
+  frame, the rest is followed as for an element. The panel is fixed only when the owner is.
+- When the point leaves the visible area of the owner (the window cut by the boxes that clip it, as in K1), the popup closes
+  with `source: 'dismiss'`. This is asked for once each time the point leaves; a parent may refuse, and the panel then stays with the
+  owner.
+- A point with no owner stays on the screen, as before. An element anchor never closes a popup by leaving the view.
+
+**Not taken:** closing at the first scroll, as the context menus of the three Ant Design libraries do (measured,
+`specs/dropdown.md`, "Black-box observations"): a touch of the wheel would lose the menu, and our other panels follow their anchor. No
+source was read for this. Only the Dropdown gives a point. Tests: `tests/Popup.test.ts` ("a point with an owner") and
+`e2e/dropdown.spec.ts` ("a context menu").

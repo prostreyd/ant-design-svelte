@@ -471,15 +471,109 @@ test.describe('a context menu', () => {
     await expect(item(page, 'edit')).toBeFocused();
   });
 
-  test('stays at its place on the screen while the page scrolls', async ({ page }) => {
-    await lab(page, { tall: true });
-    await page.mouse.click(640, 140, { button: 'right' });
+  /** Right click at (40, 30) of an element. */
+  async function openIn(page: Page, target: Locator): Promise<void> {
+    const box = await rect(target);
+    await page.mouse.click(box.x + 40, box.y + 30, { button: 'right' });
     await expect(menu(page)).toBeVisible();
     await settle(page);
-    const before = await rect(menu(page));
-    await page.evaluate(() => window.scrollBy(0, 60));
+  }
+  /** The menu is 4px under the point (40, 30) of the element. */
+  async function atPoint(page: Page, target: Locator): Promise<void> {
+    const [box, list] = [await rect(target), await rect(menu(page))];
+    near(list.x, box.x + 40);
+    near(list.y, box.y + 34);
+  }
+
+  test('moves with the element when the page scrolls, with no step in between, and so does its submenu', async ({ page }) => {
+    await lab(page, { tall: true });
+    await openIn(page, area(page));
+    // By the keyboard, with the pointer away: the scroll would put another item under a pointer that rests on the menu.
+    await page.mouse.move(2, 2);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(item(page, 'share')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(submenus(page)).toBeVisible();
     await settle(page);
-    near((await rect(menu(page))).y, before.y);
+    const parts = async () => [await rect(area(page)), await rect(menu(page)), await rect(submenus(page))];
+    const before = await parts();
+    // Read in the task of the scroll: a panel that is placed again a frame later would still be at the old place.
+    const moved = await page.evaluate(() => {
+      const list = document.querySelector('.ads-dropdown ul.ads-menu-root') as HTMLElement;
+      const from = list.getBoundingClientRect().y;
+      window.scrollBy(0, 70);
+      return list.getBoundingClientRect().y - from;
+    });
+    near(moved, -70);
+    await settle(page);
+    const after = await parts();
+    for (const [index, box] of after.entries()) near(box.y - before[index].y, -70);
+    await page.evaluate(() => window.scrollBy(0, -30));
+    await settle(page);
+    await atPoint(page, area(page));
+    await expect(log(page)).toHaveText('');
+  });
+
+  test('a second right click after a scroll moves it to the new point', async ({ page }) => {
+    await lab(page, { tall: true });
+    await openIn(page, area(page));
+    await page.evaluate(() => window.scrollBy(0, 40));
+    await settle(page);
+    const box = await rect(area(page));
+    await page.mouse.click(box.x + 20, box.y + 10, { button: 'right' });
+    await settle(page);
+    near((await rect(menu(page))).x, box.x + 20);
+    near((await rect(menu(page))).y, box.y + 14);
+  });
+
+  test('moves with the element when something above it grows', async ({ page }) => {
+    await openIn(page, area(page));
+    await area(page).evaluate((element) => ((element.parentElement!.parentElement as HTMLElement).style.top = '160px'));
+    await settle(page);
+    await atPoint(page, area(page));
+  });
+
+  test('closes when the point leaves the window; the focus goes back and the page does not jump', async ({ page }) => {
+    await lab(page, { tall: true });
+    await openIn(page, area(page));
+    // The point is 130px from the top: at 120 it is still seen, and so is the menu.
+    await page.evaluate(() => window.scrollTo(0, 120));
+    await settle(page);
+    await expect(menu(page)).toBeVisible();
+    // The area is still partly in view, the point is not.
+    await page.evaluate(() => window.scrollTo(0, 150));
+    await expect(panels(page)).toHaveCount(0);
+    await expect(area(page)).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(150);
+    // Coming back does not open it again, and a new right click does.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await settle(page);
+    await expect(panels(page)).toHaveCount(0);
+    await openIn(page, area(page));
+    await atPoint(page, area(page));
+  });
+
+  test('in a box that scrolls it moves with the element, and closes when the point is scrolled out of the box', async ({ page }) => {
+    // Room for the menu under the box, so that it does not open upwards.
+    await page.setViewportSize({ width: 1000, height: 1200 });
+    await lab(page, { areas: true });
+    const target = page.locator('#in-box');
+    await openIn(page, target);
+    await page.locator('#box').evaluate((box) => (box.scrollTop = 50));
+    await settle(page);
+    await atPoint(page, target);
+    await page.locator('#box').evaluate((box) => (box.scrollTop = 110));
+    await expect(panels(page)).toHaveCount(0);
+  });
+
+  test('on a fixed element it stays on the screen with it', async ({ page }) => {
+    await lab(page, { areas: true, tall: true });
+    const target = page.locator('#fixed');
+    await openIn(page, target);
+    await page.evaluate(() => window.scrollBy(0, 300));
+    await settle(page);
+    await atPoint(page, target);
   });
 });
 

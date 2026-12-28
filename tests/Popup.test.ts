@@ -827,9 +827,82 @@ describe('Popup: in the space of its anchor (R3, decision 13)', () => {
     expect(placed(panelOf())).toEqual({ left: 370, top: 294 });
   });
 
-  it('a point anchor stays on the screen, so its panel is fixed', async () => {
+  it('a point anchor of nothing stays on the screen, so its panel is fixed', async () => {
     await mountOpen({ point: { x: 120, y: 80 } });
     expect(panelOf()).toHaveAttribute('data-fixed');
+  });
+
+  describe('a point with an owner (decision 15)', () => {
+    /** An owner with the rectangle `anchorRect`: 100 by 40 at (400, 300). */
+    const ownerElement = () => {
+      const element = document.createElement('div');
+      element.dataset.testid = 'anchor';
+      document.body.append(element);
+      return element;
+    };
+    const point = { x: 420, y: 310 };
+
+    it('moves with the owner, on a panel that is not fixed', async () => {
+      await mountOpen({ point, owner: ownerElement() });
+      expect(panelOf()).not.toHaveAttribute('data-fixed');
+      expect(placed(panelOf())).toEqual({ left: 420, top: 314 });
+      anchorRect = { ...anchorRect, left: 390, top: 230 };
+      await waitFor(() => expect(placed(panelOf())).toEqual({ left: 410, top: 244 }));
+    });
+
+    it('is fixed when the owner is in a fixed element', async () => {
+      const owner = ownerElement();
+      owner.style.position = 'fixed';
+      await mountOpen({ point, owner });
+      expect(panelOf()).toHaveAttribute('data-fixed');
+    });
+
+    it('keeps its place on the owner when the owner moves before the parent opens the panel', async () => {
+      await mountOpen({ open: false, point, owner: ownerElement() });
+      anchorRect = { ...anchorRect, top: 200 };
+      await toggle();
+      expect(placed(panelOf())).toEqual({ left: 420, top: 214 });
+    });
+
+    it.each([
+      ['above', { top: -12 }, { top: -9 }],
+      ['below', { top: 792 }, { top: 789 }],
+      ['at the left', { left: -22 }, { left: -19 }],
+      ['at the right', { left: 982 }, { left: 979 }]
+    ])('closes once when the point leaves the window %s, and not at the edge itself', async (_, outside, inside) => {
+      const onopenchange = vi.fn();
+      const start = anchorRect;
+      await mountOpen({ point, owner: ownerElement(), onopenchange });
+      anchorRect = { ...start, ...inside };
+      await frames();
+      await frames();
+      expect(parentOpen()).toBe('true');
+      anchorRect = { ...start, ...outside };
+      await waitFor(() => expect(parentOpen()).toBe('false'));
+      await frames();
+      expect(onopenchange.mock.calls).toEqual([[false, { source: 'dismiss' }]]);
+    });
+
+    it('a parent that refuses is asked once for each time the point leaves', async () => {
+      const onopenchange = vi.fn();
+      const start = anchorRect;
+      await mountOpen({ point, owner: ownerElement(), onopenchange, mode: 'veto' });
+      for (const [top, calls] of [[-100, 1], [-120, 1], [start.top, 1], [-100, 2]]) {
+        anchorRect = { ...start, top };
+        await frames();
+        await frames();
+        expect(onopenchange).toHaveBeenCalledTimes(calls);
+      }
+      expect(panelOf()!.hidden).toBe(false);
+    });
+
+    it('an element anchor that leaves the window keeps its panel open', async () => {
+      await mountOpen();
+      anchorRect = { ...anchorRect, top: -500 };
+      await frames();
+      await frames();
+      expect(parentOpen()).toBe('true');
+    });
   });
 
   it('an anchor in the flow of the page scrolls with it, so its panel is not fixed', async () => {

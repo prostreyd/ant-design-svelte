@@ -16,6 +16,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ### Fixed
 
+- `Dropdown`: a context menu moves with its element when the page, or a box around the element, scrolls. It stayed at its place on the screen. It closes when
+  the point of the click goes out of view.
 - Documentation site: the key `/`, which goes to the search, works in a Cyrillic layout too. In the editor of the playground it no longer takes the
   focus out of the code.
 

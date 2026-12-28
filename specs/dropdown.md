@@ -125,8 +125,13 @@ Methods: none.
   item.
 - **Empty menu.** No `menu`, or an object with no items and no markup children, and no `popupRender`: nothing opens and
   the trigger carries no menu attributes (React 5.14.1). A snippet is not looked into: it opens.
-- **Context menu.** The panel is placed at the point by `placement` and stays at that point of the screen when the page
-  scrolls (the primitive). An iPad or iPhone sends no `contextmenu` event on a long press (React 36864), so it does not
+- **Context menu.** The panel is placed at the point by `placement`. The point belongs to the trigger: the panel moves with
+  the trigger when the page or a box around it scrolls, or when the layout moves it, and it stays on the screen only with
+  a trigger that is `position: fixed`. When the point itself is scrolled out of the window, or out of a box that clips the
+  trigger, the menu closes (`source: 'trigger'`); the focus goes back to the trigger and the page does not jump to it. A
+  menu opened by the keyboard stands at the element and, like every panel there, leaves with it and stays open. Decided by
+  the maintainer on 2026-12-28 instead of the first half of P9; Ant Design closes the menu on any scroll (see "Black-box
+  observations"). Content that scrolls inside the trigger does not move the menu. An iPad or iPhone sends no `contextmenu` event on a long press (React 36864), so it does not
   open there: a known limit, named on the page and in the README (P9).
 - **Size and place.** The panel is at least as wide as the trigger and grows with its content up to the window; long
   labels are cut with an ellipsis. With `autoAdjustOverflow` it flips to the other side, takes the other alignment when
@@ -314,6 +319,7 @@ Chromium 158, Playwright. "Tabindex added" means the probe made a demo trigger f
 | Selectable menu | `menuitem` without `aria-checked`; selected text `#1677ff` on `#e6f4ff` | not measured | not measured |
 | Submenu (focus put into the menu by script) | `aria-haspopup`, `aria-expanded`; `ArrowRight` opens and focuses its first item; `Escape` closes it, a second one closes the Dropdown and the focus falls to the page | not measured | not measured |
 | Page scroll while open | the panel moves with the page | not measured | not measured |
+| Page scroll of 70px and 600px with a context menu open (2026-12-28, Chromium, the wheel and a script) | moves with the page while it fades: closed within a second | the same | stays on the screen while it fades: closed within a second |
 
 ## Dependencies
 
@@ -380,7 +386,8 @@ context menu counts as inside).
 - **P6** Delays 0.15 s and 0.1 s (as measured).
 - **P7** The pointer leaving does not close a panel the user entered with the keyboard.
 - **P8** An empty menu opens nothing.
-- **P9** A context menu stays at its screen point; no long press on iPad and iPhone in v1.0.
+- **P9** ~~A context menu stays at its screen point~~ (replaced on 2026-12-28: it moves with the trigger and closes when
+  the point is out of view, see "Behavior"); no long press on iPad and iPhone in v1.0.
 - **P10** The focus is back on the trigger before the item's callback runs.
 - **P11** `Tab` walks through the extra controls of `popupRender` before it closes.
 - **P12** A trigger that cannot take focus gets a development warning, not a `tabindex`.

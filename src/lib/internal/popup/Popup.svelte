@@ -28,7 +28,7 @@
   type PopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'id' | 'onmousedown'> & {
     /** Whether the panel is shown. Use `bind:open` for two-way use. */
     open?: boolean;
-    /** What the panel is placed next to: an element, a point in viewport coordinates, or `null` (renders nothing). */
+    /** What the panel is placed next to: an element, a point in viewport coordinates (it moves with the `owner`), or `null` (renders nothing). */
     anchor?: PopupAnchor;
     /** Preferred placement. Mirrored in right-to-left layouts, flipped at the edge of the screen or of a box that clips the panel. */
     placement?: PopupPlacement;
@@ -66,7 +66,7 @@
     turnSide?: boolean;
     /**
      * An element the panel belongs to that is not its anchor (the trigger of a panel placed at a point or at another
-     * element): a press on it is not outside. Without an anchor, a popup that holds it is the parent of this one.
+     * element): a press on it is not outside, and a point moves with it. Without an anchor, a popup that holds it is the parent of this one.
      */
     owner?: HTMLElement | null;
     /** Mount the panel (hidden) before the first opening instead of at it (Menu `forceSubMenuRender`). Not on the server. */
@@ -155,6 +155,26 @@
   /** What has to be drawn for the panel to be: the anchor, or for a point the element the popup belongs to. */
   const standsOn = $derived(anchorElement ?? owner);
 
+  /**
+   * Where the point is from the corner of the owner: the point belongs to it and moves with it (specs/popup.md, decision 15).
+   * `null` for an element, and for a point with no owner, which stays on the screen. Taken when the point is given, before
+   * anything can scroll, and not when the panel is placed: the parent may open it later.
+   */
+  let held = $state.raw<PopupPoint | null>(null);
+  $effect.pre(() => {
+    const point = isPopupElement(anchor) ? null : anchor;
+    const element = untrack(() => owner);
+    if (!point || !element) {
+      held = null;
+      return;
+    }
+    const { x, y } = point;
+    const from = element.getBoundingClientRect();
+    held = { x: x - from.left, y: y - from.top };
+  });
+  /** The point went out of view and the close was asked for: once, the parent may refuse it. */
+  let left = false;
+
   let leaveCleanup: (() => void) | null = null;
   let lastPlacement: PopupPlacement | null = null;
   // The translation of the last placement: exactly as computed, and as written (rounded to a device pixel). The
@@ -215,6 +235,7 @@
     untrack(() => {
       if (wantOpen) {
         cancelLeave();
+        if (!shown) left = false;
         mounted = true;
         shown = true;
       } else if (shown) {
@@ -275,7 +296,19 @@
     }
     // The panel exists only for a non-null anchor, so what is left is a point.
     const point = anchor as PopupPoint;
-    return { left: point.x, top: point.y, width: 0, height: 0 };
+    if (!held || !owner) return { left: point.x, top: point.y, width: 0, height: 0 };
+    const from = owner.getBoundingClientRect();
+    return { left: from.left + held.x, top: from.top + held.y, width: 0, height: 0 };
+  }
+
+  /** Whether the point was scrolled out of the window, or out of a box that clips its owner. */
+  function pointOutOfView(): boolean {
+    const { clientWidth: width, clientHeight: height } = document.documentElement;
+    // A page that is not laid out (a test without a browser) has no view to be out of.
+    if (!held || !owner || width === 0 || height === 0) return false;
+    const { area } = visibleArea(owner, { width, height });
+    const at = measureAnchor();
+    return at.left < area.left - 1 || at.left > area.right + 1 || at.top < area.top - 1 || at.top > area.bottom + 1;
   }
 
   /**
@@ -296,12 +329,12 @@
     if (element.dataset[name] !== value) element.dataset[name] = value;
   }
 
-  /** The anchor stays where it is on the screen when the page scrolls: it is a point, or inside a fixed element. */
+  /** The anchor stays where it is on the screen when the page scrolls: it is inside a fixed element, or a point of nothing. */
   function anchoredToViewport(): boolean {
-    for (let node: Element | null = anchorElement; node; node = node.parentElement) {
+    for (let node: Element | null = standsOn; node; node = node.parentElement) {
       if (getComputedStyle(node).position === 'fixed') return true;
     }
-    return anchorElement === null;
+    return standsOn === null;
   }
 
   /** The height of the arrow in px, for the placement (the shape in the css is a little lower: its tip is rounded). */
@@ -362,6 +395,17 @@
     // A panel that sticks out can give its box a scrollbar, or take one away. That is seen now and not one frame later.
     const after = measureArea(element) as VisibleArea;
     if (!sameArea(clip.area, after.area)) place(element, frameElement, after);
+  }
+
+  /** Places the panel again after a movement. A point that went out of view closes it: there is nothing left to stand at. */
+  function follow(): void {
+    const out = open && !away && pointOutOfView();
+    if (out && !left) {
+      left = true;
+      open = false;
+      onopenchange?.(false, { source: 'dismiss' });
+    } else if (!out && open) left = false;
+    update();
   }
 
   /** Places the panel in what is seen of its box, or in the window. */
@@ -477,7 +521,7 @@
       if (scheduled) return;
       scheduled = requestAnimationFrame(() => {
         scheduled = 0;
-        untrack(update);
+        untrack(follow);
       });
     };
     window.addEventListener('resize', schedule);
@@ -502,7 +546,7 @@
       // A point stays where it is when its element stops being drawn, so that is asked about by itself.
       if (same && undrawn() === away) return;
       last = box;
-      untrack(update);
+      untrack(follow);
     };
     watching = requestAnimationFrame(watch);
     return () => {
@@ -571,7 +615,7 @@
     box-sizing: border-box;
   }
 
-  /* An anchor that stays on the screen (a point, or inside a fixed element) gets a panel that stays too. */
+  /* An anchor that stays on the screen (inside a fixed element, or a point with no owner) gets a panel that stays too. */
   .ads-popup[data-fixed] {
     position: fixed;
   }

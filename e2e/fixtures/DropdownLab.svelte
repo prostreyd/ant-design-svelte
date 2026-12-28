@@ -34,7 +34,9 @@
     /** Without the button after the trigger, so that the trigger can stand at the right edge of the window. */
     alone: false,
     /** The space above the page content, so that the page can scroll. */
-    tall: false
+    tall: false,
+    /** Areas with a context menu in a box that scrolls and in a fixed element. */
+    areas: false
   });
   let log = $state<string[]>([]);
   let modalOpen = $state(false);
@@ -130,6 +132,19 @@
     </Dropdown>
     <Button id="in-modal" onclick={() => (insideOpen = true)}>Dialog with a menu</Button>
   </div>
+
+  {#if state.areas}
+    <div id="box" style="position: absolute; left: 100px; top: 480px; width: 300px; height: 200px; overflow: auto">
+      <div style="height: 900px; padding-top: 60px">
+        <Dropdown menu={{ 'aria-label': 'Box actions', items, onclick }} trigger="contextMenu">
+          <div id="in-box" style="height: 120px; border: 1px dashed gray">In a box that scrolls</div>
+        </Dropdown>
+      </div>
+    </div>
+    <Dropdown menu={{ 'aria-label': 'Fixed actions', items, onclick }} trigger="contextMenu">
+      <div id="fixed" style="position: fixed; left: 420px; top: 20px; width: 160px; height: 60px; border: 1px dashed gray">Fixed</div>
+    </Dropdown>
+  {/if}
 
   <Modal bind:open={modalOpen} title="Opened from a menu">
     <p>Content</p>

@@ -21,7 +21,7 @@ export const POPUP_PLACEMENTS = [
 
 export type PopupPlacement = (typeof POPUP_PLACEMENTS)[number];
 
-/** A point in viewport coordinates, used as an anchor (the context menu opens at the pointer). */
+/** A point in viewport coordinates, used as an anchor (the context menu opens at the pointer). With an `owner` it then moves with it. */
 export type PopupPoint = { x: number; y: number };
 
 /** What the panel is placed next to: an element, a point, or nothing (then nothing is rendered). */
