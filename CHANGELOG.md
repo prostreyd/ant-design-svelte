@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.8] - 2026-12-29
+
 ### Documentation
 
 - Open the playground from the main navigation or any example. The editor keeps separate drafts in the current tab, supports additional
