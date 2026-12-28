@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.7] - 2026-12-28
+
 ### Fixed
 
 - `Dropdown`, `Select`, `DatePicker`, `Tooltip` and everything else that opens a panel: in a sticky header the panel no longer jumps off its button for a
