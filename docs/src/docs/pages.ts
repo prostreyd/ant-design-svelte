@@ -68,7 +68,7 @@ export const componentPages: PageDef[] = [
   { path: '/components/typography/', section: 'components', title: 'typ.title', description: 'seo.typography' }
 ];
 
-/** The playground: the code of one example in an editor, run beside it. Not in the menus or the search: an example links to it. */
+/** The playground: the code of one example in an editor, run beside it. Linked from the header and from every example. */
 export const playgroundPage: PageDef = { path: '/playground/', section: 'home', title: 'pl.title', description: 'seo.playground' };
 
 export const allPages: PageDef[] = [homePage, ...docsPages, ...componentPages, playgroundPage];

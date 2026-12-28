@@ -5,11 +5,40 @@ import { join } from 'node:path';
 import { compile } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
 import { APP, STYLE_PREFIX, compileFiles } from '../../docs/src/docs/playground/compile-files';
-import { exampleIds, loadExample } from '../../docs/src/docs/playground/sources';
+import { renameFile } from '../../docs/src/docs/playground/rename';
+import { exampleIds, importHint, loadExample } from '../../docs/src/docs/playground/sources';
 import { playgroundModules } from '../../docs/scripts/playground-modules.mjs';
 
 const lib = join(import.meta.dirname, '..', '..', 'src', 'lib');
 const modules = playgroundModules(lib) as Record<string, [string, string]>;
+
+describe('renaming a playground file', () => {
+  it('updates static, re-exported and dynamic paths while preserving aliases and unrelated text', () => {
+    const file = `<script module>
+  export { default as Clock } from './time.part.svelte';
+</script>
+<script lang="ts">
+  import Timer from "./time.part.svelte";
+  // import Invalid from './time.part.svelte';
+  const display: string = "./time.part.svelte";
+  const load = () => import('./time.part.svelte');
+</script>
+<Timer />`;
+    const files = { [APP]: file, 'time.part.svelte': '', 'Last.svelte': '<p>Last</p>' };
+    const result = renameFile({ files, from: 'time.part.svelte', to: 'Clock.svelte' });
+    expect(Object.keys(result)).toEqual([APP, 'Clock.svelte', 'Last.svelte']);
+    expect(result['Clock.svelte']).toBe('');
+    expect(result[APP]).toBe(file.replace('Clock } from \'./time.part', 'Clock } from \'./Clock')
+      .replace('Timer from "./time.part', 'Timer from "./Clock').replace("import('./time.part", "import('./Clock"));
+    expect(files[APP]).toBe(file);
+  });
+
+  it('keeps unfinished code intact when the compiler cannot parse it', () => {
+    const source = "<script>import Child from './Child.svelte'; let x = </script>";
+    const files = { [APP]: source, 'Child.svelte': 'hello' };
+    expect(renameFile({ files, from: 'Child.svelte', to: 'New.svelte' })).toEqual({ [APP]: source, 'New.svelte': 'hello' });
+  });
+});
 
 describe('compileFiles', () => {
   it('compiles the example and its parts into client modules of the site options', () => {
@@ -66,6 +95,28 @@ describe('the examples of the site in the playground', () => {
     expect((await loadExample('button/block'))!.column).toBe(true);
     const icon = await loadExample('icon/component');
     expect(Object.keys(icon!.files)).toEqual([APP, 'panda-svg.part.svelte']);
+  });
+
+  it.each(['pulse', 'stack', 'focus'])('opens %s with two local components', async (name) => {
+    const starter = await loadExample('starter/' + name);
+    expect(starter?.id).toBe('starter/' + name);
+    expect(Object.keys(starter!.files)).toEqual([APP, 'nested.svelte', 'my-component.svelte']);
+    expect(starter?.files[APP]).toContain('<Card ');
+    for (const source of Object.values(starter!.files)) {
+      expect(source).toContain("from 'svelte-ant-design'");
+    }
+    expect(starter?.files[APP]).toContain("import Nested from './nested.svelte'");
+    expect(starter?.files[APP]).toContain('<Nested');
+    expect(starter?.files[APP]).toContain("import MyComponent from './my-component.svelte'");
+    expect(starter?.files[APP]).toContain('<MyComponent');
+    expect(compileFiles(compile, { id: 1, files: starter!.files }).ok).toBe(true);
+  });
+
+  it('keeps the actual file name in default import hints', () => {
+    const files = { [APP]: "import { Nested } from './nested.svelte'", 'nested.svelte': '<p>Child</p>' };
+    expect(importHint("Missing export 'Nested'", files)).toBe("import Nested from './nested.svelte';");
+    expect(importHint("Missing export 'Other'", files)).toBeUndefined();
+    expect(importHint("Missing export 'Nested'", { [APP]: files[APP] })).toBeUndefined();
   });
 
   it('finds nothing for an id that is not an example', async () => {

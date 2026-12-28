@@ -21,14 +21,16 @@
 
   let host: HTMLDivElement;
   let view: import('@codemirror/view').EditorView | undefined;
+  let externalEdit: import('@codemirror/state').Annotation<string>;
   let ready = $state(false);
 
   onMount(() => {
     let destroyed = false;
     (async () => {
-      const [{ basicSetup }, { EditorView }, { EditorState }, { html }, { HighlightStyle, syntaxHighlighting }, { tags }, { assist }] =
+      const [{ basicSetup }, { isolateHistory }, { EditorView }, { EditorState }, { html }, { HighlightStyle, syntaxHighlighting }, { tags }, { assist }] =
         await Promise.all([
           import('codemirror'),
+          import('@codemirror/commands'),
           import('@codemirror/view'),
           import('@codemirror/state'),
           import('@codemirror/lang-html'),
@@ -37,6 +39,8 @@
           import('./assist')
         ]);
       if (destroyed) return;
+      // A format or reset is one undo step even when typing immediately before or after it.
+      externalEdit = isolateHistory.of('full');
       const colors = HighlightStyle.define([
         { tag: [tags.tagName, tags.angleBracket], class: 'hl-tag' },
         { tag: [tags.attributeName, tags.propertyName], class: 'hl-attr' },
@@ -51,7 +55,8 @@
           doc: value,
           extensions: [
             basicSetup,
-            html({ autoCloseTags: true }),
+            // A self-closing Svelte component must not consume the closing tag of its parent.
+            html({ autoCloseTags: true, selfClosingTags: true }),
             syntaxHighlighting(colors),
             assist(assistOptions),
             // tabindex: the text field is focusable anyway (contenteditable); saying it lets checkers see the scrolled box has a way in.
@@ -74,7 +79,7 @@
   $effect(() => {
     const next = value;
     if (view && view.state.doc.toString() !== next) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next }, annotations: externalEdit });
     }
   });
 </script>

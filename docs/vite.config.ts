@@ -13,6 +13,8 @@ const base = process.env.BASE_PATH ?? '';
 const origin = process.env.SITE_ORIGIN ?? 'https://prostreyd.github.io';
 
 export default defineConfig({
+  // The compiler worker loads the formatter as a separate chunk on the first request.
+  worker: { format: 'es' },
   define: {
     __SITE_BASE__: JSON.stringify(base),
     __SITE_ORIGIN__: JSON.stringify(origin)
@@ -30,6 +32,16 @@ export default defineConfig({
   },
   server: { fs: { allow: ['..'] } },
   plugins: [
+    {
+      name: 'playground-modules',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const path = req.url?.split('?')[0];
+          if (path?.startsWith(base + '/playground/') && /\.(js|css)$/.test(path)) res.setHeader('Access-Control-Allow-Origin', '*');
+          next();
+        });
+      }
+    },
     // The static document and the catalogue fragment both include escaped demo sources.
     // Keep the ordinary ?raw import as a lazy fallback for sidebar navigation. Playground
     // imports bypass this hook because they always need the original individual files.

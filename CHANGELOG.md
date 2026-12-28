@@ -9,6 +9,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- Open the playground from the main navigation or any example. The editor keeps separate drafts in the current tab, supports additional
+  Svelte files, ZIP downloads, console output, manual runs and a resizable preview with device presets and rotation.
+  Share copies a link to an editable snapshot of all files. Opening the link keeps the current tab's regular draft intact.
+  The editor uses the library controls for actions, dialogs, resolution and zoom. The link to the original example replaces
+  the breadcrumb trail. The initial Focus timer demonstrates two local imports. The preview uses light gray in light mode
+  and charcoal in dark mode. At a fixed resolution the device sits on the opposite color.
+  Closing tags retain their highlighting after self-closing Svelte components.
+  On narrow screens, open the playground from the main menu. The library tabs switch between files, code, result and
+  console. Choose or add a file in Files and copy the active file beside Editor help. A brief message confirms
+  the copy or reports a clipboard error. Use the left-align icon beside Copy to format the active Svelte file with Prettier.
+  Right-click files or tabs to rename or delete components. Renaming updates local imports in valid files.
+  The Files pane keeps names on one line and shows the full name on hover when space runs out.
+  Deletion requires confirmation, including from the × button. The editor protects `App.svelte`.
+  The formatter loads on demand and runs in the browser. The toolbar shows the active file, a save indicator and a link
+  back to the component when applicable. Reloading restores the current project. A new session starts with the original files.
+
 ## [0.36.7] - 2026-12-28
 
 ### Fixed

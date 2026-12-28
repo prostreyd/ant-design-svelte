@@ -31,6 +31,45 @@ The tests in `../tests/docs/` keep the content honest: the API table must match 
 match `tokens.css`, every example must render, all texts must exist in three languages, and every route must be in the
 registry.
 
+## Playground
+
+The Playground link between Components and Changelog opens `/playground/` in the current language.
+At 960 px and below, open the main menu to find the link. The editor opens without breadcrumbs.
+The toolbar shows the active file and a green check mark when the draft is saved in this tab. When editing a component
+example, use the arrow next to the component name to return to the example in its guide.
+On the first visit, the Focus timer opens with `App.svelte`, `nested.svelte` and `my-component.svelte`.
+Open `/playground/?example=starter/focus` to return to it. At every resolution the preview background follows the
+preview theme, with light gray (`#f2f3f5`) in light mode and charcoal (`#24272d`) in dark mode.
+With a fixed resolution, the area around the device uses the opposite color.
+The editor keeps drafts, the active file and preview settings for each example in `sessionStorage`. Reloading or returning
+to the playground in the same tab restores the last project. A fresh tab starts with Focus. A link with
+`?example=component/slug` opens the requested example, using only a draft from that tab. The editor shows a warning if
+storage is unavailable. Download a ZIP before closing the tab to keep the sources. Reset restores the original example
+after confirmation.
+
+Share copies a link containing a compressed snapshot of every file and the active file name. The browser stores the
+snapshot in the URL fragment. Anyone with the link can read and edit a copy, so leave secrets out of the code.
+Edits to a shared copy survive a reload in the same tab and keep the original link and your regular draft unchanged.
+Share again to send an updated copy. Use the public site to share with others, since localhost links point to the
+recipient's own computer. For projects over 100 files, 512 KiB of snapshot data or 16,384 URL characters, use ZIP.
+
+The New file dialog shows the import and markup for the name you enter. For example, write
+`import Greeting from './Greeting.svelte';` inside the script, then use `<Greeting />` in the markup.
+Right-click a file or its tab to rename or delete it. On a phone, use the actions menu in Files.
+Renaming updates local imports in files that parse successfully and preserves component aliases.
+The × button also asks for confirmation before deleting a file. Remove references to deleted files in your code.
+The entry point `App.svelte` cannot be renamed or deleted.
+The playground supports flat Svelte files and the modules in `scripts/playground-modules.mjs`.
+The editor compiles in a worker. A sandboxed iframe runs the compiled code and reports errors and console output.
+When serving the build outside GitHub Pages, allow cross-origin reads of the public playground JavaScript modules
+for the sandbox. The development and local build servers configure this for the playground.
+
+Preview presets change the actual iframe viewport. Fit and zoom scale that viewport on the page.
+On small screens use the Files, Code, Result and Console tabs. Select or add a file in Files to open it in Code.
+Copy the current file with the button to the right of Editor help. A message shows whether the copy succeeded.
+Format code runs Prettier on the active Svelte file in the browser. The compiler worker loads Prettier and its
+Svelte plugin on first use. Undo restores the previous formatting in one step.
+
 ## Adding a component page
 
 1. Write the data (`src/docs/data/<component>.ts`: demos, API rows, token rows) and one example file per demo in

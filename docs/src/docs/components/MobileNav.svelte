@@ -10,7 +10,7 @@
   const t = useT();
   let open = $state(false);
   const current = $derived(currentPath());
-  const section = $derived(sectionOf(current));
+  const section = $derived(current === '/playground/' ? 'playground' : sectionOf(current));
 
   afterNavigate(() => (open = false));
 </script>

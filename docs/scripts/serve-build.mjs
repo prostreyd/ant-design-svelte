@@ -29,6 +29,8 @@ const types = {
 };
 
 const send = (res, file, status = 200) => {
+  // Only the public playground modules are imported from the opaque-origin preview.
+  if (file.startsWith(join(root, 'playground') + sep) && ['.js', '.css'].includes(extname(file))) res.setHeader('Access-Control-Allow-Origin', '*');
   res.writeHead(status, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' });
   res.end(readFileSync(file));
 };

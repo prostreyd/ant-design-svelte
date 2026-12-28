@@ -13,6 +13,7 @@
   let active = $state(false);
   let root: HTMLElement | undefined = $state();
   let input: HTMLInputElement | undefined = $state();
+  let fieldWidth = $state(0);
 
   interface Entry {
     page: PageDef;
@@ -80,14 +81,14 @@
 <svelte:window onkeydown={onWindowKeydown} onpointerdowncapture={onWindowPointerdown} />
 
 <div bind:this={root} class="search" role="search" onfocusin={() => (active = true)} onfocusout={onFocusout}>
-  <label class="search-box">
+  <label class="search-box" bind:clientWidth={fieldWidth}>
     <Icon name="search" />
     <span class="sr-only">{t('search.label')}</span>
     <input
       bind:this={input}
       bind:value={query}
       type="search"
-      placeholder={t('search.ph')}
+      placeholder={t(fieldWidth && fieldWidth < 245 ? 'search.short' : 'search.ph')}
       autocomplete="off"
       oninput={() => (active = true)}
       onkeydown={onInputKeydown}

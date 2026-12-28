@@ -21,12 +21,13 @@ const changelog = (t: Translate): MenuItemType => ({
   class: 'nav-ver'
 });
 
-/** The four sections of the site, for the phone menu: the header shows no logo there, so home comes first. */
+/** The phone menu: the header shows no logo there, so home comes first. */
 export function sectionItems(t: Translate): MenuItems {
   return [
     { key: 'home', label: t('nav.home'), href: localHref('/') },
     { key: 'docs', label: t('nav.docs'), href: localHref('/docs/') },
     { key: 'components', label: t('nav.components'), href: localHref('/components/') },
+    { key: 'playground', label: t('pl.title'), href: localHref('/playground/') },
     { ...changelog(t), label: t('nav.changelog') }
   ];
 }

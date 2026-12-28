@@ -50,14 +50,16 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 /* ---- header ---- */
 /* An ordinary block: it scrolls away with the page. It is positioned only so that what hangs from it (the menu of the burger, the search results, the language menu) is drawn over the page. */
 .hdr { position: relative; z-index: 60; background: var(--ads-color-bg-container); border-bottom: 1px solid var(--s-border); }
-.hdr-in { max-width: 1520px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 20px; }
+.hdr-in { max-width: 1520px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: clamp(14px, 1.75vw, 30px); }
 .logo { flex: none; display: flex; align-items: center; gap: 10px; color: var(--ads-color-text); font-weight: 650; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
 .logo:hover { color: var(--ads-color-text); }
 .logo svg { width: 34px; height: 34px; }
-/* The logo in the header: larger on a wide screen; gone with the burger (max-width: 960px), whose menu links home. */
-@media (min-width: 1100px) { .hdr .logo svg { width: 42px; height: 42px; } }
-.search { position: relative; flex: 0 1 300px; min-width: 120px; }
-.search-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 11px; border: 1px solid var(--ads-color-border); border-radius: 8px; background: var(--s-soft); color: var(--ads-color-text-secondary); }
+.hdr .brand { flex: none; display: flex; align-items: center; gap: 7px; }
+.hdr .logo { gap: 7px; font-size: 16px; letter-spacing: -.35px; }
+.hdr .logo svg { width: 36px; height: 36px; }
+.hdr .version { font-size: 12px; color: var(--ads-color-text-secondary); }
+.hdr .search { position: relative; flex: 1; min-width: 0; max-width: 310px; }
+.search-box { display: flex; align-items: center; gap: 8px; height: 35px; padding: 0 8px 0 11px; border: 1px solid var(--s-border); border-radius: 9px; background: var(--s-soft); color: var(--ads-color-text-secondary); }
 .search-box:focus-within { border-color: var(--ads-color-primary); box-shadow: 0 0 0 3px var(--s-glow); }
 .search input { flex: 1; width: 100%; min-width: 0; border: 0; background: none; outline: 0; color: var(--ads-color-text); }
 .sres { position: absolute; top: 40px; left: 0; right: 0; max-height: 360px; overflow: auto; background: var(--ads-color-bg-container); border: 1px solid var(--ads-color-border); border-radius: 10px; box-shadow: var(--s-shadow); padding: 6px; }
@@ -67,18 +69,18 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .sres small { color: var(--ads-color-text-secondary); }
 .sres .none { padding: 10px; color: var(--ads-color-text-secondary); }
 kbd { font-size: 11px; line-height: 18px; padding: 0 6px; border: 1px solid var(--ads-color-border); border-bottom-width: 2px; border-radius: 5px; color: var(--ads-color-text-secondary); background: var(--ads-color-bg-container); }
-.nav { flex: none; margin-left: auto; display: flex; }
-.nav a { position: relative; height: 64px; padding: 0 16px; display: flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--ads-color-text); }
-.nav a:hover { color: var(--s-link); }
-.nav a.active { color: var(--s-link); }
-.nav a.active::after { content: ''; position: absolute; left: 12px; right: 12px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--s-link); }
-.hdr-act { flex: none; display: flex; align-items: center; gap: 6px; }
-.chip { height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ads-color-border); border-radius: 8px; background: transparent; color: var(--ads-color-text); cursor: pointer; white-space: nowrap; }
-.chip:hover { border-color: var(--s-link-hover); color: var(--s-link); }
+.nav { flex: none; margin-left: auto; display: flex; gap: clamp(16px, 1.85vw, 32px); }
+.nav a { position: relative; height: 64px; display: flex; align-items: center; white-space: nowrap; color: var(--ads-color-text); font-weight: 500; }
+.nav a:hover, .nav a.active { color: var(--s-link); }
+.nav a.active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--s-link); }
+.hdr-act { flex: none; display: flex; align-items: center; gap: 5px; }
+.hdr-act::before { content: ''; height: 20px; border-left: 1px solid var(--s-border); margin-right: 10px; }
+.hdr .chip, .star { height: 34px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 8px; background: transparent; color: var(--ads-color-text); cursor: pointer; }
+.hdr .chip:hover, .star:hover { background: var(--s-soft); color: var(--s-link); }
 .icon-btn { width: 34px; height: 34px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ads-color-text-secondary); cursor: pointer; }
 .icon-btn:hover { background: var(--ads-color-bg-text-hover); color: var(--ads-color-text); }
-.star { height: 32px; padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ads-color-border); border-radius: 8px; color: var(--ads-color-text); }
-.star:hover { border-color: var(--s-link-hover); color: var(--s-link); }
+.star { width: 34px; padding: 0; }
+.star svg.i { width: 18px; height: 18px; }
 .langwrap { position: relative; }
 /* The panel hangs from the header and goes with it. Its containing block is the 64px header, so it has a height of its own: `bottom: 0` would end at the bottom of the header. */
 .mnav { position: absolute; z-index: 58; left: 0; right: 0; top: 100%; height: calc(100vh - 64px); height: calc(100dvh - 64px); overflow: auto; overscroll-behavior: contain; background: var(--ads-color-bg-container); border-top: 1px solid var(--s-border); padding: 8px 0 40px; }
@@ -258,14 +260,28 @@ table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .ftr-base { max-width: 1200px; margin: 0 auto; padding: 16px 24px 32px; border-top: 1px solid var(--s-border); font-size: 12px; color: var(--ads-color-text-secondary); }
 
 @media (max-width: 1280px) { .doc-view { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } }
-@media (max-width: 1280px) { .hdr-in { gap: 14px; } .hdr-act .ver-chip { display: none; } .star { padding: 0 10px; } .star span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .search { flex-basis: 220px; } }
-@media (max-width: 1100px) { .nav a { padding: 0 10px; } .search { flex-basis: 170px; } .search kbd { display: none; } }
+@media (max-width: 1300px) {
+  .hdr-in { gap: 16px; padding-inline: 18px; }
+  .hdr .version { display: none; }
+  .nav { gap: 18px; }
+}
+@media (max-width: 1190px) {
+  .hdr-in { gap: 12px; }
+  .nav { gap: 15px; }
+  .hdr-act::before { margin-right: 4px; }
+  .hdr .search { max-width: 180px; }
+  .search kbd { display: none; }
+}
+@media (max-width: 1080px) {
+  .hdr .logo span { display: none; }
+  .hdr .logo svg { width: 40px; height: 40px; }
+}
 @media (max-width: 960px) {
-  .nav { display: none; }
-  .search { flex: 1; }
-  .hdr-act { margin-left: auto; }
-  .menu-btn { display: inline-grid; }
-  .hdr .logo { display: none; }
+  .nav, .hdr .brand, .hdr-act::before { display: none; }
+  .hdr-in { gap: 10px; padding-inline: 12px; }
+  .hdr .search { max-width: none; }
+  .hdr-act { gap: 2px; }
+  .menu-btn { display: inline-grid; flex: none; }
   .shell { grid-template-columns: 1fr; }
   .side { display: none; }
   .art { padding: 24px 20px 48px; }
@@ -273,9 +289,19 @@ table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 @media (max-width: 640px) {
   .demos { grid-template-columns: minmax(0, 1fr); }
-  .hdr-act .chip.ver-chip, .search kbd { display: none; }
-  .hdr-in { padding: 0 12px; gap: 8px; } .search { min-width: 0; flex: 1 1 0; }
-  .hdr-act { margin-left: 0; gap: 2px; } .meta { grid-template-columns: 1fr; }
+  .hdr-in { padding-inline: 9px; gap: 6px; }
+  .hdr .chip { padding-inline: 5px; }
+  .meta { grid-template-columns: 1fr; }
+}
+@media (max-width: 510px) {
+  .hdr-in { gap: 4px; }
+  .hdr-act { gap: 0; margin-left: auto; }
+  .hdr .search { position: static; }
+  .hdr .search:focus-within .search-box { position: absolute; z-index: 1; inset: 14px 12px auto; background: var(--ads-color-bg-container); }
+  .search .sres { inset: 54px 12px auto; z-index: 1; }
+}
+@media (max-width: 365px) {
+  .hdr-act .chip svg { display: none; }
 }
 /* A small phone: less room around the text and inside an example, which leaves 270 px of 320 for the components. */
 @media (max-width: 399.98px) {
@@ -285,9 +311,6 @@ table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .ftr-in > :first-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .card, .side, .demo { transition: none; } }
-
-.ver-chip { cursor: default; }
-.ver-chip:hover { border-color: var(--ads-color-border); color: var(--ads-color-text); }
 
 /* ---- additions for the real site ---- */
 .skip { position: absolute; left: 12px; top: -48px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: var(--ads-color-bg-container); color: var(--s-link); border: 2px solid var(--s-link); transition: top .15s; }

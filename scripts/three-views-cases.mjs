@@ -78,8 +78,6 @@ async function openCode(tab, { origin, component, step, example, forced }) {
   const iframe = tab.locator('.pl-preview iframe');
   const frame = iframe.contentFrame();
   await frame.locator(`${FRAME} > *`).first().waitFor({ state: 'attached', timeout: 20000 });
-  // The frame is as high as its pane, which is low on a phone: here it shows all the code draws.
-  await iframe.evaluate((element, height) => element.style.setProperty('flex', `0 0 ${height}px`), FRAME_HEIGHT);
   await tab.locator('.pl-editor .cm-content').click();
   await tab.keyboard.press('ControlOrMeta+A');
   // insertText: typed characters would meet the closing tags the editor adds by itself. The mark tells that this code runs.
@@ -89,8 +87,15 @@ async function openCode(tab, { origin, component, step, example, forced }) {
   await Promise.any([frame.locator(`#${mark}`), problem].map((one) => one.waitFor({ state: 'attached', timeout: 20000 }))).catch(() => {});
   if (await problem.count()) throw new Error(`the code does not run: ${(await problem.textContent())?.split('\n')[0]}`);
   if (!(await frame.locator(`#${mark}`).count())) throw new Error('the code did not run in 20 s');
-  // The code runs: the editor, over the frame on a phone, gives its place to it.
-  await tab.locator('.pl-editor').evaluate((editor) => { (editor.closest('.pl-pane') ?? editor).style.display = 'none'; });
+  // A phone shows one pane at a time. Give the preview the full test width and a stable height on every device.
+  const result = tab.getByRole('tab', { name: 'Result', exact: true });
+  if (await result.isVisible()) await result.click();
+  await tab.addStyleTag({ content: `
+    .pl-grid { display: block !important; height: auto !important; }
+    .pl-grid > :not(.pl-preview) { display: none !important; }
+    .pl-preview .pl-stage { flex: none !important; height: ${FRAME_HEIGHT}px; }
+  ` });
+  await tab.waitForFunction(height => document.querySelector('.pl-preview iframe').clientHeight === height, FRAME_HEIGHT);
   if (forced) await tab.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await tab.mouse.move(0, 0);
   return {
@@ -125,7 +130,10 @@ async function runScenario(browser, { row, step, component, example, origin, out
     // hasTouch without isMobile: with isMobile the pictures of tall elements come out shifted.
     const viewport = { width: view.width, height: typeof step.code === 'string' ? WINDOW_HEIGHT : 900 };
     const context = await browser.newContext({ viewport, hasTouch: view.touch, reducedMotion: 'reduce' });
-    await context.addInitScript((theme) => localStorage.setItem('theme', theme), view.theme);
+    await context.addInitScript((theme) => {
+      // The sandbox receives its theme from the site and cannot access the site's storage.
+      if (window === window.top) localStorage.setItem('theme', theme);
+    }, view.theme);
     const tab = await context.newPage();
     const errors = [];
     tab.on('pageerror', (error) => errors.push(error.message));

@@ -1,7 +1,7 @@
 // End-to-end tests of the built documentation site (see playwright.config.ts).
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { demos } from '../src/docs/data/button.ts';
 import { demos as checkboxDemos } from '../src/docs/data/checkbox.ts';
 import { demos as dropdownDemos } from '../src/docs/data/dropdown.ts';
@@ -78,27 +78,37 @@ interface AxeResult {
  * tokens-accessible.css. The site's own texts, links and chrome are still checked for contrast.
  */
 async function accessibilityViolations(page: Page): Promise<Violation[]> {
+  // axe cannot exchange messages with an opaque origin. Audit the sandbox in its own context.
+  const preview = page.frames().find(frame => frame.parentFrame() && frame.url().endsWith('/playground/frame.html'));
+  const result = await auditDocument(page.mainFrame(), !preview);
+  if (preview) result.push(...await auditDocument(preview, true));
+  return result;
+}
+
+async function auditDocument(page: Frame, iframes: boolean): Promise<Violation[]> {
   if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async () => {
+  return page.evaluate(async (iframes) => {
     const axe = (window as unknown as {
       axe: {
-        run: (context: Document | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
+        run: (context: Document | HTMLElement | { exclude: string[][] }, options?: object) => Promise<AxeResult>;
       };
     }).axe;
     const library = ['.ads-btn', '.ads-switch', '.ads-checkbox', '.ads-checkbox-group', '.ads-radio', '.ads-radio-button', '.ads-radio-group', '.ads-input', '.ads-input-search', '.ads-input-otp', '.ads-select', '.ads-popup', '.ads-menu', '.ads-spin', '.ads-form', '.ads-typography', '.ads-picker', '.ads-pagination', '.ads-empty', '.ads-tabs', '.ads-tag', '.ads-tag-checkable', '.ads-badge', '.ads-badge-ribbon-strip', '.ads-skeleton', '.ads-skeleton-shape', '.ads-card', '.ads-alert'];
     // Only violations in detail: nobody reads the list of what passed, and it takes time to make.
     const resultTypes = ['violations'];
-    const everything = await axe.run(document, { resultTypes, rules: { 'color-contrast': { enabled: false } } });
+    // Check the preview inside its own main landmark, independently of the outer page.
+    const context = window === window.top ? document : document.body;
+    const everything = await axe.run(context, { iframes, resultTypes, rules: { 'color-contrast': { enabled: false } } });
     const contrast = await axe.run(
       { exclude: library.map((selector) => [selector]) },
-      { resultTypes, runOnly: { type: 'rule', values: ['color-contrast'] } }
+      { iframes, resultTypes, runOnly: { type: 'rule', values: ['color-contrast'] } }
     );
     return [...everything.violations, ...contrast.violations].map((v) => ({
       id: v.id,
       impact: v.impact ?? null,
       targets: v.nodes.slice(0, 3).map((n) => n.target.join(' '))
     }));
-  });
+  }, iframes);
 }
 
 function collectProblems(page: Page): string[] {
@@ -544,12 +554,13 @@ test.describe('the table of contents lists the examples', () => {
 test.describe('the logo in the header', () => {
   const logo = (page: Page) => page.locator('.hdr a.logo');
 
-  for (const [width, size] of [[1440, 42], [1100, 42], [1024, 34], [961, 34]] as const) {
-    test(`at ${width} px the logo and the name are there, the mark is ${size} px, and there is no burger`, async ({ page }) => {
+  for (const [width, size] of [[1440, 36], [1100, 36], [1024, 40], [961, 40]] as const) {
+    test(`at ${width} px the home link has a name, the mark is ${size} px, and there is no burger`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, 'docs/');
       await expect(logo(page)).toBeVisible();
-      await expect(logo(page)).toContainText('svelte-ant-design');
+      await expect(logo(page)).toHaveAccessibleName('svelte-ant-design');
+      await expect(logo(page).locator('span')).toBeVisible({ visible: width > 1080 });
       const box = (await logo(page).locator('svg').boundingBox())!;
       expect(Math.round(box.width)).toBe(size);
       await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
@@ -628,7 +639,7 @@ test.describe('mobile', () => {
       }));
       expect(reach.bottom, `${path} the panel reaches the bottom of the screen`).toBe(reach.viewport);
       for (const link of reach.links) expect(link.pressed, `${path} ${link.name}`).toBe(true);
-      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '').trim()).slice(0, 4), path).toEqual(['Home', 'Docs', 'Components', 'Changelog']);
+      expect(reach.links.map((link) => link.name.replace(/\d.*$/, '').trim()).slice(0, 5), path).toEqual(['Home', 'Docs', 'Components', 'Playground', 'Changelog']);
     }
   });
 
@@ -7397,13 +7408,690 @@ test.describe('Playground page', () => {
   /** The editor of CodeMirror: its text and the place to type. */
   const editor = (page: Page) => page.locator('.pl-editor .cm-content');
 
+  test('the header lists the playground between components and the changelog and marks only the current section', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'ru/playground/');
+    const nav = page.locator('header.hdr .nav');
+    await expect(nav.getByRole('link')).toHaveText(['Документация', 'Компоненты', 'Песочница', 'Журнал изменений']);
+    await expect(nav.locator('[aria-current]')).toHaveText('Песочница');
+    await expect(page.locator('header.hdr .hdr-act')).not.toContainText('Песочница');
+    await expect(editor(page)).toBeVisible();
+    await expect(page.locator('main .crumbs')).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Компоненты' }).click();
+    await expect(nav.locator('[aria-current]')).toHaveText('Компоненты');
+  });
+
+  test('phone header keeps search visible and expands it to read a result', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'ru/');
+    const header = page.locator('header.hdr');
+    await expect(header.getByRole('link', { name: 'Песочница' })).not.toBeVisible();
+    const field = header.getByRole('searchbox');
+    await field.click();
+    await expect(field).toBeFocused();
+    await expect.poll(() => field.evaluate(input => input.clientWidth)).toBeGreaterThan(180);
+    await field.fill('button');
+    const result = header.locator('.sres').getByRole('link', { name: /Button/ }).first();
+    await expect(result).toBeInViewport({ ratio: 1 });
+    await result.click();
+    await expect(page).toHaveURL(/\/ru\/components\/button\/$/);
+    await expect(field).toBeInViewport({ ratio: 1 });
+  });
+
+  test('header opens the local editor in the current language even on a small phone', async ({ page }) => {
+    for (const [lang, label, width] of [['ru/', 'Песочница', 320], ['zh/', '演练场', 768], ['', 'Playground', 1100]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, lang + 'components/button/');
+      const header = page.locator('header.hdr');
+      const button = header.locator('.menu-btn');
+      const mobile = width <= 960;
+      if (mobile) {
+        await expect(header.getByText(label, { exact: true }).filter({ visible: true })).toHaveCount(0);
+        await button.click();
+      }
+      const link = mobile
+        ? header.locator('#mobile-nav .primary-links').getByRole('menuitem', { name: label, exact: true })
+        : header.getByRole('link', { name: label });
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await link.click();
+      await expect(page).toHaveURL(new RegExp('/' + lang + 'playground/$'));
+      await expect(editor(page)).toBeVisible();
+      if (mobile) {
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await button.click();
+        await expect(header.locator('#mobile-nav .primary-links [aria-current]')).toHaveCount(1);
+      }
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+
+  test('mobile tabs keep files in Files and copy the active source from the editor footer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text: string) => { document.body.dataset.copied = text; } }
+      });
+    });
+    await open(page, 'playground/');
+    const tabs = page.locator('main .ads-tabs').getByRole('tab');
+    await expect(tabs).toHaveText(['Files', 'Code', 'Result', 'Console']);
+    await expect(tabs.nth(1)).toHaveCSS('border-top-left-radius', '8px');
+    await expect(tabs.nth(1)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('.tools h1')).toHaveText('App.svelte');
+    const code = page.getByRole('tabpanel', { name: 'Code' });
+    await expect(code.locator('.pl-editor .cm-content')).toBeVisible();
+    await expect(code.locator('.pl-code .pl-bar')).toHaveCount(0);
+    await expect(code.locator('.pl-foot:visible')).not.toContainText('Svelte');
+    await page.getByRole('tab', { name: 'Files' }).click();
+    await expect(page.getByRole('button', { name: 'New file' })).toBeVisible();
+    await page.locator('.file-list button').filter({ hasText: 'nested.svelte' }).click();
+    await expect(editor(page)).toContainText('ClockCircleTwoTone');
+    await expect(page.locator('.tools h1')).toHaveText('nested.svelte');
+    await code.locator('.pl-code .pl-foot').getByRole('button', { name: 'Copy code' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', /ClockCircleTwoTone/);
+    await expect(page.locator('.ads-message-success')).toContainText('Copied');
+    await page.getByRole('tab', { name: 'Result' }).click();
+    await frame(page).getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('tab', { name: 'Console' }).click();
+    await expect(page.getByRole('log')).toBeVisible();
+    await page.getByRole('tab', { name: 'Result' }).click();
+    await expect(frame(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(page.getByRole('tab', { name: 'nested.svelte' })).toHaveAttribute('aria-selected', 'true');
+    await expect(frame(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+  });
+
+  test('share copies a snapshot with all files, independent of the sender and the receiving tab', async ({ page, context }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text: string) => { document.body.dataset.link = text; } }
+      });
+    });
+    await open(page, 'ru/playground/?example=starter/focus');
+    const replace = async (target: Page, code: string) => {
+      await editor(target).click();
+      await target.keyboard.press('ControlOrMeta+A');
+      await target.keyboard.insertText(code);
+    };
+    await page.getByRole('tab', { name: 'nested.svelte' }).click();
+    await replace(page, '<p>Привет, Svelte! 👋</p>');
+    await expect(frame(page).getByText('Привет, Svelte! 👋')).toBeVisible();
+    const original = page.url();
+    await page.getByRole('button', { name: 'Поделиться' }).click();
+    await expect(page.locator('.ads-message-success')).toContainText('Ссылка скопирована');
+    expect(page.url()).toBe(original);
+    const link = (await page.locator('body').getAttribute('data-link'))!;
+    expect(link.split('#')[0]).toBe(original.split('?')[0]);
+    expect(new URL(link).hash).toMatch(/^#share=v1\.[\w-]+$/);
+    await replace(page, '<p>Later changes</p>');
+    await expect(frame(page).getByText('Later changes')).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto(link);
+    await expect(other.locator('.pl-tabs [role=tab]')).toHaveText(['App.svelte', 'nested.svelte', 'my-component.svelte']);
+    await expect(other.locator('.tools h1')).toHaveText('nested.svelte');
+    await expect(frame(other).getByText('Привет, Svelte! 👋')).toBeVisible();
+    await replace(other, '<p>My copy</p>');
+    await expect(frame(other).getByText('My copy')).toBeVisible();
+    await other.reload();
+    await expect(frame(other).getByText('My copy')).toBeVisible();
+    await other.close();
+
+    await page.goto(link);
+    await expect(frame(page).getByText('Привет, Svelte! 👋')).toBeVisible();
+    await open(page, 'ru/playground/');
+    await expect(frame(page).getByText('Later changes')).toBeVisible();
+  });
+
+  test('share on a phone offers a selectable URL when the clipboard is blocked and rejects broken links', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await open(page, 'playground/');
+    await page.getByRole('button', { name: 'Share', exact: true }).click();
+    const field = page.getByRole('dialog').getByRole('textbox');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(/playground\/#share=v1\./);
+    await expect(page.locator('.ads-message-success')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.goto(page.url().split('#')[0] + '#share=v1.bad');
+    await expect(page.locator('main').getByRole('alert')).toContainText('Invalid or incomplete');
+    await expect(page.locator('.pl-preview iframe')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Open my playground' }).click();
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await expect(frame(page).getByText('25:00')).toBeVisible();
+  });
+
+  test('copy shows one temporary message for the actual clipboard outcome', async ({ page }) => {
+    await open(page, 'ru/playground/');
+    await expect(editor(page)).toBeVisible();
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => {};
+    });
+    const copy = page.getByRole('button', { name: 'Копировать код' });
+    const success = page.locator('.ads-message-success');
+    await copy.click();
+    await expect(success).toBeVisible();
+    await expect(success).toContainText('Скопировано');
+    await copy.click();
+    await expect(page.locator('.ads-message')).toHaveCount(1);
+    await expect(success).toHaveCount(0);
+
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+    });
+    await copy.click();
+    await expect(page.getByRole('alert')).toContainText('Не удалось скопировать');
+    await expect(success).toHaveCount(0);
+    await expect(page.locator('.ads-message')).toHaveCount(0);
+  });
+
+  test('Prettier formats just the active file, including TypeScript and CSS, and one undo restores it', async ({ page }) => {
+    await open(page, 'playground/');
+    const original = await editor(page).innerText();
+    await page.getByRole('tab', { name: 'nested.svelte' }).click();
+    const source = '<script lang="ts">let  n:number=2</script><p>{n}</p><style>p{color:red}</style>';
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(source);
+    const format = page.getByRole('button', { name: 'Format code' });
+    await expect(format.locator('.ads-icon-align-left')).toBeVisible();
+    await format.click();
+    await expect(editor(page)).toContainText('let n: number = 2;');
+    await expect(editor(page)).toContainText('color: red;');
+    await editor(page).focus();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(editor(page)).toHaveText(source);
+    await page.getByRole('tab', { name: 'App.svelte' }).click();
+    await expect.poll(() => editor(page).innerText()).toBe(original);
+  });
+
+  test('the phone formatter keeps invalid code and saves the corrected source on reload', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'ru/playground/');
+    const format = page.locator('.pl-code .pl-foot').getByRole('button', { name: 'Форматировать код' });
+    await expect(format).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Копировать код' })).toBeInViewport();
+    const invalid = '<script>const x = ;</script><p>oops</p>';
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(invalid);
+    await format.click();
+    await expect(page.locator('.ads-message-error')).toBeVisible();
+    await expect(editor(page)).toHaveText(invalid);
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('<script>let n=3</script><p>{n}</p>');
+    await format.click();
+    await expect(editor(page)).toContainText('let n = 3;');
+    await page.reload();
+    await expect(editor(page)).toContainText('let n = 3;');
+  });
+
+  test('typing a slash in the editor does not activate the header search', async ({ page }) => {
+    await open(page, 'playground/');
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('path/to/file');
+    await expect(editor(page)).toBeFocused();
+    await expect(editor(page)).toContainText('path/to/file');
+  });
+
+  test('closing tags after self-closing Svelte components match the opening tag color', async ({ page }) => {
+    await open(page, 'playground/?example=starter/focus');
+    await expect(editor(page)).toContainText('<Divider />');
+    for (const theme of ['light', 'dark'] as const) {
+      await showAs(page, ['wide', theme]);
+      for (const name of ['Card', 'ConfigProvider']) {
+        const opening = editor(page).locator('.cm-line', { hasText: '<' + name }).locator('.hl-tag', { hasText: name });
+        const closing = editor(page).locator('.cm-line', { hasText: '</' + name + '>' }).locator('.hl-tag', { hasText: name });
+        const color = await opening.evaluate(el => getComputedStyle(el).color);
+        expect(color).not.toBe(await editor(page).evaluate(el => getComputedStyle(el).color));
+        await expect(closing).toHaveCSS('color', color);
+      }
+    }
+  });
+
+  test('file actions protect App, rename from a tab, update imports and keep the preview on reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'playground/');
+    const tabs = page.locator('.pl-tabs');
+    await expect(page.locator('.pl-code').getByRole('tablist').getByRole('button')).toHaveCount(0);
+    const close = tabs.getByRole('button', { name: 'Delete nested.svelte' });
+    expect(await close.evaluate((el: HTMLElement) => Math.min(el.offsetWidth, el.offsetHeight))).toBeGreaterThanOrEqual(24);
+    const app = tabs.getByRole('tab', { name: 'App.svelte' });
+    await app.click({ button: 'right' });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete App.svelte' })).toHaveCount(0);
+    await tabs.getByRole('tab', { name: 'nested.svelte' }).click({ button: 'right' });
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem')).toHaveText(['Rename', 'Delete']);
+    await menu.getByText('Rename').click();
+    const dialog = page.getByRole('dialog');
+    const name = dialog.getByRole('textbox');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('nested.svelte');
+    for (const value of ['App.svelte', '../Test.svelte', 'my-component']) {
+      await name.fill(value);
+      await name.press('Enter');
+      await expect(dialog.getByRole('alert')).toBeVisible();
+    }
+    await name.fill('Timer');
+    await name.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(app).toHaveAttribute('aria-selected', 'true');
+    await expect(editor(page)).toContainText("import Nested from './Timer.svelte'");
+    await page.reload();
+    await expect(tabs.getByRole('tab')).toHaveText(['App.svelte', 'Timer.svelte', 'my-component.svelte']);
+    await expect(frame(page).getByText('25:00')).toBeVisible();
+    await tabs.getByRole('button', { name: 'Delete Timer.svelte' }).click();
+    await expect(dialog).toContainText('Timer.svelte');
+    await dialog.getByText('Cancel').click();
+    await expect(tabs.getByText('Timer.svelte')).toBeVisible();
+    await page.locator('.file-list').getByText('Timer.svelte').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(tabs.getByText('Timer.svelte')).toHaveCount(0);
+    await expect(editor(page)).toContainText('./Timer.svelte');
+    await expect(page.locator('.pl-problem')).toContainText('Missing file: Timer.svelte');
+  });
+
+  test('file actions on a phone rename the active file, cancel and confirm deletion with X', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 750 });
+    await open(page, 'playground/');
+    const files = page.getByRole('tab', { name: 'Files' });
+    await files.click();
+    const tree = page.locator('.file-list');
+    await tree.getByText('my-component.svelte').click();
+    await files.click();
+    await tree.getByRole('button', { name: 'Actions for my-component.svelte' }).click();
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox').fill('Control.svelte');
+    await dialog.getByText('Rename', { exact: true }).last().click();
+    await expect(page.locator('.tools h1')).toHaveText('Control.svelte');
+    const remove = tree.getByRole('button', { name: 'Delete Control.svelte' });
+    expect(await remove.evaluate((el: HTMLElement) => Math.min(el.offsetWidth, el.offsetHeight))).toBeGreaterThanOrEqual(32);
+    await remove.click();
+    await expect(dialog).toContainText('Control.svelte');
+    await page.keyboard.press('Escape');
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(remove).toHaveCount(0);
+    await expect(page.locator('.tools h1')).toHaveText('App.svelte');
+    await page.reload();
+    await files.click();
+    await expect(tree.locator('[aria-pressed]')).toHaveCount(2);
+    await expect(tree.getByText('Control.svelte')).toHaveCount(0);
+  });
+
+  test('the Files pane keeps names on one line and leaves room for the delete button', async ({ page }) => {
+    await page.setViewportSize({ width: 1141, height: 800 });
+    await open(page, 'playground/');
+    const tree = page.locator('.tree');
+    const file = (name: string) => tree.getByRole('button', { name, exact: true });
+    const starter = file('my-component.svelte');
+    await expect(starter).toBeVisible();
+    const lines = (item: Locator) => item.evaluate(button => {
+      const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (text.nextNode()) {
+        if (text.currentNode.textContent?.endsWith('.svelte')) {
+          range.selectNodeContents(text.currentNode);
+          return new Set(Array.from(range.getClientRects(), rect => rect.top)).size;
+        }
+      }
+      return 0;
+    });
+    expect(await lines(starter)).toBe(1);
+    expect(await tree.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(218);
+    await expect(starter.locator('.ads-typography-content')).toBeVisible();
+    expect(await starter.locator('.ads-typography-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const long = 'NotificationSettingsForDevelopmentEnvironments.svelte';
+    await tree.getByRole('button', { name: 'New file' }).click();
+    await page.getByRole('textbox', { name: 'File name' }).fill(long);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const label = file(long).locator('.ads-typography-content');
+    await label.hover();
+    await expect(page.getByRole('tooltip').filter({ hasText: long })).toBeVisible();
+    await page.mouse.move(0, 0);
+    for (const width of [1440, 1024, 961, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      if (width === 320) await page.getByRole('tab', { name: 'Files' }).click();
+      await expect(label).toBeVisible();
+      expect(await lines(file(long))).toBe(1);
+      await expect(tree.getByRole('button', { name: 'Delete ' + long })).toBeInViewport();
+      expect(await tree.locator('.file-list').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  });
+
+  test('the Focus file names fit on one line on a tablet', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await open(page, 'playground/');
+    const files = page.locator('.file-list button[aria-pressed]');
+    await expect(files).toHaveCount(3);
+    const heights = await files.evaluateAll(items => items.map(el => el.clientHeight));
+    expect(new Set(heights).size).toBe(1);
+    for (const width of [1024, 961]) {
+      await page.setViewportSize({ width, height: 800 });
+      // Leave room for a classic scrollbar at the last width before the mobile layout.
+      if (width === 961) await page.locator('main.playground').evaluate(main => main.style.maxWidth = '946px');
+      const tabs = page.locator('.pl-tabs');
+      await expect(tabs.getByRole('tab')).toHaveCount(3);
+      const lines = await tabs.getByRole('tab').evaluateAll(items => items.map(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      }));
+      expect(lines).toEqual([1, 1, 1]);
+      const gaps = await tabs.evaluate(el => {
+        const buttons = el.querySelectorAll('.file-remove');
+        return Array.from(el.querySelectorAll('[role=tab].removable'), (tab, i) => {
+          const range = document.createRange();
+          range.selectNodeContents(tab);
+          return Math.round(buttons[i].getBoundingClientRect().left - range.getBoundingClientRect().right);
+        });
+      });
+      expect(gaps).toEqual([5, 5]);
+      expect(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  });
+
+  test('the editor actions stay on one line across phone widths and the compact breakpoint', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'ru/playground/');
+    await expect(editor(page)).toBeVisible();
+    // A classic vertical scrollbar takes another 15 px out of a 320 px window.
+    await page.locator('main.playground').evaluate(main => main.style.maxWidth = '305px');
+    const row = page.locator('.playground .actions');
+    await expect(row.getByRole('button')).toHaveCount(4);
+    expect(await row.evaluate(node => node.clientHeight)).toBeLessThanOrEqual(32);
+    const tabs = page.getByRole('tablist', { name: 'Песочница' }).getByRole('tab');
+    await expect(tabs).toHaveText(['Файлы', 'Код', 'Результат', 'Консоль']);
+    const strip = page.locator('.workspace .ads-tabs-scroller');
+    await expect(strip).toBeInViewport();
+    expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    for (const width of [366, 390, 441, 541, 600, 601]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.locator('main.playground').evaluate((main, w) => main.style.maxWidth = w - 15 + 'px', width);
+      await expect.poll(() => row.evaluate(node => node.clientHeight), { message: `Toolbar at ${width}px` })
+        .toBeLessThanOrEqual(32);
+    }
+  });
+
+  test('creating a file with Enter returns control to the editor and the ZIP download', async ({ page }) => {
+    await open(page, 'playground/');
+    await page.getByRole('button', { name: 'New file' }).click();
+    const name = page.getByLabel('File name');
+    await name.fill('Greeting');
+    await name.press('Enter');
+    await expect(page.getByRole('tab', { name: 'Greeting.svelte' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download files as ZIP' }).click()
+    ]);
+    expect(download.suggestedFilename()).toBe('starter-focus.zip');
+  });
+
+  test('the result switches between light gray and charcoal with the preview theme', async ({ page }) => {
+    await open(page, 'playground/?example=starter/focus');
+    const preview = frame(page);
+    await expect(preview.getByText('25:00')).toBeVisible();
+    // A transparent frame can still paint an opaque canvas when its color scheme differs from its parent.
+    const background = async () => {
+      const png = await page.locator('.pl-stage iframe').screenshot({ animations: 'disabled' });
+      return page.evaluate(async data => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const context = document.createElement('canvas').getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(12, 12, 1, 1).data);
+      }, png.toString('base64'));
+    };
+    const gray = [242, 243, 245, 255];
+    const charcoal = [36, 39, 45, 255];
+    await expect.poll(background).toEqual(gray);
+    await page.getByRole('button', { name: 'Toggle theme' }).first().click();
+    await expect(preview.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(background).toEqual(charcoal);
+    await page.getByRole('button', { name: 'Preview theme' }).click();
+    await expect(preview.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(background).toEqual(gray);
+  });
+
+  test('the preview keeps device shortcuts, direction and theme on a solid background', async ({ page }) => {
+    await open(page, 'playground/');
+    const preview = frame(page);
+    await expect(page.getByRole('button', { name: 'Dot grid' })).toHaveCount(0);
+    const stage = page.locator('.pl-stage');
+    const gray = 'rgb(242, 243, 245)';
+    const charcoal = 'rgb(36, 39, 45)';
+    await expect(stage).toHaveCSS('background-color', gray);
+    await expect(stage).toHaveCSS('background-image', 'none');
+    await expect(preview.getByText('Focus', { exact: true })).toBeVisible();
+    await expect(preview.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.getByRole('button', { name: 'Phone', exact: true }).click();
+    await expect.poll(() => preview.locator('body').evaluate(() => innerWidth)).toBe(390);
+    await expect(stage).toHaveCSS('background-color', charcoal);
+    await expect(stage.locator('.device')).toHaveCSS('background-color', gray);
+    await expect(stage.locator('.device')).toHaveCSS('border-top-left-radius', '38px');
+    await page.getByRole('button', { name: 'Tablet', exact: true }).click();
+    await expect.poll(() => preview.locator('body').evaluate(() => innerWidth)).toBe(768);
+    await expect(stage).toHaveCSS('background-image', 'none');
+    await page.getByRole('button', { name: 'LTR' }).click();
+    await expect(preview.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.getByRole('button', { name: 'Preview theme' }).click();
+    await expect(preview.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(stage).toHaveCSS('background-color', gray);
+    await expect(stage.locator('.device')).toHaveCSS('background-color', charcoal);
+    await page.getByRole('button', { name: 'Auto', exact: true }).click();
+    await expect(stage).toHaveCSS('background-color', charcoal);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const splitter = page.getByRole('separator', { name: 'Editor width' });
+    await splitter.press('ArrowRight');
+    await expect(splitter).toHaveAttribute('aria-valuenow', '51');
+  });
+
+  test('the preview changes its real resolution, rotates and restores the scale on reload', async ({ page }) => {
+    await open(page, 'playground/');
+    const viewport = () => frame(page).locator('body').evaluate(() => [innerWidth, innerHeight]);
+    const size = page.getByRole('combobox', { name: 'Preview resolution' });
+    const scale = page.getByRole('combobox', { name: 'Preview scale' });
+    const choose = async (box: Locator, label: string) => {
+      await box.click();
+      await page.getByRole('option', { name: label, exact: true }).click();
+      await expect(box).toHaveText(label);
+    };
+    await expect(frame(page).getByText('Focus', { exact: true })).toBeVisible();
+    for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1100, 800], [1440, 900]]) {
+      await choose(size, `${width} × ${height}`);
+      await expect.poll(viewport).toEqual([width, height]);
+    }
+    await choose(size, '390 × 844');
+    await page.getByRole('button', { name: 'Rotate screen' }).click();
+    await choose(scale, '75%');
+    await page.reload();
+    await expect(frame(page).getByText('Focus', { exact: true })).toBeVisible();
+    await expect.poll(viewport).toEqual([844, 390]);
+    await expect(scale).toHaveText('75%');
+    await size.press('Enter');
+    await page.getByRole('option', { name: 'Auto', exact: true }).click();
+    await expect(scale).toBeDisabled();
+    await expect.poll(viewport).toEqual(await page.locator('.pl-stage').evaluate(el => [el.clientWidth, el.clientHeight]));
+  });
+
+  test('resolution and zoom lists open inside the fullscreen preview @chromium', async ({ page }) => {
+    await open(page, 'playground/');
+    await expect(frame(page).getByText('Focus', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand preview' }).click();
+    const preview = page.locator('.pl-preview:fullscreen');
+    await preview.getByRole('combobox', { name: 'Preview resolution' }).click();
+    await preview.getByRole('option', { name: '390 × 844' }).click();
+    await preview.getByRole('combobox', { name: 'Preview scale' }).click();
+    await preview.getByRole('option', { name: '50%', exact: true }).click();
+    await preview.getByRole('button', { name: 'Exit full view' }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Preview scale' })).toHaveText('50%');
+  });
+
+  test('the editor uses site controls for the preview, auto-run and file dialog', async ({ page }) => {
+    await open(page, 'playground/');
+    await expect(page.locator('.controls .ads-select')).toHaveCount(2);
+    await expect(page.locator('.actions .ads-checkbox')).toBeVisible();
+    await page.getByRole('button', { name: 'New file' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New file' });
+    const input = dialog.getByRole('textbox', { name: 'File name' });
+    await expect(input).toBeFocused();
+    await input.fill('my-panel.svelte');
+    await expect(dialog).toContainText("import MyPanel from './my-panel.svelte';");
+    await expect(dialog).toContainText('<MyPanel />');
+    await input.fill('my-component.svelte');
+    await input.press('Enter');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('tab')).toHaveCount(3);
+  });
+
+  test('a reload keeps the draft and preview, while another tab in the same browser starts clean', async ({ page, context }) => {
+    await open(page, 'playground/?example=button/types');
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('<p>Only this tab</p>');
+    await expect(frame(page).getByText('Only this tab')).toBeVisible();
+    await page.getByRole('button', { name: 'Phone', exact: true }).click();
+    await page.reload();
+    await expect(frame(page).getByText('Only this tab')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Phone', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    const other = await context.newPage();
+    await open(other, 'playground/');
+    await expect(frame(other).getByText('25:00')).toBeVisible();
+    await expect(other.locator('.pl-tabs [role=tab]')).toHaveText(['App.svelte', 'nested.svelte', 'my-component.svelte']);
+    await open(other, 'playground/?example=button/types');
+    await expect(frame(other).locator('.ads-btn')).toHaveCount(5);
+    await expect(other.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await other.close();
+
+    await open(page, 'playground/');
+    await expect(editor(page)).toHaveText('<p>Only this tab</p>');
+    await expect(frame(page).getByText('Only this tab')).toBeVisible();
+  });
+
+  test('new files, logs, manual runs and session drafts are independent for each example', async ({ page }) => {
+    await open(page, 'playground/?example=badge/basic');
+    await expect(editor(page)).toBeVisible();
+    await page.getByRole('button', { name: 'New file' }).click();
+    await page.getByLabel('File name').fill('Greeting');
+    await page.getByRole('button', { name: 'Create' }).click();
+    const replace = async (code: string) => {
+      await editor(page).click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.insertText(code);
+    };
+    await replace('<p>Local draft</p>');
+    await page.getByRole('tab', { name: 'App.svelte' }).click();
+    await page.getByLabel('Auto-run').uncheck();
+    await replace('<script>import Greeting from "./Greeting.svelte"; console.log("hello")</script><Greeting />');
+    await expect(frame(page).locator('.box').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(frame(page).getByText('Local draft')).toBeVisible();
+    await expect(page.getByRole('log')).toContainText('hello');
+    await page.getByLabel('Auto-run').check();
+    await open(page, 'playground/');
+    await expect(frame(page).getByText('Local draft')).toBeVisible();
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await open(page, 'playground/?example=badge/basic');
+    await expect(frame(page).getByText('Local draft')).toBeVisible();
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
+    await page.reload();
+    await expect(frame(page).locator('.box').first()).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(1);
+  });
+
   test('opens the example of the address and runs it in its frame', async ({ page }) => {
     await open(page, 'playground/?example=button/types');
-    await expect(page.locator('h1')).toContainText('Types');
+    await expect(page.locator('.tools h1')).toHaveText('App.svelte');
     await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
     await expect(editor(page)).toContainText('<Button type="primary">Primary</Button>');
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Button' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Back to the page' })).toHaveAttribute('href', /components\/button\/#example-types$/);
+    await expect(page.locator('main .crumbs')).toHaveCount(0);
+    await expect(page.locator('.tools').getByRole('link', { name: 'Button' })).toHaveAttribute('href', /components\/button\/#example-types$/);
+  });
+
+  test('the widget examples show the full server capacity on a phone @chromium', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'playground/?example=starter/stack');
+    await page.getByRole('tab', { name: 'Result', exact: true }).click();
+    const preview = frame(page);
+    await preview.getByRole('radio', { name: 'Turbo' }).check();
+    const title = preview.locator('.ads-card-meta-title');
+    await expect(title).toContainText('16 GB RAM');
+    expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
+  test('the widget examples share state between the two local components', async ({ page }) => {
+    await open(page, 'playground/?example=starter/pulse');
+    await expect(editor(page)).toContainText("import Nested from './nested.svelte'");
+    await expect(editor(page)).toContainText("import MyComponent from './my-component.svelte'");
+    await page.getByRole('tab', { name: 'nested.svelte' }).click();
+    await expect(editor(page)).toContainText("from 'svelte-ant-design'");
+    const result = frame(page);
+    await result.getByRole('switch', { name: 'Public access' }).click();
+    await expect(result.locator('.ads-card .ads-badge')).toContainText('Offline');
+    await expect(result.locator('.ads-card-meta')).toContainText('Stopped');
+    await open(page, 'playground/?example=starter/stack');
+    await result.getByRole('radio', { name: 'Turbo' }).check();
+    await expect(result.locator('.ads-card-meta')).toContainText('8 vCPU · 16 GB RAM');
+    await open(page, 'playground/?example=starter/focus');
+    await result.getByRole('button', { name: 'Start' }).click();
+    await expect(result.locator('.ads-typography')).toContainText('24:');
+    await result.getByRole('button', { name: 'Reset timer' }).click();
+    await expect(result.locator('.ads-typography')).toHaveText('25:00');
+    await open(page, 'playground/?example=starter/pulse');
+    await expect(page.getByRole('tab', { name: 'nested.svelte' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('the editor explains a mistaken named import without overwriting it', async ({ page }) => {
+    await open(page, 'playground/?example=starter/stack');
+    await page.getByRole('button', { name: 'New file' }).click();
+    await page.getByLabel('File name').fill('Test');
+    await expect(page.getByRole('dialog')).toContainText("import Test from './Test.svelte';");
+    await page.getByRole('button', { name: 'Create' }).click();
+    await page.getByRole('tab', { name: 'App.svelte' }).click();
+    const replace = async (code: string) => {
+      await editor(page).click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.insertText(code);
+    };
+    await replace('<script lang="ts">import { Test } from "./Test.svelte"</script><Test />');
+    await expect(page.locator('.pl-problem')).toContainText("import Test from './Test.svelte';");
+    await expect(editor(page)).toContainText('import { Test }');
+    await replace('<script lang="ts">import Test from "./Test.svelte"</script><Test />');
+    await expect(frame(page).getByText('Test', { exact: true })).toBeVisible();
+    await open(page, 'playground/?example=button/types');
+    await expect(page.getByRole('tab')).toHaveCount(1);
+    await open(page, 'playground/?example=starter/stack');
+    await expect(frame(page).getByText('Test', { exact: true })).toBeVisible();
+  });
+
+  test('storage errors replace the saved check mark', async ({ page }) => {
+    await page.addInitScript(() => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('ads:playground:')) throw new Error('Storage disabled');
+        write.call(this, key, value);
+      };
+    });
+    await open(page, 'playground/');
+    await expect(page.locator('.tools').getByRole('status')).toHaveText(/Session storage unavailable/);
+    await expect(page.locator('.tools').getByRole('status')).toBeVisible();
   });
 
   test('"/" typed in the editor stays in the code: it does not take the focus to the search of the header', async ({ page }) => {
@@ -7418,9 +8106,14 @@ test.describe('Playground page', () => {
     await expect(page.getByRole('searchbox').first()).toHaveValue('');
   });
 
-  test('without an address it opens the first example, and an unknown one says so with a way out', async ({ page }) => {
+  test('without an address it opens Focus on first visit, and an unknown example offers a way out', async ({ page }) => {
     await open(page, 'playground/');
-    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await expect(page.getByRole('tab')).toHaveText(['App.svelte', 'nested.svelte', 'my-component.svelte']);
+    await expect(frame(page).getByText('25:00')).toBeVisible();
+    await expect(page.locator('.tools h1')).toHaveText('App.svelte');
+    await expect(page.locator('.tools a')).toHaveCount(0);
+    await expect(page.locator('.tools').getByRole('status')).toHaveAccessibleName('Saved in this tab');
+    await expect(frame(page).getByText('Focus', { exact: true })).toBeVisible();
     await open(page, 'playground/?example=button/nothing');
     await expect(page.getByRole('alert')).toContainText('There is no such example');
     await expect(page.getByRole('alert').getByRole('link', { name: 'Components overview' })).toBeVisible();
@@ -7430,7 +8123,7 @@ test.describe('Playground page', () => {
   test('an edit runs at once; a compile error shows its place and the frame keeps the last example; Reset brings the code back', async ({ page }) => {
     await open(page, 'playground/?example=button/types');
     await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
-    const reset = page.getByRole('button', { name: 'Reset' });
+    const reset = page.locator('.playground .actions').getByRole('button', { name: 'Reset' });
     await expect(reset).toBeDisabled();
     await editor(page).click();
     await page.keyboard.press('ControlOrMeta+End');
@@ -7444,6 +8137,7 @@ test.describe('Playground page', () => {
     await expect(frame(page).getByRole('button', { name: 'Edited' })).toBeVisible();
 
     await reset.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
     await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
     await expect(frame(page).getByRole('button', { name: 'Edited' })).toHaveCount(0);
     await expect(page.locator('.pl-problem')).toBeHidden();
@@ -7468,6 +8162,7 @@ test.describe('Playground page', () => {
     await expect(frame(page).locator('body')).toHaveCSS('padding-top', '0px');
 
     await page.getByRole('button', { name: 'Reset' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
     await expect(box).toHaveCSS('width', '40px');
   });
 
