@@ -887,7 +887,8 @@ test.describe('little room and long texts', () => {
       expect((await box(dialog(page).locator('.ads-picker-popup'))).height).toBeLessThan(350);
       expect(await list.evaluate((one) => one.scrollHeight > one.clientHeight * 2)).toBe(true);
       await list.getByRole('button').last().focus();
-      expect((await box(list.getByRole('button').last())).bottom).toBeLessThanOrEqual((await box(list)).bottom);
+      // WebKit scrolls to the element that got the focus in a task of its own, a moment after the focus.
+      await expect.poll(async () => (await box(list.getByRole('button').last())).bottom - (await box(list)).bottom).toBeLessThanOrEqual(0);
       await page.keyboard.press('Escape');
       await expect(dialog(page)).toBeHidden();
     }
