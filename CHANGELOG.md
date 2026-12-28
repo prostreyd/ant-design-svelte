@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.6] - 2026-12-28
+
 ### Changed
 
 - The checks on GitHub depend on what changed: a text no longer starts the browsers, and a change of the documentation site does not run the tests of the
