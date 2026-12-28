@@ -16,7 +16,8 @@ name: Publish to npm
 #   2. gate-ci, gate-orca   the tests passed for this exact commit: `CI` (lint, types, unit tests with coverage, the package, the e2e tests of the
 #              library and of the documentation site in three browsers) and `Screen reader` (Orca). The runs that GitHub already
 #              made for the commit when it was pushed to main are waited for and not made again (scripts/release-gate.mjs);
-#   2b. ci, screen-reader   a workflow that has no run for this commit (a run that a newer push cancelled, one that Orca was not
+#   2b. ci, screen-reader   a workflow that has no run for this commit (a run that a newer push cancelled, a CI that ran only a part
+#              because only texts or the site changed, one that Orca was not
 #              started for because the push touched no file it depends on) is run here, as a reusable workflow, so a commit that
 #              was not tested is never published; a red run stops the release at its gate;
 #   3. publish the package is built and published. Lint, types and unit tests are not run again: the job `check` of the CI passed them
@@ -112,10 +113,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-  # Stage 2b. Only for a workflow that has no run for this commit: the same jobs that run on every branch.
+  # Stage 2b. Only for a workflow that has no run for this commit. Called from here, the CI runs everything, whatever changed.
   ci:
     needs: gate-ci
     if: needs.gate-ci.outputs.ci == 'missing'
+    permissions:
+      contents: read
+      actions: read # its job `plan` asks for it
     uses: ./.github/workflows/ci.yml
 
   screen-reader:

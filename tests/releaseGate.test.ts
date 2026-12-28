@@ -2,10 +2,11 @@
 // tests passed for the exact commit of the tag. These tests walk through what the gate decides from the runs GitHub has for a
 // commit, with no network and a clock of their own. A mistake here would let an untested commit out, so every outcome is written down.
 import { describe, expect, it } from 'vitest';
-import { outputLines, selectWorkflows, stateOf, waitFor, WORKFLOWS } from '../scripts/release-gate.mjs';
+import { isShort, outputLines, selectWorkflows, stateOf, waitFor, WORKFLOWS } from '../scripts/release-gate.mjs';
 
-type Run = { status: string; conclusion: string | null };
+type Run = { status: string; conclusion: string | null; short?: boolean };
 const green: Run = { status: 'completed', conclusion: 'success' };
+const short: Run = { status: 'completed', conclusion: 'success', short: true };
 const red: Run = { status: 'completed', conclusion: 'failure' };
 const cancelled: Run = { status: 'completed', conclusion: 'cancelled' };
 const going: Run = { status: 'in_progress', conclusion: null };
@@ -127,6 +128,31 @@ describe('the gate waits for the tests of the commit', () => {
     const github = fake({ 'ci.yml': [[]], 'screen-reader.yml': [[]] });
     expect(await waitFor({ ...github.options, appearSeconds: 10, intervalSeconds: 5 })).toEqual({ ci: 'missing', orca: 'missing' });
     expect(github.elapsed()).toBe(10);
+  });
+});
+
+describe('a green run that was cut to what the change needed (scripts/ci-plan.mjs)', () => {
+  it('is not a success: it counts as no run, so publish.yml runs the whole workflow', () => {
+    expect(stateOf([short])).toBe('missing');
+    expect(stateOf([cancelled, short])).toBe('missing');
+  });
+
+  it('hides nothing: a whole green run, a run that goes and a red one decide as they do without it', () => {
+    expect(stateOf([short, green])).toBe('success');
+    expect(stateOf([short, going])).toBe('pending');
+    expect(stateOf([short, red])).toBe('failed');
+  });
+
+  it('is known by its jobs: one that was skipped, or none at all', () => {
+    const job = (conclusion: string) => ({ conclusion });
+    expect(isShort([job('success'), job('success')])).toBe(false);
+    expect(isShort([job('success'), job('skipped')])).toBe(true);
+    expect(isShort([])).toBe(true);
+  });
+
+  it('the gate answers missing for it', async () => {
+    const github = fake({ 'ci.yml': [[short]], 'screen-reader.yml': [[green]] });
+    expect(await waitFor(github.options)).toEqual({ ci: 'missing', orca: 'success' });
   });
 });
 

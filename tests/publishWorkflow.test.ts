@@ -62,6 +62,10 @@ describe('nothing is published before the tests passed for the commit of the tag
     expect(needsOf(publish.ci)).toEqual(['gate-ci']);
     expect(publish.ci).toMatch(/if: needs\.gate-ci\.outputs\.ci == 'missing'/);
     expect(publish.ci).toMatch(/uses: \.\/\.github\/workflows\/ci\.yml/);
+    // Its job `plan` asks for this right, and GitHub refuses the whole file when the caller does not give it.
+    expect(publish.ci).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}actions: read/m);
+    // Nothing here may ask for a short run.
+    expect(publish.ci).not.toMatch(/^ {4}with:/m);
     expect(needsOf(publish['screen-reader'])).toEqual(['gate-orca']);
     expect(publish['screen-reader']).toMatch(/if: needs\.gate-orca\.outputs\.orca == 'missing'/);
     expect(publish['screen-reader']).toMatch(/uses: \.\/\.github\/workflows\/screen-reader\.yml/);

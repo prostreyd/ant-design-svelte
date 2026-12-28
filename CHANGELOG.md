@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- The checks on GitHub depend on what changed: a text no longer starts the browsers, and a change of the documentation site does not run the tests of the
+  library. A release is always checked in full.
+
 ### Fixed
 
 - Documentation site: the key `/`, which goes to the search, works in a Cyrillic layout too. In the editor of the playground it no longer takes the

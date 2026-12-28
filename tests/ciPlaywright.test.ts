@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SITE_PARTS } from '../scripts/ci-plan.mjs';
 
 const root = join(import.meta.dirname, '..');
 const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
@@ -47,7 +48,7 @@ describe('the Playwright image of the CI', () => {
 
   it('the host of every job is the pinned Ubuntu 24.04 runner, not a moving label', () => {
     const hosts = [...ci.matchAll(/^\s+runs-on:\s*(\S+)\s*$/gm)].map((match) => match[1]);
-    expect(hosts).toHaveLength(4);
+    expect(hosts).toHaveLength(5);
     for (const host of hosts) expect(host).toBe('ubuntu-24.04');
   });
 });
@@ -65,7 +66,8 @@ describe('the e2e jobs of the CI go by engine', () => {
   const partsOf = (job: string) =>
     [...(jobs.get(job) ?? '').matchAll(/^\s+-\s*\{\s*engine:\s*(\w+),\s*shard:\s*(\d+)\/(\d+)\s*\}\s*$/gm)].map((match) => ({ engine: match[1], part: Number(match[2]), parts: Number(match[3]) }));
   const library = partsOf('e2e-library');
-  const site = partsOf('e2e-site');
+  // The parts of the site come from the plan of the run (tests/ciPlan.test.ts), which cuts the list for a change of texts only.
+  const site = SITE_PARTS.map(({ engine, shard }) => ({ engine, part: Number(shard.split('/')[0]), parts: Number(shard.split('/')[1]) }));
   const enginesOf = (entries: { engine: string }[]) => [...new Set(entries.map((entry) => entry.engine))];
 
   it('both e2e jobs have a list of parts', () => {
@@ -172,10 +174,10 @@ describe('the browser floor job of the CI', () => {
     expect(floor()).not.toMatch(/^\s+container:/m);
   });
 
-  it('cannot be skipped or let through when red', () => {
+  it('cannot be let through when red, and only the plan of the run leaves it out', () => {
     expect(floor()).not.toMatch(/continue-on-error/);
-    // The only condition is on the step that keeps the results of a failed run.
-    expect([...floor().matchAll(/^\s+(?:- )?if:\s*(.+?)\s*$/gm)].map((match) => match[1])).toEqual(['failure()']);
+    // The other condition is on the step that keeps the results of a failed run.
+    expect([...floor().matchAll(/^\s+(?:- )?if:\s*(.+?)\s*$/gm)].map((match) => match[1])).toEqual(["needs.plan.outputs.library != 'false'", 'failure()']);
     expect(floor()).toMatch(/path: tmp\/floor\/out\//);
   });
 });
