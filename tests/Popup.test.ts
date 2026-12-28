@@ -555,11 +555,59 @@ describe('Popup: follows the layout (R3)', () => {
     await waitFor(() => expect(placed(panelOf()!).left).toBe(10));
   });
 
-  it('stops listening when closed or removed', async () => {
-    const removed = vi.spyOn(document, 'removeEventListener');
-    const view = await mountOpen();
-    view.unmount();
-    expect(removed.mock.calls.some((call) => call[0] === 'scroll')).toBe(true);
+  it('opened and closed fast many times, by two popups at once, it leaves nothing: no listener, observer or frame', async () => {
+    // What is listened to, on whom, and by which function: a pair of add and remove takes the entry away.
+    const listening = new Set<string>();
+    const ids = new Map<unknown, number>();
+    const id = (value: unknown) => ids.get(value) ?? ids.set(value, ids.size).get(value)!;
+    const key = (target: unknown, type: string, listener: unknown, options: unknown) =>
+      `${type} ${id(target)} ${id(listener)} ${typeof options === 'object' ? Boolean((options as AddEventListenerOptions | null)?.capture) : Boolean(options)}`;
+    for (const target of [window, document]) {
+      const [add, remove] = [target.addEventListener.bind(target), target.removeEventListener.bind(target)];
+      vi.spyOn(target, 'addEventListener').mockImplementation((type: string, listener: unknown, options?: unknown) => {
+        if (/scroll|resize|pointer/.test(type)) listening.add(key(target, type, listener, options));
+        add(type, listener as EventListener, options as AddEventListenerOptions);
+      });
+      vi.spyOn(target, 'removeEventListener').mockImplementation((type: string, listener: unknown, options?: unknown) => {
+        listening.delete(key(target, type, listener, options));
+        remove(type, listener as EventListener, options as AddEventListenerOptions);
+      });
+    }
+    let observers = 0;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor() {
+        observers++;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {
+        observers--;
+      }
+    });
+    const views = [await mountOpen(), await mountOpen()];
+    expect(observers).toBe(2);
+    expect([...listening].filter((entry) => entry.startsWith('scroll')).length).toBe(2);
+    const toggles = screen.getAllByTestId('toggle');
+    for (let press = 0; press < 20; press++) for (const button of toggles) void fireEvent.click(button);
+    await tick();
+    expect([...document.querySelectorAll<HTMLElement>('.ads-popup')].map((panel) => panel.hidden)).toEqual([false, false]);
+    expect(observers).toBe(2);
+    for (const button of toggles) await fireEvent.click(button);
+    await tick();
+    expect([...document.querySelectorAll<HTMLElement>('.ads-popup')].map((panel) => panel.hidden)).toEqual([true, true]);
+    expect([...listening]).toEqual([]);
+    expect(observers).toBe(0);
+    expect(openLayers()).toHaveLength(0);
+    // Nothing asks for the next frame any more, open or removed.
+    await new Promise((done) => requestAnimationFrame(done));
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    await new Promise((done) => setTimeout(done, 60));
+    expect(frames).not.toHaveBeenCalled();
+    for (const button of toggles) await fireEvent.click(button);
+    for (const view of views) view.unmount();
+    expect([...listening]).toEqual([]);
+    expect(observers).toBe(0);
+    expect(document.querySelector('.ads-popup')).toBeNull();
   });
 });
 

@@ -639,7 +639,7 @@ costs scrolling performance.
   the panel minus the translation applied last. So it holds for a `body` that is positioned or has a margin,
   and for a `container` with a `transform`, `filter` or `contain` (the old note in "Still open").
 - **The exception.** An anchor that does not move with the page (a point anchor with no `owner`, see decision 15, or an
-  element inside a `position: fixed` ancestor) gets a `position: fixed` panel (`data-fixed`), so the panel stays with it.
+  element inside a `position: fixed` ancestor, or inside one that is stuck, see decision 16) gets a `position: fixed` panel (`data-fixed`), so the panel stays with it.
 - **B. Cheaper placement.** The panel stays at `left: 0; top: 0` and is moved with `transform: translate()`,
   so measuring its natural size needs no write and no forced layout; nothing is written when the placement did
   not change (a change below 0.01 px is noise); the translation is rounded to a device pixel, where a layout
@@ -886,3 +886,27 @@ page scrolled its element away from under it.
 `specs/dropdown.md`, "Black-box observations"): a touch of the wheel would lose the menu, and our other panels follow their anchor. No
 source was read for this. Only the Dropdown gives a point. Tests: `tests/Popup.test.ts` ("a point with an owner") and
 `e2e/dropdown.spec.ts` ("a context menu").
+
+## An anchor that is stuck (decision 16, 2026-12-28)
+
+**The problem.** An anchor in a `position: sticky` header stays on the screen while the header is stuck, and its panel, in the page
+since decision 13, went with the page until the next placement. **Measured** in Chromium, frames recorded while the wheel scrolls by
+60 px a step: the panel was 60 px off, over its anchor, in 25 of 51 frames.
+
+**Decision (maintainer, 2026-12-28).** While an element is stuck to the top or the bottom of the window, it counts as fixed, and the panel is fixed
+too. It is asked at every placement, so the panel goes back to the page when the header is let go: before it sticks, and at the end of
+the block it is in. An element that sticks inside a box that scrolls moves with the page and does not count, nor does one that
+sticks only to the left or the right. A panel whose `container` is inside the stuck element moves with it already and stays `absolute`.
+
+**What it does not fix.** In the step of the scroll in which the header sticks or is let go, the panel is off by a part of that step for
+one drawn frame. The browser draws the scroll before the scripts run, and the panel is still in the space of the frame before: in the page, or on the screen.
+Measured in Chromium, 24 passes over that place: every one showed one such frame, off by less than the step (4 to 56 px with 60 px a step, 4 to 6 px with 10 px).
+The step is not known before it is drawn, and a wrong guess would move a panel that stands right, so nothing is done about it. A panel put inside the header (`container`) had none, because
+the browser moves both; what clips the header then clips the panel. CSS anchor positioning (D of decision 13) would remove it for all.
+
+**A header moved by a script** (a `Table` with both `sticky` and a horizontal scroll) needs nothing: its scroll listener moves the header, and the
+panel is placed after it in the same frame. The gap between them was the same right after every scroll of the page and at the end of every frame, in three engines. The same holds sideways, by the wheel
+over the table and by the bar at its bottom: at the end of every frame in three engines, and in all 89 frames drawn by Chromium.
+
+No source was read for this. Tests: `tests/popupOnScreen.test.ts` and `e2e/popup.spec.ts` ("an anchor in a sticky header"),
+`e2e/table.spec.ts` ("the filter menu stays at the header of a wide table").

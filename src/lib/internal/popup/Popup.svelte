@@ -10,6 +10,7 @@
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
   import { registerLayer } from './layers.js';
   import { visibleArea, type VisibleArea } from './area.js';
+  import { staysOnScreen } from './onScreen.js';
   import { computePlacement, type Box } from './placement.js';
   import {
     POPUP_LAYERS,
@@ -329,14 +330,6 @@
     if (element.dataset[name] !== value) element.dataset[name] = value;
   }
 
-  /** The anchor stays where it is on the screen when the page scrolls: it is inside a fixed element, or a point of nothing. */
-  function anchoredToViewport(): boolean {
-    for (let node: Element | null = standsOn; node; node = node.parentElement) {
-      if (getComputedStyle(node).position === 'fixed') return true;
-    }
-    return standsOn === null;
-  }
-
   /** The height of the arrow in px, for the placement (the shape in the css is a little lower: its tip is rounded). */
   const ARROW_SIZE = 8;
   /** The width below which a screen, or a box that clips the panel, is a small phone (specs/narrow-screens.md); the same as in `tokens.css`. */
@@ -386,7 +379,8 @@
     if (gone) return;
     // The panel is in the same space as its anchor: in the page, so that the page moves both in the same frame
     // (decision 13), unless the anchor stays on the screen, and then so does the panel.
-    element.toggleAttribute('data-fixed', anchoredToViewport());
+    // A point of nothing (no owner) is a place on the screen.
+    element.toggleAttribute('data-fixed', standsOn === null || staysOnScreen(standsOn, element));
     const clip = measureArea(element);
     boxes = clip?.boxes ?? [];
     watchBoxes();
@@ -615,7 +609,7 @@
     box-sizing: border-box;
   }
 
-  /* An anchor that stays on the screen (inside a fixed element, or a point with no owner) gets a panel that stays too. */
+  /* An anchor that stays on the screen (inside a fixed element or one that is stuck, or a point with no owner) gets a panel that stays too. */
   .ads-popup[data-fixed] {
     position: fixed;
   }

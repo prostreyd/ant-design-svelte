@@ -30,6 +30,9 @@
     secondLayer: 'tooltip' as PopupLayer,
     flowOpen: false,
     flowAnchorWidth: 60,
+    /** An anchor in a header that sticks: to the top or the bottom of the window, or in a box that scrolls. */
+    sticky: '' as '' | 'top' | 'bottom' | 'percent' | 'box',
+    stickyOpen: false,
     innerOpen: false,
     outerOpen: false,
     nestedInnerOpen: false
@@ -40,6 +43,7 @@
   let scroller = $state<HTMLElement | null>(null);
   let shifted = $state<HTMLElement | null>(null);
   let flowAnchor = $state<HTMLElement | null>(null);
+  let stickyAnchor = $state<HTMLElement | null>(null);
   let innerAnchor = $state<HTMLElement | null>(null);
   let nestedAnchor = $state<HTMLElement | null>(null);
   let nestedInnerAnchor = $state<HTMLElement | null>(null);
@@ -73,6 +77,20 @@
       <button type="button" data-testid="neighbor-after">After</button>
     </div>
   </div>
+
+  {#if cfg.sticky}
+    <!-- From 200 to 1400 px of the page: before it the header is not stuck yet, at the end it leaves with the block. -->
+    <div style="position: absolute; left: 900px; top: 200px; height: 1200px; width: 200px{cfg.sticky === 'box' ? '; overflow: auto' : ''}">
+      <div style="height: {cfg.sticky === 'bottom' ? 1000 : 0}px"></div>
+      <div
+        data-testid="sticky-header"
+        style="position: sticky; margin: 6px 0; {cfg.sticky === 'bottom' ? 'bottom: 200px' : cfg.sticky === 'percent' ? 'top: 10%' : 'top: 50px'}; background: #efe"
+      >
+        <button type="button" data-testid="sticky-anchor" style="height: 40px; width: 120px" bind:this={stickyAnchor}>Sticky</button>
+      </div>
+      <div style="height: {cfg.sticky === 'box' ? 3000 : 0}px"></div>
+    </div>
+  {/if}
 
   <!-- A scroll container: the popup must follow its scrolling and must not be clipped by it. -->
   <div
@@ -120,6 +138,10 @@
   data-testid="second-frame"
 >
   <div data-testid="second-content" style="width: {cfg.panelWidth}px; height: {cfg.panelHeight}px">Second</div>
+</Popup>
+
+<Popup bind:open={cfg.stickyOpen} anchor={stickyAnchor} placement="bottomLeft" class="lab-frame" data-testid="sticky-frame">
+  <div style="width: 150px; height: 60px">Of the header</div>
 </Popup>
 
 <!-- At a point of the screen, on behalf of the anchor (a context menu). -->

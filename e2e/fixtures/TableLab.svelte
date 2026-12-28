@@ -242,7 +242,7 @@
     <h2>Header sticking to the page</h2>
     <Table
       dataSource={people}
-      columns={wide}
+      columns={wide.map((column, index) => (index === 2 ? { ...column, filters: [{ text: 'London', value: 'London' }] } : column))}
       scroll={{ x: 1500 }}
       sticky={{ offsetHeader: 0 }}
       pagination={false}

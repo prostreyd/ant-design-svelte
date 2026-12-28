@@ -194,6 +194,73 @@ test.describe('follows the layout (R3)', () => {
     expectPlaced('bottomLeft', await rect(page.getByTestId('anchor')), await rect(frame(page)));
   });
 
+  test.describe('an anchor in a sticky header (decision 16)', () => {
+    const panel = (page: Page) => page.locator('.ads-popup:not([hidden])');
+    /** How far the panel is from its place in the task of the scroll, before anything could place it again. */
+    const jump = (page: Page, by: number) =>
+      page.evaluate((distance) => {
+        const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().y;
+        const before = y('sticky-frame') - y('sticky-anchor');
+        window.scrollBy(0, distance);
+        return Math.abs(y('sticky-frame') - y('sticky-anchor') - before);
+      }, by);
+
+    // [the way it sticks, where the page is while it is stuck, before that, and after the end of its block]
+    for (const [way, stuck, before, after] of [
+      ['top', 500, 60, 1330],
+      ['percent', 500, 40, 1310],
+      ['bottom', 300, 860, undefined]
+    ] as const) {
+      test(`${way}: the panel does not jump while the header is stuck, nor while it moves with the page`, async ({ page }) => {
+        await lab(page, { sticky: way });
+        await page.evaluate((y) => window.scrollTo(0, y), stuck);
+        await lab(page, { stickyOpen: true });
+        for (const [at, position] of [[stuck, 'fixed'], [before, 'absolute'], [stuck, 'fixed'], [after, 'absolute']] as const) {
+          if (at === undefined) continue;
+          await page.evaluate((y) => window.scrollTo(0, y), at);
+          await settle(page);
+          await expect(panel(page)).toHaveCSS('position', position);
+          expect(await jump(page, 20)).toBeLessThan(0.5);
+          await settle(page);
+          const header = await rect(page.getByTestId('sticky-anchor'));
+          const card = await rect(frame(page, 'sticky-frame'));
+          near(card.x, header.x);
+          near(card.y, header.y + header.height + 4);
+        }
+      });
+    }
+
+    test('a step of the scroll in which the header sticks, or is let go, ends in its own frame', async ({ page }) => {
+      await lab(page, { sticky: 'top' });
+      await page.evaluate(() => window.scrollTo(0, 100));
+      await lab(page, { stickyOpen: true });
+      // The gap at the end of the frame of each step: across the place where it sticks, back, and across the end of the block.
+      const gaps = await page.evaluate(async () => {
+        const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        const seen: number[] = [];
+        for (const to of [130, 190, 250, 190, 130, 500, 1250, 1330, 1250]) {
+          window.scrollTo(0, to);
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+          seen.push(Math.round((box('sticky-frame').y - box('sticky-anchor').bottom) * 10) / 10);
+        }
+        return seen;
+      });
+      for (const gap of gaps) near(gap, 4);
+    });
+
+    test('in a box that scrolls the panel stays in the page: the page moves both', async ({ page }) => {
+      await lab(page, { sticky: 'box' });
+      await page.evaluate(() => {
+        const box = document.querySelector('[data-testid="sticky-header"]')!.parentElement!;
+        box.scrollTop = 400;
+        window.scrollTo(0, 150);
+      });
+      await lab(page, { stickyOpen: true });
+      await expect(panel(page)).toHaveCSS('position', 'absolute');
+      expect(await jump(page, 20)).toBeLessThan(0.5);
+    });
+  });
+
   test('a body that is positioned and has a margin does not move the panel off its anchor', async ({ page }) => {
     await page.evaluate(() => Object.assign(document.body.style, { position: 'relative', margin: '23px 0 0 41px' }));
     await lab(page, { flowOpen: true });

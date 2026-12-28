@@ -583,6 +583,59 @@ test.describe('the edges of the table', () => {
     await expect.poll(async () => Math.round((await rect(head)).y)).toBe(0);
   });
 
+  test('sticky: the filter menu stays at the header of a wide table in every frame of the scroll', async ({ page }) => {
+    const button = section(page, 'sticky').getByRole('button', { name: 'Filter menu: Column 1' });
+    await section(page, 'sticky').evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().y + window.scrollY + 300));
+    await expect.poll(async () => (await rect(section(page, 'sticky').locator('thead th').first())).y).toBe(0);
+    await button.click();
+    await expect(page.locator('.ads-popup:not([hidden])')).toHaveCount(1);
+    // The header is moved by a script and the panel after it: both in the frame of the scroll, so nothing is seen between.
+    const seen = await button.evaluate(async (element) => {
+      const panel = document.querySelector('.ads-popup:not([hidden])')!;
+      const gap = () => panel.getBoundingClientRect().y - element.getBoundingClientRect().y;
+      const start = gap();
+      const worst = { atOnce: 0, painted: 0, headerLeft: 0 };
+      for (let step = 0; step < 12; step++) {
+        window.scrollBy(0, 40);
+        worst.atOnce = Math.max(worst.atOnce, Math.abs(gap() - start));
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+        worst.painted = Math.max(worst.painted, Math.abs(gap() - start));
+        worst.headerLeft = Math.max(worst.headerLeft, Math.abs(element.closest('th')!.getBoundingClientRect().y));
+      }
+      return worst;
+    });
+    expect(seen.headerLeft).toBeLessThan(1);
+    expect(seen.atOnce).toBeLessThan(0.75);
+    expect(seen.painted).toBeLessThan(0.75);
+    // Sideways, by the table and by the bar at its bottom, alone and together with the page.
+    const sideways = await button.evaluate(async (element) => {
+      const root = element.closest('[data-testid="sticky"]')!;
+      const panel = document.querySelector('.ads-popup:not([hidden])')!;
+      const gap = () => {
+        const [a, b] = [panel.getBoundingClientRect(), element.getBoundingClientRect()];
+        return { x: a.right - b.right, y: a.y - b.y };
+      };
+      const start = { ...gap(), left: element.getBoundingClientRect().x };
+      const out = { worst: 0, moved: 0 };
+      for (const [selector, by, down] of [
+        ['.ads-table-content', 25, 0], ['.ads-table-content', 25, 30], ['.ads-table-sticky-scroll', 20, 0],
+        ['.ads-table-sticky-scroll', 20, -30], ['.ads-table-content', -40, 0], ['.ads-table-sticky-scroll', -30, 30]
+      ] as const) {
+        root.querySelector(selector)!.scrollLeft += by;
+        window.scrollBy(0, down);
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+        const now = gap();
+        out.worst = Math.max(out.worst, Math.abs(now.x - start.x), Math.abs(now.y - start.y));
+        out.moved = Math.max(out.moved, start.left - element.getBoundingClientRect().x);
+        // The bar at the bottom answers a scroll of the table a frame later; the next step waits for it.
+        for (let frame = 0; frame < 3; frame++) await new Promise((done) => requestAnimationFrame(done));
+      }
+      return out;
+    });
+    expect(sideways.moved).toBeGreaterThan(80);
+    expect(sideways.worst).toBeLessThan(0.75);
+  });
+
   test('sticky: the bar at the bottom reaches the end of a table that got wider (T25, R1)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 600 });
     await openCase(page, 'resize-sticky');
