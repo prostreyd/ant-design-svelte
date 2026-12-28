@@ -27,6 +27,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   The formatter loads on demand and runs in the browser. The toolbar shows the active file, a save indicator and a link
   back to the component when applicable. Reloading restores the current project. A new session starts with the original files.
 
+### Fixed
+
+- `Table`: with `sticky`, a table wider than its place no longer loses half of the way when it is scrolled sideways fast, by the wheel or by the bar at
+  its bottom.
+
 ## [0.36.7] - 2026-12-28
 
 ### Fixed

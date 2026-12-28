@@ -627,14 +627,52 @@ test.describe('the edges of the table', () => {
         const now = gap();
         out.worst = Math.max(out.worst, Math.abs(now.x - start.x), Math.abs(now.y - start.y));
         out.moved = Math.max(out.moved, start.left - element.getBoundingClientRect().x);
-        // The bar at the bottom answers a scroll of the table a frame later; the next step waits for it.
-        for (let frame = 0; frame < 3; frame++) await new Promise((done) => requestAnimationFrame(done));
       }
       return out;
     });
     expect(sideways.moved).toBeGreaterThan(80);
     expect(sideways.worst).toBeLessThan(0.75);
   });
+
+  for (const [direction, query, sign] of [['ltr', '', 1], ['rtl', '&rtl', -1]] as const) {
+    test(`sticky: a step in every frame, by the table or by the bar, loses nothing of the way in ${direction} (T25)`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 600 });
+      await openCase(page, 'sticky-wide', query);
+      const bar = page.locator('.ads-table-sticky-scroll');
+      await expect(bar).toBeVisible();
+      const places = async () => {
+        const read = (locator: Locator) => locator.evaluate((element) => Math.round(element.scrollLeft));
+        return { table: await read(area(page)), bar: await read(bar) };
+      };
+      /** Ten steps, one in each frame, as a fast wheel gives them. */
+      const run = (locator: Locator, by: number) =>
+        locator.evaluate(async (element, step) => {
+          for (let count = 0; count < 10; count++) {
+            element.scrollLeft += step;
+            await new Promise((done) => requestAnimationFrame(done));
+          }
+          // The answer of the other one comes in a later frame.
+          for (let frame = 0; frame < 4; frame++) await new Promise((done) => requestAnimationFrame(done));
+        }, by * sign);
+      const at = (left: number) => ({ table: left * sign, bar: left * sign });
+      await run(area(page), 10);
+      expect.soft(await places(), 'the table leads').toEqual(at(100));
+      await area(page).evaluate((element, left) => (element.scrollLeft = left), 100 * sign);
+      await expect.poll(places).toEqual(at(100));
+      await run(bar, 5);
+      expect(await places(), 'the bar leads').toEqual(at(150));
+      await run(area(page), -5);
+      expect(await places(), 'the table leads back').toEqual(at(100));
+      // Away with the bar and back to the very place where the table has put it, and the same the other way round.
+      await run(bar, -5);
+      expect(await places(), 'the bar leads back').toEqual(at(50));
+      await run(bar, 5);
+      expect(await places(), 'the bar where the table had put it').toEqual(at(100));
+      await run(area(page), 5);
+      await run(area(page), -5);
+      expect(await places(), 'the table where the bar had put it').toEqual(at(100));
+    });
+  }
 
   test('sticky: the bar at the bottom reaches the end of a table that got wider (T25, R1)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 600 });

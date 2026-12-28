@@ -250,6 +250,43 @@ describe('a header that sticks (T25)', () => {
     expect(third.container.querySelector<HTMLElement>('.ads-table-sticky-scroll')!.style.bottom).toBe('0px');
   });
 
+  it('a late event of the table or of the bar does not take the one that leads back; a bar drawn again stands where the table is', async () => {
+    const { container, rerender } = await show({ sticky: true, scroll: { x: 900 } });
+    const content = container.querySelector<HTMLElement>('.ads-table-content')!;
+    scrollable(content, { scrollWidth: 900, clientWidth: 300 });
+    await fireEvent.scroll(content);
+    await tick();
+    const bar = container.querySelector<HTMLElement>('.ads-table-sticky-scroll')!;
+    scrollable(bar, {});
+    // The table is at 20 when the bar tells that it was put at 10.
+    content.scrollLeft = 10;
+    await fireEvent.scroll(content);
+    expect(bar.scrollLeft).toBe(10);
+    content.scrollLeft = 20;
+    await fireEvent.scroll(bar);
+    expect(content.scrollLeft).toBe(20);
+    await fireEvent.scroll(content);
+    expect(bar.scrollLeft).toBe(20);
+    // The bar is at 60 when the table tells that it was put at 50.
+    bar.scrollLeft = 50;
+    await fireEvent.scroll(bar);
+    expect(content.scrollLeft).toBe(50);
+    bar.scrollLeft = 60;
+    await fireEvent.scroll(content);
+    expect(bar.scrollLeft).toBe(60);
+    await fireEvent.scroll(bar);
+    expect(content.scrollLeft).toBe(60);
+    // Back to the place where the table had put the bar the last time: a move of the user all the same.
+    bar.scrollLeft = 20;
+    await fireEvent.scroll(bar);
+    expect(content.scrollLeft).toBe(20);
+    await fireEvent.scroll(content);
+    await rerender({ sticky: false } as never);
+    expect(container.querySelector('.ads-table-sticky-scroll')).toBeNull();
+    await rerender({ sticky: true } as never);
+    expect(container.querySelector<HTMLElement>('.ads-table-sticky-scroll')!.scrollLeft).toBe(20);
+  });
+
   it('the header follows the scroll of a container given as an element or a function', async () => {
     const scroller = document.createElement('div');
     document.body.append(scroller);

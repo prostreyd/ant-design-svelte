@@ -1022,11 +1022,32 @@
   let stickyBar: HTMLDivElement | undefined = $state();
   const showStickyBar = $derived(stickyOptions !== undefined && (scrollX !== undefined || stickyShifted) && scrollMax > 0);
   let scrollWidth = $state(0);
-  // After the bar has got the width of a table that became wider: a narrower one would stop short and pull the table back.
+  /**
+   * Where the table has put the bar, and the bar the table. The event of such a move comes a frame later, when the one that leads
+   * may be further on: an answer to it would take the leader back. NaN: the last move was not of the other one.
+   */
+  let barPut = NaN;
+  let tablePut = NaN;
+  /** Less than a pixel apart: a browser may round the place it was given. */
+  const samePlace = (a: number, b: number) => Math.abs(a - b) < 1;
+  // After the bar has got the width of a table that became wider: a narrower one would stop short of the end.
   $effect(() => {
     void scrollWidth;
-    if (stickyBar) stickyBar.scrollLeft = scrollLeft;
+    if (!stickyBar) tablePut = NaN;
+    else if (!samePlace(scrollLeft, tablePut)) {
+      tablePut = NaN;
+      stickyBar.scrollLeft = scrollLeft;
+      barPut = stickyBar.scrollLeft;
+    }
   });
+
+  function handleBarScroll(): void {
+    const { scrollLeft: left } = stickyBar!;
+    if (samePlace(left, barPut)) return;
+    barPut = NaN;
+    contentElement!.scrollLeft = left;
+    tablePut = contentElement!.scrollLeft;
+  }
 
   function handleContentScroll(event: Event): void {
     view.scrolled((event.currentTarget as HTMLElement).scrollTop);
@@ -1999,7 +2020,7 @@
             class="ads-table-sticky-scroll"
             style:bottom={`${stickyOptions?.offsetScroll ?? 0}px`}
             aria-hidden="true"
-            onscroll={() => (contentElement!.scrollLeft = stickyBar!.scrollLeft)}
+            onscroll={handleBarScroll}
           >
             <div style:width={`${scrollWidth}px`} style:height="1px"></div>
           </div>

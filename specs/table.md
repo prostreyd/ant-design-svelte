@@ -325,7 +325,7 @@ column", ours: React and Vue have no name for it), `loading` ("Loading", ours: t
   them whatever the width). Nothing changes before the area is measured (a server render fixes them).
 - **T25** `sticky`: the header sticks to the viewport, to the nearest box around the table that scrolls, or to
   `container`, with `offsetHeader`; the horizontal bar sticks to the bottom with `offsetScroll` and is as long as the table, also after a column was
-  made wider. A table wider than its
+  made wider. The table moves the bar and the bar the table, at any speed: neither takes the other back. A table wider than its
   place scrolls by itself, also without `scroll.x`, and does not widen the page. Only a summary fixed at
   the bottom, or a table with a `sticky` of its own in an open row, keeps such a table as wide as its columns, since both stick
   to the page: give it `scroll.x`. A table inside an open row takes nothing
@@ -613,3 +613,13 @@ checked**.
 - **The links and our text of a selected row** in forced colors get the color of its text and its fill, also over a `style`
   of their own: the row turns the colors of the browser off for all that is in it. Buttons and tags with a fill keep theirs;
   other components with a color of their own are not covered.
+
+## Implementation notes (2026-12-28): a fast scroll sideways
+
+- **The table and the bar at its bottom** move each other, and the event of a move that a script made comes a frame later. The answer
+  to it took the one that leads back to where it had been: a fast wheel over the table, and a fast drag of the bar, lost half of the
+  way (320 px asked, 160 made). Each now remembers where it was put by the other and does not answer that event. A move to the
+  same place later, by the user, is answered: the memory ends with the first move of its own.
+- Of the five ways to choose cases, the state transitions should have found it (the next step before the answer to the last one).
+  The cases: a step in every frame by the table and by the bar, in both directions of writing, back to the place given last
+  (`e2e/table.spec.ts`), late events and a bar drawn again (`tests/TableLayout.test.ts`).
