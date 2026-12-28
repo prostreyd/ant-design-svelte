@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- Documentation site: the key `/`, which goes to the search, works in a Cyrillic layout too. In the editor of the playground it no longer takes the
+  focus out of the code.
+
 ## [0.36.5] - 2026-12-27
 
 ### Changed

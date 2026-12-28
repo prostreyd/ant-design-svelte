@@ -300,6 +300,29 @@ test.describe('navigation', () => {
     await expect(page).toHaveURL(/\/components\/button\/$/);
   });
 
+  test('search: the key of "/" focuses the field in a Cyrillic layout too, and a shortcut with Ctrl does not', async ({ page }) => {
+    await open(page, 'ru/');
+    const field = page.getByRole('searchbox');
+    /** A press on the page with the focus nowhere; the layouts of a keyboard cannot be switched in a test. */
+    const press = (init: { key: string; code: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }) =>
+      page.evaluate((options) => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        return !document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options }));
+      }, init);
+    // Retried until the page has hydrated. The Russian layout has a point on this key.
+    await expect(async () => {
+      expect(await press({ key: '.', code: 'Slash' })).toBe(true);
+      await expect(field).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    // The point of the Latin layout is another key; German types "/" with Shift and 7.
+    for (const init of [{ key: '.', code: 'Period' }, { key: '/', code: 'Slash', ctrlKey: true }, { key: '/', code: 'Slash', metaKey: true }]) {
+      expect(await press(init), JSON.stringify(init)).toBe(false);
+      await expect(field).not.toBeFocused();
+    }
+    expect(await press({ key: '/', code: 'Digit7', shiftKey: true })).toBe(true);
+    await expect(field).toBeFocused();
+  });
+
   test('search: a query with no matches says so, Escape clears it', async ({ page }) => {
     await open(page, '');
     await page.getByRole('searchbox').fill('zzzz');
@@ -7381,6 +7404,18 @@ test.describe('Playground page', () => {
     await expect(editor(page)).toContainText('<Button type="primary">Primary</Button>');
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Button' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to the page' })).toHaveAttribute('href', /components\/button\/#example-types$/);
+  });
+
+  test('"/" typed in the editor stays in the code: it does not take the focus to the search of the header', async ({ page }) => {
+    await open(page, 'playground/?example=button/types');
+    await expect(frame(page).locator('.ads-btn')).toHaveCount(5);
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('a/b');
+    await expect(editor(page)).toBeFocused();
+    await expect(editor(page)).toContainText('a/b');
+    await expect(page.getByRole('searchbox').first()).toHaveValue('');
   });
 
   test('without an address it opens the first example, and an unknown one says so with a way out', async ({ page }) => {

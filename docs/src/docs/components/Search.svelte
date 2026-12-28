@@ -64,12 +64,16 @@
     if (event.relatedTarget && !root?.contains(event.relatedTarget as Node)) active = false;
   }
 
+  /** "/" anywhere on the page, but not where a text is typed. */
   function onWindowKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    // The Cyrillic layouts have a point on the key of "/".
+    if (event.key !== '/' && !(event.key === '.' && event.code === 'Slash')) return;
     const target = event.target as HTMLElement;
-    if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(target.tagName)) {
-      event.preventDefault();
-      input?.focus();
-    }
+    // The editor of the playground is not a field but an editable element.
+    if (/INPUT|TEXTAREA|SELECT/.test(target.tagName) || target.isContentEditable) return;
+    event.preventDefault();
+    input?.focus();
   }
 </script>
 
