@@ -330,7 +330,7 @@
       onfocus: () => range.activate(end),
       // A focus that goes to the columns keeps what is typed: they show it, and a choice there goes on from it (F2).
       onblur: (event) => {
-        if (!panelFrame?.contains(event.relatedTarget as Node | null)) range.takeTyped(end);
+        if (!panelFrame?.contains(event.relatedTarget as Node | null)) range.blurred(end);
       }
     };
   }

@@ -50,6 +50,28 @@ describe('TimeRangePicker: the field', () => {
     expect(texts()).toEqual(['10:00:00', '']);
   });
 
+  it.each(['10:3', '10:30:00'])('R4: another tab or window keeps "%s" as it was typed, with the panel open', async (text) => {
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.keyboard(text);
+    // The page loses the focus and its active element stays: the browser says a blur and names nothing that took the focus.
+    start().dispatchEvent(new FocusEvent('blur'));
+    start().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect([start().value, end().value]).toEqual([text, '']);
+    start().dispatchEvent(new FocusEvent('focus'));
+    start().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await tick();
+    expect([start().value, end().value]).toEqual([text, '']);
+    expect(dialog()).not.toBeNull();
+    expect(onchange).not.toHaveBeenCalled();
+    // Enter goes on from there: a whole text is taken and the other end is asked, a part of one waits.
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(text === '10:30:00' ? end() : start());
+    expect([start().value, end().value]).toEqual([text, '']);
+  });
+
   it('R1: two inputs with names from the locale, an arrow between them, a group with the given name', () => {
     render(TimeRangePicker, { props: { value: two, 'aria-label': 'Shift' } });
     expect(screen.getByRole('group', { name: 'Shift' })).toBe(root());
@@ -367,6 +389,7 @@ describe('TimeRangePicker: choosing', () => {
     });
     const user = await openAt();
     expect(button('Late')).toBeDisabled();
+    expect(button('Late')).toHaveAttribute('title', 'Late');
     await user.click(button('Morning'));
     expect(times(onchange.mock.lastCall?.[0])).toEqual(['08:00:00', '12:00:00']);
   });

@@ -28,6 +28,8 @@
    * user's (a column put back on its number) and chooses nothing.
    */
   const LATE_SCROLL = 1000;
+  /** Focus moved by a key shows its ring: Firefox would not show it after a press on the field. */
+  const BY_KEY = { focusVisible: true } as FocusOptions;
 
   interface Props {
     /** The time shown; a time not chosen yet marks nothing. */
@@ -171,13 +173,13 @@
   async function focusItem(column: TimeColumn, value: number): Promise<void> {
     moved = { ...moved, [column]: value };
     await tick();
-    listOf(column)?.querySelector<HTMLElement>(`[data-ads-value="${value}"]`)?.focus();
+    listOf(column)?.querySelector<HTMLElement>(`[data-ads-value="${value}"]`)?.focus(BY_KEY);
   }
 
   /** Moves the focus to the first column, on the number the Tab key reaches. */
   export async function focus(): Promise<void> {
     await tick();
-    root?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus({ preventScroll: true });
+    root?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus({ preventScroll: true, ...BY_KEY });
   }
 
   /** The number of the first click of a series. */

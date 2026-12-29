@@ -18,6 +18,8 @@ export interface PanelViewOptions {
   setPickerValue: (view: Date) => void;
   /** The date an opening starts from, besides the period of the owner and today. */
   start: () => Date | null;
+  /** The period an opening shows, when it is not the one of `start`: the end of a range stands in the second calendar. */
+  startView?: () => Date | null;
   onpanelchange: (view: Date, mode: PanelMode) => void;
 }
 
@@ -29,17 +31,29 @@ export function createPanelView(options: PanelViewOptions) {
   let internalMode = $state<PanelMode>('date');
   let cursor = $state(new Date());
   let today = $state(new Date());
-  const view = $derived(options.pickerValue() ?? internalView);
+  /** The period this panel wrote itself while the owner held none: it is told to the owner, and holds nothing. */
+  let own = $state<Date>();
+  const held = $derived.by(() => {
+    const given = options.pickerValue();
+    return given?.getTime() === own?.getTime() ? undefined : given;
+  });
+  const view = $derived(held ?? internalView);
   const mode = $derived(options.mode() ?? internalMode);
+
+  function give(next: Date): void {
+    own = held ? undefined : next;
+    options.setPickerValue(next);
+  }
 
   $effect.pre(() => {
     if (!options.open()) return;
     untrack(() => {
       today = new Date();
-      const from = options.start() ?? options.pickerValue() ?? today;
+      const from = options.start() ?? held ?? today;
       cursor = from;
-      internalView = from;
+      internalView = options.startView?.() ?? from;
       internalMode = options.base();
+      if (own && !held) give(internalView);
     });
   });
 
@@ -66,7 +80,7 @@ export function createPanelView(options: PanelViewOptions) {
     },
     setView(next: Date): void {
       internalView = next;
-      if (options.pickerValue() !== undefined) options.setPickerValue(next);
+      give(next);
       options.onpanelchange(next, mode);
     },
     setMode(next: PanelMode): void {

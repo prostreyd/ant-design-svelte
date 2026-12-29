@@ -33,7 +33,7 @@
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
-  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -277,7 +277,8 @@
     mode: () => resolved.mode,
     pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
-    start: () => single.chosen,
+    // A date pasted into the closed field opens the panel, which shows it (F2).
+    start: () => single.typed() ?? single.chosen,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
@@ -420,7 +421,7 @@
 {#snippet field()}
   <PickerInput
     autocomplete="off"
-    size={multiple ? 1 : 12}
+    size={multiple ? 1 : timeSize(formats[0], calendar, 12)}
     {...rest}
     id={id ?? `${uid}-input`}
     bind:element={input}

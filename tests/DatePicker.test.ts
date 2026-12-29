@@ -1,12 +1,14 @@
 // DatePicker (specs/date-picker.md, F1 to F8, P1 to P8). The geometry and the real focus are in e2e/date-picker.spec.ts, the
 // keyboard of the grid and the roles in tests/DatePickerA11y.test.ts.
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DatePicker from '../src/lib/DatePicker/DatePicker.svelte';
+import en from '../src/lib/DatePicker/locales/en';
 import ru from '../src/lib/DatePicker/locales/ru';
 import zhCn from '../src/lib/DatePicker/locales/zh-cn';
+import ControlledHost from './fixtures/ControlledHost.svelte';
 import { button, cell, cells, date, day, dialog, field, grid, queryButton, removePopups, root } from './datePickerHelpers';
 
 const named = { 'aria-label': 'Date' };
@@ -71,6 +73,24 @@ describe('DatePicker: the field and the panel', () => {
     expect(dialog()).toHaveAccessibleName('Выбор даты');
     expect(grid().querySelector('thead th')).toHaveTextContent('пн');
     expect(button('Сегодня')).toBeInTheDocument();
+  });
+
+  it('locale: an own first day of the week moves the days with their names, and the other fields keep theirs', async () => {
+    const onchange = vi.fn();
+    const monday = { ...en, calendar: { name: 'en', weekStart: 1 } };
+    render(DatePicker, { props: { ...named, value: date('2026-12-24') } });
+    render(DatePicker, { props: { 'aria-label': 'Monday', locale: monday, value: date('2026-12-24'), onchange } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Monday' }));
+    const heads = () => within(grid()).getAllByRole('columnheader').map((head) => head.textContent?.trim());
+    expect(heads()).toEqual(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
+    expect(cells()[0]).toHaveAccessibleName('November 30, 2026');
+    await user.click(cell('December 10, 2026'));
+    expect(onchange).toHaveBeenCalledWith(expect.any(Date), '2026-12-10');
+    expect(day(onchange.mock.calls[0][0])).toBe('2026-12-10');
+    await user.click(screen.getByRole('combobox', { name: 'Date' }));
+    await waitFor(() => expect(heads()[0]).toBe('Su'));
+    expect(cells()[0]).toHaveAccessibleName('November 29, 2026');
   });
 
   it('locale: Chinese puts the year before the month', async () => {
@@ -340,6 +360,50 @@ describe('DatePicker: the field and the panel', () => {
 });
 
 describe('DatePicker: the panels', () => {
+  it('P2: the second click of a double click that lands on a day of the month just opened chooses nothing', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, onchange } });
+    const user = await open();
+    // May 1 as a month and as a day is one date: the panel tells them apart.
+    for (const landed of ['May 6, 2026', 'May 1, 2026']) {
+      await user.click(button(/Choose a month/));
+      await fireEvent.click(cell('May 2026'), { detail: 1 });
+      await fireEvent.click(cell(landed), { detail: 2 });
+      expect(onchange).not.toHaveBeenCalled();
+      expect(dialog()).not.toBeNull();
+      expect(field()).toHaveValue('');
+    }
+    // A double click on a day itself chooses it once, and so does a click without a series (a screen reader, a script).
+    await fireEvent.click(cell('May 6, 2026'), { detail: 1 });
+    expect(day(onchange.mock.calls[0][0])).toBe('2026-05-06');
+    await user.click(field());
+    await waitFor(() => expect(dialog()).not.toBeNull());
+    cell('May 7, 2026').click();
+    await tick();
+    expect(day(onchange.mock.calls[1][0])).toBe('2026-05-07');
+    expect(onchange).toHaveBeenCalledTimes(2);
+  });
+
+  it('P2: the second click of a double click on the field that lands on the panel it opened chooses nothing', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, onchange } });
+    await open();
+    await fireEvent.click(cell('December 10, 2026'), { detail: 2 });
+    expect(onchange).not.toHaveBeenCalled();
+    expect(dialog()).not.toBeNull();
+    await fireEvent.click(cell('December 10, 2026'), { detail: 1 });
+    expect(day(onchange.mock.calls[0][0])).toBe('2026-12-10');
+  });
+
+  it('P2: both clicks of a double click on one cell of a panel that stays count', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, multiple: true, onchange } });
+    await open();
+    await fireEvent.click(cell('December 10, 2026'), { detail: 1 });
+    await fireEvent.click(cell('December 10, 2026'), { detail: 2 });
+    expect(onchange.mock.calls.map(([value]) => (value as Date[]).map(day))).toEqual([['2026-12-10'], []]);
+  });
+
   it('P2: the header moves by a month and a year', async () => {
     const onpanelchange = vi.fn();
     render(DatePicker, { props: { ...named, onpanelchange } });
@@ -555,6 +619,9 @@ describe('DatePicker: the panels', () => {
     render(DatePicker, { props: { ...named, presets, minDate: date('2026-12-01'), onchange } });
     const user = await open();
     expect(button('Yesterday')).toBeDisabled();
+    // The column cuts a long name; an own label is not read.
+    expect(button('Yesterday')).toHaveAttribute('title', 'Yesterday');
+    expect(button('Next week')).not.toHaveAttribute('title');
     await user.click(button('Next week'));
     expect(day(onchange.mock.calls[0][0])).toBe('2026-12-08');
     expect(field()).toHaveAttribute('aria-expanded', 'false');
@@ -588,6 +655,75 @@ describe('DatePicker: the panels', () => {
     expect(grid()).toHaveAccessibleName('July 2030');
     await view.rerender({ pickerValue: date('2031-01-01') });
     expect(grid()).toHaveAccessibleName('January 2031');
+  });
+
+  it('F2: a date pasted into the closed field is shown by the calendar that opens, and the arrows start from it', async () => {
+    const onpanelchange = vi.fn();
+    render(DatePicker, { props: { ...named, value: date('2026-12-10'), onpanelchange } });
+    const user = userEvent.setup();
+    field().focus();
+    field().select();
+    await user.paste('2027-03-05');
+    expect(field()).toHaveValue('2027-03-05');
+    expect(grid()).toHaveAccessibleName('March 2027');
+    expect(onpanelchange.mock.calls.map(([shown]) => day(shown))).toEqual(['2027-03-05']);
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(cell('March 5, 2027')).toHaveFocus());
+  });
+
+  it('F2: a pasted text that is no date opens the calendar of the value', async () => {
+    render(DatePicker, { props: { ...named, value: date('2026-12-10') } });
+    field().focus();
+    field().select();
+    await userEvent.setup().paste('soon');
+    expect(grid()).toHaveAccessibleName('December 2026');
+  });
+
+  it('pickerValue: a variable that starts empty gets the month the user moves to, and every opening starts from today', async () => {
+    const { component } = render(ControlledHost, { props: { of: 'DatePicker', prop: 'pickerValue', start: undefined, props: named } });
+    const shown = () => day(component.held() as Date | undefined);
+    const user = await open();
+    await user.click(button('Next month'));
+    expect(grid()).toHaveAccessibleName('January 2027');
+    expect(shown()).toBe('2027-01-01');
+    await user.click(button('Next month'));
+    expect(shown()).toBe('2027-02-01');
+    await user.keyboard('{Escape}');
+    await open();
+    expect(grid()).toHaveAccessibleName('December 2026');
+    expect(shown()).toBe('2026-12-01');
+    component.give(date('2030-06-01'));
+    await tick();
+    expect(grid()).toHaveAccessibleName('June 2030');
+    await user.click(button('Next month'));
+    expect(shown()).toBe('2030-07-01');
+    await user.keyboard('{Escape}');
+    await open();
+    expect(grid()).toHaveAccessibleName('July 2030');
+  });
+
+  it('pickerValue: a month given by the parent is kept at the next opening, also when the user moves to one he was at before', async () => {
+    const { component } = render(ControlledHost, { props: { of: 'DatePicker', prop: 'pickerValue', start: undefined, props: named } });
+    const user = await open();
+    await user.click(button('Next month'));
+    const before = component.held() as Date;
+    component.give(new Date(2026, 11, 1, 10, 30));
+    await tick();
+    await user.click(button('Next month'));
+    expect(component.held()).toEqual(before);
+    await user.keyboard('{Escape}');
+    await open();
+    expect(grid()).toHaveAccessibleName('January 2027');
+  });
+
+  it('F: without pickerValue a panel opened again starts from today, not from where the user left it', async () => {
+    render(DatePicker, { props: named });
+    const user = await open();
+    await user.click(button('Next month'));
+    expect(grid()).toHaveAccessibleName('January 2027');
+    await user.keyboard('{Escape}');
+    await open();
+    expect(grid()).toHaveAccessibleName('December 2026');
   });
 
   it('cellRender and the header icons are drawn by the consumer', async () => {
@@ -706,5 +842,22 @@ describe('wrong and changing values', () => {
     expect(field().value).toBe('2026-12-24');
     await view.rerender({ format: ['', 'DD.MM.YYYY'] });
     expect(field().value).toBe('24.12.2026');
+  });
+});
+
+describe('the width of the field (F8)', () => {
+  it.each([
+    [{}, 12],
+    [{ picker: 'month' }, 12],
+    [{ showTime: true }, 19],
+    [{ showTime: { use12Hours: true } }, 22],
+    [{ format: ['dddd, D MMMM YYYY', 'YYYY-MM-DD'] }, 'Wednesday, 20 September 2026'.length],
+    [{ format: 'D MMMM YYYY', locale: ru }, '20 сентября 2026'.length],
+    // Of what a function writes and of tags nothing is known.
+    [{ format: () => 'the day after Christmas' }, 12],
+    [{ multiple: true, format: 'dddd, D MMMM YYYY' }, 1]
+  ] as const)('%o: room for %d characters, the longest text of the format', (props, size) => {
+    render(DatePicker, { props: { ...named, ...props } as never });
+    expect(field()).toHaveAttribute('size', String(size));
   });
 });

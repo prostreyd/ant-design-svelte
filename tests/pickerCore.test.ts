@@ -1,6 +1,7 @@
 // The date adapter and the panels of the pickers (specs/date-picker.md, D1, P1 to P4, P6, the keyboard table).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import {
   addDate,
@@ -107,6 +108,36 @@ describe('adapter', () => {
     // 2027-01-01 is a Friday: in English it is in week 1 of 2027, in Russian in week 53 of 2026.
     expect(weekNumber(date('2027-01-01'), en.calendar)).toBe(1);
     expect(weekNumber(date('2027-01-01'), ru.calendar)).toBe(53);
+  });
+
+  it('two calendars of one language with different first days work side by side', () => {
+    const moment = date('2026-12-01');
+    const monday = { name: 'en', weekStart: 1 };
+    const saturday = { ...ru.calendar!, weekStart: 6 };
+    // In turns, and as new objects each time, as an owner that draws again would give them.
+    for (let turn = 0; turn < 2; turn += 1) {
+      expect(day(startOf(moment, 'week', en.calendar))).toBe('2026-11-29');
+      expect(day(startOf(moment, 'week', { ...monday }))).toBe('2026-11-30');
+      expect(day(startOf(moment, 'week', ru.calendar))).toBe('2026-11-30');
+      expect(day(startOf(moment, 'week', { ...saturday }))).toBe('2026-11-28');
+    }
+    // English data without the names get them; the names of another language stay its own, also when they are typed.
+    expect(format(moment, 'dddd, MMMM Do YYYY', monday)).toBe('Tuesday, December 1st 2026');
+    expect(day(parse('1 Dec 2026', ['D MMM YYYY'], monday)!)).toBe('2026-12-01');
+    expect(day(parse('1 декабря 2026', ['D MMMM YYYY'], saturday)!)).toBe('2026-12-01');
+    // January 3, 2027 is a Sunday: the last day of the week that starts on Monday, the first of the one that starts on Sunday.
+    expect([weekNumber(date('2027-01-03'), monday), weekNumber(date('2027-01-03'), en.calendar)]).toEqual([1, 2]);
+    // One object whose first day is changed is another calendar from then on.
+    monday.weekStart = 3;
+    expect(day(startOf(moment, 'week', monday))).toBe('2026-11-25');
+  });
+
+  it('a calendar that is built anew each time is registered once', () => {
+    const build = () => ({ name: 'own', weekStart: 1, months: Array.from({ length: 12 }, (_, month) => `Month ${month + 1}`), ordinal: (n: number) => `${n}!` });
+    const before = Object.keys(dayjs.Ls).length;
+    for (let turn = 0; turn < 3; turn += 1) expect(format(date('2026-12-01'), 'MMMM Do', build())).toBe('Month 12 1!');
+    expect(Object.keys(dayjs.Ls)).toHaveLength(before + 1);
+    expect(format(date('2026-12-01'), 'MMMM Do', { ...build(), months: Array(12).fill('Moon') } as never)).toBe('Moon 1!');
   });
 
   it('format writes the names of the language', () => {

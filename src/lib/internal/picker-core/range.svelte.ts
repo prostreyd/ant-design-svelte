@@ -313,6 +313,14 @@ export function createRangePicker(options: RangePickerOptions) {
     drafts[end] = null;
   }
 
+  /**
+   * The focus left an input. When another tab or window took it, the input stays the active element of the page and what is
+   * typed waits for the return.
+   */
+  function blurred(end: End): void {
+    if (document.activeElement !== options.input(end)) takeTyped(end);
+  }
+
   /** What was chosen is taken when it makes a range and does not wait for OK (R4). */
   function settle(): void {
     takeTyped(0);
@@ -412,7 +420,7 @@ export function createRangePicker(options: RangePickerOptions) {
     choosePreset,
     clear,
     type,
-    takeTyped,
+    blurred,
     close,
     leave,
     keydown,

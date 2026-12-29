@@ -38,7 +38,13 @@
     <ul class="ads-picker-presets" tabindex="-1">
       {#each presets as preset, index (index)}
         <li>
-          <button type="button" class="ads-picker-preset" disabled={preset.disabled} onclick={preset.onpick}
+          <!-- The column cuts a long name: the hint gives the whole one. -->
+          <button
+            type="button"
+            class="ads-picker-preset"
+            title={typeof preset.label === 'string' ? preset.label : undefined}
+            disabled={preset.disabled}
+            onclick={preset.onpick}
             >{#if typeof preset.label === 'string'}{preset.label}{:else}{@render preset.label()}{/if}</button
           >
         </li>

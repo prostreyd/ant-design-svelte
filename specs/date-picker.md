@@ -81,8 +81,8 @@ Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRend
 | `showNow` | `boolean` | `true` | The "Today" / "Now" button. |
 | `showWeek` | `boolean` | `picker="week"` | A column of week numbers. |
 | `presets` | see the value forms | `[]` | Quick choices beside the panel. |
-| `mode` | `'time' \| 'date' \| 'month' \| 'year'` | — | The panel that is shown (controlled). |
-| `pickerValue` | `Date` (`$bindable`) | the value, else today | The period the panel shows. |
+| `mode` | `'date' \| 'month' \| 'quarter' \| 'year' \| 'decade'` | — | The panel that is shown (controlled). |
+| `pickerValue` | `Date` (`$bindable`) | the value, else today | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening. |
 | `placeholder` | `string` | by `picker` and `locale` | |
 | `disabled` | `boolean` | `false` | |
 | `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). |
@@ -128,7 +128,8 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, `maxTa
 | `onok` | `(value: DateRange) => void` | — | The range confirmed with OK. |
 | `onfocus`, `onblur` | `(event: FocusEvent, info: { range }) => void` | — | Once for the whole field and its panel. |
 
-The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`. Methods: `focus()` (the end that is asked),
+The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`; `aria-required`, `aria-invalid` and
+`aria-describedby`, which a `Form.Item` gives, go to the two inputs. Methods: `focus()` (the end that is asked),
 `blur()`.
 
 `TimeOptions`: `format`, `hourStep`, `minuteStep`, `secondStep`, `use12Hours`, `defaultOpenValue`, `hideDisabledOptions`,
@@ -139,8 +140,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 ### The field and the panel
 
 - **F1.** A press on the field opens the panel and leaves the focus in the input; the focus alone does not open it.
-- **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it; Enter takes it; leaving the field takes it
-  too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
+- **F2.** Typing a text that reads as an allowed date by `format` moves the panel to it, also when it is pasted into the closed
+  field and opens the panel; the arrows go on from it. Enter takes it; leaving the field takes it too (unless `needConfirm`). A text that does not read, or a disabled date, is thrown away on leaving: the field shows the value.
   Enter in the field never sends the form around: it opens the panel, takes what is typed or waits, or does nothing. A text that is
   not taken stands in place of the choice under it: neither Enter nor OK takes that choice (2026-12-27).
 - **F3.** Choosing a date in the panel takes it, closes the panel and returns the focus to the input; with `needConfirm` the OK
@@ -168,7 +169,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **P1.** Date: the header (previous year, previous month, the month and the year as buttons, next month, next year), the weekday
   names from the first day of the week of the locale, six weeks. Days of other months are dimmed and can be chosen.
 - **P2.** The month and the year buttons open the month and year panels; choosing there returns to the panel below. A year or a
-  decade chosen there keeps the month the panel showed. Decades are a panel of the year header.
+  decade chosen there keeps the month the panel showed. Decades are a panel of the year header. The second click of a double click
+  that lands on another cell, because the first one changed the panel, chooses nothing.
 - **P3.** Week: rows are chosen; the week number is shown; the value is the first day of the week.
 - **P4.** Month, quarter, year: grids of 12, 4 and 12 (a decade with a year at each side, dimmed).
 - **P5.** Today is marked; the chosen date is filled; hover shows what a press would choose.
@@ -176,6 +178,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **P7.** The footer: "Today" (date) or "Now" (time) when `showNow`, disabled when it names a disabled moment; "OK" when
   `needConfirm`; `extraFooter` above them.
 - **P8.** Presets stand in a column beside the panel; a press takes the value (with `needConfirm` it only fills it).
+  A name longer than the column is cut, and its hint (`title`) gives the whole one.
 - **P9.** Sizes (public React demo, 2026-12-01): a panel of 288px, cells of 36px with a 24px mark, a header of 41px, a footer of
   43px.
 
@@ -214,7 +217,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   with presets, 168px more with a time), and while a month or a year is picked from a head (the choice lands in the calendar of
   that head). Opening on an end shows its date.
 - **R2.** After the first end is chosen the panel asks for the other, and the focus moves to its input. The chosen ends are
-  marked and the days between them shaded; under the pointer the range that would result is shaded.
+  marked and the days between them shaded; under the pointer the range that would result is shaded in place of the
+  chosen one. A week is a row: the rows of the ends are filled and carry no band.
 - **R3.** With `order` the rule applies once an end is done (a date chosen; with a time or `needConfirm`, OK, Enter or leaving):
   an end kept from before, not chosen since the opening, that is now on the wrong side is dropped and asked again; two ends
   chosen since the opening swap. An end kept from before is dropped in the same way, with or without `order`, when
@@ -223,7 +227,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   disabled end is not asked.
 - **R4.** `disabledDate` gets `from`, the other end once it is chosen since the opening or is disabled. Leaving the field (Tab
   past it, a press outside, the focus going away) takes what makes a complete range and does not wait for OK, such as one new end
-  of a range, and typed dates; else the value comes back.
+  of a range, and typed dates; else the value comes back. Another tab or window that takes the focus is no leaving: what is typed
+  stays as it is.
 - **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen, with the ends as they stand.
 - **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its two dates cannot be chosen together
   (also when a disabled end would stand on the wrong side of the other one),
@@ -270,7 +275,8 @@ A `locale` that is not a language package throws outside production and is ignor
 `locale` is an object the library ships: `import ru from 'svelte-ant-design/locales/ru'` (`en` is the default, `ru` and
 `zh-cn` in v1.0). It holds the names and the first day of the week (from the locale data of `dayjs`, inside the adapter) and the
 texts of the component ("Today", "OK", the names of the buttons, the placeholders). A consumer builds another one from the same
-shape. A package entry is added (`check:consumer` before the release). A provider of the locale for a whole application is v1.1.
+shape. The calendar data may be a part: `{ ...en, calendar: { name: 'en', weekStart: 1 } }` is English with weeks that start on
+Monday, and what is left out is English. Fields with different calendars of one language stand on one page. A package entry is added (`check:consumer` before the release). A provider of the locale for a whole application is v1.1.
 
 ## Public record (checked 2026-11-30, 2026-12-01)
 
@@ -372,6 +378,32 @@ is in `internal/picker-core` holds for `TimePicker` and `TimeRangePicker` too.
 Decided with TimePicker, in the code the pickers share: a value given while a choice waits (F6), Enter in a form (F2), `null` in a
 prop (F9), "Now" without the parts smaller than the columns (T4). The reasons are in `specs/time-picker.md`, the notes of that date; the
 tests are in `tests/pickerOwner.test.ts`.
+
+## Implementation notes (2026-12-29)
+
+What was fixed, and the way of finding tests (values in groups, limits, pairs, a table of decisions, changes of state) that
+shows each:
+
+- `bind:value` with an empty variable threw in a range (F6). Values in groups: `undefined` beside `null` and a pair.
+- Data of a calendar changed under a name in use were not taken, so a week that starts on another day had wrong names (D6).
+  Pairs: the same name, other data.
+- The second click of a double click chose a cell of the panel that had just opened (P2). Changes of state: the panel changes
+  between two clicks.
+- Another tab or window dropped the text of a range (R4). A table of decisions: every way to lose the focus.
+- `aria-required`, `aria-invalid` and `aria-describedby` of a `Form.Item` stood on the group (A5). Pairs: a range and a required
+  item.
+- `bind:pickerValue` that starts empty was not told the period. A period the picker wrote itself is told and holds nothing, so
+  the next opening starts from the value or today as without a binding. Values in groups: `undefined` with a binding.
+- The ring of the focused day was lost on the filled row of a chosen week, and in Firefox after a press on the field. Pairs: the
+  kind of picker, the way into the grid, the browser.
+- A date pasted into the closed field was not shown, and the arrows from the end of a range started a month early (F2). Changes
+  of state: typing that opens the panel; the date the arrows start from and the period shown are two things.
+- With a time or long names the text of a field of its own width was cut (F8): `size` follows the longest text of the format.
+  Pairs: the format, the language, a width by the content.
+- A range of weeks was cut by bands, and the band of the old range stayed under the pointer (R2). Pairs: the picker and a range;
+  the tests now compare the whole band, not one day of it.
+- Long names of presets had no hint (P8). Limits: a name longer than the column.
+- In forced colors every day had the frame of today (A6). A table of decisions: today, chosen, disabled, in a range, plain.
 
 ## Dependencies
 

@@ -130,10 +130,10 @@
   let panel: HTMLDivElement | undefined = $state();
   let grid: HTMLTableElement | undefined = $state();
 
-  /** Moves the focus to the cell of the cursor. */
-  export async function focus(): Promise<void> {
+  /** Moves the focus to the cell of the cursor. A key brings it here, so the ring shows, unless told otherwise. */
+  export async function focus(focusVisible = true): Promise<void> {
     await tick();
-    grid?.querySelector<HTMLElement>('[data-ads-cell][tabindex="0"]')?.focus({ preventScroll: true });
+    grid?.querySelector<HTMLElement>('[data-ads-cell][tabindex="0"]')?.focus({ preventScroll: true, focusVisible } as FocusOptions);
   }
 
   /** Whether the cursor can be seen on the panel that shows `view`. */
@@ -164,6 +164,19 @@
     onmode(mode === 'decade' ? 'year' : base);
   }
 
+  /** The cell of the first click of a series: the first of May is one date as a month and as a day. */
+  let pressed: { mode: PanelMode; time: number } | undefined;
+
+  /**
+   * The first click may put another period or another panel under the pointer, so the second one of a double click lands on
+   * another cell: that one was not meant (as T12 of specs/time-picker.md).
+   */
+  function press(event: MouseEvent, date: Date): void {
+    if (event.detail <= 1) pressed = { mode, time: date.getTime() };
+    else if (pressed?.mode !== mode || pressed.time !== date.getTime()) return;
+    pick(date);
+  }
+
   /**
    * A button of the head pressed from the keyboard may be gone afterwards (another panel) or disabled (a limit reached): the
    * focus then goes to the grid, so that it stays in the panel.
@@ -171,9 +184,10 @@
   async function fromHeader(act: () => void): Promise<void> {
     const held = document.activeElement as HTMLButtonElement;
     const own = panel?.contains(held);
+    const ringed = own && held.matches(':focus-visible');
     act();
     await tick();
-    if (own && (!held.isConnected || held.disabled)) await focus();
+    if (own && (!held.isConnected || held.disabled)) await focus(ringed);
   }
 
   async function handleKeydown(event: KeyboardEvent): Promise<void> {
@@ -263,7 +277,7 @@
                 aria-disabled={disabled ? 'true' : undefined}
                 aria-current={current && cell.inView ? 'date' : undefined}
                 data-ads-cell=""
-                onclick={() => pick(cell.date)}
+                onclick={(event) => press(event, cell.date)}
                 onpointerenter={() => onhover?.(disabled ? null : cell.date)}
               >
                 <span class={classList('ads-picker-cell-inner', !cellRender && 'ads-picker-cell-text')}
@@ -466,6 +480,11 @@
     outline-offset: 1px;
   }
 
+  /* The row of the chosen week is filled with the color of the ring. */
+  .ads-picker-row-selected .ads-picker-cell:focus-visible .ads-picker-cell-inner {
+    outline-color: var(--ads-picker-selected-color);
+  }
+
   .ads-picker-sr {
     position: absolute;
     width: 1px;
@@ -483,6 +502,20 @@
       background: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
+    }
+
+    /* A clear border would be drawn here on every day: only the one of today is meant to be seen. */
+    .ads-picker-cell .ads-picker-cell-inner {
+      border-color: Canvas;
+    }
+
+    .ads-picker-cell-selected .ads-picker-cell-inner,
+    .ads-picker-row-selected .ads-picker-cell-inner {
+      border-color: transparent;
+    }
+
+    .ads-picker-row-selected .ads-picker-cell:focus-visible .ads-picker-cell-inner {
+      outline-color: HighlightText;
     }
 
     .ads-picker-cell-today .ads-picker-cell-inner {

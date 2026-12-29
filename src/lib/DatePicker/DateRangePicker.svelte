@@ -33,7 +33,7 @@
   import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -55,7 +55,7 @@
   const BESIDE = { presets: 120, time: 168 };
 
   let {
-    value = $bindable(null),
+    value = $bindable(),
     picker = 'date',
     format = undefined,
     disabledDate = undefined,
@@ -106,6 +106,10 @@
     style: ownStyle = undefined,
     id = undefined,
     autofocus = false,
+    // A group cannot be required or invalid, so what a `Form.Item` says of the field goes to the two inputs (A5).
+    'aria-required': required = undefined,
+    'aria-invalid': ariaInvalid = undefined,
+    'aria-describedby': describedby = undefined,
     ...rest
   }: DateRangePickerProps = $props();
 
@@ -299,11 +303,14 @@
   const step = (shownMode: PanelMode, date: Date, amount: number): Date =>
     addDate(date, amount, shownMode === 'date' ? 'month' : shownMode === 'year' ? 'decade' : 'year');
 
+  /** The date of an end: typed, also pasted into the closed field (F2), or chosen. */
+  const dateOf = (end: End) => range.typed(end) ?? range.shown[end];
+
   /** Where an opening, or the change of the end asked, puts the first calendar: the end asked stands in the second. */
   function viewFor(end: End): Date | null {
-    const date = range.shown[end] ?? range.shown[(1 - end) as End];
-    if (!date) return null;
-    return end === 1 && !narrow && range.shown[1] ? step(base, date, -1) : date;
+    const date = dateOf(end);
+    if (!date) return range.shown[(1 - end) as End];
+    return end === 1 && !narrow ? step(base, date, -1) : date;
   }
 
   const panelView = createPanelView({
@@ -312,7 +319,8 @@
     mode: () => resolved.mode,
     pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
-    start: () => viewFor(range.active),
+    start: () => dateOf(range.active) ?? viewFor(range.active),
+    startView: () => viewFor(range.active),
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
@@ -405,10 +413,12 @@
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
+  const inputSize = $derived(timeSize(formats[0], calendar, 12));
+
   function inputOf(end: End): HTMLInputAttributes & { description?: string } {
     return {
       autocomplete: 'off',
-      size: 12,
+      size: inputSize,
       id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
       class: classNames?.input,
       style: styleText(styles?.input),
@@ -418,7 +428,9 @@
       'aria-haspopup': 'dialog',
       'aria-expanded': popupOpen && range.active === end,
       'aria-controls': popupOpen && range.active === end ? panelId : undefined,
-      'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      'aria-required': required,
+      'aria-invalid': resolved.status === 'error' ? 'true' : ariaInvalid,
+      'aria-describedby': describedby,
       description: write(range.shown[end]),
       value: shownTexts[end],
       placeholder: placeholders[end],
@@ -428,7 +440,7 @@
       oninput: (event) => range.type(end, event.currentTarget.value),
       onkeydown: (event) => range.keydown(end, event),
       onfocus: () => range.activate(end),
-      onblur: () => range.takeTyped(end)
+      onblur: () => range.blurred(end)
     };
   }
 
@@ -483,24 +495,20 @@
     const { start, end, preview } = marks;
     return (date: Date, by: DateUnit): string => {
       const between = (from: Date, to: Date) => isBefore(from, date, by, calendar) && isBefore(date, to, by, calendar);
-      const classes: string[] = [];
-      if (start && end && isBefore(start, end, by, calendar)) {
-        if (isSame(date, start, by, calendar)) classes.push('ads-picker-cell-range-start');
-        if (isSame(date, end, by, calendar)) classes.push('ads-picker-cell-range-end');
-        if (between(start, end)) classes.push('ads-picker-cell-in-range');
-      }
-      if (preview && classes.length === 0) {
-        const [from, to] = preview as [Date, Date];
-        const first = isSame(date, from, by, calendar);
-        const last = isSame(date, to, by, calendar);
-        if (isSelected(date, by)) {
-          // The chosen end that the preview grows from takes its half of the band.
-          if (first !== last) classes.push(first ? 'ads-picker-cell-hover-from' : 'ads-picker-cell-hover-to');
-        } else if (first) classes.push('ads-picker-cell-hover-start');
-        else if (last) classes.push('ads-picker-cell-hover-end');
-        else if (between(from, to)) classes.push('ads-picker-cell-in-hover');
-      }
-      return classes.join(' ');
+      // Under the pointer the range that would result stands in place of the chosen one.
+      const [from, to] = preview ?? [start, end];
+      if (!from || !to || !isBefore(from, to, by, calendar)) return '';
+      const chosen = isSelected(date, by);
+      const first = isSame(date, from, by, calendar);
+      const last = isSame(date, to, by, calendar);
+      // A week is a row: the one of a chosen end is filled, any other is shaded whole.
+      if (by === 'week' && chosen) return '';
+      if (between(from, to) || (by === 'week' && (first || last))) return preview ? 'ads-picker-cell-in-hover' : 'ads-picker-cell-in-range';
+      if (!first && !last) return '';
+      if (!preview) return first ? 'ads-picker-cell-range-start' : 'ads-picker-cell-range-end';
+      // The chosen end that the preview grows from takes its half of the band.
+      if (chosen) return first ? 'ads-picker-cell-hover-from' : 'ads-picker-cell-hover-to';
+      return first ? 'ads-picker-cell-hover-start' : 'ads-picker-cell-hover-end';
     };
   });
 

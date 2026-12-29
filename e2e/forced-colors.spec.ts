@@ -360,9 +360,11 @@ test.describe('DatePicker in forced colors', () => {
     expect(await computed(popup, 'border-top-color')).not.toBe(canvas);
   });
 
-  test('a chosen day is filled, today is outlined and a day past a limit is gray', async ({ page }) => {
+  test('a chosen day is filled, today alone is outlined and a day past a limit is gray', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 12));
+    await page.reload();
     await page.getByTestId('limits').click();
-    const plain = inner(page, 'December 12, 2026');
+    const plain = inner(page, 'December 13, 2026');
     await inner(page, 'December 14, 2026').click();
     await page.getByTestId('limits').click();
     const chosen = inner(page, 'December 14, 2026');
@@ -371,6 +373,26 @@ test.describe('DatePicker in forced colors', () => {
     expect(await computed(chosen, 'color')).not.toBe(await computed(plain, 'color'));
     const disabled = dialog(page).locator('.ads-picker-cell-in-view[aria-label="December 5, 2026"]');
     expect(await computed(disabled, 'color')).not.toBe(await computed(plain, 'color'));
+    const outlined = await dialog(page)
+      .locator('.ads-picker-cell')
+      .evaluateAll(
+        (cells, own) =>
+          cells
+            .filter((cell) => cell.getAttribute('aria-selected') !== 'true' && getComputedStyle(cell.querySelector('.ads-picker-cell-inner')!).borderTopColor !== own)
+            .map((cell) => cell.getAttribute('aria-label')),
+        canvas
+      );
+    expect(outlined).toEqual(['December 12, 2026']);
+  });
+
+  test('in the chosen week no day has a frame of its own, and the ring of the focused one is seen on the filled row', async ({ page }) => {
+    await page.getByTestId('week').focus();
+    await page.keyboard.press('ArrowDown');
+    const day = inner(page, 'December 15, 2026');
+    await expect(day).toHaveCSS('outline-style', 'solid');
+    const row = await computed(dialog(page).locator('[aria-label="December 15, 2026"]'), 'background-color');
+    expect(await computed(day, 'outline-color')).not.toBe(row);
+    expect(await computed(inner(page, 'December 16, 2026'), 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
   });
 
   test('a range: the ends are filled, the days between are underlined and the end that is asked is marked', async ({ page }) => {

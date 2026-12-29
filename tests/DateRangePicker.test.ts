@@ -9,6 +9,8 @@ import ru from '../src/lib/DatePicker/locales/ru';
 import { format } from '../src/lib/internal/picker-core/adapter';
 import { button, date, day, dialog, queryButton, removePopups } from './datePickerHelpers';
 import CompactHarness from './fixtures/DatePickerCompactHarness.svelte';
+import ControlledHost from './fixtures/ControlledHost.svelte';
+import FormHarness from './fixtures/DateRangeFormHarness.svelte';
 
 const start = () => screen.getByRole('combobox', { name: 'Start date' }) as HTMLInputElement;
 const end = () => screen.getByRole('combobox', { name: 'End date' }) as HTMLInputElement;
@@ -71,6 +73,55 @@ describe('DateRangePicker: the field', () => {
     render(DateRangePicker, { props: { value: [new Date('nonsense'), date('2026-12-20')] } });
     expect(start()).toHaveValue('');
     expect(end()).toHaveValue('2026-12-20');
+  });
+
+  it('R2: the second click of a double click on a month chooses no day in either calendar', async () => {
+    render(DateRangePicker);
+    const user = await openAt();
+    for (const landed of ['May 6, 2026', 'June 3, 2026']) {
+      await user.click(screen.getAllByRole('button', { name: /Choose a month/ })[0]);
+      await fireEvent.click(cell('May 2026'), { detail: 1 });
+      await fireEvent.click(cell(landed), { detail: 2 });
+      expect(gridNames()).toEqual(['May 2026', 'June 2026']);
+      expect([start().value, end().value]).toEqual(['', '']);
+    }
+  });
+
+  it.each(['2026-05-', '2026-05-07'])('R4: another tab or window keeps "%s" as it was typed, with the panel open', async (text) => {
+    const onchange = vi.fn();
+    render(DateRangePicker, { props: { onchange } });
+    const user = await openAt();
+    await user.keyboard(text);
+    // The page loses the focus and its active element stays: the browser says a blur and names nothing that took the focus.
+    start().dispatchEvent(new FocusEvent('blur'));
+    start().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect([start().value, end().value]).toEqual([text, '']);
+    start().dispatchEvent(new FocusEvent('focus'));
+    start().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await tick();
+    expect([start().value, end().value]).toEqual([text, '']);
+    expect(dialog()).not.toBeNull();
+    expect(onchange).not.toHaveBeenCalled();
+    // Enter goes on from there: a whole text is taken and the other end is asked, a part of one waits.
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(text === '2026-05-07' ? end() : start());
+    expect([start().value, end().value]).toEqual([text, '']);
+  });
+
+  it('R1: a bound variable with no value yet is an empty range, and takes the one that is chosen', async () => {
+    const onfinish = vi.fn();
+    render(FormHarness, { props: { onfinish } });
+    expect(start()).toHaveValue('');
+    expect(end()).toHaveValue('');
+    const user = await openAt();
+    await user.click(cell('December 10, 2026'));
+    await user.click(cell('December 20, 2026'));
+    expect(start()).toHaveValue('2026-12-10');
+    expect(end()).toHaveValue('2026-12-20');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(onfinish).toHaveBeenCalledTimes(1));
+    expect(days(onfinish.mock.calls[0][0].stay)).toEqual(['2026-12-10', '2026-12-20']);
   });
 
   it('size, variant, status, classes and styles of the parts; autofocus goes to the start', async () => {
@@ -298,15 +349,25 @@ describe('DateRangePicker: choosing', () => {
     expect(classed('range-end')).toEqual(['December 20, 2026']);
     expect(classed('in-range')).toHaveLength(9);
     await fireEvent.pointerEnter(cell('December 24, 2026'));
+    // Only the range that a press would give: no band of the old one, and none missing at its end.
+    const band = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => `December ${from + index}, 2026`);
+    expect(classed('hover-from')).toEqual(['December 10, 2026']);
+    expect(classed('in-hover')).toEqual(band(11, 23));
     expect(classed('hover-end')).toEqual(['December 24, 2026']);
-    expect(classed('in-hover')).toContain('December 23, 2026');
+    for (const old of ['range-start', 'range-end', 'in-range']) expect(classed(old)).toEqual([]);
+    await fireEvent.pointerEnter(cell('December 16, 2026'));
+    expect(classed('in-hover')).toEqual(band(11, 15));
+    expect(classed('hover-end')).toEqual(['December 16, 2026']);
+    expect(classed('in-range')).toEqual([]);
     // Before a start that is kept from before: that start would be dropped, so no range is shown.
     await fireEvent.pointerEnter(cell('December 5, 2026'));
     expect(classed('hover-start')).toEqual([]);
+    expect(classed('in-range')).toEqual(band(11, 19));
     await fireEvent.pointerEnter(cell('December 24, 2026'));
     await fireEvent.pointerLeave(grids()[0]);
     expect(classed('hover-start')).toEqual([]);
     expect(classed('hover-end')).toEqual([]);
+    expect(classed('in-range')).toEqual(band(11, 19));
     await user.click(start());
     await fireEvent.pointerEnter(cell('December 4, 2026'));
     expect(classed('hover-start')).toEqual(['December 4, 2026']);
@@ -314,7 +375,8 @@ describe('DateRangePicker: choosing', () => {
     await user.click(cell('December 12, 2026'));
     await fireEvent.pointerEnter(cell('December 5, 2026'));
     expect(classed('hover-start')).toEqual(['December 5, 2026']);
-    expect(classed('in-hover')).toContain('December 11, 2026');
+    expect(classed('in-hover')).toEqual(band(6, 11));
+    expect(classed('hover-to')).toEqual(['December 12, 2026']);
   });
 
   it('R2: the band under the pointer grows from the chosen end, on either side of it', async () => {
@@ -331,6 +393,24 @@ describe('DateRangePicker: choosing', () => {
     await fireEvent.pointerEnter(cell('December 12, 2026'));
     expect(classed('hover-from')).toEqual([]);
     expect(classed('hover-to')).toEqual([]);
+  });
+
+  it('R2: weeks: the filled rows of the ends carry no band, the weeks between them are shaded whole', async () => {
+    render(DateRangePicker, { props: { picker: 'week', value: [date('2026-12-08'), date('2026-12-23')] } });
+    await openAt(() => screen.getByRole('combobox', { name: 'End week' }) as HTMLInputElement);
+    const week = (from: number) => Array.from({ length: 7 }, (_, index) => `December ${from + index}, 2026`);
+    const bands = () => ['range-start', 'range-end', 'in-range', 'hover-from', 'hover-to', 'hover-start', 'hover-end', 'in-hover'].map(classed).flat();
+    expect(classed('in-range')).toEqual(week(13));
+    expect(bands()).toEqual(week(13));
+    // The week under the pointer, before and after the old end.
+    await fireEvent.pointerEnter(cell('December 16, 2026'));
+    expect(classed('in-hover')).toEqual(week(13));
+    expect(bands()).toEqual(week(13));
+    await fireEvent.pointerEnter(cell('December 29, 2026'));
+    expect(classed('in-hover')).toEqual([...week(13), ...classed('in-hover').slice(7)]);
+    expect(classed('in-hover').slice(7)).toContain('December 27, 2026');
+    expect(classed('in-hover')).not.toContain('December 20, 2026');
+    expect(bands()).toEqual(classed('in-hover'));
   });
 
   it('R2: one chosen day shades nothing; a range of one day has no band', async () => {
@@ -483,6 +563,7 @@ describe('DateRangePicker: choosing', () => {
     render(DateRangePicker, { props: { disabledDate: week, presets, open: true } });
     expect(button('Long')).toBeDisabled();
     expect(button('Short')).toBeEnabled();
+    expect(button('Short')).toHaveAttribute('title', 'Short');
   });
 
   it('R6: a preset is judged by its own two dates, not by the end chosen so far', async () => {
@@ -1116,6 +1197,39 @@ describe('DateRangePicker: choosing', () => {
     expect(day(onpanelchange.mock.calls[0][0])).toBe('2030-04-05');
   });
 
+  it.each([
+    ['start', 0, '2026-11-05', ['November 2026', 'December 2026'], 'November 5, 2026'],
+    ['end', 1, '2027-03-05', ['February 2027', 'March 2027'], 'March 5, 2027']
+  ] as const)('F2: a date pasted into the closed %s is shown by the calendars that open, and the arrows start from it', async (_, index, text, shown, focused) => {
+    render(DateRangePicker, { props: { value: two } });
+    const user = userEvent.setup();
+    const input = [start, end][index]();
+    input.focus();
+    input.select();
+    await user.paste(text);
+    expect(input).toHaveValue(text);
+    expect(gridNames()).toEqual(shown);
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(cell(focused)).toHaveFocus());
+  });
+
+  it('F: the arrows start from the end of the range when its input opened the panel', async () => {
+    render(DateRangePicker, { props: { value: two } });
+    const user = userEvent.setup();
+    end().focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    expect(document.activeElement).toHaveAccessibleName('December 20, 2026');
+  });
+
+  it('pickerValue: a variable that starts empty gets the first of the two months the user moves to', async () => {
+    const { component } = render(ControlledHost, { props: { of: 'DateRangePicker', prop: 'pickerValue', start: undefined, props: {} } });
+    const user = await openAt();
+    await user.click(dialog()!.querySelector<HTMLButtonElement>('.ads-picker-header:not(.ads-picker-header-no-next) .ads-picker-header-next')!);
+    expect(gridNames()).toEqual(['January 2027', 'February 2027']);
+    expect(day(component.held() as Date | undefined)).toBe('2027-01-01');
+  });
+
   it('P: maxDate closes the later cells', async () => {
     render(DateRangePicker, { props: { maxDate: date('2026-12-15') } });
     await openAt();
@@ -1129,6 +1243,40 @@ describe('DateRangePicker: choosing', () => {
     expect((await axe.run(container, options)).violations).toEqual([]);
     await openAt();
     expect((await axe.run(document.body, options)).violations).toEqual([]);
+  });
+
+  it('A5, A6: a required range in a Form: the group has the label, each input is required and says the error', async () => {
+    const check = async () =>
+      expect((await axe.run(document.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
+    render(FormHarness);
+    const group = screen.getByRole('group', { name: 'Stay' });
+    for (const input of [start(), end()]) {
+      expect(input).toBeRequired();
+      expect(input).toHaveAccessibleDescription('Nights are counted');
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    }
+    await check();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(start()).toHaveAttribute('aria-invalid', 'true'));
+    expect(end()).toHaveAttribute('aria-invalid', 'true');
+    for (const name of ['aria-required', 'aria-invalid', 'aria-describedby']) expect(group).not.toHaveAttribute(name);
+    await check();
+    // Mended: the inputs are valid again, and each says its date with the text of the item.
+    await user.click(start());
+    await user.click(cell('December 10, 2026'));
+    await user.click(cell('December 20, 2026'));
+    await waitFor(() => expect(start()).not.toHaveAttribute('aria-invalid', 'true'));
+    expect(end()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(start().getAttribute('aria-describedby')?.split(' ')).toHaveLength(2);
+  });
+
+  it('A5: the error of the status wins over a given aria-invalid', async () => {
+    const view = render(DateRangePicker, { props: { 'aria-invalid': 'false', status: 'error' } });
+    expect(start()).toHaveAttribute('aria-invalid', 'true');
+    await view.rerender({ status: undefined });
+    expect(start()).toHaveAttribute('aria-invalid', 'false');
+    expect(root()).not.toHaveAttribute('aria-invalid');
   });
 });
 

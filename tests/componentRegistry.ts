@@ -136,7 +136,8 @@ export const REGISTRY: Record<string, Entry> = {
     english: {}
   },
   DateRangePicker: {
-    common: {},
+    // What describes the field goes to the inputs, not to the group (A5 of specs/date-picker.md).
+    common: { aria: 'input' },
     size: both,
     disabled: true,
     variant: true,

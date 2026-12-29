@@ -11,6 +11,7 @@
   ];
   const written = (date: Date | null) => (date ? `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}` : 'none');
   let stay = $state<DateRange | null>(null);
+  const evening = new Date(2026, 11, 24, 22, 48, 58);
   const fortnight: [Date, Date] = [new Date(2026, 11, 10), new Date(2026, 11, 20)];
 </script>
 
@@ -97,6 +98,17 @@
     <button type="button" data-testid="after-ranges">after ranges</button>
   </section>
 
+  <!-- Fields as wide as their content. -->
+  <section data-testid="own-width">
+    <div class="row"><DatePicker aria-label="Plain" data-testid="plain" value={day} /></div>
+    <div class="row"><DatePicker aria-label="Meeting" showTime value={evening} /></div>
+    <div class="row"><DatePicker aria-label="Meeting, 12 hours" showTime={{ use12Hours: true }} value={evening} /></div>
+    <div class="row"><DatePicker aria-label="Long" format="dddd, D MMMM YYYY" value={new Date(2026, 8, 23)} /></div>
+    <div class="row"><DatePicker aria-label="Long, Russian" locale={ru} format="dddd, D MMMM YYYY" value={new Date(2026, 8, 23)} /></div>
+    <div class="row"><DateRangePicker aria-label="Conference" showTime value={[new Date(2026, 11, 10, 9), evening]} /></div>
+    <div class="row"><DateRangePicker aria-label="Plain range" data-testid="plain-range" value={fortnight} /></div>
+  </section>
+
   <section class="bottom">
     <div class="slot" style="width: 200px"><DatePicker aria-label="Bottom" data-testid="bottom" pickerValue={day} /></div>
   </section>
@@ -114,6 +126,11 @@
   section {
     display: grid;
     gap: 8px;
+  }
+
+  .row {
+    display: flex;
+    justify-self: start;
   }
 
   .bottom {

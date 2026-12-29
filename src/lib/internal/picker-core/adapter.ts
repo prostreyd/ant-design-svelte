@@ -29,16 +29,37 @@ export interface CalendarData {
 export type DateUnit = 'date' | 'week' | 'month' | 'quarter' | 'year' | 'decade';
 export type TimeUnit = 'hour' | 'minute' | 'second';
 
-const known = new Set<string>(['en']);
+/** The calendars that `dayjs` holds, by the names it finds them by. */
+const known = new Map<string, CalendarData>([['en', { name: 'en' }]]);
 
-/** `dayjs` finds a locale by name when it parses, so data that are not registered yet are registered. */
+const textOf = (value: unknown) => JSON.stringify(value, (_, part) => (typeof part === 'function' ? String(part) : part));
+
+/**
+ * Whether two calendars say the same. What they hold is compared, not the objects: an owner may build them anew at every
+ * drawing, and a server for every request, and each would stay registered.
+ */
+function sameCalendar(a: CalendarData, b: CalendarData): boolean {
+  const keys = Object.keys(a) as Array<keyof CalendarData>;
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key] || textOf(a[key]) === textOf(b[key]));
+}
+
+/**
+ * `dayjs` finds a locale by name when it parses, so data that are not registered yet are registered. Other data of a name that
+ * is taken (the same language with another first day of the week) get a name of their own, so both can be on one page.
+ */
 function nameOf(data: CalendarData | undefined): string {
   if (!data) return 'en';
-  if (!known.has(data.name)) {
-    dayjs.locale(data as Parameters<typeof dayjs.locale>[0], undefined, true);
-    known.add(data.name);
+  let name = data.name;
+  for (let copy = 2; ; copy += 1) {
+    const holder = known.get(name);
+    if (!holder) break;
+    if (sameCalendar(holder, data)) return name;
+    name = `${data.name}-${copy}`;
   }
-  return data.name;
+  // What the data leave out, such as the names of the English months, is English.
+  dayjs.locale({ ...dayjs.Ls.en, ...data, name }, undefined, true);
+  known.set(name, { ...data });
+  return name;
 }
 
 const wrap = (date: Date, data?: CalendarData): Dayjs => dayjs(date).locale(nameOf(data));

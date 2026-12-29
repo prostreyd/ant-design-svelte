@@ -150,7 +150,7 @@ export const apiRows: ApiRow[] = [
 ];
 
 export const rangeRows: ApiRow[] = [
-  row('value', l('The start and the end; an end not chosen is <code>null</code>. Bind it with <code>bind:value</code>.', 'Начало и конец; невыбранный конец — <code>null</code>. Связывается через <code>bind:value</code>.', '开始与结束；未选的一端为 <code>null</code>。可用 <code>bind:value</code> 绑定。'), '[Date | null, Date | null] | null', 'null'),
+  row('value', l('The start and the end; an end not chosen is <code>null</code>. Bind it with <code>bind:value</code>.', 'Начало и конец; невыбранный конец — <code>null</code>. Связывается через <code>bind:value</code>.', '开始与结束；未选的一端为 <code>null</code>。可用 <code>bind:value</code> 绑定。'), '[Date | null, Date | null] | null'),
   row('placeholder', l('The hints of the two inputs; by default from the locale.', 'Подсказки двух полей; по умолчанию из локали.', '两个输入框的占位提示；默认取自语言包。'), '[string, string]'),
   row('inputLabels', l('The accessible names of the two inputs; by default from the locale.', 'Доступные имена двух полей; по умолчанию из локали.', '两个输入框的无障碍名称；默认取自语言包。'), '[string, string]'),
   row('disabled', l('Both ends, or each. A disabled end keeps its value and fixes the order.', 'Оба конца или каждый. Отключённый конец сохраняет значение и ограничивает порядок.', '整体或分别禁用。禁用端保留值并限制先后顺序。'), 'boolean | [boolean, boolean]', 'false'),
@@ -167,7 +167,7 @@ export const rangeRows: ApiRow[] = [
   row('onok', l('A range was confirmed with OK or Enter, with <code>needConfirm</code>.', 'Диапазон подтверждён OK или Enter при <code>needConfirm</code>.', '<code>needConfirm</code> 时确认了范围。'), '(value) => void'),
   row('onfocus', l('The focus came to the field or its panel from outside.', 'Фокус пришёл в поле или панель снаружи.', '焦点从外部进入字段或面板。'), '(event, info: { range }) => void'),
   row('onblur', l('The focus left both.', 'Фокус ушёл и из поля, и из панели.', '焦点离开字段与面板。'), '(event, info: { range }) => void'),
-  row('native attributes', l('The other attributes go to the root, a <code>group</code>: <code>aria-label</code>, <code>data-*</code>.', 'Остальные атрибуты достаются корню — группе (<code>group</code>): <code>aria-label</code>, <code>data-*</code>.', '其他属性传给根元素（<code>group</code>）：<code>aria-label</code>、<code>data-*</code>。'), 'HTMLAttributes<HTMLDivElement>')
+  row('native attributes', l('The other attributes go to the root, a <code>group</code>: <code>aria-label</code>, <code>data-*</code>. <code>aria-required</code>, <code>aria-invalid</code> and <code>aria-describedby</code> go to both inputs.', 'Остальные атрибуты достаются корню — группе (<code>group</code>): <code>aria-label</code>, <code>data-*</code>. <code>aria-required</code>, <code>aria-invalid</code> и <code>aria-describedby</code> достаются обоим полям.', '其他属性传给根元素（<code>group</code>）：<code>aria-label</code>、<code>data-*</code>。<code>aria-required</code>、<code>aria-invalid</code>、<code>aria-describedby</code> 传给两个输入框。'), 'HTMLAttributes<HTMLDivElement>')
 ];
 
 export const timeRows: ApiRow[] = [
