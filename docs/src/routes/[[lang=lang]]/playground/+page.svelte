@@ -46,7 +46,7 @@
   let logs = $state<string[]>([]);
   let logPane = $state<HTMLDivElement>();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let latest: (CompileResult & { ok: true }) | undefined;
+  let latest: (CompileResult & { ok: true }) | { id: number; starter: string } | undefined;
   let revision = 0;
   let dialogOpen = $state(false);
   let nameField = $state<{ focus: (options?: { cursor: 'all' }) => void }>();
@@ -181,7 +181,7 @@
   }
 
   function send() {
-    if (latest) channel?.postMessage({ type: 'playground:run', id: latest.id, app: latest.app, parts: latest.parts, column: example?.column });
+    if (latest) channel?.postMessage({ type: 'playground:run', ...latest, column: example?.column });
   }
 
   async function run() {
@@ -190,6 +190,11 @@
     const request = ++revision;
     pending = true;
     problem = '';
+    if (import.meta.env.PROD && example?.component === 'starter' && !changed) {
+      latest = { id: request, starter: example.slug };
+      send();
+      return;
+    }
     const result = await compileExample($state.snapshot(draft.files));
     if (!result || request !== revision) return;
     if (!result.ok) {

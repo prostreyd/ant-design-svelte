@@ -1,6 +1,5 @@
 <script lang="ts">
   import { createRawSnippet, hydrate, mount, unmount, type Component } from 'svelte';
-  import { page } from '$app/state';
   import { createArticleContext } from '#docs/navigation';
 
   let { slug, article }: {
@@ -32,4 +31,5 @@
   const server = import.meta.env.SSR ? await import('svelte/server') : undefined;
 </script>
 
-{#key slug + page.data.lang}{@render body()}{/key}
+<!-- The article reads the language reactively. Keep its live examples across translations. -->
+{#key slug}{@render body()}{/key}

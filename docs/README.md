@@ -31,6 +31,38 @@ The tests in `../tests/docs/` keep the content honest: the API table must match 
 match `tokens.css`, every example must render, all texts must exist in three languages, and every route must be in the
 registry.
 
+## Language
+
+The header saves an explicit language choice in `localStorage` under `ads-docs-lang`. Opening any unprefixed link
+uses that choice, including in a new tab. Links with `/ru/` or `/zh/` keep their language. Without a saved choice,
+unprefixed links open in English. Switching languages preserves the query and fragment,
+including playground links. The open language menu adds a temporary `ads-lang=en` query parameter to the English
+link for browser actions that bypass the click handler. The new tab removes it before hydration and keeps
+the recipient's saved preference. An ordinary menu selection still saves the choice.
+
+Each `article.bin` streams the requested language's HTML first, followed by the two translations.
+The browser can display that first record while the rest downloads. The translations reference unchanged
+parts of the HTML, and the build checks that both reconstruct the original markup exactly.
+Readers can change the language while the examples are still loading. A hydrated article updates its text in place
+so the examples retain their state.
+
+## Loading pages
+
+The client build puts translations used by a single page in that page's module. Keep the keys in the page
+literal when possible. The shell needs titles, introductions, search entries and navigation in every language.
+The server still renders the complete dictionary.
+
+The article build uses Vite's client manifest to keep the styles needed by each route and its static previews.
+The compressed article includes every stylesheet except those shared by all pages, since search can open it
+from any section. The head parser preserves the original markup outside the removed links.
+Run the full docs build when changing these imports. Check both a direct visit and navigation from the catalogue.
+The list in `src/docs/article-loading.ts` controls which pages defer examples and delay imports on slow connections.
+On Table, Form and ConfigProvider, previews below the first examples download their modules near the viewport.
+Clicks on prerendered buttons wait for the original preview to become interactive. Leaving the article
+discards pending clicks. Native checkboxes and radio buttons respond immediately, even before hydration.
+The first four examples and Form's height-changing examples load with the article. The Icon gallery starts from
+its prerendered drawings and loads the full set separately.
+
 ## Playground
 
 The Playground link between Components and Changelog opens `/playground/` in the current language.
@@ -60,7 +92,8 @@ Renaming updates local imports in files that parse successfully and preserves co
 The × button also asks for confirmation before deleting a file. Remove references to deleted files in your code.
 The entry point `App.svelte` cannot be renamed or deleted.
 The playground supports flat Svelte files and the modules in `scripts/playground-modules.mjs`.
-The editor compiles in a worker. A sandboxed iframe runs the compiled code and reports errors and console output.
+The production build compiles each unmodified starter ahead of time. Edited projects, shared examples and
+component examples compile in a worker. A sandboxed iframe runs the compiled code and reports errors and console output.
 When serving the build outside GitHub Pages, allow cross-origin reads of the public playground JavaScript modules
 for the sandbox. The development and local build servers configure this for the playground.
 

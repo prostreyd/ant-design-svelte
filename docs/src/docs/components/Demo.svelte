@@ -4,8 +4,8 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, tick, type Component } from 'svelte';
-  import { preview } from '#docs/preview';
+  import { onDestroy, tick } from 'svelte';
+  import { preview, type Example as DemoExample } from '#docs/preview';
   import { Tooltip } from 'svelte-ant-design';
   import { highlight } from '#docs/highlight';
   import { createCopier } from '#docs/copy.svelte';
@@ -31,7 +31,7 @@
     title: string;
     description: string;
     code: string;
-    example: Component;
+    example: DemoExample;
     surface?: boolean;
     column?: boolean;
     /** The demo takes both columns of the page. */

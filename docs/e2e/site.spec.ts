@@ -48,9 +48,14 @@ const HTML_LANG: Record<Lang, string> = { en: 'en', ru: 'ru', zh: 'zh-CN' };
 /** The URL of a page relative to the base URL, e.g. 'ru/docs/faq/'. */
 const rel = (path: SitePath, lang: Lang = 'en') => localize(path, lang).slice(1);
 
-/** Opens a page and waits until the scripts have loaded, so that clicks and shortcuts have handlers to run. */
+/** Wait for the network to settle. In WebKit hydration can still be pending. */
 async function open(page: Page, url: string) {
   return page.goto(url, { waitUntil: 'networkidle' });
+}
+
+async function openInteractive(page: Page, url: string) {
+  await open(page, url);
+  await expect(page.locator('#svelte-announcer')).toBeAttached();
 }
 
 // A prerendered example can be visible to locators before it has measured its layout
@@ -271,7 +276,7 @@ test.describe('navigation', () => {
   });
 
   test('switching the language keeps it on every page and updates <html lang> without a reload', async ({ page }) => {
-    await open(page, '');
+    await openInteractive(page, '');
     await page.getByRole('button', { name: /Language/ }).click();
     await page.getByRole('link', { name: 'Русский' }).click();
     await expect(page).toHaveURL(/\/ru\/$/);
@@ -285,6 +290,56 @@ test.describe('navigation', () => {
     await page.getByRole('link', { name: '中文' }).click();
     await expect(page).toHaveURL(/\/zh\/docs\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  });
+
+  test('copied links use the chosen language in a new tab and respect explicit language prefixes', async ({ page, context }) => {
+    await openInteractive(page, 'components/');
+    const copied = page.url();
+    await page.locator('.langwrap button').click();
+    await page.getByRole('link', { name: 'Русский' }).press('Enter');
+    await expect(page).toHaveURL(/\/ru\/components\/$/);
+
+    const next = await context.newPage();
+    await openInteractive(next, copied);
+    await expect(next).toHaveURL(/\/ru\/components\/$/);
+    await expect(next.locator('html')).toHaveAttribute('lang', 'ru');
+    await expect(next.locator('h1')).toHaveText('Обзор компонентов');
+    await openInteractive(next, 'components/button/?from=bookmark#examples');
+    await expect(next).toHaveURL(/\/ru\/components\/button\/\?from=bookmark#examples$/);
+    await expect(next.locator('#examples')).toHaveText('Примеры');
+    await open(next, 'zh/docs/');
+    await expect(next.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await open(next, 'docs/');
+    await expect(next.locator('html')).toHaveAttribute('lang', 'ru');
+    await openInteractive(next, '?from=bookmark#main');
+    await expect(next).toHaveURL(/\/ru\/\?from=bookmark#main$/);
+    await expect(next.locator('html')).toHaveAttribute('lang', 'ru');
+    await next.locator('.langwrap button').click();
+    await next.getByRole('link', { name: '中文' }).click();
+    await expect(next.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await open(page, copied);
+    await expect(page).toHaveURL(/\/zh\/components\/$/);
+    await expect(page.locator('h1')).toHaveText('组件总览');
+    await next.locator('.langwrap button').click();
+    await next.getByRole('link', { name: 'English' }).click();
+    await expect(next.locator('html')).toHaveAttribute('lang', 'en');
+    await open(page, copied);
+    await expect(page).toHaveURL(copied);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+
+  test('switching language keeps the query and fragment even when storage is blocked', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+    });
+    await openInteractive(page, '?from=bookmark#main');
+    await page.locator('.langwrap button').click();
+    await page.getByRole('link', { name: '中文' }).click();
+    await expect(page).toHaveURL(/\/zh\/\?from=bookmark#main$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    expect(errors).toEqual([]);
   });
 
   test('the theme toggle switches the theme and the choice survives a reload', async ({ page }) => {
@@ -334,7 +389,7 @@ test.describe('navigation', () => {
   });
 
   test('search: a query with no matches says so, Escape clears it', async ({ page }) => {
-    await open(page, '');
+    await openInteractive(page, '');
     await page.getByRole('searchbox').fill('zzzz');
     await expect(page.getByText('Nothing found')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -922,6 +977,8 @@ test.describe('component navigation', () => {
         await expect(page.locator('.demo-pre > :first-child')).toHaveCount(list.length);
         await expect(page.locator('code[data-source]')).toHaveCount(list.length);
         await expect(page.locator('.demo-pre .ads-btn').first()).toHaveCSS('border-radius', '6px');
+        // The fifth preview uses a separate module. Its layout must be ready while that module is blocked.
+        if (name !== 'Button') await expect(page.locator('.demo-pre').nth(4).locator(':scope > :first-child')).toHaveCSS('display', 'grid');
         await expect(icons).toHaveCount(3);
         initial = await positions();
         await expect(icons.nth(0)).toHaveAccessibleName('Copy code');
@@ -1002,6 +1059,99 @@ test.describe('component navigation', () => {
 
   /** Waits until the scripts of a page that was opened by its address run. */
   const hydrated = (page: Page) => appears(page.locator('.demo-pre[data-interactive]').first());
+
+  test('switching language while the original article is in flight shows only the new translation', async ({ page }) => {
+    await openInteractive(page, 'components/');
+    const requests: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/components/checkbox/article.bin', async route => {
+      requests.push(route.request().url());
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.locator('a.card[data-component="Checkbox"]').click();
+      await expect(page.locator('.component-article')).toHaveAttribute('aria-busy', 'true');
+      await page.locator('.langwrap button').click();
+      await page.getByRole('link', { name: 'Русский' }).click();
+      await expect(page.locator('h1 small')).toHaveText('Флажок');
+    } finally {
+      release();
+    }
+    await hydrated(page);
+    await expect(page.locator('#demo-basic')).toHaveText('Базовый пример');
+    expect(requests).toHaveLength(1);
+    await expect(page.locator('.nav-progress')).toHaveCount(0);
+  });
+
+  test('switching language after opening a second component does not wait for its example scripts', async ({ page, baseURL }) => {
+    await openInteractive(page, 'components/button/');
+    const choose = async (lang: string) => {
+      await page.locator('.langwrap button').click();
+      await page.locator(`#lang-menu a[hreflang="${lang}"]`).click();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    };
+    await choose('ru');
+    await choose('zh-CN');
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/_app/immutable/**', async route => {
+      if (route.request().resourceType() === 'script') await gate;
+      await route.continue();
+    });
+    try {
+      await page.locator('nav.side a[data-ads-key="/components/table/"]').click();
+      await expect(page.locator('#examples')).toHaveText('代码演示');
+      await expect(page.locator('.demo-pre[data-interactive]')).toHaveCount(0);
+      await choose('en');
+      await expect(page).toHaveURL(new URL('components/table/', baseURL).href);
+      await expect(page.locator('#examples')).toHaveText('Examples');
+      await expect(page.locator('.toc a[href="#examples"]')).toHaveText('Examples');
+      await expect(page.locator('nav.side a[data-ads-key="/components/button/"]')).toHaveAttribute('href', new URL('components/button/', baseURL).pathname);
+    } finally {
+      release();
+    }
+    await hydrated(page);
+    await expect(page.locator('#examples')).toHaveText('Examples');
+    await page.goBack();
+    await expect(page.locator('#examples')).toHaveText('代码演示');
+    await page.goForward();
+    await expect(page.locator('#examples')).toHaveText('Examples');
+  });
+
+  for (const start of ['components/checkbox/', 'components/', 'docs/']) {
+    test(`switching language preserves live examples from ${start} and translates the article in place`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openInteractive(page, start);
+      if (start === 'components/') await page.locator('a.card[data-component="Checkbox"]').click();
+      if (start === 'docs/') {
+        await page.locator('.search input').fill('checkbox');
+        await page.locator('.sres a[href$="/components/checkbox/"]').click();
+      }
+      await hydrated(page);
+      const basic = page.locator('#example-basic');
+      const checkbox = basic.getByRole('checkbox', { name: 'Remember me' });
+      await checkbox.uncheck();
+      const original = await checkbox.elementHandle();
+      for (const [lang, title] of [['ru', 'Базовый пример'], ['zh-CN', '基本用法']] as const) {
+        await page.locator('.langwrap button').click();
+        await page.locator(`#lang-menu a[hreflang="${lang}"]`).click();
+        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        await expect(basic.locator('.demo-title')).toHaveText(title);
+        await expect(page.locator('.toc a[href="#example-basic"]')).toHaveText(title);
+        await expect(basic.locator('.demo-pre').getByRole('status')).toHaveText('onchange(false)');
+        expect(await original!.evaluate(el => el.isConnected)).toBe(true);
+      }
+      await page.goBack();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+      await expect(checkbox).not.toBeChecked();
+      await checkbox.check();
+      await expect(basic.locator('.demo-pre').getByRole('status')).toHaveText('onchange(true)');
+      await page.locator('nav.side a[data-ads-key="/components/button/"]').click();
+      await expect(page).toHaveURL(/\/ru\/components\/button\/$/);
+    });
+  }
 
   for (const way of ['the sidebar', 'the search', 'the pager', 'the phone menu'] as const) {
     test(`from one component to another by ${way}: the address and the heading do not wait for the page`, async ({ page }) => {

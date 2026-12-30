@@ -1,13 +1,13 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { on } from 'svelte/events';
-  import { beforeNavigate, goto, snapshot } from '$app/navigation';
+  import { beforeNavigate, goto, invalidate, snapshot } from '$app/navigation';
   import { page } from '$app/state';
   import DocShell from '#docs/components/DocShell.svelte';
   import HtmlLang from '#docs/components/HtmlLang.svelte';
   import SiteFooter from '#docs/components/SiteFooter.svelte';
   import SiteHeader from '#docs/components/SiteHeader.svelte';
-  import { hybridArticle } from '#docs/hybrid';
+  import { hybridArticle, packedArticles } from '#docs/hybrid';
   import { currentUrl, setArticlePosition } from '#docs/navigation';
   import { useT } from '#docs/i18n/use-t';
   import { logicalPath, sectionOf } from '#docs/pages';
@@ -18,12 +18,22 @@
   // An article opened from another section stands over its page, in the shell of the components.
   const over = $derived(!inComponents && !!page.shallow && !!hybridArticle(logicalPath(page.shallow.route?.id ?? null)));
 
+  // Update the shared translation data without loading the route module and all its examples.
+  // This also follows Back and Forward, including the return to the original page.
+  $effect(() => {
+    const lang = (page.shallow ? page.shallow.params?.lang : page.params.lang) ?? 'en';
+    if (lang !== page.data.lang) void invalidate('docs:language', true);
+  });
+
   // Every link of the site to a component, wherever it is, opens the article over the current page: the address and the
   // heading change at once. The router alone would first wait for the code of the page and all its examples.
   beforeNavigate((navigation) => {
     const { type, to, shallow, cancel } = navigation;
     if (shallow || (type !== 'link' && type !== 'goto') || !to?.route.id) return;
-    if (!hybridArticle(logicalPath(to.route.id)) || to.params?.lang !== page.params.lang) return;
+    if (!hybridArticle(logicalPath(to.route.id))) return;
+    const visible = page.shallow ?? page;
+    const sameArticle = packedArticles && page.shallow && to.route.id === page.shallow.route?.id;
+    if (!sameArticle && to.params?.lang !== visible.params?.lang) return;
     // The page itself, not covered by an article: the router has nothing to load.
     if (!page.shallow && to.url.pathname === page.url.pathname) return;
     cancel();
@@ -40,7 +50,7 @@
   $effect(() => {
     const quiet = (event: Event) => {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!link || link.origin !== location.origin || !/\/components\/[a-z0-9-]+\/$/.test(link.pathname)) return;
+      if (!link || link.origin !== location.origin || !/\/(?:components\/[a-z0-9-]+|playground)\/$/.test(link.pathname)) return;
       link.dataset.sveltekitPreloadData = 'off';
       link.dataset.sveltekitPreloadCode = 'off';
     };

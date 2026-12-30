@@ -9,6 +9,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- Switching languages no longer waits for example scripts when reading a component article on a slow connection.
+  The switch keeps live examples, query parameters and links to sections intact.
+  Links without a language prefix now use the language chosen in the header across tabs when browser storage is available.
+  An English link opened in another tab preserves the recipient's language preference.
+  Component articles stream the requested language first so the text can appear while the translations download.
+- Pages load their own styles and translations. Table, Form and ConfigProvider defer distant examples.
+  Articles opened through search include their preview styles even when starting outside the catalogue.
+  Prerendered buttons retain early clicks. Native checkboxes and radio buttons respond immediately.
+  The icon gallery loads separately. On slow links, quickly leaving a large article can skip its example scripts.
+- Hovering over Playground no longer downloads the editor. The built-in starters run without downloading the compiler
+  until the reader edits them.
+
 ## [0.36.8] - 2026-12-29
 
 ### Documentation

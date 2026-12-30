@@ -6,6 +6,23 @@
     <meta name="google-site-verification" content="oxSRWlToATcRD0GqkrMRTcmd8Q_yoozhsWVuESKvt8k" />
     <link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
     <script>
+      // A copied URL without a language prefix follows the reader's last choice.
+      // Resolve the site root from the prerendered page, including the GitHub Pages base.
+      try {
+        const root = new URL('%sveltekit.assets%/', location.href).pathname;
+        const path = location.pathname.slice(root.length);
+        if (!/^(ru|zh)(\/|$)/.test(path)) {
+          const english = '?ads-lang=en';
+          if (location.search === english || location.search.startsWith(english + '&')) {
+            // Strip the menu marker before hydration, preserving the original query encoding.
+            const query = location.search.slice(english.length + 1);
+            history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+          } else {
+            const lang = localStorage.getItem('ads-docs-lang');
+            if (lang === 'ru' || lang === 'zh') location.replace(root + lang + '/' + path + location.search + location.hash);
+          }
+        }
+      } catch (e) {}
       // Apply the saved or system theme before the first paint to avoid a flash.
       (function () {
         try {
@@ -14,6 +31,19 @@
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         } catch (e) {}
       })();
+      // A prerendered control can receive a click before the article or its
+      // deferred example has loaded. Keep that activation with the original DOM.
+      document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        const control = event.target.closest?.('button');
+        const preview = control?.closest('.demo-pre:not([data-interactive])');
+        if (!preview || control.matches(':disabled, [aria-disabled=true]')) return;
+        event.preventDefault();
+        preview.setAttribute('data-pending-click', '');
+        preview.addEventListener('ads:interactive', () => {
+          if (control.isConnected && preview.contains(control)) control.click();
+        }, { once: true });
+      });
       // The static example toolbar can be used while the application is downloading.
       document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('button[data-copy-done]');

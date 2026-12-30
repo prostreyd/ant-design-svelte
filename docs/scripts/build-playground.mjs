@@ -7,59 +7,73 @@
 // the page from the same package. An edited example therefore runs what the page documents, released or not.
 //
 //   node scripts/build-playground.mjs
-import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { build } from 'vite';
-import { playgroundModules } from './playground-modules.mjs';
+import { playgroundModules, SVELTE_MODULES } from './playground-modules.mjs';
 
 const docs = fileURLToPath(new URL('..', import.meta.url));
 const lib = fileURLToPath(new URL('../../src/lib', import.meta.url));
 const out = fileURLToPath(new URL('../static/playground', import.meta.url));
 
 const modules = playgroundModules(lib);
+// Compile the unedited starters once with the same library and Svelte runtime as edited projects.
+const starterDir = `${docs}/src/docs/playground/starters`;
+const starters = Object.fromEntries(readdirSync(starterDir, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(({ name }) => [`starter-${name}`, `${starterDir}/${name}/App.svelte`]));
 
 rmSync(out, { recursive: true, force: true });
 
-await build({
-  configFile: false,
-  root: docs,
-  logLevel: 'warn',
-  resolve: {
-    alias: [
-      // The library imports its own parts by relative paths; an example imports it by the package name.
-      { find: /^svelte-ant-design$/, replacement: `${lib}/index.ts` }
+// Keep the full module entries out of the starter build so unused exports can be
+// removed. Both builds share the frame's Svelte instance through its import map.
+await bundle(Object.fromEntries(Object.values(modules)), []);
+await bundle(starters, SVELTE_MODULES);
+
+function bundle(input, external) {
+  return build({
+    configFile: false,
+    root: docs,
+    logLevel: 'warn',
+    resolve: {
+      alias: [
+        { find: /^svelte-ant-design\/icons$/, replacement: `${lib}/Icon/icons/index.ts` },
+        // The library imports its own parts by relative paths; an example imports it by the package name.
+        { find: /^svelte-ant-design$/, replacement: `${lib}/index.ts` }
+      ],
+      conditions: ['browser'],
+      dedupe: ['svelte']
+    },
+    plugins: [
+      svelte({
+        configFile: false,
+        // The styles of the library go with its components: the frame loads no other stylesheet than the tokens.
+        compilerOptions: { css: 'injected', runes: true }
+      })
     ],
-    conditions: ['browser'],
-    dedupe: ['svelte']
-  },
-  plugins: [
-    svelte({
-      configFile: false,
-      // The styles of the library go with its components: the frame loads no other stylesheet than the tokens.
-      compilerOptions: { css: 'injected', runes: true }
-    })
-  ],
-  build: {
-    outDir: out,
-    emptyOutDir: true,
-    target: 'es2022',
-    minify: true,
-    copyPublicDir: false,
-    // The library and its icons are one module each on purpose: an example imports any part of them.
-    chunkSizeWarningLimit: 1024,
-    rollupOptions: {
-      input: Object.fromEntries(Object.values(modules)),
-      // Every entry keeps all its exports: the example, compiled in the browser, imports any of them.
-      preserveEntrySignatures: 'strict',
-      output: {
-        format: 'es',
-        entryFileNames: '[name].js',
-        chunkFileNames: 'chunks/[name]-[hash].js'
+    build: {
+      outDir: out,
+      emptyOutDir: false,
+      target: 'es2022',
+      minify: true,
+      copyPublicDir: false,
+      // The library and its icons are one module each on purpose: an example imports any part of them.
+      chunkSizeWarningLimit: 1024,
+      rollupOptions: {
+        input,
+        external,
+        // Every entry keeps all its exports: the example, compiled in the browser, imports any of them.
+        preserveEntrySignatures: 'strict',
+        output: {
+          format: 'es',
+          entryFileNames: '[name].js',
+          chunkFileNames: 'chunks/[name]-[hash].js'
+        }
       }
     }
-  }
-});
+  });
+}
 
 copyFileSync(`${lib}/tokens.css`, `${out}/tokens.css`);
 
@@ -150,7 +164,9 @@ async function receive(data) {
     return url;
   }
   try {
-    const module = await import(link('App.svelte', data.app));
+    const starter = 'starter-' + data.starter;
+    const module = await import(${JSON.stringify(Object.keys(starters))}.includes(starter)
+      ? './' + starter + '.js' : link('App.svelte', data.app));
     if (data.id !== sequence) {
       for (const url of made) URL.revokeObjectURL(url);
       return;
