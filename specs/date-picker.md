@@ -82,7 +82,7 @@ Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRend
 | `showWeek` | `boolean` | `picker="week"` | A column of week numbers. |
 | `presets` | see the value forms | `[]` | Quick choices beside the panel. |
 | `mode` | `'date' \| 'month' \| 'quarter' \| 'year' \| 'decade'` | — | The panel that is shown (controlled). |
-| `pickerValue` | `Date` (`$bindable`) | the value, else today or the limit nearest to it | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening. |
+| `pickerValue` | `Date` (`$bindable`) | the value, else today or the limit nearest to it | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening, also one written back from `onpanelchange`. |
 | `placeholder` | `string` | by `picker` and `locale` | |
 | `disabled` | `boolean` | `false` | |
 | `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). |
@@ -203,6 +203,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **T4.** With a time the value waits for OK (`needConfirm` is on unless set); with `needConfirm={false}` every choice is taken
   and the panel stays open. "Now" fills the present moment; the parts of the time
   smaller than the smallest column are zero, as in a time that is typed. Without any column of a time the moment stays whole.
+  A typed moment is what the panel goes on from before it is taken: the columns mark it, a day pressed keeps its time, a number
+  pressed keeps its day.
 - **T5.** A value or a typed text whose time is disabled is not taken; OK and "Now" are disabled for such a time. With
   `needConfirm={false}` a refused moment can be reached (a day brings the time chosen so far, a time its day): it is shown, not
   taken, and leaving the field brings the value back. In a range an end that cannot stand when the other one is done (its time,
@@ -238,7 +240,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **R4.** `disabledDate` gets `from`, the other end once it is chosen since the opening or is disabled. Leaving the field (Tab
   past it, a press outside, the focus going away) takes what makes a complete range and does not wait for OK, such as one new end
   of a range, and typed dates; else the value comes back. Another tab or window that takes the focus is no leaving: what is typed
-  stays as it is.
+  stays as it is, and the calendar and the arrows stay at the typed date.
 - **R5.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen, with the ends as they stand.
 - **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its two dates cannot be chosen together
   (also when a disabled end would stand on the wrong side of the other one),
@@ -262,6 +264,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **A1.** The input is a `combobox` with `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the panel is a `dialog` with a
   name; the calendar is a `grid` named by the month and the year, with `columnheader` days (full names as `abbr`) and
   `gridcell`s named by the full date (a month by a name that holds its text: "Jan 2026"), `aria-selected`, `aria-disabled`, `aria-current="date"` on today.
+  When the head has moved the panel away from the cursor, the Tab stop is the first cell of the period, and the keys act on it.
 - **A2.** A change of the shown month is said politely once.
 - **A3.** The header and clear buttons have names from the locale.
 - **A4.** Time columns are `listbox`es named "hour", "minute", "second"; arrows move, Enter takes.
@@ -414,6 +417,15 @@ shows each:
   the tests now compare the whole band, not one day of it.
 - Long names of presets had no hint (P8). Limits: a name longer than the column.
 - In forced colors every day had the frame of today (A6). A table of decisions: today, chosen, disabled, in a range, plain.
+- After the head moved the panel, Enter took the day left in the old month and not the one with the focus, and the arrows went on
+  from it (A1). Changes of state: the period shown and the cursor are moved by different controls; the keys were tried only with
+  the cursor in sight.
+- Back from another window a range moved its calendar from the typed date to the first of the month, and the arrows to the old
+  value (R4). Changes of state: the test of the return looked at the text and at Enter, not at the next arrow.
+- A month written back by `onpanelchange` without `bind:` was taken for the picker's own one and dropped at the next opening.
+  Pairs: the way the owner holds `pickerValue` (nothing, a prop, a prop with the callback, `bind:`) and an empty start.
+- A typed moment was lost when a day or a number was pressed (T4). Changes of state: typed and not taken, then the panel; `TimePicker`
+  had this, and the two were not compared.
 
 ## Implementation notes (2026-12-30): what was in dispute
 

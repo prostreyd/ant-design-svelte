@@ -281,7 +281,9 @@
       panelView.setView(end === 1 && two ? step(base, date, -1) : date);
     },
     presetShown: (start) => panelView.setView(start),
-    asked: (date, end) => {
+    asked: (shown, end) => {
+      // A typed date stays in sight and under the cursor: the focus may only have come back from another window (R4).
+      const date = dateOf(end) ?? shown;
       if (date && popupOpen && !views.some((view) => showsAt(date, view))) panelView.setView(viewFor(end) as Date);
       if (date) panelView.cursor = date;
     },
@@ -382,7 +384,7 @@
     range.take(withTime(date, { hour, minute, second }));
   }
 
-  const timeBase = $derived(range.shown[range.active] ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
+  const timeBase = $derived(dateOf(range.active) ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;
@@ -648,10 +650,10 @@
     {#if timed}
       <TimePanel
         time={timeBase}
-        chosen={range.shown[range.active] !== null}
+        chosen={dateOf(range.active) !== null}
         options={timeOptions}
         pattern={timePattern}
-        disabledTimes={disabledTimes(range.shown[range.active], range.active)}
+        disabledTimes={disabledTimes(dateOf(range.active), range.active)}
         {locale}
         onchange={chooseTime}
         range={ENDS[range.active]}

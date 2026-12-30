@@ -119,14 +119,15 @@
 
   const keyOf = (date: Date) => startOf(date, mode, locale.calendar).getTime();
 
-  /** The cell the Tab key reaches: the one of the cursor, or the first of the shown period when the cursor is elsewhere. */
-  const tabKey = $derived.by(() => {
-    if (!holdsCursor) return undefined;
+  /** The date the keys act on: the cursor, or the first of the shown period when the cursor is elsewhere. */
+  const reached = $derived.by(() => {
     const wanted = keyOf(cursor);
     const cells = rows.flat();
-    const own = cells.find((cell) => cell.date.getTime() === wanted && cell.inView);
-    return (own ?? (cells.find((cell) => cell.inView) as PanelCell)).date.getTime();
+    if (cells.some((cell) => cell.date.getTime() === wanted && cell.inView)) return cursor;
+    return (cells.find((cell) => cell.inView) as PanelCell).date;
   });
+  /** The cell the Tab key reaches. */
+  const tabKey = $derived(holdsCursor ? keyOf(reached) : undefined);
 
   let panel: HTMLDivElement | undefined = $state();
   let grid: HTMLTableElement | undefined = $state();
@@ -194,7 +195,7 @@
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      pick(cursor);
+      pick(reached);
       // The choice may have sent the focus out of the panel (the other end of a range is asked): it stays there.
       if (!panel?.contains(document.activeElement)) return;
       // The grid may be another one now (a choice of a month shows the days): the focus stays in it.
@@ -202,7 +203,7 @@
       return;
     }
     const mirrored = getComputedStyle(grid as HTMLElement).direction === 'rtl';
-    const next = moveCursor(cursor, event.key, event.shiftKey, mode, locale, mirrored);
+    const next = moveCursor(reached, event.key, event.shiftKey, mode, locale, mirrored);
     if (!next) return;
     event.preventDefault();
     oncursor(next);

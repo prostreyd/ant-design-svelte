@@ -1,5 +1,5 @@
 // DateRangePicker (specs/date-picker.md, R1 to R5, A5). The geometry and the real focus are in e2e/date-picker.spec.ts.
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { createRawSnippet, tick } from 'svelte';
@@ -107,6 +107,22 @@ describe('DateRangePicker: the field', () => {
     await user.keyboard('{Enter}');
     expect(document.activeElement).toBe(text === '2026-05-07' ? end() : start());
     expect([start().value, end().value]).toEqual([text, '']);
+  });
+
+  it('R4: after another tab or window the calendar stays at the typed date, and the arrows start from it', async () => {
+    const onpanelchange = vi.fn();
+    render(DateRangePicker, { props: { value: two, onpanelchange } });
+    const user = await openAt();
+    await user.clear(start());
+    await user.keyboard('2027-03-05');
+    onpanelchange.mockClear();
+    start().dispatchEvent(new FocusEvent('blur'));
+    start().dispatchEvent(new FocusEvent('focus'));
+    await tick();
+    expect(gridNames()).toEqual(['March 2027', 'April 2027']);
+    expect(onpanelchange).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(cell('March 5, 2027')).toHaveFocus());
   });
 
   it('R1: a bound variable with no value yet is an empty range, and takes the one that is chosen', async () => {
@@ -1367,5 +1383,24 @@ describe('wrong values', () => {
   it('format: an empty pattern means the default', () => {
     render(DateRangePicker, { props: { value: two, format: '' } });
     expect([start().value, end().value]).toEqual(['2026-12-10', '2026-12-20']);
+  });
+});
+
+describe('DateRangePicker: a typed time that is not taken yet', () => {
+  it.each([
+    ['a day keeps the typed time', () => cell('March 8, 2027'), '2027-03-08 14:30:00'],
+    [
+      'a minute keeps the typed day',
+      () => within(screen.getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '45' }),
+      '2027-03-05 14:45:00'
+    ]
+  ])('T4: %s', async (_, target, written) => {
+    render(DateRangePicker, { props: { value: two, showTime: true } });
+    const user = await openAt(end);
+    await user.clear(end());
+    await user.keyboard('2027-03-05 14:30:00');
+    await user.click(target());
+    expect(end()).toHaveValue(written);
+    expect(start()).toHaveValue('2026-12-10 00:00:00');
   });
 });

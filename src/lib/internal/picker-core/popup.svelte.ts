@@ -36,11 +36,14 @@ export function createPanelView(options: PanelViewOptions) {
   let internalMode = $state<PanelMode>('date');
   let cursor = $state(new Date());
   let today = $state(new Date());
-  /** The period this panel wrote itself while the owner held none: it is told to the owner, and holds nothing. */
+  /**
+   * The period this panel wrote itself while the owner held none: it is told to the owner, and holds nothing. It is known by
+   * the `Date` itself: the same period in another one, such as that of `onpanelchange` written back, is given by the owner.
+   */
   let own = $state<Date>();
   const held = $derived.by(() => {
     const given = options.pickerValue();
-    return given?.getTime() === own?.getTime() ? undefined : given;
+    return given === own ? undefined : given;
   });
   const view = $derived(held ?? internalView);
   const mode = $derived(options.mode() ?? internalMode);
@@ -86,7 +89,7 @@ export function createPanelView(options: PanelViewOptions) {
     setView(next: Date): void {
       internalView = next;
       give(next);
-      options.onpanelchange(next, mode);
+      options.onpanelchange(new Date(next), mode);
     },
     /** Another panel, with the period it shows: the owner is told once. */
     setMode(next: PanelMode, shown = view): void {
@@ -95,7 +98,7 @@ export function createPanelView(options: PanelViewOptions) {
         internalView = shown;
         give(shown);
       }
-      options.onpanelchange(shown, next);
+      options.onpanelchange(new Date(shown), next);
     }
   };
 }

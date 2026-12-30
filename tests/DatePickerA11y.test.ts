@@ -359,3 +359,47 @@ describe('DatePicker: the keyboard', () => {
     await waitFor(() => expect(focusedName()).toBe('December 16, 2026'));
   });
 });
+
+describe('A1: the keys act on the day that holds the focus, not on the one left in another period', () => {
+  /** The focus on the grid after the head moved it away from the chosen day, as Tab brings it there. */
+  const atNextMonth = async (props = {}) => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, value: date('2026-12-10'), onchange, ...props } });
+    const user = userEvent.setup();
+    await user.click(field());
+    await user.click(button('Next month'));
+    tabCell().focus();
+    expect(cell('January 1, 2027')).toHaveFocus();
+    return { user, onchange };
+  };
+
+  it.each(['{Enter}', ' '])('"%s" chooses it', async (key) => {
+    const { user, onchange } = await atNextMonth();
+    await user.keyboard(key);
+    expect(field()).toHaveValue('2027-01-01');
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['{ArrowRight}', 'January 2, 2027'],
+    ['{ArrowDown}', 'January 8, 2027'],
+    ['{ArrowLeft}', 'December 31, 2026'],
+    ['{PageDown}', 'February 1, 2027']
+  ])('%s goes on from it', async (key, name) => {
+    const { user } = await atNextMonth();
+    await user.keyboard(key);
+    await waitFor(() => expect(cell(name)).toHaveFocus());
+  });
+
+  it('the same on a panel of months', async () => {
+    render(DatePicker, { props: { ...named, picker: 'month', value: date('2026-12-01') } });
+    const user = userEvent.setup();
+    await user.click(field());
+    await user.click(button('Next year'));
+    tabCell().focus();
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(cell('Feb 2027')).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(field()).toHaveValue('2027-02');
+  });
+});

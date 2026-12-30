@@ -280,6 +280,9 @@
 
   // ---- The panel ----------------------------------------------------------------------------------------------
 
+  /** What the calendar and the columns of a time go on from: a typed date before it is taken, else the chosen one. */
+  const current = $derived(single.typed() ?? single.chosen);
+
   // Every opening starts from the value (or what the parent shows, or today) on the panel of the picker.
   const panelView = createPanelView({
     open: () => popupOpen,
@@ -288,13 +291,13 @@
     pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
     // A date pasted into the closed field opens the panel, which shows it (F2).
-    start: () => single.typed() ?? single.chosen,
+    start: () => current,
     nearest,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
-  /** What the panel starts from: what is chosen, else the default time, else today (or the limit nearest to it). */
-  const timeBase = $derived(single.chosen ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
+  /** What the panel starts from: that date, else the default time, else today (or the limit nearest to it). */
+  const timeBase = $derived(current ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
 
   /** A date chosen on the calendar keeps the time chosen so far. */
   function chooseDate(date: Date): void {
@@ -564,10 +567,10 @@
     {#if timed}
       <TimePanel
         time={timeBase}
-        chosen={single.chosen !== null}
+        chosen={current !== null}
         options={timeOptions}
         pattern={timePattern}
-        disabledTimes={disabledTimes(single.chosen)}
+        disabledTimes={disabledTimes(current)}
         {locale}
         onchange={chooseTime}
         open={popupOpen}

@@ -862,6 +862,19 @@ describe('DatePicker: the panels', () => {
     expect(grid()).toHaveAccessibleName('January 2027');
   });
 
+  it('pickerValue: a month the parent writes back in onpanelchange is kept at the next opening', async () => {
+    const view = render(DatePicker, {
+      props: { ...named, pickerValue: undefined as Date | undefined, onpanelchange: (shown: Date) => void view.rerender({ pickerValue: shown }) }
+    });
+    const user = await open();
+    await user.click(button('Next month'));
+    await user.click(button('Next month'));
+    expect(grid()).toHaveAccessibleName('February 2027');
+    await user.keyboard('{Escape}');
+    await open();
+    expect(grid()).toHaveAccessibleName('February 2027');
+  });
+
   it('F: without pickerValue a panel opened again starts from today, not from where the user left it', async () => {
     render(DatePicker, { props: named });
     const user = await open();
