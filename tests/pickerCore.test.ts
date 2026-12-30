@@ -19,7 +19,7 @@ import {
   weekNumber,
   withTime
 } from '../src/lib/internal/picker-core/adapter';
-import { baseMode, cellsOf, moveCursor, outsideLimits, shownPeriod, weekdaysOf } from '../src/lib/internal/picker-core/grid';
+import { baseMode, cellsOf, isAllRefused, moveCursor, outsideLimits, shownPeriod, weekdaysOf } from '../src/lib/internal/picker-core/grid';
 import en from '../src/lib/DatePicker/locales/en';
 import ru from '../src/lib/DatePicker/locales/ru';
 import zhCn from '../src/lib/DatePicker/locales/zh-cn';
@@ -193,6 +193,36 @@ describe('adapter', () => {
 });
 
 describe('panels', () => {
+  it.each([
+    ['MM', 'MMMM YYYY', '01 January 2026', '02 February 2026'],
+    ['M', 'MMMM YYYY', '1 January 2026', '2 February 2026'],
+    ['MM', 'MM.YYYY', '01.2026', '02.2026'],
+    ['M月', 'YYYY年M月', '2026年1月', '2026年2月'],
+    ['MMM', 'MMMM YYYY', 'Jan 2026', 'Feb 2026']
+  ])('P2: a month shown as %s and named %s: a number is not taken for a part of the year', (monthCell, month, first, second) => {
+    const locale = { ...en, patterns: { ...en.patterns, monthCell, month } };
+    const names = cellsOf('month', createDate(2026, 0, 1), locale).flat().map((each) => each.name);
+    expect(names.slice(0, 2)).toEqual([first, second]);
+  });
+
+  it.each([
+    ['month', 'date', 2024, 1, 29, '2024-2-1', '2024-2-29'],
+    ['month', 'week', 2026, 7, 6, '2026-7-26', '2026-8-30'],
+    ['quarter', 'date', 2026, 4, 91, '2026-4-1', '2026-6-30'],
+    ['year', 'quarter', 2026, 5, 4, '2026-1-1', '2026-10-1'],
+    ['decade', 'month', 2026, 5, 120, '2020-1-1', '2029-12-1'],
+    ['decade', 'date', 50, 0, 3652, '50-1-1', '59-12-31']
+  ] as const)('P6: a refused %s is asked about by each %s of it: the year %s, the month %s', (mode, unit, year, month, count, first, last) => {
+    const asked = new Set<string>();
+    const refused = isAllRefused(createDate(year, month, 1), mode, unit, en.calendar, (each) => {
+      asked.add(`${each.getFullYear()}-${each.getMonth() + 1}-${each.getDate()}`);
+      return true;
+    });
+    expect(refused).toBe(true);
+    expect(asked.size).toBe(count);
+    expect([asked.has(first), asked.has(last)]).toEqual([true, true]);
+  });
+
   const texts = (rows: ReturnType<typeof cellsOf>) => rows.map((row) => row.map((cell) => cell.text));
   const inView = (rows: ReturnType<typeof cellsOf>) => rows.flat().filter((cell) => cell.inView).length;
 

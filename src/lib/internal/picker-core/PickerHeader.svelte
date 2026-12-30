@@ -78,7 +78,7 @@
     type="button"
     class="ads-picker-header-button ads-picker-header-super-prev"
     aria-label={farNames[0]}
-    disabled={outsideLimits(mode, farView(-1), minDate, maxDate)}
+    disabled={outsideLimits(mode, farView(-1), minDate, undefined)}
     onclick={() => onview(farView(-1))}
   >
     {#if superPrevIcon}{@render superPrevIcon()}{:else}<Icon name="chevron-double-left" />{/if}
@@ -88,7 +88,7 @@
       type="button"
       class="ads-picker-header-button ads-picker-header-prev"
       aria-label={locale.texts.previousMonth}
-      disabled={outsideLimits(mode, nearView(-1), minDate, maxDate)}
+      disabled={outsideLimits(mode, nearView(-1), minDate, undefined)}
       onclick={() => onview(nearView(-1))}
     >
       {#if prevIcon}{@render prevIcon()}{:else}<Icon name="chevron-left" />{/if}
@@ -108,7 +108,7 @@
       type="button"
       class="ads-picker-header-button ads-picker-header-next"
       aria-label={locale.texts.nextMonth}
-      disabled={outsideLimits(mode, nearView(1), minDate, maxDate)}
+      disabled={outsideLimits(mode, nearView(1), undefined, maxDate)}
       onclick={() => onview(nearView(1))}
     >
       {#if nextIcon}{@render nextIcon()}{:else}<Icon name="chevron-right" />{/if}
@@ -118,7 +118,7 @@
     type="button"
     class="ads-picker-header-button ads-picker-header-super-next"
     aria-label={farNames[1]}
-    disabled={outsideLimits(mode, farView(1), minDate, maxDate)}
+    disabled={outsideLimits(mode, farView(1), undefined, maxDate)}
     onclick={() => onview(farView(1))}
   >
     {#if superNextIcon}{@render superNextIcon()}{:else}<Icon name="chevron-double-right" />{/if}

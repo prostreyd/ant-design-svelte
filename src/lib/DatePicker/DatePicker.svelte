@@ -25,13 +25,13 @@
     withTime,
     type DateUnit
   } from '../internal/picker-core/adapter.js';
-  import { baseMode, PANEL_MODES, type PanelMode } from '../internal/picker-core/grid.js';
+  import { baseMode, isAbove, isAllRefused, nearestDate, PANEL_MODES, type PanelMode } from '../internal/picker-core/grid.js';
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerInput from '../internal/picker-core/PickerInput.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
-  import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createFieldFocus, createPanelView, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
   import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
@@ -180,12 +180,22 @@
 
   const disabledTimes = (date: Date | null) => disabledTime?.(date) ?? {};
 
+  /** Whether the cell or the value that stands for `type` lies past a limit as a whole. */
+  const isOutside = (date: Date, type: PanelMode | 'week') =>
+    Boolean((minDate && isBefore(date, minDate, type, calendar)) || (maxDate && isBefore(maxDate, date, type, calendar)));
+
+  const isRefused = (date: Date, type: PanelMode | 'week') => Boolean(disabledDate?.(date, { type }));
+
   /** Whether the date can be chosen as the cell or the value that stands for `type`. */
-  function allowed(date: Date, type: PanelMode | 'week'): boolean {
-    if (minDate && isBefore(date, minDate, type, calendar)) return false;
-    if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
-    return !disabledDate?.(date, { type });
-  }
+  const allowed = (date: Date, type: PanelMode | 'week') => !isOutside(date, type) && !isRefused(date, type);
+
+  /** Whether a cell is off. One of a panel above (a month, a year) is refused when everything in it is (P6). */
+  const isOff = (date: Date, type: PanelMode | 'week') =>
+    isOutside(date, type) ||
+    (isRefused(date, type) && (!isAbove(type, unit) || isAllRefused(date, type, unit, calendar, (each) => isRefused(each, type))));
+
+  /** Today, or the limit nearest to it. */
+  const nearest = (date: Date) => nearestDate(date, validDate(minDate), validDate(maxDate));
 
   /** Whether the value can be taken: its date, and its time where one is chosen. */
   const takes = (date: Date) =>
@@ -279,11 +289,12 @@
     setPickerValue: (next) => (pickerValue = next),
     // A date pasted into the closed field opens the panel, which shows it (F2).
     start: () => single.typed() ?? single.chosen,
+    nearest,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
-  /** What the panel starts from: what is chosen, else the default time, else today. */
-  const timeBase = $derived(single.chosen ?? validDate(timeOptions.defaultOpenValue) ?? startOf(panelView.today, 'date'));
+  /** What the panel starts from: what is chosen, else the default time, else today (or the limit nearest to it). */
+  const timeBase = $derived(single.chosen ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
 
   /** A date chosen on the calendar keeps the time chosen so far. */
   function chooseDate(date: Date): void {
@@ -385,7 +396,7 @@
   });
   const isDisabled = $derived.by(() => {
     const week = resolved.picker === 'week';
-    return (date: Date, type: PanelMode) => !allowed(date, week && type === 'date' ? 'week' : type);
+    return (date: Date, type: PanelMode) => isOff(date, week && type === 'date' ? 'week' : type);
   });
 </script>
 
@@ -504,6 +515,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   adjustAlign
+  keepInHeight={LEAST_HEIGHT}
   {container}
   layer="dropdown"
   preventBlur

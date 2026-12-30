@@ -880,6 +880,76 @@ describe('Popup: in the space of its anchor (R3, decision 13)', () => {
     expect(panelOf()).toHaveAttribute('data-fixed');
   });
 
+  describe('keepInHeight: the height of a panel no scroll of the page brings into view', () => {
+    const given = () => panelOf()!.style.getPropertyValue('--ads-popup-available-height');
+
+    beforeEach(() => {
+      Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 400 });
+      // The anchor from 150 to 190: 206 below it. The panel of 300 takes the height it is given, less 8.
+      anchorRect = { ...anchorRect, top: 150 };
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get() { return this.classList.contains('ads-popup') ? Math.min(300, (parseFloat(given()) || 9999) - 8) : 0; }
+      });
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return 200; } });
+    });
+
+    it('a panel of a fixed anchor with too little room on its side goes over the anchor, inside the window', async () => {
+      await mountOpen({ point: { x: 400, y: 190 }, keepInHeight: 240 });
+      expect(given()).toBe('392px');
+      expect(placed(panelOf())).toEqual({ left: 400, top: 92 });
+    });
+
+    it('with room enough it stays beside the anchor and is told the height, in the same frame', async () => {
+      await mountOpen({ point: { x: 400, y: 190 }, keepInHeight: 200 });
+      expect(given()).toBe('206px');
+      expect(placed(panelOf())).toEqual({ left: 400, top: 194 });
+      expect(panelOf()!.offsetHeight).toBe(198);
+    });
+
+    it('the height is forgotten on closing: the next opening measures the panel anew', async () => {
+      await mountOpen({ point: { x: 400, y: 190 }, keepInHeight: 200 });
+      await toggle();
+      await waitFor(() => expect(panelOf()!.hidden).toBe(true));
+      expect(given()).toBe('');
+      Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 800 });
+      await toggle();
+      await waitFor(() => expect(panelOf()!.hidden).toBe(false));
+      expect(panelOf()!.offsetHeight).toBe(300);
+    });
+
+    it('a panel made lower goes to the other side as soon as the whole of it fits there and not here', async () => {
+      Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 800 });
+      anchorRect = { ...anchorRect, top: 460 };
+      const owner = document.createElement('div');
+      owner.dataset.testid = 'anchor';
+      owner.style.position = 'fixed';
+      document.body.append(owner);
+      await mountOpen({ point: { x: 420, y: 480 }, owner, keepInHeight: 240 });
+      const row = document.createElement('div');
+      row.dataset.adsPopupScroll = '';
+      Object.defineProperty(row, 'scrollHeight', { get: () => 300 });
+      Object.defineProperty(row, 'clientHeight', { get: () => panelOf()!.offsetHeight });
+      panelOf()!.append(row);
+      // 302 below the point: the panel is made 6 lower and stays.
+      anchorRect = { ...anchorRect, top: 474 };
+      await waitFor(() => expect(given()).toBe('302px'));
+      expect(placed(panelOf())).toEqual({ left: 420, top: 498 });
+      // 296 below: 294 would still fit there, the whole 300 would not.
+      anchorRect = { ...anchorRect, top: 480 };
+      await waitFor(() => expect(given()).toBe('496px'));
+      expect(panelOf()!.offsetHeight).toBe(300);
+      expect(placed(panelOf())).toEqual({ left: 420, top: 196 });
+    });
+
+    it('a panel that scrolls with the page is told nothing and stays where it was', async () => {
+      await mountOpen({ keepInHeight: 240 });
+      expect(panelOf()).not.toHaveAttribute('data-fixed');
+      expect(given()).toBe('');
+      expect(panelOf()!.offsetHeight).toBe(300);
+    });
+  });
+
   describe('a point with an owner (decision 15)', () => {
     /** An owner with the rectangle `anchorRect`: 100 by 40 at (400, 300). */
     const ownerElement = () => {

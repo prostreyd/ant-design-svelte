@@ -63,8 +63,8 @@ export function createSinglePicker(options: SinglePickerOptions) {
   /** What was said last; the count makes the same words new again, so a screen reader says them again. */
   let announced = $state({ text: '', count: 0 });
 
-  function announce(date: Date, chosen: boolean): void {
-    const text = options.say?.(date, chosen);
+  function announce(...changes: Array<[date: Date, chosen: boolean]>): void {
+    const text = changes.map(([date, chosen]) => options.say?.(date, chosen) ?? '').join(', ');
     if (text) announced = { text, count: announced.count + 1 };
   }
 
@@ -95,19 +95,31 @@ export function createSinglePicker(options: SinglePickerOptions) {
     if (pending && !sameDates(next, pending)) pending = null;
   });
 
-  /** Takes the dates as the values; tells the owner when they are others. */
-  function commit(dates: Date[]): void {
+  /**
+   * Takes the dates as the values and gives back what is held. The owner is told when they are others: a choice that differs only
+   * in what the picker does not hold (the hour of a day) is the same one (F6).
+   */
+  function commit(dates: Date[]): Date[] {
     draft = null;
     pending = null;
-    if (sameDates(dates, options.values())) return;
+    const values = options.values();
+    if (sameDates(dates.map(options.whole), values.map(options.whole))) return values;
     tell(() => options.change(dates));
+    return dates;
   }
 
   /** A date chosen in the panel, typed, or taken from a preset: it waits for OK where one is asked. */
   function take(date: Date, toggle = false): void {
+    // Beside the tags a typed date is one more date, and not a text that the choice replaces: it is taken first (M4).
+    const written = options.multiple() ? typed() : null;
     draft = null;
-    const next = options.add(chosenDates, date, toggle);
-    if (next.length !== chosenDates.length) announce(date, next.length > chosenDates.length);
+    const before = written ? options.add(chosenDates, written, false) : chosenDates;
+    const changes: Array<[Date, boolean]> = before.length > chosenDates.length ? [[written as Date, true]] : [];
+    // The date just typed, pressed in the calendar, is one choice and not its removal.
+    const again = changes.length > 0 && sameDates([date], [written]);
+    const next = options.add(before, date, toggle && !again);
+    if (next.length !== before.length) changes.push([date, next.length > before.length]);
+    if (changes.length > 0) announce(...changes);
     // Chosen in steps a refused moment can be reached: a day brings the time chosen so far, a time brings its day. It is shown
     // and waits, and is not taken (specs/date-picker.md, T5).
     if (options.waits() || (options.timed() && !options.takes(date))) {
@@ -126,9 +138,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
     const date = typed();
     if (date) take(date);
     if (!pending || !canConfirm) return;
-    const dates = pending as Date[];
-    commit(dates);
-    options.confirmed(dates);
+    options.confirmed(commit(pending as Date[]));
     close();
     focusField();
   }
@@ -161,9 +171,12 @@ export function createSinglePicker(options: SinglePickerOptions) {
   /** The remove button of a tag, and Backspace in the empty field. */
   function remove(date: Date): void {
     const without = (dates: Date[]) => dates.filter((each) => each !== date);
+    const typing = draft;
     if (pending) pending = without(pending);
     else commit(without(options.values()));
-    announce(date, false);
+    // A date that is being typed is another one: it stays.
+    draft = typing;
+    announce([date, false]);
   }
 
   /** A typed date is taken when the field is left; a date that waits for OK is not. */

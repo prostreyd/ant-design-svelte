@@ -17,7 +17,7 @@
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerInput from '../internal/picker-core/PickerInput.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
-  import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createFieldFocus, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createSinglePicker } from '../internal/picker-core/single.svelte.js';
   import { columnPattern, columnsOf, givenFormats, inColumns, isTimeAllowed, timeFormatOfPicker, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
@@ -312,6 +312,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   adjustAlign
+  keepInHeight={LEAST_HEIGHT}
   {container}
   layer="dropdown"
   preventBlur

@@ -221,7 +221,7 @@ describe('DatePicker: the keyboard', () => {
     render(DatePicker, { props: named });
     const user = await enterGrid();
     await user.click(button('Dec, Choose a month'));
-    cell('December 2026').focus();
+    cell('Dec 2026').focus();
     await user.keyboard('{ArrowLeft}{Enter}');
     await waitFor(() => expect(grid()).toHaveAccessibleName('November 2026'));
     await waitFor(() => expect(grid().contains(document.activeElement)).toBe(true));
@@ -232,7 +232,7 @@ describe('DatePicker: the keyboard', () => {
     const user = await enterGrid();
     button('Dec, Choose a month').focus();
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(focusedName()).toBe('December 2026'));
+    await waitFor(() => expect(focusedName()).toBe('Dec 2026'));
     expect(dialog()).toBeVisible();
     button('2026, Choose a year').focus();
     await user.keyboard('{Enter}');

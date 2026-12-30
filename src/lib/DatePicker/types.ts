@@ -88,9 +88,9 @@ export interface PickerCommonProps {
   picker?: PickerType;
   /** How the value is written; the default depends on `picker`. */
   format?: DateFormat;
-  /** The first date that can be chosen; the panel does not go before it. */
+  /** The first day that can be chosen, whole: its time does not count (`disabledTime`). The panel does not go before it. */
   minDate?: Date;
-  /** The last date that can be chosen. */
+  /** The last day that can be chosen, whole: its time does not count. */
   maxDate?: Date;
   /** The value changes on OK only; the default with `showTime`. */
   needConfirm?: boolean;
@@ -102,7 +102,7 @@ export interface PickerCommonProps {
   showWeek?: boolean;
   /** The panel that is shown (controlled). */
   mode?: PanelMode;
-  /** The period the panel shows. Use `bind:pickerValue`. */
+  /** The period the panel shows; without it that of the value, else of today or of the nearest limit. Use `bind:pickerValue`. */
   pickerValue?: Date;
   /** The field cannot be typed in. */
   inputReadOnly?: boolean;
@@ -130,7 +130,7 @@ export interface PickerCommonProps {
   /** Names, texts and the first day of the week; English without it. */
   locale?: DatePickerLocale;
   onopenchange?: (open: boolean) => void;
-  /** The panel moved to another period or another panel. */
+  /** The panel moved to another period or another panel: one call for both. */
   onpanelchange?: (value: Date, mode: PanelMode) => void;
   /** The clear button emptied the value. */
   onclear?: () => void;
@@ -155,7 +155,7 @@ export type DatePickerProps<Multiple extends boolean = false> = Omit<
     tagRender?: Snippet<[tag: DatePickerTag]>;
     /** `multiple`: the dates are kept in order. */
     order?: boolean;
-    /** Dates that cannot be chosen. */
+    /** Dates that cannot be chosen. A month or a year is off when every date in it is. */
     disabledDate?: (date: Date, info: DisabledDateInfo) => boolean;
     /** Hours, minutes and seconds that cannot be chosen, for the date given (`null`: none is chosen yet). */
     disabledTime?: (date: Date | null) => DisabledTimes;
@@ -194,7 +194,7 @@ export type DateRangePickerProps = Omit<
     /** The ids of the two inputs. */
     id?: { start?: string; end?: string };
     autofocus?: boolean;
-    /** Dates that cannot be chosen; `from` is the other end, when it is chosen. */
+    /** Dates that cannot be chosen; `from` is the other end, when it is chosen. A month or a year is off when every date in it is. */
     disabledDate?: (date: Date, info: DisabledDateInfo & { from?: Date }) => boolean;
     disabledTime?: (date: Date | null, range: RangeEnd) => DisabledTimes;
     presets?: DateRangePreset[];

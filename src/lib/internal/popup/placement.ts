@@ -119,6 +119,11 @@ export interface PlacementInput {
    * area, over its anchor (a Tooltip and a Popover).
    */
   turnSide?: boolean;
+  /**
+   * With `autoAdjustOverflow`: a panel above or below its anchor that finds less height than this on its side is given the height
+   * of the area, and is moved inside it, over its anchor (the panels of the pickers).
+   */
+  keepInHeight?: number;
   /** What the caller adds to `x` afterwards (`popupOffset`), so that `keepInWidth` counts with it. */
   shiftX?: number;
   /** Right-to-left layout: the placement is mirrored first. */
@@ -138,7 +143,7 @@ export interface PlacementResult {
   arrow: number | null;
   /**
    * The height there is for the panel on its side, in px: from the anchor to the edge of the area above or below it,
-   * the whole area beside it. Never negative.
+   * the whole area beside it. Never negative. With `keepInHeight` and less room than that: the area less the gap to its edge.
    */
   room: number;
 }
@@ -301,12 +306,18 @@ export function computePlacement(input: PlacementInput): PlacementResult {
     arrow = panelSize < margin * 2 ? panelSize / 2 : clamp(wanted, margin, panelSize - margin);
   }
 
-  const room =
+  let room =
     side === 'top'
       ? input.anchor.top - input.offset - area.top
       : side === 'bottom'
         ? area.bottom - input.anchor.top - input.anchor.height - input.offset
         : area.bottom - area.top;
+  if (input.keepInHeight && input.autoAdjustOverflow && (side === 'top' || side === 'bottom') && room < input.keepInHeight) {
+    // The height does not depend on the panel: one that grows again finds the same room. One whose anchor left goes with it.
+    room = area.bottom - area.top - EDGE_GAP;
+    const gone = input.anchor.top + input.anchor.height <= area.top || input.anchor.top >= area.bottom;
+    if (!gone && mainOverflow(side, at, panel, area) > 0) at = { x: at.x, y: inside(at.y, panel.height, area.top, area.bottom) };
+  }
 
   return { x: at.x, y: at.y, placement: formatPlacement(side, align), side, arrow, room: Math.max(0, room) };
 }

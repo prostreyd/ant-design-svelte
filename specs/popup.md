@@ -429,6 +429,12 @@ public; no change for the other users):
   400 px the panel is kept inside its width, along the main axis too, so a panel that fits on neither side of its anchor lies
   over it (`placement.ts`, `keepInWidth`). The popups of the `Menu` take it. And a `matchWidth` given in numbers is not taken
   past the width of the viewport (the width of the anchor still is). Tests: `tests/popupPlacement.test.ts`, `e2e/phone.spec.ts`.
+- Added 2026-12-30 for the pickers ([date-picker.md](date-picker.md), P8): `Popup` takes `keepInHeight`, a number of px. It acts only
+  where the anchor stays on the screen (`data-fixed`): the room on the side of the panel is written to
+  `--ads-popup-available-height`, as with `fit`, and with less than that number the panel is given the height of the window less
+  the gap to its edge, and lies over the anchor if it must. The side is chosen for the whole height: what is scrolled away in
+  the element marked `data-ads-popup-scroll` counts. The property goes when the panel closes. Tests: `tests/Popup.test.ts`,
+  `tests/popupPlacement.test.ts`, `e2e/date-picker.spec.ts` ("a low screen").
 - `Popup` takes `owner`: an element that belongs to a panel placed at a point (the area of a context menu): a press on it
   is not outside, and a popup that holds it is the parent.
 - `popupTriggers` takes `within`: with the hover trigger, after the pointer left the anchor or the panel the page is

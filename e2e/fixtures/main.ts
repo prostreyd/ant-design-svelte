@@ -33,6 +33,7 @@ import SelectLab from './SelectLab.svelte';
 import SpinLab from './SpinLab.svelte';
 import EmptyLab from './EmptyLab.svelte';
 import InputLab from './InputLab.svelte';
+import DatePickerLowLab from './DatePickerLowLab.svelte';
 import DatePickerTightLab from './DatePickerTightLab.svelte';
 import SelectTightLab from './SelectTightLab.svelte';
 import LabelsTightLab from './LabelsTightLab.svelte';
@@ -79,6 +80,7 @@ if (!target) {
 const pages: Record<string, typeof App> = {
   '#vlist': VirtualListLab,
   '#input': InputLab,
+  '#date-picker-low': DatePickerLowLab,
   '#date-picker-tight': DatePickerTightLab,
   '#select-tight': SelectTightLab,
   '#menu-tight': MenuTightLab,

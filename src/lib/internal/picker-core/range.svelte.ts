@@ -156,11 +156,17 @@ export function createRangePicker(options: RangePickerOptions) {
     return swap(range as [Date, Date]);
   }
 
+  /** Whether the owner holds this range: one that differs only in what the picker does not hold is the same (F6). */
+  function isHeld(range: DateRange): boolean {
+    const wholes = (dates: DateRange) => dates.map((date) => date && options.whole(date));
+    return sameDates(wholes(range), wholes(options.values()));
+  }
+
   function commit(range: DateRange | null): void {
     picking = null;
     drafts = [null, null];
     const next = range ?? EMPTY_RANGE;
-    if (sameDates(next, options.values())) return;
+    if (isHeld(next)) return;
     tell(() => options.change(range, next));
   }
 
@@ -202,7 +208,7 @@ export function createRangePicker(options: RangePickerOptions) {
       activate(next, true);
       return;
     }
-    if (confirmed) options.confirmed(range);
+    if (confirmed) options.confirmed(isHeld(range) ? options.values() : range);
     finish(range, end);
   }
 

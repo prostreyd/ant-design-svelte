@@ -434,14 +434,14 @@ describe('DatePicker: the panels', () => {
     await user.click(cell('2031'));
     expect(grid()).toHaveAccessibleName('December 2031');
     await user.click(button('Dec, Choose a month'));
-    await user.click(cell('March 2031'));
+    await user.click(cell('Mar 2031'));
     expect(grid()).toHaveAccessibleName('March 2031');
     expect(onchange).not.toHaveBeenCalled();
     expect(dialog()).toBeVisible();
   });
 
   it.each([
-    ['month', 'March 2027', '2027-03-01', '2027-03'],
+    ['month', 'Mar 2027', '2027-03-01', '2027-03'],
     ['quarter', 'Q3 2027', '2027-07-01', '2027-Q3'],
     ['year', '2027', '2027-01-01', '2027']
   ] as const)('P4: picker %s chooses the first day of the period', async (picker, name, expected, written) => {
@@ -460,7 +460,7 @@ describe('DatePicker: the panels', () => {
     await user.click(button('2026, Choose a year'));
     await user.click(cell('2028'));
     expect(grid()).toHaveAccessibleName('2028');
-    expect(cell('January 2028')).toBeInTheDocument();
+    expect(cell('Jan 2028')).toBeInTheDocument();
   });
 
   it('P3: a week picker chooses rows, shows week numbers and gives the first day of the week', async () => {
@@ -520,9 +520,155 @@ describe('DatePicker: the panels', () => {
     render(DatePicker, { props: { ...named, minDate: date('2026-03-20'), disabledDate } });
     const user = await open();
     await user.click(button('Dec, Choose a month'));
-    expect(cell('February 2026')).toHaveAttribute('aria-disabled', 'true');
-    expect(cell('March 2026')).not.toHaveAttribute('aria-disabled');
+    expect(cell('Feb 2026')).toHaveAttribute('aria-disabled', 'true');
+    expect(cell('Mar 2026')).not.toHaveAttribute('aria-disabled');
     expect(disabledDate).toHaveBeenCalledWith(expect.any(Date), { type: 'month' });
+  });
+
+  it('P6: an arrow is off only when nothing lies that way: from a view past a limit the way back is open', async () => {
+    const view = render(DatePicker, { props: { ...named, pickerValue: date('2030-06-01'), minDate: date('2026-01-10'), maxDate: date('2026-02-20') } });
+    await open();
+    const arrows = () => ['Previous year', 'Previous month', 'Next month', 'Next year'].map((name) => button(name).disabled);
+    expect(arrows()).toEqual([false, false, true, true]);
+    await view.rerender({ pickerValue: date('2020-06-01') });
+    expect(arrows()).toEqual([true, true, false, false]);
+  });
+
+  it.each([
+    ['before the first', '2027-06-20', '2027-08-01', 'June 2027', 'June 20, 2027'],
+    ['past the last', '2024-01-01', '2024-03-05', 'March 2024', 'March 5, 2024'],
+    ['between them', '2026-01-01', '2027-01-01', 'December 2026', 'December 1, 2026']
+  ])('P6: with nothing to show the panel opens at the date nearest to today: today %s', async (_, min, max, shown, focused) => {
+    render(DatePicker, { props: { ...named, minDate: date(min), maxDate: date(max) } });
+    const user = await open();
+    expect(grid()).toHaveAccessibleName(shown);
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(cell(focused)).toHaveFocus());
+  });
+
+  it('P6: a value and a pickerValue of the owner go before the nearest date; a limit that is no date is none', async () => {
+    const limits = { minDate: date('2027-06-20') };
+    const view = render(DatePicker, { props: { ...named, ...limits, value: date('2026-02-03') } });
+    await open();
+    expect(grid()).toHaveAccessibleName('February 2026');
+    view.unmount();
+    const held = render(DatePicker, { props: { ...named, ...limits, pickerValue: date('2028-02-03') } });
+    await open();
+    expect(grid()).toHaveAccessibleName('February 2028');
+    held.unmount();
+    render(DatePicker, { props: { ...named, minDate: new Date('nonsense') } });
+    await open();
+    expect(grid()).toHaveAccessibleName('December 2026');
+  });
+
+  const off = () => cells().filter((item) => item.hasAttribute('aria-disabled')).map((item) => item.textContent?.trim());
+
+  it('P6: a month, a year and a decade are off only when everything in them is refused', async () => {
+    vi.setSystemTime(new Date(2026, 7, 15, 10));
+    const today = date('2026-08-15');
+    render(DatePicker, { props: { ...named, disabledDate: (value: Date) => value < today } });
+    const user = await open();
+    await user.click(button('Aug, Choose a month'));
+    expect(off()).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul']);
+    await user.click(button('2026, Choose a year'));
+    expect(off()).toEqual(['2019', '2020', '2021', '2022', '2023', '2024', '2025']);
+    await user.click(button('2020-2029, Choose a decade'));
+    expect(off()).toEqual(['1990-1999', '2000-2009', '2010-2019']);
+    await user.click(cell('2020-2029'));
+    await user.click(cell('2026'));
+    expect(grid()).toHaveAccessibleName('August 2026');
+  });
+
+  it('P6: one day in the middle keeps its month and its year; a function that refuses months by their type still does', async () => {
+    const only = date('2026-05-13').getTime();
+    const view = render(DatePicker, { props: { ...named, disabledDate: (value: Date) => value.getTime() !== only } });
+    const user = await open();
+    await user.click(button('Dec, Choose a month'));
+    expect(off()).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+    view.unmount();
+    render(DatePicker, { props: { ...named, disabledDate: (value: Date, { type }: { type: string }) => type === 'month' && value.getMonth() === 2 } });
+    await open(user);
+    await user.click(button('Dec, Choose a month'));
+    expect(off()).toEqual(['Mar']);
+  });
+
+  it('P6: in a month picker a year is off when all its months are, and a month as the function says', async () => {
+    render(DatePicker, { props: { ...named, picker: 'month', disabledDate: (value: Date) => value < date('2026-08-15') } });
+    const user = await open();
+    // The month is the value here: it is asked about by its first day.
+    expect(off()).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug']);
+    await user.click(button('2026, Choose a year'));
+    expect(off()).toEqual(['2019', '2020', '2021', '2022', '2023', '2024', '2025']);
+  });
+
+  it('P6: a period past a limit is off without a question about its days', async () => {
+    const disabledDate = vi.fn<(value: Date) => boolean>(() => false);
+    render(DatePicker, { props: { ...named, minDate: date('2026-03-20'), mode: 'decade', disabledDate } });
+    await open();
+    expect(off()).toEqual(['1990-1999', '2000-2009', '2010-2019']);
+    expect(disabledDate.mock.calls.some(([value]) => value.getFullYear() < 2020)).toBe(false);
+  });
+
+  it.each([
+    ['month', 'date', Array.from({ length: 16 }, (_, index) => String(index + 16))],
+    ['year', 'month', ['Aug', 'Sep', 'Oct', 'Nov', 'Dec']]
+  ] as const)('P6: a %s picker held on the panel of a finer %s asks about each cell alone', async (picker, mode, expected) => {
+    const last = date('2026-07-15');
+    const props = { ...named, picker, mode, pickerValue: date('2026-07-01') };
+    const view = render(DatePicker, { props: { ...props, maxDate: last } });
+    await open();
+    expect(off().slice(0, expected.length)).toEqual(expected);
+    view.unmount();
+    render(DatePicker, { props: { ...props, disabledDate: (value: Date) => value > last } });
+    await open();
+    expect(off().slice(0, expected.length)).toEqual(expected);
+  });
+
+  it.each([
+    ['en', undefined, 'May 2026', 'Jan 2026'],
+    ['ru', ru, 'май 2026', 'янв. 2026'],
+    ['zh-cn', zhCn, '2026年5月', '2026年1月']
+  ] as const)('P2: the name of a month cell holds the text it shows, in %s', async (_, locale, may, january) => {
+    render(DatePicker, { props: { ...named, picker: 'month', locale } });
+    await open();
+    for (const item of cells()) expect(item.getAttribute('aria-label')).toContain(item.textContent!.trim());
+    expect(cells()[4]).toHaveAccessibleName(may);
+    expect(cells()[0]).toHaveAccessibleName(january);
+  });
+
+  it('P2: a choice of a month, a year or a decade tells of the panel once, with the period it leads to', async () => {
+    const onpanelchange = vi.fn();
+    render(DatePicker, { props: { ...named, onpanelchange } });
+    const user = await open();
+    await user.click(button('Dec, Choose a month'));
+    await user.click(cell('Mar 2026'));
+    await user.click(button('2026, Choose a year'));
+    await user.click(button('2020-2029, Choose a decade'));
+    await user.click(cell('2030-2039'));
+    await user.click(cell('2031'));
+    expect(onpanelchange.mock.calls.map(([value, mode]) => `${day(value).slice(0, 7)} ${mode}`)).toEqual([
+      '2026-12 month', '2026-03 date', '2026-03 year', '2026-03 decade', '2036-03 year', '2031-03 date'
+    ]);
+  });
+
+  it('F6: the day already held, chosen again, is no change: the hour of the value stays; OK gives what is held', async () => {
+    const value = new Date(2026, 11, 10, 15, 30);
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    const view = render(DatePicker, { props: { ...named, value, onchange, onok } });
+    const user = await open();
+    await user.click(cell('December 10, 2026'));
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    await view.rerender({ needConfirm: true });
+    await open(user);
+    await user.click(cell('December 10, 2026'));
+    await user.click(button('OK'));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(onok.mock.calls).toEqual([[value]]);
+    await open(user);
+    await user.click(cell('December 11, 2026'));
+    await user.click(button('OK'));
+    expect(onchange.mock.calls.map(([next]) => day(next))).toEqual(['2026-12-11']);
   });
 
   it('P6: a week picker asks disabledDate about weeks', async () => {
@@ -642,7 +788,7 @@ describe('DatePicker: the panels', () => {
     render(DatePicker, { props: { ...named, mode: 'month', onpanelchange } });
     const user = await open();
     expect(grid()).toHaveAccessibleName('2026');
-    await user.click(cell('March 2026'));
+    await user.click(cell('Mar 2026'));
     expect(grid()).toHaveAccessibleName('2026');
     expect(onpanelchange).toHaveBeenLastCalledWith(expect.any(Date), 'date');
   });
@@ -842,6 +988,26 @@ describe('wrong and changing values', () => {
     expect(field().value).toBe('2026-12-24');
     await view.rerender({ format: ['', 'DD.MM.YYYY'] });
     expect(field().value).toBe('24.12.2026');
+  });
+});
+
+describe('a panel lower than its content (P8)', () => {
+  it.each([
+    ['below what is seen: to its lower edge', 180, 210, 60],
+    ['above it: to its upper edge', 80, 110, -20],
+    ['in sight: nothing moves', 110, 140, 0]
+  ])('the focus on a day %s', async (_, top, bottom, moved) => {
+    render(DatePicker, { props: named });
+    await open();
+    const row = grid().closest('.ads-picker-body-row')!;
+    const target = cell('December 15, 2026');
+    const rect = (from: number, to: number) => () => ({ top: from, bottom: to }) as DOMRect;
+    row.getBoundingClientRect = rect(100, 150);
+    target.getBoundingClientRect = rect(top, bottom);
+    let scrolled = 0;
+    Object.defineProperty(row, 'scrollTop', { get: () => scrolled, set: (value: number) => (scrolled = value) });
+    target.focus();
+    expect(scrolled).toBe(moved);
   });
 });
 

@@ -221,13 +221,52 @@ describe('DateRangePicker: the panel', () => {
     expect(onpanelchange).toHaveBeenCalled();
   });
 
+  it('R1: another panel from either head, and the choice there, are told once, with the period of the first calendar', async () => {
+    const onpanelchange = vi.fn();
+    render(DateRangePicker, { props: { onpanelchange } });
+    const user = await openAt();
+    const told = () => onpanelchange.mock.calls.splice(0).map(([value, mode]) => `${day(value).slice(0, 7)} ${mode}`);
+    await user.click(screen.getAllByRole('button', { name: /Choose a month/ })[1]);
+    expect(told()).toEqual(['2027-01 month']);
+    await user.click(cell('Mar 2027'));
+    expect(told()).toEqual(['2027-02 date']);
+    expect(gridNames()).toEqual(['February 2027', 'March 2027']);
+    await user.click(screen.getAllByRole('button', { name: /Choose a month/ })[0]);
+    await user.click(cell('May 2027'));
+    expect(told()).toEqual(['2027-02 month', '2027-05 date']);
+    expect(gridNames()).toEqual(['May 2027', 'June 2027']);
+  });
+
+  it('P6: with nothing chosen the calendars open at the limit nearest to today, and a month is off when all its days are', async () => {
+    render(DateRangePicker, { props: { minDate: date('2027-06-20'), disabledDate: (value: Date) => value < date('2027-07-15') } });
+    const user = await openAt();
+    expect(gridNames()).toEqual(['June 2027', 'July 2027']);
+    await user.click(screen.getAllByRole('button', { name: /Choose a month/ })[0]);
+    expect(cell('Jun 2027')).toHaveAttribute('aria-disabled', 'true');
+    expect(cell('Jul 2027')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('F6: the range already held, chosen again, is no change; OK gives what is held', async () => {
+    const value: [Date, Date] = [new Date(2026, 11, 8, 9), new Date(2026, 11, 10, 18)];
+    const onchange = vi.fn();
+    const onok = vi.fn();
+    render(DateRangePicker, { props: { value, needConfirm: true, onchange, onok } });
+    const user = await openAt();
+    await user.click(cell('December 8, 2026'));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await user.click(cell('December 10, 2026'));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onchange).not.toHaveBeenCalled();
+    expect(onok.mock.calls).toEqual([[value]]);
+  });
+
   it('R1: a month or a year picked from either head shows one panel and lands in that calendar', async () => {
     render(DateRangePicker, { props: {} });
     const user = await openAt();
     const title = (index: number, name: RegExp) => grids().length > index && Array.from(dialog()!.querySelectorAll('.ads-picker-header'))[index].querySelector<HTMLButtonElement>(`[aria-label$="${name.source}"]`)!;
     await user.click(title(1, /Choose a month/) as HTMLButtonElement);
     expect(grids()).toHaveLength(1);
-    await user.click(cell('March 2027'));
+    await user.click(cell('Mar 2027'));
     expect(gridNames()).toEqual(['February 2027', 'March 2027']);
     await user.click(title(0, /Choose a year/) as HTMLButtonElement);
     await user.click(cell('2030'));

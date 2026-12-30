@@ -25,12 +25,12 @@
     withTime,
     type DateUnit
   } from '../internal/picker-core/adapter.js';
-  import { baseMode, PANEL_MODES, shownPeriod, type PanelMode } from '../internal/picker-core/grid.js';
+  import { baseMode, isAbove, isAllRefused, nearestDate, PANEL_MODES, shownPeriod, type PanelMode } from '../internal/picker-core/grid.js';
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
-  import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createFieldFocus, createPanelView, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
   import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
@@ -185,19 +185,34 @@
   const present = (moment: Date) => inColumns(moment, columnsOf(timePattern, timeOptions));
   const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
 
+  /** Whether the cell or the value that stands for `type` lies past a limit, or past a disabled other end, as a whole. */
+  function isOutside(date: Date, type: PanelMode | 'week', end: End): boolean {
+    if (minDate && isBefore(date, minDate, type, calendar)) return true;
+    if (maxDate && isBefore(maxDate, date, type, calendar)) return true;
+    const other = (1 - end) as End;
+    // A disabled end cannot move, so the order is kept by the choice.
+    const fixed = off[other] ? range.shown[other] : null;
+    if (!order || !fixed) return false;
+    return end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar);
+  }
+
+  const isRefused = (date: Date, type: PanelMode | 'week', from: Date | undefined) => Boolean(disabledDate?.(date, { type, from }));
+
   /**
    * Whether the date can be chosen for an end, as the cell or the value that stands for `type`; `from` is the end it has to go
    * with.
    */
-  function allowed(date: Date, type: PanelMode | 'week', end: End, from: Date | undefined): boolean {
-    if (minDate && isBefore(date, minDate, type, calendar)) return false;
-    if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
-    const other = (1 - end) as End;
-    // A disabled end cannot move, so the order is kept by the choice.
-    const fixed = off[other] ? range.shown[other] : null;
-    if (order && fixed && (end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar))) return false;
-    return !disabledDate?.(date, { type, from });
-  }
+  const allowed = (date: Date, type: PanelMode | 'week', end: End, from: Date | undefined) =>
+    !isOutside(date, type, end) && !isRefused(date, type, from);
+
+  /** Whether a cell is off. One of a panel above (a month, a year) is refused when everything in it is (P6). */
+  const isOff = (date: Date, type: PanelMode | 'week', end: End, from: Date | undefined) =>
+    isOutside(date, type, end) ||
+    (isRefused(date, type, from) &&
+      (!isAbove(type, unit) || isAllRefused(date, type, unit, calendar, (each) => isRefused(each, type, from))));
+
+  /** Today, or the limit nearest to it. */
+  const nearest = (date: Date) => nearestDate(date, validDate(minDate), validDate(maxDate));
 
   /** Whether the range ends before it starts and the order matters. With a time the moments are compared. */
   function reversed([start, end]: DateRange): boolean {
@@ -321,6 +336,7 @@
     setPickerValue: (next) => (pickerValue = next),
     start: () => dateOf(range.active) ?? viewFor(range.active),
     startView: () => viewFor(range.active),
+    nearest,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
@@ -341,16 +357,15 @@
     panelView.setView(index === 1 ? step(panelView.mode, next, -1) : next);
   }
 
-  function setModeOf(index: number, next: PanelMode): void {
+  /** Another panel; `view`: the period it shows, that of the head that was pressed unless a choice gave another. */
+  function setModeOf(index: number, next: PanelMode, view = views[index]): void {
     if (two) {
-      // The one calendar left shows the period of the head that was pressed.
-      panelView.setView(views[index]);
       opener = index;
     } else if (next === base && !narrow && opener === 1) {
-      panelView.setView(step(base, panelView.view, -1));
+      view = step(base, view, -1);
       opener = 0;
     }
-    panelView.setMode(next);
+    panelView.setMode(next, view);
   }
 
   // A panel closed by the parent drops the mark under the pointer.
@@ -367,7 +382,7 @@
     range.take(withTime(date, { hour, minute, second }));
   }
 
-  const timeBase = $derived(range.shown[range.active] ?? validDate(timeOptions.defaultOpenValue) ?? startOf(panelView.today, 'date'));
+  const timeBase = $derived(range.shown[range.active] ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;
@@ -516,7 +531,7 @@
     const week = resolved.picker === 'week';
     const end = range.active;
     return (date: Date, type: PanelMode) =>
-      !allowed(date, week && type === 'date' ? 'week' : type, end, range.fixedOther(end) ?? undefined);
+      isOff(date, week && type === 'date' ? 'week' : type, end, range.fixedOther(end) ?? undefined);
   });
 </script>
 
@@ -572,6 +587,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   adjustAlign
+  keepInHeight={LEAST_HEIGHT}
   {container}
   layer="dropdown"
   preventBlur
@@ -617,7 +633,7 @@
         onkeyboard={focusHolder}
         onhover={(date) => (hover = date)}
         onview={(next) => setViewOf(index, next)}
-        onmode={(next) => setModeOf(index, next)}
+        onmode={(next, shown) => setModeOf(index, next, shown)}
         oncursor={(date) => (panelView.cursor = date)}
         onpick={chooseDate}
         {cellRender}

@@ -7,6 +7,9 @@ import { untrack } from 'svelte';
 import { focusQuietly, tabbables } from '../overlay/focus.js';
 import type { PanelMode } from './grid.js';
 
+/** With less height than this beside the field, in px, a panel of a modal or a drawer goes over it: the head, four weeks and the foot. */
+export const LEAST_HEIGHT = 240;
+
 export interface PanelViewOptions {
   open: () => boolean;
   /** The panel the picker starts on. */
@@ -20,6 +23,8 @@ export interface PanelViewOptions {
   start: () => Date | null;
   /** The period an opening shows, when it is not the one of `start`: the end of a range stands in the second calendar. */
   startView?: () => Date | null;
+  /** The date an opening with nothing to show starts from: today, or the limit nearest to it (P6). */
+  nearest: (today: Date) => Date;
   onpanelchange: (view: Date, mode: PanelMode) => void;
 }
 
@@ -49,7 +54,7 @@ export function createPanelView(options: PanelViewOptions) {
     if (!options.open()) return;
     untrack(() => {
       today = new Date();
-      const from = options.start() ?? held ?? today;
+      const from = options.start() ?? held ?? options.nearest(today);
       cursor = from;
       internalView = options.startView?.() ?? from;
       internalMode = options.base();
@@ -83,9 +88,14 @@ export function createPanelView(options: PanelViewOptions) {
       give(next);
       options.onpanelchange(next, mode);
     },
-    setMode(next: PanelMode): void {
+    /** Another panel, with the period it shows: the owner is told once. */
+    setMode(next: PanelMode, shown = view): void {
       internalMode = next;
-      options.onpanelchange(view, next);
+      if (shown !== view) {
+        internalView = shown;
+        give(shown);
+      }
+      options.onpanelchange(shown, next);
     }
   };
 }

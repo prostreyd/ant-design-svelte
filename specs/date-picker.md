@@ -74,15 +74,15 @@ Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRend
 | `multiple` | `boolean` | `false` | Several values as tags. Not with `showTime`. |
 | `format` | see the value forms | by `picker` and `showTime` | How the value is written in the field; with an array the first writes and each reads. Defaults: `YYYY-MM-DD`, week `gggg-wo` (the year of the week, so the week of 1 January is not named after the year before), `YYYY-MM`, `YYYY-[Q]Q`, `YYYY`. |
 | `showTime` | `boolean \| TimeOptions` | `false` | A time next to the date (`picker="date"` only). |
-| `disabledDate` | `(date: Date, info: { type, from? }) => boolean` | — | Dates that cannot be chosen. |
+| `disabledDate` | `(date: Date, info: { type, from? }) => boolean` | — | Dates that cannot be chosen. `type`: what the cell stands for (P6). |
 | `disabledTime` | `(date: Date \| null) => DisabledTimes` | — | Hours, minutes and seconds that cannot be chosen. |
-| `minDate`, `maxDate` | `Date` | — | The limits, also of the panel. |
+| `minDate`, `maxDate` | `Date` | — | The first and the last day that can be chosen, whole, also of the panel. Their time does not count: `disabledTime` takes hours out. |
 | `needConfirm` | `boolean` | with `showTime` `true`, else `false` | The value changes on OK only. |
 | `showNow` | `boolean` | `true` | The "Today" / "Now" button. |
 | `showWeek` | `boolean` | `picker="week"` | A column of week numbers. |
 | `presets` | see the value forms | `[]` | Quick choices beside the panel. |
 | `mode` | `'date' \| 'month' \| 'quarter' \| 'year' \| 'decade'` | — | The panel that is shown (controlled). |
-| `pickerValue` | `Date` (`$bindable`) | the value, else today | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening. |
+| `pickerValue` | `Date` (`$bindable`) | the value, else today or the limit nearest to it | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening. |
 | `placeholder` | `string` | by `picker` and `locale` | |
 | `disabled` | `boolean` | `false` | |
 | `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). |
@@ -156,6 +156,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.
+  Nor is a press of the user on the date that is held: `onchange` is not called and the value keeps the part the picker does not
+  hold; `onok` gives the value held.
 - **F7.** The panel follows the field (the popup primitive): flips at the window edge, takes the other alignment or moves in
   when it would stick out at a side, and stays with a scrolling parent.
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the fields of `Input` and `Select` (one browser test compares
@@ -168,17 +170,23 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 
 - **P1.** Date: the header (previous year, previous month, the month and the year as buttons, next month, next year), the weekday
   names from the first day of the week of the locale, six weeks. Days of other months are dimmed and can be chosen.
-- **P2.** The month and the year buttons open the month and year panels; choosing there returns to the panel below. A year or a
-  decade chosen there keeps the month the panel showed. Decades are a panel of the year header. The second click of a double click
+- **P2.** The month and the year buttons open the month and year panels; choosing there returns to the panel below, and
+  `onpanelchange` tells of the panel and its period in one call. A year or a decade chosen there keeps the month the panel showed. Decades are a panel of the year header. The second click of a double click
   that lands on another cell, because the first one changed the panel, chooses nothing.
 - **P3.** Week: rows are chosen; the week number is shown; the value is the first day of the week.
 - **P4.** Month, quarter, year: grids of 12, 4 and 12 (a decade with a year at each side, dimmed).
 - **P5.** Today is marked; the chosen date is filled; hover shows what a press would choose.
-- **P6.** `disabledDate`, `minDate`, `maxDate` disable cells; a header button that leads only to disabled periods is disabled.
+- **P6.** `disabledDate`, `minDate`, `maxDate` disable cells. In a panel above the one of the picker a month, a year or a decade is
+  disabled when it lies past a limit as a whole, or when `disabledDate` refuses everything in it: it is asked about the values
+  inside, with the `type` of that panel. A panel of the picker or a finer one (`mode`) asks about each cell alone. A header
+  button that leads only past a limit is disabled; the one that leads back to the limits is not. With no value and no
+  `pickerValue` the panel opens at today, or at the limit nearest to it.
 - **P7.** The footer: "Today" (date) or "Now" (time) when `showNow`, disabled when it names a disabled moment; "OK" when
   `needConfirm`; `extraFooter` above them.
 - **P8.** Presets stand in a column beside the panel; a press takes the value (with `needConfirm` it only fills it).
-  A name longer than the column is cut, and its hint (`title`) gives the whole one.
+  A name longer than the column takes more lines.
+  In a modal, a drawer or a sticky header, which no scroll of the page moves, the panel is no higher than the room it has:
+  the footer stays in sight and what is above it scrolls. With less than 240px on either side of the field the panel lies over it.
 - **P9.** Sizes (public React demo, 2026-12-01): a panel of 288px, cells of 36px with a 24px mark, a header of 41px, a footer of
   43px.
 
@@ -206,7 +214,9 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **M2.** `maxTagCount` (also `'responsive'`) and `maxTagPlaceholder` as in `Select`; the remove button of a tag and Backspace in
   the empty field remove a value.
 - **M3.** `needConfirm` is off unless asked for; with it the tags show what waits for OK.
-- **M4.** The input holds only what is typed; Enter adds a typed date (and with `needConfirm` confirms). The field says the
+- **M4.** The input holds only what is typed; Enter adds a typed date (and with `needConfirm` confirms). A date pressed in the
+  calendar while a typed one stands in the input adds both, in one change; pressed on the typed date itself it is one choice
+  (a typed date that is a tag already is removed by that press, as any chosen date). The field says the
   chosen dates as its description. `showTime` is ignored.
 - **M5.** With `order` the dates are kept sorted, else in the order they were chosen.
 
@@ -251,7 +261,7 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 
 - **A1.** The input is a `combobox` with `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the panel is a `dialog` with a
   name; the calendar is a `grid` named by the month and the year, with `columnheader` days (full names as `abbr`) and
-  `gridcell`s named by the full date, `aria-selected`, `aria-disabled`, `aria-current="date"` on today.
+  `gridcell`s named by the full date (a month by a name that holds its text: "Jan 2026"), `aria-selected`, `aria-disabled`, `aria-current="date"` on today.
 - **A2.** A change of the shown month is said politely once.
 - **A3.** The header and clear buttons have names from the locale.
 - **A4.** Time columns are `listbox`es named "hour", "minute", "second"; arrows move, Enter takes.
@@ -404,6 +414,34 @@ shows each:
   the tests now compare the whole band, not one day of it.
 - Long names of presets had no hint (P8). Limits: a name longer than the column.
 - In forced colors every day had the frame of today (A6). A table of decisions: today, chosen, disabled, in a range, plain.
+
+## Implementation notes (2026-12-30): what was in dispute
+
+The code is shared, so what is said of the panel holds for `DateRangePicker`, and the low screen for the time pickers too.
+
+- **The limits are days (P6).** With `maxDate={new Date()}` and a time, 23:00 of today can be chosen, as in Ant Design (issue 59350,
+  closed as intended). Counting the time was tried: the usual quick choices "Today" up to 23:59:59 and "Last 7 days" became
+  disabled. Hours are taken out by `disabledTime`.
+- **A typed date and a press (M4).** The typed one was lost without a word. Both are taken, in one `onchange`, and both are said.
+  The removal of a tag leaves the text that is being typed.
+- **A low screen (P8).** In a drawer of 320x568 OK was below the screen and nothing could bring it up; in a modal of 844x390 the top
+  of a range was above it. The panel now takes the room there is (`Popup`, `keepInHeight`). On a page, which scrolls, nothing
+  changed. Lying over the field is the price where neither side has 240px: a list of two weeks would be worse. The side is chosen
+  for the whole height, not for what is left of it: a panel made lower would otherwise stay on its side while it scrolls.
+- **All dates far from today (P6).** With `minDate` half a year ahead the panel opened at today with every cell and every arrow
+  off. It opens at the nearest limit. A `disabledDate` cannot be asked where its first free date is: give `pickerValue`.
+- **"Not before today" (P6).** `disabledDate` was asked about the first day of a month, so the present month was off and could not
+  be chosen. Asking about the first and the last day only (as Ant Design documents) is wrong for "no weekends" in February 2026.
+  A function that refuses a month by its number or by `type` works as before; one that compares with the exact first day of the
+  month (`+date === +firstOfJuly`) no longer refuses it, because the other days are free. The days are asked until one is free,
+  the last one first. The price: a function that refuses everything is asked about each day of the decades shown, once, when
+  that panel opens (about 40 ms on a desktop); a period past `minDate` or `maxDate` is not asked about at all.
+- **The date already held (F6).** Pressed again, it called `onchange` with the hour of the value lost. It is no change; `onok`
+  gives the value that is held.
+- **One `onpanelchange` (P2).** A month chosen in its panel told twice, the first time with the panel it was leaving.
+- **The name of a month (A1).** The cell shows "Jan" and was named "January 2026": a user of voice control says what is seen (WCAG
+  2.5.3). With a pattern of numbers the name is "01 January 2026".
+- **A long name of a quick choice (P8)** was cut, and its hint does not open on a phone. It takes more lines.
 
 ## Dependencies
 

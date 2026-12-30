@@ -52,6 +52,18 @@ const range = (length: number) => Array.from({ length }, (_, index) => index);
 
 const yearName = (year: number) => String(year).padStart(4, '0');
 
+/**
+ * The name of a month cell holds the text it shows (WCAG 2.5.3): the full name where the text is a word of it ("May 2026",
+ * "2026年1月"), else the text and the year ("Jan 2026"), or a number and the full name ("01 January 2026").
+ */
+function monthName(text: string, full: string, year: number): string {
+  // A number is not a part of another one: the "02" of February is not the one in "2026".
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const whole = new RegExp(`(?:^|\\D)${escaped}(?![\\p{L}\\d])`, 'u').test(full);
+  if (whole) return full;
+  return /\p{L}/u.test(text) ? `${text} ${yearName(year)}` : `${text} ${full}`;
+}
+
 /** The first year of the century of the date. */
 export const centuryOf = (date: Date): number => Math.floor(date.getFullYear() / 100) * 100;
 
@@ -75,7 +87,8 @@ export function cellsOf(mode: PanelMode, view: Date, locale: DatePickerLocale): 
   } else if (mode === 'month') {
     cells = range(12).map((index) => {
       const date = createDate(year, index, 1);
-      return { date, inView: true, text: format(date, patterns.monthCell, calendar), name: format(date, patterns.month, calendar) };
+      const text = format(date, patterns.monthCell, calendar);
+      return { date, inView: true, text, name: monthName(text, format(date, patterns.month, calendar), year) };
     });
   } else if (mode === 'quarter') {
     cells = range(4).map((index) => {
@@ -184,6 +197,52 @@ export function shownPeriod(mode: PanelMode, view: Date): [Date, Date] {
   }
   const unit: DateUnit = mode === 'date' ? 'month' : mode === 'year' ? 'decade' : 'year';
   return [startOf(view, unit), lastDayOf(view, unit)];
+}
+
+/** The date, or the limit it is past. */
+export function nearestDate(date: Date, min: Date | undefined, max: Date | undefined): Date {
+  if (min && isBefore(date, min, 'date')) return min;
+  return max && isBefore(max, date, 'date') ? max : date;
+}
+
+/** Whether a panel stands above the one of the picker: a cell of it holds several values. */
+export const isAbove = (mode: PanelMode | 'week', unit: DateUnit): mode is PanelMode =>
+  mode !== 'week' && PANEL_MODES.indexOf(mode) > Math.max(0, PANEL_MODES.indexOf(unit as PanelMode));
+
+const MONTHS_IN: Partial<Record<DateUnit, number>> = { month: 1, quarter: 3, year: 12, decade: 120 };
+
+/**
+ * Whether every value (`unit`) of a period of a panel above the one of the picker is refused (P6). It stops at the first that is
+ * not, and asks about the last one first: that answers "nothing before today" at once. A decade has 3650 days, so they are
+ * counted without the date library, which would take most of the time.
+ */
+export function isAllRefused(
+  date: Date,
+  mode: PanelMode,
+  unit: DateUnit,
+  calendar: DatePickerLocale['calendar'],
+  refused: (date: Date) => boolean
+): boolean {
+  const months = MONTHS_IN[mode]!;
+  const year = mode === 'decade' ? Math.floor(date.getFullYear() / 10) * 10 : date.getFullYear();
+  const month = Math.floor(date.getMonth() / months) * months;
+  const last = createDate(year, month + months, 0);
+  const step = MONTHS_IN[unit];
+  if (step) {
+    for (let index = months - step; index >= 0; index -= step) {
+      if (!refused(createDate(year, month + index, 1))) return false;
+    }
+    return true;
+  }
+  const start = (each: Date) => (unit === 'week' ? startOf(each, unit, calendar) : each);
+  if (!refused(start(last))) return false;
+  const days = unit === 'week' ? 7 : 1;
+  let each = start(createDate(year, month, 1));
+  while (each <= last) {
+    if (!refused(each)) return false;
+    each = createDate(each.getFullYear(), each.getMonth(), each.getDate() + days);
+  }
+  return true;
 }
 
 /** Whether the whole period of `view` lies outside the limits: a button that leads only there is disabled (P6). */

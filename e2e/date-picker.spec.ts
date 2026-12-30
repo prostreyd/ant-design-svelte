@@ -152,7 +152,7 @@ test.describe('the panel (P9, F1, F3, F7)', () => {
     await cell(page, '2027').click();
     await dialog(page).getByRole('button', { name: 'Dec, Choose a month' }).click();
     expect((await box(dialog(page).locator('.ads-picker-panel'))).width).toBe(288);
-    await cell(page, 'March 2027').click();
+    await cell(page, 'Mar 2027').click();
     await expect(dialog(page).getByRole('grid')).toHaveAccessibleName('March 2027');
     expect((await box(dialog(page))).width).toBe(size.width);
   });
@@ -214,7 +214,7 @@ test.describe('the panel (P9, F1, F3, F7)', () => {
     await expect(row.locator('.ads-picker-week')).toHaveCSS('background-color', fill);
   });
 
-  for (const [picker, name, written] of [['month', 'March 2026', '2026-03'], ['quarter', 'Q2 2026', '2026-Q2'], ['year', '2024', '2024']] as const) {
+  for (const [picker, name, written] of [['month', 'Mar 2026', '2026-03'], ['quarter', 'Q2 2026', '2026-Q2'], ['year', '2024', '2024']] as const) {
     test(`P4: the ${picker} panel chooses and fits its panel`, async ({ page }) => {
       const field = page.getByTestId(picker);
       await field.click();
@@ -328,7 +328,7 @@ test.describe('the keyboard in a real browser', () => {
     await dialog(page).getByRole('button', { name: 'Dec, Choose a month' }).focus();
     await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('grid')).toHaveAccessibleName('2026');
-    await cell(page, 'December 2026').focus();
+    await cell(page, 'Dec 2026').focus();
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('grid')).toHaveAccessibleName('November 2026');
@@ -884,6 +884,123 @@ test.describe('touch', () => {
     await expect(page.getByTestId('stay-value')).toHaveText('2026-12-8 / 2026-12-12');
     await expect(dialog(page)).toBeHidden();
   });
+});
+
+test.describe('a low screen', () => {
+  const at = async (page: Page, width: number, height: number, opener?: string) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#date-picker-low');
+    await page.reload();
+    if (opener) await page.getByRole('button', { name: opener }).click();
+  };
+  const sides = (one: Locator) => one.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return { top: Math.round(top), bottom: Math.round(bottom) };
+  });
+
+  test('P8: in a drawer the panel stays beside the field, its foot is in sight and what is above scrolls', async ({ page }) => {
+    await at(page, 320, 568, 'Open the drawer');
+    const input = page.getByRole('combobox', { name: 'drawer with a time' });
+    await input.click();
+    const panel = dialog(page).locator('.ads-picker-popup');
+    await expect.poll(async () => (await sides(panel)).bottom).toBe(560);
+    expect((await sides(panel)).top).toBeGreaterThan((await sides(input)).bottom);
+    await expect(dialog(page).getByRole('button', { name: 'Now' })).toBeInViewport({ ratio: 1 });
+    // The last hour is reached by the wheel and by the keys alike.
+    await dialog(page).getByRole('grid').hover();
+    await page.mouse.wheel(0, 400);
+    const row = dialog(page).locator('.ads-picker-body-row');
+    await expect.poll(() => row.evaluate((element) => Math.round(element.scrollHeight - element.clientHeight - element.scrollTop))).toBe(0);
+    await input.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(dialog(page).getByRole('gridcell', { name: 'June 15, 2026' })).toBeFocused();
+    const seen = async () => {
+      const cell = await sides(page.locator(':focus'));
+      const area = await sides(row);
+      return cell.top >= area.top && cell.bottom <= area.bottom;
+    };
+    expect(await seen()).toBe(true);
+    for (let week = 0; week < 2; week++) await page.keyboard.press('ArrowDown');
+    await expect(dialog(page).getByRole('gridcell', { name: 'June 29, 2026' })).toBeFocused();
+    expect(await seen()).toBe(true);
+  });
+
+  for (const [name, field, bottom] of [
+    ['a range', 'modal range', undefined],
+    ['a date with a time', 'modal with a time', 'Now'],
+    ['a time', 'modal clock', 'Now']
+  ] as const) {
+    test(`P8: in a modal with no room on either side the panel goes over the field and is seen whole: ${name}`, async ({ page }) => {
+      await at(page, 844, 390, 'Open the modal');
+      await page.getByRole('combobox', { name: field, exact: true }).click();
+      const panel = dialog(page).locator('.ads-picker-popup');
+      await expect(panel).toBeInViewport({ ratio: 1 });
+      const { top, bottom: end } = await sides(panel);
+      expect(top).toBeGreaterThanOrEqual(8);
+      expect(end).toBeLessThanOrEqual(382);
+      expect(await panel.locator('.ads-picker-body-row').evaluate((row) => row.scrollHeight - row.clientHeight)).toBe(0);
+      if (bottom) await expect(dialog(page).getByRole('button', { name: bottom })).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('P8: a panel made lower while its box scrolls turns to the other side when the whole of it fits there', async ({ page }) => {
+    await at(page, 1000, 800, 'Open the box');
+    const input = page.getByRole('combobox', { name: 'boxed with a time' });
+    const box = page.getByTestId('box');
+    await box.evaluate((element) => (element.scrollTop = 520));
+    await input.click();
+    const panel = dialog(page).locator('.ads-picker-popup');
+    await expect.poll(async () => (await sides(panel)).top).toBeGreaterThan((await sides(input)).bottom);
+    const { top, bottom } = await sides(panel);
+    // By small steps, as a wheel does, to a place with 270 px below the field: at each the panel could be made a little lower.
+    for (let step = 0; step < 19; step++) {
+      await box.evaluate((element) => (element.scrollTop -= 6));
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    await expect.poll(async () => (await sides(panel)).bottom).toBeLessThan((await sides(input)).top);
+    const turned = await sides(panel);
+    expect(turned.bottom - turned.top).toBe(bottom - top);
+  });
+
+  test('P8: the next opening finds the room there is then: a screen turned upright shows the whole panel', async ({ page }) => {
+    await at(page, 844, 390, 'Open the modal');
+    const input = page.getByRole('combobox', { name: 'modal date', exact: true });
+    const row = dialog(page).locator('.ads-picker-body-row');
+    const hidden = () => row.evaluate((element) => element.scrollHeight - element.clientHeight);
+    await input.click();
+    await expect.poll(hidden).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await page.setViewportSize({ width: 844, height: 1000 });
+    await input.click();
+    await expect.poll(hidden).toBe(0);
+    // The same while it is open.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(hidden).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 844, height: 1000 });
+    await expect.poll(hidden).toBe(0);
+  });
+
+  test('P8: on the page, which scrolls, the panel keeps its height', async ({ page }) => {
+    await at(page, 320, 568);
+    await page.getByRole('combobox', { name: 'page' }).click();
+    const panel = dialog(page).locator('.ads-picker-popup');
+    await expect.poll(async () => (await sides(panel)).bottom).toBeGreaterThan(600);
+    expect(await panel.locator('.ads-picker-body-row').evaluate((row) => row.scrollHeight - row.clientHeight)).toBe(0);
+  });
+
+  for (const width of [320, 1100]) {
+    test(`P7: a long name of a quick choice is read whole at ${width}px`, async ({ page }) => {
+      await at(page, width, 800);
+      await page.getByRole('combobox', { name: 'page' }).click();
+      const names = dialog(page).locator('.ads-picker-preset');
+      await expect(names).toHaveText(['Today', 'The end of the financial year of the company']);
+      expect(await names.evaluateAll((all) => all.map((one) => [one.scrollWidth > one.clientWidth, one.scrollHeight > one.clientHeight]))).toEqual([
+        [false, false],
+        [false, false]
+      ]);
+    });
+  }
 });
 
 test.describe('little room and long texts', () => {

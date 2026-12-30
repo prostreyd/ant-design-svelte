@@ -24,7 +24,8 @@
     isSelected: (date: Date, unit: DateUnit) => boolean;
     isDisabled: (date: Date, mode: PanelMode) => boolean;
     onview: (view: Date) => void;
-    onmode: (mode: PanelMode) => void;
+    /** Another panel is asked for; `view`: with another period. */
+    onmode: (mode: PanelMode, view?: Date) => void;
     oncursor: (date: Date) => void;
     /** A date was chosen on the panel of the picker itself. */
     onpick: (date: Date) => void;
@@ -160,8 +161,7 @@
     if (mode === 'year') next = addDate(view, date.getFullYear() - view.getFullYear(), 'year');
     if (mode === 'decade') next = addDate(view, startOf(date, 'decade').getFullYear() - startOf(view, 'decade').getFullYear(), 'year');
     oncursor(next);
-    onview(next);
-    onmode(mode === 'decade' ? 'year' : base);
+    onmode(mode === 'decade' ? 'year' : base, next);
   }
 
   /** The cell of the first click of a series: the first of May is one date as a month and as a day. */
