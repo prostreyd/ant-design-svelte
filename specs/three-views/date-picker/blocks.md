@@ -18,8 +18,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `presets` | Quick choices | every panel opened by a press and closed by Escape, the first by the arrow keys; a quick choice pressed | ok | ok | ok | ok | ok | ok |
 | `multiple` | Several dates | every panel opened by a press and closed by Escape, the first by the arrow keys; six dates added, tags removed by the cross and by Backspace, the switch | ok | ok | ok | ok | ok | ok |
 | `range` | Range | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends picked, the panel opened again | ok | ok | ok | ok | ok | ok |
-| `range-pickers` | Ranges of months, with time, with presets | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends with a time confirmed | B18 | ok | ok | B18 | ok | ok |
-| `range-ends` | The ends of a range | every panel opened by a press and closed by Escape, the first by the arrow keys; the start of a short trip picked | B2, B17 | B2, B17 | B2, B17 | B2, B17 | B2, B17 | B2, B17 |
+| `range-pickers` | Ranges of months, with time, with presets | every panel opened by a press and closed by Escape, the first by the arrow keys; both ends with a time confirmed | B18 | ok | B19 | B18, B19 | ok | ok |
+| `range-ends` | The ends of a range | every panel opened by a press and closed by Escape, the first by the arrow keys; the start of a short trip picked | B2, B17 | B2, B17 | B2, B17 | B2, B17, B20 | B2, B17 | B2, B17 |
 | `field-states` | Disabled, read-only, clear | every panel opened by a press and closed by Escape, the first by the arrow keys; the own cross pressed | ok | ok | ok | ok | ok | ok |
 | `sizes` | Sizes | every panel opened by a press and closed by Escape, the first by the arrow keys | B15 | B15 | ok | ok | ok | ok |
 | `variants` | Variants | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
@@ -27,7 +27,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `icons` | Icons | every panel opened by a press and closed by Escape, the first by the arrow keys; the own icon and the four own arrows pressed | ok | ok | ok | ok | ok | ok |
 | `cells` | Own cells | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
 | `panel` | The panel | every panel opened by a press and closed by Escape, the first by the arrow keys; the button of the page, the next month | B16 | B16 | B16 | B16 | B16 | B16 |
-| `locale` | Language | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
+| `locale` | Language | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | B20 | ok | ok |
 | `events` | Callbacks | every panel opened by a press and closed by Escape, the first by the arrow keys; a date picked, cleared, the field left | ok | ok | ok | ok | ok | ok |
 | `compact` | In a compact block | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
 | `semantic` | Classes and styles | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
@@ -60,8 +60,8 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   is cut at the end of the field", red before the fix).
   Also tried: an empty own tag; the example with short ones keeps its look.
 - **B7** (outside the examples, every width): forty quick choices made the panel 1216 px high, and on a phone a long one went past the panel. The list scrolls and a
-  long one is cut. Test: `e2e/date-picker.spec.ts` ("P8: many quick choices scroll beside the panel, which stays as high as its calendar", "P8: on a
-  phone the quick choices scroll above the calendar and a long one is cut"; red before the fix).
+  long one takes more lines. Test: `e2e/date-picker.spec.ts` ("P8: many quick choices scroll beside the panel, which stays as high as its calendar", "P8: on a
+  phone the quick choices scroll above the calendar and a long one keeps to the panel"; red before the fix).
   Also tried: an empty label, one word of 80 letters, beside a range.
 - **B8** (outside the examples, every width): a long content of `cellRender` lay on the next days. It is cut at the sides of its cell now. Test: `e2e/date-picker.spec.ts` ("P9: an own
   content wider than a cell is cut in the cell", red before the fix).
@@ -99,7 +99,13 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   description goes down with the title now. Test: `docs/e2e/site.spec.ts` ("components/date-picker/: a title of two lines does not cover the
   description", red before the fix).
   Also tried: the titles of every component page in three languages at the six widths; fifteen take two lines, none covers a description.
+- **B19** (`range-pickers`, 768 and 1024): the two dates with a time were cut, by a part of a pixel and by 18 px. The example writes them
+  shorter now ("10 Dec 10:00"). No test: the text of an example (held by the scenario `range-time`, red before the fix at both widths).
+  Also tried: 320, 390, 1100 and 1440, where they were whole; the dates of `format`, `time` and `range`, by the exact width of the text.
+- **B20** (`range-ends` and `locale`, 1024): the placeholders "Ends (optional)" and "Дата окончания" were cut by 2 and 10 px. The first is
+  shorter now, the range in Russian shows dates. Test: `docs/e2e/site.spec.ts` ("the texts of the range examples", red before the fix).
+  Also tried: every field of the page at twelve widths from 320 to 1440. In `compact` at 320 "Select date" lacks 0.6 px: known, left.
 - **Left as it is** (320, 390): a panel with a time is 510 to 560 px high; where there is less room above and under the field the page
   scrolls to the rest of it. A range with seconds does not fit a field; a format without seconds does (specs/date-picker.md).
 
-<!-- three-views stamp: date=2026-12-27 component=64a1040400e2 sections=033a6f69602c basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=9ae0ccfc01e0 range-ends=b9c0382334e9 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=997d00181de1 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=033a6f69602c #methods=033a6f69602c #tokens=033a6f69602c -->
+<!-- three-views stamp: date=2026-12-30 component=d2991d6eaa51 sections=195d2403727b basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=5d6235fe763f range-ends=54c7385b0e03 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=812a65b17662 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=195d2403727b #methods=195d2403727b #tokens=195d2403727b -->

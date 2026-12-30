@@ -17,7 +17,7 @@
   import en, { timeTexts } from '../internal/picker-core/locales/en.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
-  import { createFieldFocus, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createFieldFocus, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
   import { columnPattern, columnsOf, givenFormats, inColumns, isTimeAllowed, timeFormatOfPicker, timeOfDay, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
@@ -330,7 +330,7 @@
       onfocus: () => range.activate(end),
       // A focus that goes to the columns keeps what is typed: they show it, and a choice there goes on from it (F2).
       onblur: (event) => {
-        if (!panelFrame?.contains(event.relatedTarget as Node | null)) range.takeTyped(end);
+        if (!panelFrame?.contains(event.relatedTarget as Node | null)) range.blurred(end);
       }
     };
   }
@@ -394,6 +394,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   adjustAlign
+  keepInHeight={LEAST_HEIGHT}
   {container}
   layer="dropdown"
   preventBlur

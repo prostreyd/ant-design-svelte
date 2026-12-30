@@ -30,6 +30,15 @@
 
   // `null` is as not given.
   const extraFooter = $derived(extra ?? undefined);
+
+  /** The panels take the focus without a scroll of the page: where this row scrolls, it brings what the focus went to into view. */
+  function reveal(event: FocusEvent & { currentTarget: HTMLElement }): void {
+    const row = event.currentTarget;
+    const view = row.getBoundingClientRect();
+    const target = (event.target as Element).getBoundingClientRect();
+    if (target.top < view.top) row.scrollTop += target.top - view.top;
+    else if (target.bottom > view.bottom) row.scrollTop += target.bottom - view.bottom;
+  }
 </script>
 
 <div class={classList('ads-picker-popup', classNames?.popup)} style={styleText(styles?.popup)} {inert}>
@@ -38,7 +47,12 @@
     <ul class="ads-picker-presets" tabindex="-1">
       {#each presets as preset, index (index)}
         <li>
-          <button type="button" class="ads-picker-preset" disabled={preset.disabled} onclick={preset.onpick}
+          <button
+            type="button"
+            class="ads-picker-preset"
+            title={typeof preset.label === 'string' ? preset.label : undefined}
+            disabled={preset.disabled}
+            onclick={preset.onpick}
             >{#if typeof preset.label === 'string'}{preset.label}{:else}{@render preset.label()}{/if}</button
           >
         </li>
@@ -46,7 +60,8 @@
     </ul>
   {/if}
   <div class="ads-picker-main">
-    <div class="ads-picker-body-row">{@render children()}</div>
+    <!-- Out of the Tab order, as the list of quick choices is: it can scroll too. -->
+    <div class="ads-picker-body-row" data-ads-popup-scroll tabindex="-1" onfocusin={reveal}>{@render children()}</div>
     {#if extraFooter !== undefined || actions}
       <div class={classList('ads-picker-footer', classNames?.footer)} style={styleText(styles?.footer)}>
         {#if extraFooter !== undefined}
@@ -82,6 +97,30 @@
   .ads-picker-body-row {
     display: flex;
     align-items: stretch;
+    outline: 0;
+  }
+
+  /*
+   * The page cannot scroll a panel of a modal or a drawer into view: it is as high as the room it was given, the foot stays in
+   * sight and what is above it scrolls (specs/date-picker.md, P8).
+   */
+  :global(.ads-popup[data-fixed]) .ads-picker-popup {
+    max-height: calc(var(--ads-popup-available-height) - 8px);
+  }
+
+  :global(.ads-popup[data-fixed]) .ads-picker-main {
+    min-height: 0;
+  }
+
+  :global(.ads-popup[data-fixed]) .ads-picker-body-row {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  :global(.ads-popup[data-fixed]) .ads-picker-body-row > :global(*) {
+    flex-shrink: 0;
   }
 
   .ads-picker-presets {
@@ -103,15 +142,13 @@
     width: 100%;
     margin: 0;
     padding: 4px 8px;
-    overflow: hidden;
     border: 0;
     border-radius: var(--ads-radius-sm);
     background: transparent;
     color: var(--ads-color-text);
     font: inherit;
     text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
 

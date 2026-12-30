@@ -290,14 +290,23 @@ r('separator', (v) => R(`value={[at(9), at(18)]} separator={${v} as never}`), { 
 r('order', (v) => R(`value={[at(18), at(9)]} order={${v}}`), { values: ['true', 'false'], attacks: 'wrong-value' });
 r('disabledTime', (v) => R(`disabledTime={${v} as never}`), { values: ['() => ({})', '() => undefined'], attacks: 'no-items, wrong-value', live: ['() => ({ disabledHours: () => [1, 2] })', 'undefined'] });
 r('presets', (v) => R(`presets={${v} as never}`), { values: ['Array.from({ length: 40 }, (_, i) => ({ label: `Preset ${i}`, value: [at(9), at(10)] }))', '[]', '[{ label: LONG, value: [at(9), at(10)] }]', "[{ label: '', value: [BAD, BAD] }]"], attacks: 'many-items, no-items, long-text, wrong-value', words: 'Forty, none, a long name, a wrong time', live: ["[{ label: 'One', value: [at(9), at(10)] }]", '[]'], expected: 'the list scrolls beside the columns' });
-own('v-presets-long', 'presets (range)', 'long-text, no-spaces', 'A sentence and a word of 90 letters as names', 'they are cut in the panel', code(R('presets={[{ label: LONG, value: [at(9), at(10)] }, { label: WORD, value: [at(9), at(10)] }]}'), { script: S, run: openOne }));
+own('v-presets-long', 'presets (range)', 'long-text, no-spaces', 'A sentence and a word of 90 letters as names', 'each name is whole, on as many lines as it takes', code(R('presets={[{ label: LONG, value: [at(9), at(10)] }, { label: WORD, value: [at(9), at(10)] }]}'), { script: S, run: async (c) => { await openOne(c); same(await panels(c.scope).locator('.ads-picker-preset').evaluateAll((all) => all.map((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight || one.getClientRects()[0].height < 30)), [false, false]); } }));
 r('id', (v) => R(`id={${v} as never}`), { values: ['{}', "{ start: '', end: '' }"], attacks: 'empty, no-items', live: ["{ start: 'a' }", 'undefined'] });
 r('inputLabels', (v) => R(`inputLabels={${v} as never}`), { values: ["['', '']", '[LONG, LONG]'], attacks: 'empty, long-text', live: ["['a', 'b']", 'undefined'] });
-r('autofocus', (v) => R(`autofocus={${v}}`), { values: ['true', 'false'], attacks: 'keyboard-only', run: async () => {} });
+// The browser blocks `autofocus` of a field that is put into the frame of the playground, so it is switched on in a field that is shown.
+const pressTurn = async (section) => {
+  await section.locator('[data-turn]').click();
+  await section.locator('[data-turn]').click();
+  await section.locator('[data-turn]').evaluate((one) => one.blur());
+  await turn(section);
+};
+const focusedField = (scope) => scope.evaluate(() => [...document.querySelectorAll('.ads-picker input')].indexOf(document.activeElement));
+own('v-range-autofocus', 'autofocus (range)', 'keyboard-only', 'The value `false` in one range, switched to `true` in another', 'the start of the second range has the focus', code(`${R('autofocus={false}')}${R('autofocus={!on}')}`, { script: S, run: async ({ section, scope }) => { await pressTurn(section); same(await focusedField(scope), 2); } }));
+own('v-range-autofocus-live', 'autofocus (range)', 'live-change, rapid', 'Changed five times in a row while it is shown', 'the field keeps its look, no error', code(R('autofocus={!on}'), { script: S, run: async ({ section }) => { await pressTurn(section); await turn(section, 4); } }));
 add('m-typical', 'typical', ['focus (method)', 'blur (method)'], 'Focus by the method, then blur', 'the outline comes and goes', code('<TimePicker aria-label="F" bind:this={one} /><button type="button" data-f onclick={() => one?.focus()}>focus</button><button type="button" data-b onclick={() => one?.blur()}>blur</button>', { script: '  let one = $state<TimePicker>();\n', run: async ({ section }) => { const input = section.locator('.cell input'); await section.locator('[data-f]').evaluate((e) => e.click()); must(await input.evaluate((e) => e === document.activeElement), 'no focus'); await section.locator('[data-b]').evaluate((e) => e.click()); must(await input.evaluate((e) => e !== document.activeElement), 'still focused'); } }));
 for (const m of ['focus', 'blur']) for (const [k, attack, attrs, times] of [['disabled', 'disabled-mix', 'disabled', 1], ['rapid', 'rapid', '', 10]])
   own(`m-${m}-${k}`, `${m} (method)`, attack, k === 'rapid' ? 'Called ten times at once' : 'On a disabled one', 'no error', code(`<TimePicker aria-label="F" bind:this={one} ${attrs} /><button type="button" data-f onclick={() => { for (let i = 0; i < ${times}; i++) one?.${m}(); }}>go</button>`, { script: '  let one = $state<TimePicker>();\n', run: async ({ section }) => section.locator('[data-f]').click() }));
-add('v-range-autofocus-usual', 'typical', ['autofocus (range)'], 'A range that takes the focus', 'the usual look', code(R('autofocus'), { script: S }));
+add('v-range-autofocus-usual', 'typical', ['autofocus (range)'], 'Switched on in a range that is shown', 'its start has the focus and the outline', code(R('autofocus={!on}'), { script: S, run: async ({ section, scope }) => { await pressTurn(section); same(await focusedField(scope), 0); } }));
 add('v-class-style-usual', 'typical', ['class / style (api)'], 'A width by the style', 'the field takes it', code(T('style="width: 200px" class="x"'), { script: S }));
 
 // ---- What a user does in several steps: the exact result in the field and in the application ----
@@ -322,8 +331,14 @@ const choose = async ({ section, scope }, column, value) => { await number(scope
 const key = async ({ section, page }, ...keys) => { for (const one of keys) { await page.keyboard.press(one); await pause(section, 120); } };
 /** The number of the panel that has the focus. */
 const focused = (scope) => scope.evaluate(() => `${document.activeElement?.closest('[data-ads-column]')?.dataset.adsColumn} ${document.activeElement?.dataset.adsValue}`);
-/** The fields whose text is longer than the room for it. */
-const cutFields = (section) => section.locator('.ads-picker input').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.value));
+/** The texts of the inputs that are longer than the room for them; `scrollWidth` is a whole number and misses a part of a pixel, which already brings the ellipsis. */
+const cutFields = (section) => section.locator('.ads-picker input').evaluateAll((all) => all.filter((one) => {
+  const style = getComputedStyle(one);
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = style.font;
+  const room = one.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return one.scrollWidth > one.clientWidth || pen.measureText(one.value || one.placeholder).width > room;
+}).map((one) => one.value || one.placeholder));
 /** Waits for a second that is not the zeroth: at zero nothing tells the seconds that are shown from the ones that are not. */
 const pastZero = (scope) => scope.waitForFunction(() => new Date().getSeconds() > 0);
 const today = () => { const now = new Date(); return `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`; };
@@ -441,6 +456,9 @@ story('s-beside', 'middle', ['compact'], 'A time and a range beside a Select in 
   same(await c.section.locator('.ads-select-content').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), 0);
 }, { views: ['1100-light', '1440-dark'] });
 
+add('texts-range-ends', 'typical', ['range-ends', 'placeholder (range)'], 'Look at the texts of the fields', 'each can be read whole', look('range-ends', async ({ demo }) => same(await cutFields(demo), []), ['320-light', '390-dark', '768-light', '1024-light', '1100-light', '1440-dark']));
+add('texts-locale', 'typical', ['locale', 'locale (api)'], 'Look at the texts of the fields', 'each can be read whole', look('locale', async ({ demo }) => same(await cutFields(demo), []), ['320-light', '390-dark', '768-light', '1024-light', '1100-light', '1440-dark']));
+
 const SHIFT = (attrs = '') => `<TimeRangePicker aria-label="F" bind:value={range} ${attrs} />${OUTS}`;
 const both = async (section) => [await at(section, 0).inputValue(), await at(section, 1).inputValue()];
 story('r-swap', 'typical', names(['value', 'order'], 'range'), 'A range of 10 January 2020: the start is set to 20:00, the end to 19:00', 'the ends stand in order, 19:00 and 20:00, both still on that day', SHIFT(), async (c) => {
@@ -491,6 +509,37 @@ story('r-scroll', 'edge [mid-animation, rapid]', names(['value'], 'range'), 'Wit
   same(await both(c.section), ['09:00:00', '17:00:00']);
   same(await said(c.section), '1/10/2020 09:00:00 / 1/10/2020 17:00:00');
 });
+
+// ---- The faults mended on 2026-12-29 and 2026-12-30: each scenario fails on the code before them ----
+story('f-away', 'edge [change-while-open]', names(['value'], 'range'), '10:30:00 is typed over the start, another window takes the focus and gives it back', 'the text stays and the panel is open; the application keeps 9 o\'clock', SHIFT(), async (c) => {
+  await openAt(c.section);
+  await at(c.section).fill('10:30:00');
+  for (const pair of [['blur', 'focusout'], ['focus', 'focusin']]) {
+    await c.scope.evaluate((all) => all.forEach((name) => document.activeElement.dispatchEvent(new FocusEvent(name, { bubbles: name.length > 5 }))), pair);
+    await pause(c.section, 100);
+  }
+  same([await both(c.section), await panels(c.scope).count()], [['10:30:00', '17:00:00'], 1]);
+  same(await said(c.section), '1/10/2020 09:00:00 / 1/10/2020 17:00:00');
+});
+story('f-same', 'typical', names(['value', 'onchange']), 'Hour 9 of 09:00 is pressed again, then OK', 'no `onchange`, the application keeps the time', '<TimePicker aria-label="F" bind:value={time} onchange={() => (sent += 1)} /><p data-out>{sent} {written(time)}</p>', async (c) => {
+  await openAt(c.section);
+  await choose(c, 'hour', 9);
+  await button(c.scope, 'OK').click();
+  await pause(c.section);
+  same(await said(c.section), '0 1/10/2020 09:00:00');
+}, { script: DAY.replace('$state<Date | null>(null)', '$state<Date | null>(on10(9))'), views: PRESSED });
+story('f-drawer', 'edge [zoom-200]', names(['value']), 'A time in a drawer, in a window of 260 px in height', 'the whole panel is in the window, OK and hour 9 in sight', '<Drawer open title="Booking" size={300}><TimePicker aria-label="F" value={on10(9)} /></Drawer>', async ({ page, section, scope }) => {
+  await page.addStyleTag({ content: '.pl-preview .pl-stage { height: 260px !important; }' });
+  await scope.waitForFunction(() => innerHeight === 260);
+  await pause(section);
+  await scope.locator('.ads-drawer-section .ads-picker input').click();
+  await pause(section, 450);
+  const sides = (locator) => locator.evaluate((one) => { const r = one.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; });
+  for (const [name, one] of [['the panel', panels(scope)], ['OK', button(scope, 'OK')], ['hour 9', number(scope, 'hour', 9)]]) {
+    const [top, bottom] = await sides(one);
+    must(top >= 0 && bottom <= 260, `${name} stands at ${top} to ${bottom} of 260`);
+  }
+}, { script: DAY.replace('{ Input, Select }', '{ Input, Select, Drawer }'), views: ['320-light', '390-dark', '1440-dark'] });
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

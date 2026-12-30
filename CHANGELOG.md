@@ -9,8 +9,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `DatePicker`, `DateRangePicker`: with a time or a long format the field asks for the width of its longest text, which was cut. A field that shows only the
+  date is as wide as before.
+- `DatePicker`, `DateRangePicker`: with no value and no `pickerValue` the panel opens at `minDate` or `maxDate` when today is past it. It opened at today,
+  where nothing could be chosen and the arrows were off.
+- `DatePicker`, `DateRangePicker`: a month, a year or a decade is disabled only when every date in it is. `disabledDate` is asked about the dates inside,
+  with the `type` of the panel shown. With "nothing before today" the present month could not be chosen. A function that refused a month by comparing with
+  its exact first day has to look at the month instead: `date.getMonth()`.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: choosing the value that is already held is no change: `onchange` is not called, and the
+  time of a value of a date picker stays; it was replaced by the start of the day (of the week). `onok` gives the value that is held.
+- `DatePicker`, `DateRangePicker`: a choice of a month, a year or a decade calls `onpanelchange` once, with the final panel and period. The first call, with
+  the panel being left, is gone (`'month'` for a choice of a month).
+- `DatePicker`, `DateRangePicker`: the accessible name of a month holds the text of its cell ("Jan 2026" for "Jan"), so voice control finds it.
+
+### Fixed
+
+- `DateRangePicker`: `bind:value` with a variable that has no value yet threw an error; the field is now empty.
+- `DatePicker`, `DateRangePicker`: with an own first day of the week the days stand under their own names, also beside a field with another first day.
+- `DatePicker`, `DateRangePicker`: a double click on a month, a year or a day of the month beside no longer chooses another date.
+- `DateRangePicker`, `TimeRangePicker`: a look at another tab or window no longer drops the text being typed.
+- `DateRangePicker`: `aria-required`, `aria-invalid` and `aria-describedby` (a `FormItem` gives them) go to both inputs, not to the group.
+- `DatePicker`, `DateRangePicker`: `bind:pickerValue` with a variable that starts empty is told every period shown.
+- `DatePicker`: in a chosen week the ring of the focused day is seen.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: in Firefox the ring is seen when the arrows are used after a click on the field.
+- `DatePicker`, `DateRangePicker`: a date pasted into the closed field is shown in the calendar, and the arrows go on from it.
+- `DateRangePicker`: Down in the end input goes to the end of the range. It went to the month before.
+- `DateRangePicker`: in a range of weeks the first and the last one are filled evenly, and the weeks between carry a whole band.
+- `DateRangePicker`: under the pointer only the range that a click would give is shaded.
+- `DatePicker`, `DateRangePicker`: in forced colors only today is outlined, not every day.
+- `DatePicker` with `multiple`: a date typed and not yet taken is no longer lost when another one is chosen in the calendar or a tag is removed.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: in a `Modal` or a `Drawer` on a low screen the panel stays inside the window and "OK" is
+  in sight; the rest scrolls.
+- `DatePicker`, `DateRangePicker`, `TimeRangePicker`: a long name of a preset takes more lines. It was cut. With a mouse the whole name is also shown on
+  hover.
+- `DatePicker`, `DateRangePicker`: after a header button moved the panel away from the chosen date, Enter and Space choose the date that has the focus, and
+  the arrows go on from it. They acted on the date left in the period that is no longer shown.
+- `DatePicker`, `DateRangePicker` with `showTime`: a date and a time typed and not yet taken are kept when a day or a number of the time is pressed, and the
+  columns mark the typed time. The typed text was dropped, and the old value came back under the press.
+
 ### Documentation
 
+- `DatePicker`: `minDate` and `maxDate` are whole days; hours are taken out by `disabledTime`.
+- `DatePicker` and `TimePicker` pages: the texts of the range fields in the examples can be read whole at every width; some ended with an ellipsis.
 - Switching languages no longer waits for example scripts when reading a component article on a slow connection.
   The switch keeps live examples, query parameters and links to sections intact.
   Links without a language prefix now use the language chosen in the header across tabs when browser storage is available.

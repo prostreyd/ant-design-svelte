@@ -7525,6 +7525,36 @@ test.describe('Table page', () => {
   });
 });
 
+// `clientWidth` is a whole number: a missing part of a pixel already brings the ellipsis, so the text is measured exactly.
+test.describe('the texts of the range examples', () => {
+  for (const [path, example, group] of [
+    ['components/time-picker/', 'range-ends', 'Opening'],
+    ['components/time-picker/', 'locale', 'Смена'],
+    ['components/date-picker/', 'range-ends', 'Contract'],
+    ['components/date-picker/', 'locale', 'Период']
+  ] as const) {
+    for (const width of [320, 1024, 1440]) {
+      test(`${path}#example-${example} at ${width} px: the texts of both ends are whole`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, path);
+        await activatePreview(page.locator(`#example-${example} .demo-pre`));
+        const inputs = page.locator(`#example-${example}`).getByRole('group', { name: group }).getByRole('combobox');
+        await expect(inputs).toHaveCount(2);
+        for (const input of await inputs.all()) {
+          const room = () =>
+            input.evaluate((node: HTMLInputElement) => {
+              const computed = getComputedStyle(node);
+              const canvas = document.createElement('canvas').getContext('2d')!;
+              canvas.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+              return node.getBoundingClientRect().width - parseFloat(computed.paddingLeft) - parseFloat(computed.paddingRight) - canvas.measureText(node.value || node.placeholder).width;
+            });
+          await expect.poll(room).toBeGreaterThanOrEqual(0);
+        }
+      });
+    }
+  }
+});
+
 // A date or time field beside two other controls: the example keeps its placeholder whole in a narrow column too.
 test.describe('the compact block of a date or time page', () => {
   for (const [path, label] of [['components/date-picker/', 'Date of the visit'], ['components/time-picker/', 'Time of the trip']] as const) {

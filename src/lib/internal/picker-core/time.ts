@@ -106,15 +106,24 @@ export function columnPattern(component: string, formats: ReadonlyArray<unknown>
 export const timeFormatOfPicker = (use12Hours: boolean | undefined): string => (use12Hours ? 'h:mm:ss a' : 'HH:mm:ss');
 
 /**
- * The width of the input in characters (`size`): the longest time the pattern writes in the language, so that the half of the
- * day is seen, and no less than `least`. A character of Chinese is as wide as two. What a function writes is not known.
+ * The width of the input in characters (`size`): the longest text the pattern writes in the language, so that the half of the
+ * day and the names of the month and the weekday are seen, and no less than `least`. A character of Chinese is as wide as two.
+ * What a function writes is not known.
  */
 export function timeSize(pattern: unknown, calendar: CalendarData | undefined, least = 10): number {
   if (typeof pattern !== 'string') return least;
-  const widths = Array.from({ length: 24 }, (_, hour) =>
-    [...format(createDate(2000, 11, 20, hour, 58, 58), pattern, calendar)].reduce((sum, letter) => sum + (letter > '\u2e7f' ? 2 : 1), 0)
-  );
-  return Math.max(least, ...widths);
+  const width = (month: number, day: number, hour: number) =>
+    [...format(createDate(2000, month, day, hour, 58, 58), pattern, calendar)].reduce((sum, letter) => sum + (letter > '\u2e7f' ? 2 : 1), 0);
+  /** The place of the longest one of so many texts. */
+  const longest = (count: number, widthAt: (index: number) => number) => {
+    const widths = Array.from({ length: count }, (_, index) => widthAt(index));
+    return widths.indexOf(Math.max(...widths));
+  };
+  // The parts are looked for one after another: a name is as long with every hour.
+  const hour = longest(24, (index) => width(11, 20, index));
+  const month = longest(12, (index) => width(index, 20, hour));
+  const day = 20 + longest(7, (index) => width(month, 20 + index, hour));
+  return Math.max(least, width(month, day, hour));
 }
 
 export const isTwelveHours = (columns: readonly TimeColumn[]): boolean => columns.includes('period');

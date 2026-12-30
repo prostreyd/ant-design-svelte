@@ -4,13 +4,14 @@
   import zh from 'svelte-ant-design/locales/zh-cn';
 
   const today = new Date();
+  const week: [Date, Date] = [today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6)];
 </script>
 
 <div class="stack">
   <div class="field" lang="ru">
     <span class="caption">{'locale={ru}'}</span>
     <DatePicker aria-label="Дата" locale={ru} format="D MMMM YYYY" value={today} />
-    <DateRangePicker aria-label="Период" locale={ru} />
+    <DateRangePicker aria-label="Период" locale={ru} value={week} />
   </div>
   <div class="field" lang="zh-CN">
     <span class="caption">{'locale={zh}'}</span>

@@ -464,6 +464,37 @@ describe('OK takes a typed time (specs/date-picker.md, F2, F3)', () => {
   });
 });
 
+describe('a typed time that is not taken yet (specs/date-picker.md, T4)', () => {
+  const typeDate = async (props = {}) => {
+    render(DatePicker, { props: { ...named, value: new Date(2026, 11, 10), ...props } });
+    const user = await open();
+    await user.clear(field());
+    await user.keyboard('2027-03-05 14:30:20');
+    return user;
+  };
+
+  it('T4: the columns mark it', async () => {
+    await typeDate();
+    expect([selected('Hour'), selected('Minute'), selected('Second')]).toEqual([['14'], ['30'], ['20']]);
+  });
+
+  it('T4: a number pressed keeps the typed day, a day pressed keeps the typed time', async () => {
+    const user = await typeDate();
+    await user.click(option('Minute', '45'));
+    expect(field()).toHaveValue('2027-03-05 14:45:20');
+    await user.clear(field());
+    await user.keyboard('2027-03-05 16:20:10');
+    await user.click(cell('March 8, 2027'));
+    expect(field()).toHaveValue('2027-03-08 16:20:10');
+  });
+
+  it('T5: the numbers that are off are those of the typed day', async () => {
+    await typeDate({ disabledTime: (day: Date | null) => ({ disabledHours: () => (day?.getMonth() === 2 ? [9] : [8]) }) });
+    expect(option('Hour', '09')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('Hour', '08')).not.toHaveAttribute('aria-disabled');
+  });
+});
+
 describe('wrong values of showTime', () => {
   it('a step with a fraction drops it, and one that is no number is 1', () => {
     const numbers = (minuteStep: number) => itemsOf('minute', new Date(2026, 0, 1), ['minute'], { minuteStep }, {}, ['AM', 'PM']).map((item) => item.value);

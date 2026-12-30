@@ -156,11 +156,17 @@ export function createRangePicker(options: RangePickerOptions) {
     return swap(range as [Date, Date]);
   }
 
+  /** Whether the owner holds this range: one that differs only in what the picker does not hold is the same (F6). */
+  function isHeld(range: DateRange): boolean {
+    const wholes = (dates: DateRange) => dates.map((date) => date && options.whole(date));
+    return sameDates(wholes(range), wholes(options.values()));
+  }
+
   function commit(range: DateRange | null): void {
     picking = null;
     drafts = [null, null];
     const next = range ?? EMPTY_RANGE;
-    if (sameDates(next, options.values())) return;
+    if (isHeld(next)) return;
     tell(() => options.change(range, next));
   }
 
@@ -202,7 +208,7 @@ export function createRangePicker(options: RangePickerOptions) {
       activate(next, true);
       return;
     }
-    if (confirmed) options.confirmed(range);
+    if (confirmed) options.confirmed(isHeld(range) ? options.values() : range);
     finish(range, end);
   }
 
@@ -313,6 +319,14 @@ export function createRangePicker(options: RangePickerOptions) {
     drafts[end] = null;
   }
 
+  /**
+   * The focus left an input. When another tab or window took it, the input stays the active element of the page and what is
+   * typed waits for the return.
+   */
+  function blurred(end: End): void {
+    if (document.activeElement !== options.input(end)) takeTyped(end);
+  }
+
   /** What was chosen is taken when it makes a range and does not wait for OK (R4). */
   function settle(): void {
     takeTyped(0);
@@ -412,7 +426,7 @@ export function createRangePicker(options: RangePickerOptions) {
     choosePreset,
     clear,
     type,
-    takeTyped,
+    blurred,
     close,
     leave,
     keydown,

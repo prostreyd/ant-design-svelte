@@ -427,6 +427,19 @@ test.describe('the keyboard in a real browser', () => {
     await expect(page.getByTestId('live-shift-value')).toHaveText('10:00:00 / 17:00:00');
   });
 
+  for (const id of ['chosen', 'live-shift']) {
+    test(`${id}: after a press on the field the number the arrows focus shows its outline`, async ({ page }) => {
+      const active = dialog(page).locator('[role="option"]:focus');
+      await page.getByTestId(id).first().click();
+      await page.keyboard.press('ArrowDown');
+      await expect(active).toHaveCSS('outline-style', 'solid');
+      await page.keyboard.press('ArrowDown');
+      await expect(active).toHaveCSS('outline-style', 'solid');
+      await page.keyboard.press('ArrowRight');
+      await expect(active).toHaveCSS('outline-style', 'solid');
+    });
+  }
+
   test('the arrows walk a column and cross to the next; the focused number stays in view and shows its outline', async ({ page }) => {
     await page.getByTestId('chosen').focus();
     await page.keyboard.press('ArrowDown');

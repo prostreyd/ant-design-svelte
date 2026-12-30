@@ -17,7 +17,7 @@
     <DateRangePicker
       aria-label="Contract"
       allowEmpty={[false, true]}
-      placeholder={['Signed', 'Ends (optional)']}
+      placeholder={['Signed', 'Optional']}
       inputLabels={['Date of signing', 'Date of the end']}
       onchange={(value, text) => (changed = text.map((part) => part || 'open').join(' – '))}
     />

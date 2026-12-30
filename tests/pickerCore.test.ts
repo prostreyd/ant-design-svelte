@@ -1,6 +1,7 @@
 // The date adapter and the panels of the pickers (specs/date-picker.md, D1, P1 to P4, P6, the keyboard table).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import {
   addDate,
@@ -18,7 +19,7 @@ import {
   weekNumber,
   withTime
 } from '../src/lib/internal/picker-core/adapter';
-import { baseMode, cellsOf, moveCursor, outsideLimits, shownPeriod, weekdaysOf } from '../src/lib/internal/picker-core/grid';
+import { baseMode, cellsOf, isAllRefused, moveCursor, outsideLimits, shownPeriod, weekdaysOf } from '../src/lib/internal/picker-core/grid';
 import en from '../src/lib/DatePicker/locales/en';
 import ru from '../src/lib/DatePicker/locales/ru';
 import zhCn from '../src/lib/DatePicker/locales/zh-cn';
@@ -109,6 +110,36 @@ describe('adapter', () => {
     expect(weekNumber(date('2027-01-01'), ru.calendar)).toBe(53);
   });
 
+  it('two calendars of one language with different first days work side by side', () => {
+    const moment = date('2026-12-01');
+    const monday = { name: 'en', weekStart: 1 };
+    const saturday = { ...ru.calendar!, weekStart: 6 };
+    // In turns, and as new objects each time, as an owner that draws again would give them.
+    for (let turn = 0; turn < 2; turn += 1) {
+      expect(day(startOf(moment, 'week', en.calendar))).toBe('2026-11-29');
+      expect(day(startOf(moment, 'week', { ...monday }))).toBe('2026-11-30');
+      expect(day(startOf(moment, 'week', ru.calendar))).toBe('2026-11-30');
+      expect(day(startOf(moment, 'week', { ...saturday }))).toBe('2026-11-28');
+    }
+    // English data without the names get them; the names of another language stay its own, also when they are typed.
+    expect(format(moment, 'dddd, MMMM Do YYYY', monday)).toBe('Tuesday, December 1st 2026');
+    expect(day(parse('1 Dec 2026', ['D MMM YYYY'], monday)!)).toBe('2026-12-01');
+    expect(day(parse('1 декабря 2026', ['D MMMM YYYY'], saturday)!)).toBe('2026-12-01');
+    // January 3, 2027 is a Sunday: the last day of the week that starts on Monday, the first of the one that starts on Sunday.
+    expect([weekNumber(date('2027-01-03'), monday), weekNumber(date('2027-01-03'), en.calendar)]).toEqual([1, 2]);
+    // One object whose first day is changed is another calendar from then on.
+    monday.weekStart = 3;
+    expect(day(startOf(moment, 'week', monday))).toBe('2026-11-25');
+  });
+
+  it('a calendar that is built anew each time is registered once', () => {
+    const build = () => ({ name: 'own', weekStart: 1, months: Array.from({ length: 12 }, (_, month) => `Month ${month + 1}`), ordinal: (n: number) => `${n}!` });
+    const before = Object.keys(dayjs.Ls).length;
+    for (let turn = 0; turn < 3; turn += 1) expect(format(date('2026-12-01'), 'MMMM Do', build())).toBe('Month 12 1!');
+    expect(Object.keys(dayjs.Ls)).toHaveLength(before + 1);
+    expect(format(date('2026-12-01'), 'MMMM Do', { ...build(), months: Array(12).fill('Moon') } as never)).toBe('Moon 1!');
+  });
+
   it('format writes the names of the language', () => {
     expect(format(date('2026-12-01'), 'D MMMM YYYY', ru.calendar)).toBe('1 декабря 2026');
     expect(format(date('2026-12-01'), 'MMMM D, YYYY', en.calendar)).toBe('December 1, 2026');
@@ -162,6 +193,36 @@ describe('adapter', () => {
 });
 
 describe('panels', () => {
+  it.each([
+    ['MM', 'MMMM YYYY', '01 January 2026', '02 February 2026'],
+    ['M', 'MMMM YYYY', '1 January 2026', '2 February 2026'],
+    ['MM', 'MM.YYYY', '01.2026', '02.2026'],
+    ['M月', 'YYYY年M月', '2026年1月', '2026年2月'],
+    ['MMM', 'MMMM YYYY', 'Jan 2026', 'Feb 2026']
+  ])('P2: a month shown as %s and named %s: a number is not taken for a part of the year', (monthCell, month, first, second) => {
+    const locale = { ...en, patterns: { ...en.patterns, monthCell, month } };
+    const names = cellsOf('month', createDate(2026, 0, 1), locale).flat().map((each) => each.name);
+    expect(names.slice(0, 2)).toEqual([first, second]);
+  });
+
+  it.each([
+    ['month', 'date', 2024, 1, 29, '2024-2-1', '2024-2-29'],
+    ['month', 'week', 2026, 7, 6, '2026-7-26', '2026-8-30'],
+    ['quarter', 'date', 2026, 4, 91, '2026-4-1', '2026-6-30'],
+    ['year', 'quarter', 2026, 5, 4, '2026-1-1', '2026-10-1'],
+    ['decade', 'month', 2026, 5, 120, '2020-1-1', '2029-12-1'],
+    ['decade', 'date', 50, 0, 3652, '50-1-1', '59-12-31']
+  ] as const)('P6: a refused %s is asked about by each %s of it: the year %s, the month %s', (mode, unit, year, month, count, first, last) => {
+    const asked = new Set<string>();
+    const refused = isAllRefused(createDate(year, month, 1), mode, unit, en.calendar, (each) => {
+      asked.add(`${each.getFullYear()}-${each.getMonth() + 1}-${each.getDate()}`);
+      return true;
+    });
+    expect(refused).toBe(true);
+    expect(asked.size).toBe(count);
+    expect([asked.has(first), asked.has(last)]).toEqual([true, true]);
+  });
+
   const texts = (rows: ReturnType<typeof cellsOf>) => rows.map((row) => row.map((cell) => cell.text));
   const inView = (rows: ReturnType<typeof cellsOf>) => rows.flat().filter((cell) => cell.inView).length;
 

@@ -325,6 +325,33 @@ describe('placement: kept inside the width of the viewport (`keepInWidth`)', () 
   });
 });
 
+describe('placement: kept inside the height of the area (`keepInHeight`)', () => {
+  // A window 400 high, the anchor at 150 to 190: 206 below it, 146 above.
+  const low = { viewport: { width: 1000, height: 400 }, anchor: { left: 400, top: 150, width: 100, height: 40 }, placement: 'bottomLeft', keepInHeight: 240 } as const;
+
+  it.each([
+    ['fits below: it stays there, with the height of the window to grow into', { height: 200 }, 194, 392],
+    ['fits on neither side: it goes over the anchor', { height: 300 }, 92, 392],
+    ['is higher than the window: it starts at the gap that is left', { height: 390 }, 5, 392]
+  ])('a panel that %s', (_, size, y, room) => {
+    expect(at({ ...low, panel: { width: 200, ...size } })).toMatchObject({ y, room, side: 'bottom' });
+  });
+
+  it.each([
+    ['the side has the height asked for', { keepInHeight: 206 }, 194, 206],
+    ['the placement is not adjusted', { autoAdjustOverflow: false }, 194, 206],
+    ['nothing is asked for', { keepInHeight: undefined }, 194, 206]
+  ])('nothing moves when %s', (_, overrides, y, room) => {
+    expect(at({ ...low, panel: { width: 200, height: 300 }, ...overrides })).toMatchObject({ y, room });
+  });
+
+  it('a panel beside its anchor is left alone, and one whose anchor left the area goes with it', () => {
+    expect(at({ ...low, placement: 'rightTop', panel: { width: 200, height: 300 } })).toMatchObject({ y: 150, room: 400 });
+    expect(at({ ...low, anchor: { left: 400, top: -40, width: 100, height: 40 }, panel: { width: 200, height: 398 } }).y).toBe(4);
+    expect(at({ ...low, anchor: { left: 400, top: 400, width: 100, height: 40 }, panel: { width: 200, height: 398 } }).y).toBe(-2);
+  });
+});
+
 describe('placement: another side when neither has room (`turnSide`)', () => {
   // A window of 500 px: 200 px on the left of the anchor and 200 px on its right, for a panel of 250 px.
   const tight: Partial<PlacementInput> = {

@@ -11,7 +11,7 @@
   import { registerLayer } from './layers.js';
   import { visibleArea, type VisibleArea } from './area.js';
   import { staysOnScreen } from './onScreen.js';
-  import { computePlacement, type Box } from './placement.js';
+  import { computePlacement, type Box, type PlacementResult } from './placement.js';
   import {
     POPUP_LAYERS,
     POPUP_PLACEMENTS,
@@ -63,6 +63,12 @@
     keepInNarrowWidth?: boolean;
     /** The same at any width (the popups of a Menu). */
     keepInWidth?: boolean;
+    /**
+     * For a panel whose anchor stays on the screen (in a modal, a drawer), which no scroll of the page brings into view: writes the
+     * height there is to `--ads-popup-available-height`, and with less than this many px on either side gives the panel the
+     * whole height of the window and moves it over the anchor.
+     */
+    keepInHeight?: number;
     /** With no room on either side of the anchor the panel goes above or below it, and is kept inside the width of the window or the box. */
     turnSide?: boolean;
     /**
@@ -120,6 +126,7 @@
     adjustAlign = false,
     keepInNarrowWidth = false,
     keepInWidth = false,
+    keepInHeight = undefined,
     turnSide = false,
     owner = null,
     forceMount = false,
@@ -402,6 +409,8 @@
     update();
   }
 
+  const writeRoom = (element: HTMLElement, room: number) => element.style.setProperty('--ads-popup-available-height', `${Math.floor(room)}px`);
+
   /** Places the panel in what is seen of its box, or in the window. */
   function place(element: HTMLElement, frameElement: HTMLElement, clip: VisibleArea | null): void {
     const box = measureAnchor();
@@ -435,26 +444,39 @@
     // Where the containing block starts, in the viewport: where the panel is, less what was added to put it there.
     const origin = element.getBoundingClientRect();
 
-    const result = computePlacement({
+    const kept = keepInHeight !== undefined && element.hasAttribute('data-fixed');
+    const compute = (height: number, side?: PlacementResult['placement']) => computePlacement({
       anchor: box,
-      panel: { width: element.offsetWidth, height: element.offsetHeight },
+      panel: { width: element.offsetWidth, height },
       viewport: { width: view.clientWidth, height: view.clientHeight },
       area: clip?.area,
       start: clip?.start,
-      placement: resolvedPlacement,
+      placement: side ?? resolvedPlacement,
       offset: offset ?? (arrowOn ? arrowSize + 2 : 4),
       autoAdjustOverflow,
       adjustAlign,
       turnSide,
+      keepInHeight: kept ? keepInHeight : undefined,
       keepInWidth: keepInWidth || (keepInNarrowWidth && width < NARROW_VIEWPORT),
       shiftX: towards,
-      rtl,
+      // A side that was found is mirrored already.
+      rtl: rtl && !side,
       // The middle of the arrow of an aligned placement, from the aligned edge: the radius of the corner and 8 px above or below
       // the anchor (14 px at the radius 6, as in Ant Design Vue), and the radius and 7 px beside it, where the tip is one line
       // high and the arrow has to be seen near the top or the bottom without looking like a piece stuck on at the corner
       // (13 px at the radius 6; the 10 px of the Vue demo left a notch at the corner of a tip with a translucent edge).
       arrow: arrowOn ? { size: arrowSize, pointAtCenter, edge: cornerRadius(frameElement) + 8, sideEdge: cornerRadius(frameElement) + 7 } : null
     });
+    // The side is chosen for the whole panel, with what is scrolled away in it: a panel made low for one side would stay there
+    // when the other one has room for all of it.
+    const row = kept ? element.querySelector('[data-ads-popup-scroll]') : null;
+    const whole = element.offsetHeight + (row ? row.scrollHeight - row.clientHeight : 0);
+    let result = compute(whole);
+    if (kept) {
+      // The panel takes the height it was given, and is placed with it in the same frame.
+      writeRoom(element, result.room);
+      if (element.offsetHeight !== whole) result = compute(element.offsetHeight, result.placement);
+    }
 
     // Nothing is written when the placement did not change: while the page scrolls the two numbers differ only by
     // the noise of the arithmetic, and a rounding flipping between two pixels would shake the panel.
@@ -483,7 +505,7 @@
       element.style.setProperty('--ads-popup-arrow-offset', `${round(result.arrow - startBorder)}px`);
       element.style.setProperty('--ads-popup-arrow-shift', `${facingBorder}px`);
     }
-    if (fit) element.style.setProperty('--ads-popup-available-height', `${Math.floor(result.room)}px`);
+    if (fit || kept) writeRoom(element, result.room);
     setData(element, 'positioned', '');
     setData(frameElement, 'placement', result.placement);
     setData(frameElement, 'side', result.side);
@@ -553,6 +575,8 @@
       observer?.disconnect();
       observer = null;
       watched = [];
+      // The next opening may find another room: the panel is measured at its own height then.
+      if (!fit) element.style.removeProperty('--ads-popup-available-height');
     };
   });
 

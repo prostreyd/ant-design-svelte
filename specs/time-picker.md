@@ -139,6 +139,7 @@ The other attributes go to the root, which is a `group`, except those named in A
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.
 - **F7.** The panel follows the field (the popup primitive): flips, moves in at a side, stays with a scrolling parent.
+  In a modal or a drawer of a low screen the panel is seen whole, as that of `DatePicker` (`specs/date-picker.md`, P8).
 - **F8.** Sizes, variants, status, disabled, hover and focus look as the field of `DatePicker`; in a `SpaceCompact` it is joined.
   An input has room for the longest time its first pattern writes in the language, and for 10 characters at least: with 12 hours
   the half of the day is seen. The room for what a function writes is 10 characters. The press area of the clear button is
@@ -193,6 +194,7 @@ The other attributes go to the root, which is a `group`, except those named in A
   stay empty; a disabled end is not asked.
 - **R4.** `onchange` once, when the range is complete; `oncalendarchange` at every end chosen.
 - **R5.** Leaving the field, also with Tab past an end of the panel, takes what makes a complete range and does not wait for OK; else the value comes back.
+  Another tab or window that takes the focus is no leaving: what is typed stays as it is.
 - **R6.** A preset gives both ends (a disabled end keeps its value) and is off when its times cannot be chosen, or when a
   disabled end would stand on the wrong side of the other one.
 - **R7.** The clear button empties the ends that are not disabled.

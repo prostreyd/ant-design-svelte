@@ -72,6 +72,52 @@ describe('DatePicker with several dates', () => {
     expect(onchange.mock.calls[1][1]).toEqual(['2026-12-08', '2026-12-24']);
   });
 
+  it('M4: a typed date and the one pressed in the calendar are both taken, in one change, and both are said', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, value: dates('2026-12-03'), onchange } });
+    const user = await open();
+    await user.type(field(), '2026-12-20');
+    await user.click(cell('December 10, 2026'));
+    expect(tags()).toEqual(['2026-12-03', '2026-12-10', '2026-12-20']);
+    expect(field()).toHaveValue('');
+    expect(onchange.mock.calls.map(([next]) => days(next))).toEqual([['2026-12-03', '2026-12-10', '2026-12-20']]);
+    expect(root().querySelector('[aria-live]')).toHaveTextContent('2026-12-20 selected, 2026-12-10 selected');
+  });
+
+  it.each([
+    ['the typed date itself is pressed: it is one choice', '2026-12-20', 'December 20, 2026', ['2026-12-03', '2026-12-20']],
+    ['a chosen date is pressed: it goes, the typed one stays', '2026-12-20', 'December 3, 2026', ['2026-12-20']],
+    ['the typed date was chosen before: a press removes it', '2026-12-03', 'December 3, 2026', []],
+    ['the text is no date: only the press counts', '2026-12-', 'December 10, 2026', ['2026-12-03', '2026-12-10']]
+  ])('M4: %s', async (_, text, pressed, expected) => {
+    render(DatePicker, { props: { ...named, value: dates('2026-12-03') } });
+    const user = await open();
+    await user.type(field(), text);
+    await user.click(cell(pressed));
+    expect(tags()).toEqual(expected);
+  });
+
+  it('M4: with needConfirm the typed and the pressed date wait together for OK', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, needConfirm: true, onchange } });
+    const user = await open();
+    await user.type(field(), '2026-12-20');
+    await user.click(cell('December 10, 2026'));
+    expect(onchange).not.toHaveBeenCalled();
+    await user.click(button('OK'));
+    expect(onchange.mock.calls.map(([next]) => days(next))).toEqual([['2026-12-10', '2026-12-20']]);
+  });
+
+  it('M4: the removal of a tag leaves the text that is being typed', async () => {
+    render(DatePicker, { props: { ...named, value: dates('2026-12-03', '2026-12-04') } });
+    const user = await open();
+    await user.type(field(), '2026-12-20');
+    await user.click(button('Remove 2026-12-03'));
+    expect(field()).toHaveValue('2026-12-20');
+    await user.keyboard('{Enter}');
+    expect(tags()).toEqual(['2026-12-04', '2026-12-20']);
+  });
+
   it('M5: with order={false} the dates keep the order they were chosen in', async () => {
     render(DatePicker, { props: { ...named, order: false } });
     const user = await open();
@@ -84,8 +130,8 @@ describe('DatePicker with several dates', () => {
     const onchange = vi.fn();
     render(DatePicker, { props: { ...named, picker: 'month', onchange } });
     const user = await open();
-    await user.click(cell('March 2026'));
-    await user.click(cell('January 2026'));
+    await user.click(cell('Mar 2026'));
+    await user.click(cell('Jan 2026'));
     expect(tags()).toEqual(['2026-01', '2026-03']);
   });
 

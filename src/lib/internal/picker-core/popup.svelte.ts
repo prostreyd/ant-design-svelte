@@ -7,6 +7,9 @@ import { untrack } from 'svelte';
 import { focusQuietly, tabbables } from '../overlay/focus.js';
 import type { PanelMode } from './grid.js';
 
+/** With less height than this beside the field, in px, a panel of a modal or a drawer goes over it: the head, four weeks and the foot. */
+export const LEAST_HEIGHT = 240;
+
 export interface PanelViewOptions {
   open: () => boolean;
   /** The panel the picker starts on. */
@@ -18,6 +21,10 @@ export interface PanelViewOptions {
   setPickerValue: (view: Date) => void;
   /** The date an opening starts from, besides the period of the owner and today. */
   start: () => Date | null;
+  /** The period an opening shows, when it is not the one of `start`: the end of a range stands in the second calendar. */
+  startView?: () => Date | null;
+  /** The date an opening with nothing to show starts from: today, or the limit nearest to it (P6). */
+  nearest: (today: Date) => Date;
   onpanelchange: (view: Date, mode: PanelMode) => void;
 }
 
@@ -29,17 +36,32 @@ export function createPanelView(options: PanelViewOptions) {
   let internalMode = $state<PanelMode>('date');
   let cursor = $state(new Date());
   let today = $state(new Date());
-  const view = $derived(options.pickerValue() ?? internalView);
+  /**
+   * The period this panel wrote itself while the owner held none: it is told to the owner, and holds nothing. It is known by
+   * the `Date` itself: the same period in another one, such as that of `onpanelchange` written back, is given by the owner.
+   */
+  let own = $state<Date>();
+  const held = $derived.by(() => {
+    const given = options.pickerValue();
+    return given === own ? undefined : given;
+  });
+  const view = $derived(held ?? internalView);
   const mode = $derived(options.mode() ?? internalMode);
+
+  function give(next: Date): void {
+    own = held ? undefined : next;
+    options.setPickerValue(next);
+  }
 
   $effect.pre(() => {
     if (!options.open()) return;
     untrack(() => {
       today = new Date();
-      const from = options.start() ?? options.pickerValue() ?? today;
+      const from = options.start() ?? held ?? options.nearest(today);
       cursor = from;
-      internalView = from;
+      internalView = options.startView?.() ?? from;
       internalMode = options.base();
+      if (own && !held) give(internalView);
     });
   });
 
@@ -66,12 +88,17 @@ export function createPanelView(options: PanelViewOptions) {
     },
     setView(next: Date): void {
       internalView = next;
-      if (options.pickerValue() !== undefined) options.setPickerValue(next);
-      options.onpanelchange(next, mode);
+      give(next);
+      options.onpanelchange(new Date(next), mode);
     },
-    setMode(next: PanelMode): void {
+    /** Another panel, with the period it shows: the owner is told once. */
+    setMode(next: PanelMode, shown = view): void {
       internalMode = next;
-      options.onpanelchange(view, next);
+      if (shown !== view) {
+        internalView = shown;
+        give(shown);
+      }
+      options.onpanelchange(new Date(shown), next);
     }
   };
 }

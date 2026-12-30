@@ -25,15 +25,15 @@
     withTime,
     type DateUnit
   } from '../internal/picker-core/adapter.js';
-  import { baseMode, PANEL_MODES, shownPeriod, type PanelMode } from '../internal/picker-core/grid.js';
+  import { baseMode, isAbove, isAllRefused, nearestDate, PANEL_MODES, shownPeriod, type PanelMode } from '../internal/picker-core/grid.js';
   import type { PickerType } from '../internal/picker-core/locale.js';
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import PickerPanel from '../internal/picker-core/PickerPanel.svelte';
-  import { createFieldFocus, createPanelView, focusGrid, panelKeydown } from '../internal/picker-core/popup.svelte.js';
+  import { createFieldFocus, createPanelView, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
   import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
-  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, type TimeOptions } from '../internal/picker-core/time.js';
+  import { columnsOf, givenFormats, inColumns, isTimeAllowed, ownTimeFormat, timeFormat, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
@@ -55,7 +55,7 @@
   const BESIDE = { presets: 120, time: 168 };
 
   let {
-    value = $bindable(null),
+    value = $bindable(),
     picker = 'date',
     format = undefined,
     disabledDate = undefined,
@@ -106,6 +106,10 @@
     style: ownStyle = undefined,
     id = undefined,
     autofocus = false,
+    // A group cannot be required or invalid, so what a `Form.Item` says of the field goes to the two inputs (A5).
+    'aria-required': required = undefined,
+    'aria-invalid': ariaInvalid = undefined,
+    'aria-describedby': describedby = undefined,
     ...rest
   }: DateRangePickerProps = $props();
 
@@ -181,19 +185,34 @@
   const present = (moment: Date) => inColumns(moment, columnsOf(timePattern, timeOptions));
   const disabledTimes = (date: Date | null, end: End) => disabledTime?.(date, ENDS[end]) ?? {};
 
+  /** Whether the cell or the value that stands for `type` lies past a limit, or past a disabled other end, as a whole. */
+  function isOutside(date: Date, type: PanelMode | 'week', end: End): boolean {
+    if (minDate && isBefore(date, minDate, type, calendar)) return true;
+    if (maxDate && isBefore(maxDate, date, type, calendar)) return true;
+    const other = (1 - end) as End;
+    // A disabled end cannot move, so the order is kept by the choice.
+    const fixed = off[other] ? range.shown[other] : null;
+    if (!order || !fixed) return false;
+    return end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar);
+  }
+
+  const isRefused = (date: Date, type: PanelMode | 'week', from: Date | undefined) => Boolean(disabledDate?.(date, { type, from }));
+
   /**
    * Whether the date can be chosen for an end, as the cell or the value that stands for `type`; `from` is the end it has to go
    * with.
    */
-  function allowed(date: Date, type: PanelMode | 'week', end: End, from: Date | undefined): boolean {
-    if (minDate && isBefore(date, minDate, type, calendar)) return false;
-    if (maxDate && isBefore(maxDate, date, type, calendar)) return false;
-    const other = (1 - end) as End;
-    // A disabled end cannot move, so the order is kept by the choice.
-    const fixed = off[other] ? range.shown[other] : null;
-    if (order && fixed && (end === 0 ? isBefore(fixed, date, type, calendar) : isBefore(date, fixed, type, calendar))) return false;
-    return !disabledDate?.(date, { type, from });
-  }
+  const allowed = (date: Date, type: PanelMode | 'week', end: End, from: Date | undefined) =>
+    !isOutside(date, type, end) && !isRefused(date, type, from);
+
+  /** Whether a cell is off. One of a panel above (a month, a year) is refused when everything in it is (P6). */
+  const isOff = (date: Date, type: PanelMode | 'week', end: End, from: Date | undefined) =>
+    isOutside(date, type, end) ||
+    (isRefused(date, type, from) &&
+      (!isAbove(type, unit) || isAllRefused(date, type, unit, calendar, (each) => isRefused(each, type, from))));
+
+  /** Today, or the limit nearest to it. */
+  const nearest = (date: Date) => nearestDate(date, validDate(minDate), validDate(maxDate));
 
   /** Whether the range ends before it starts and the order matters. With a time the moments are compared. */
   function reversed([start, end]: DateRange): boolean {
@@ -262,7 +281,9 @@
       panelView.setView(end === 1 && two ? step(base, date, -1) : date);
     },
     presetShown: (start) => panelView.setView(start),
-    asked: (date, end) => {
+    asked: (shown, end) => {
+      // A typed date stays in sight and under the cursor: the focus may only have come back from another window (R4).
+      const date = dateOf(end) ?? shown;
       if (date && popupOpen && !views.some((view) => showsAt(date, view))) panelView.setView(viewFor(end) as Date);
       if (date) panelView.cursor = date;
     },
@@ -299,11 +320,14 @@
   const step = (shownMode: PanelMode, date: Date, amount: number): Date =>
     addDate(date, amount, shownMode === 'date' ? 'month' : shownMode === 'year' ? 'decade' : 'year');
 
+  /** The date of an end: typed, also pasted into the closed field (F2), or chosen. */
+  const dateOf = (end: End) => range.typed(end) ?? range.shown[end];
+
   /** Where an opening, or the change of the end asked, puts the first calendar: the end asked stands in the second. */
   function viewFor(end: End): Date | null {
-    const date = range.shown[end] ?? range.shown[(1 - end) as End];
-    if (!date) return null;
-    return end === 1 && !narrow && range.shown[1] ? step(base, date, -1) : date;
+    const date = dateOf(end);
+    if (!date) return range.shown[(1 - end) as End];
+    return end === 1 && !narrow ? step(base, date, -1) : date;
   }
 
   const panelView = createPanelView({
@@ -312,7 +336,9 @@
     mode: () => resolved.mode,
     pickerValue: () => validDate(pickerValue),
     setPickerValue: (next) => (pickerValue = next),
-    start: () => viewFor(range.active),
+    start: () => dateOf(range.active) ?? viewFor(range.active),
+    startView: () => viewFor(range.active),
+    nearest,
     onpanelchange: (view, panel) => onpanelchange?.(view, panel)
   });
 
@@ -333,16 +359,15 @@
     panelView.setView(index === 1 ? step(panelView.mode, next, -1) : next);
   }
 
-  function setModeOf(index: number, next: PanelMode): void {
+  /** Another panel; `view`: the period it shows, that of the head that was pressed unless a choice gave another. */
+  function setModeOf(index: number, next: PanelMode, view = views[index]): void {
     if (two) {
-      // The one calendar left shows the period of the head that was pressed.
-      panelView.setView(views[index]);
       opener = index;
     } else if (next === base && !narrow && opener === 1) {
-      panelView.setView(step(base, panelView.view, -1));
+      view = step(base, view, -1);
       opener = 0;
     }
-    panelView.setMode(next);
+    panelView.setMode(next, view);
   }
 
   // A panel closed by the parent drops the mark under the pointer.
@@ -359,7 +384,7 @@
     range.take(withTime(date, { hour, minute, second }));
   }
 
-  const timeBase = $derived(range.shown[range.active] ?? validDate(timeOptions.defaultOpenValue) ?? startOf(panelView.today, 'date'));
+  const timeBase = $derived(dateOf(range.active) ?? validDate(timeOptions.defaultOpenValue) ?? startOf(nearest(panelView.today), 'date'));
 
   function chooseTime(time: Date): void {
     panelView.cursor = time;
@@ -405,10 +430,12 @@
 
   // ---- What is drawn ------------------------------------------------------------------------------------------
 
+  const inputSize = $derived(timeSize(formats[0], calendar, 12));
+
   function inputOf(end: End): HTMLInputAttributes & { description?: string } {
     return {
       autocomplete: 'off',
-      size: 12,
+      size: inputSize,
       id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
       class: classNames?.input,
       style: styleText(styles?.input),
@@ -418,7 +445,9 @@
       'aria-haspopup': 'dialog',
       'aria-expanded': popupOpen && range.active === end,
       'aria-controls': popupOpen && range.active === end ? panelId : undefined,
-      'aria-invalid': resolved.status === 'error' ? 'true' : undefined,
+      'aria-required': required,
+      'aria-invalid': resolved.status === 'error' ? 'true' : ariaInvalid,
+      'aria-describedby': describedby,
       description: write(range.shown[end]),
       value: shownTexts[end],
       placeholder: placeholders[end],
@@ -428,7 +457,7 @@
       oninput: (event) => range.type(end, event.currentTarget.value),
       onkeydown: (event) => range.keydown(end, event),
       onfocus: () => range.activate(end),
-      onblur: () => range.takeTyped(end)
+      onblur: () => range.blurred(end)
     };
   }
 
@@ -483,24 +512,20 @@
     const { start, end, preview } = marks;
     return (date: Date, by: DateUnit): string => {
       const between = (from: Date, to: Date) => isBefore(from, date, by, calendar) && isBefore(date, to, by, calendar);
-      const classes: string[] = [];
-      if (start && end && isBefore(start, end, by, calendar)) {
-        if (isSame(date, start, by, calendar)) classes.push('ads-picker-cell-range-start');
-        if (isSame(date, end, by, calendar)) classes.push('ads-picker-cell-range-end');
-        if (between(start, end)) classes.push('ads-picker-cell-in-range');
-      }
-      if (preview && classes.length === 0) {
-        const [from, to] = preview as [Date, Date];
-        const first = isSame(date, from, by, calendar);
-        const last = isSame(date, to, by, calendar);
-        if (isSelected(date, by)) {
-          // The chosen end that the preview grows from takes its half of the band.
-          if (first !== last) classes.push(first ? 'ads-picker-cell-hover-from' : 'ads-picker-cell-hover-to');
-        } else if (first) classes.push('ads-picker-cell-hover-start');
-        else if (last) classes.push('ads-picker-cell-hover-end');
-        else if (between(from, to)) classes.push('ads-picker-cell-in-hover');
-      }
-      return classes.join(' ');
+      // Under the pointer the range that would result stands in place of the chosen one.
+      const [from, to] = preview ?? [start, end];
+      if (!from || !to || !isBefore(from, to, by, calendar)) return '';
+      const chosen = isSelected(date, by);
+      const first = isSame(date, from, by, calendar);
+      const last = isSame(date, to, by, calendar);
+      // A week is a row: the one of a chosen end is filled, any other is shaded whole.
+      if (by === 'week' && chosen) return '';
+      if (between(from, to) || (by === 'week' && (first || last))) return preview ? 'ads-picker-cell-in-hover' : 'ads-picker-cell-in-range';
+      if (!first && !last) return '';
+      if (!preview) return first ? 'ads-picker-cell-range-start' : 'ads-picker-cell-range-end';
+      // The chosen end that the preview grows from takes its half of the band.
+      if (chosen) return first ? 'ads-picker-cell-hover-from' : 'ads-picker-cell-hover-to';
+      return first ? 'ads-picker-cell-hover-start' : 'ads-picker-cell-hover-end';
     };
   });
 
@@ -508,7 +533,7 @@
     const week = resolved.picker === 'week';
     const end = range.active;
     return (date: Date, type: PanelMode) =>
-      !allowed(date, week && type === 'date' ? 'week' : type, end, range.fixedOther(end) ?? undefined);
+      isOff(date, week && type === 'date' ? 'week' : type, end, range.fixedOther(end) ?? undefined);
   });
 </script>
 
@@ -564,6 +589,7 @@
   anchor={root ?? null}
   placement={resolved.placement}
   adjustAlign
+  keepInHeight={LEAST_HEIGHT}
   {container}
   layer="dropdown"
   preventBlur
@@ -609,7 +635,7 @@
         onkeyboard={focusHolder}
         onhover={(date) => (hover = date)}
         onview={(next) => setViewOf(index, next)}
-        onmode={(next) => setModeOf(index, next)}
+        onmode={(next, shown) => setModeOf(index, next, shown)}
         oncursor={(date) => (panelView.cursor = date)}
         onpick={chooseDate}
         {cellRender}
@@ -624,10 +650,10 @@
     {#if timed}
       <TimePanel
         time={timeBase}
-        chosen={range.shown[range.active] !== null}
+        chosen={dateOf(range.active) !== null}
         options={timeOptions}
         pattern={timePattern}
-        disabledTimes={disabledTimes(range.shown[range.active], range.active)}
+        disabledTimes={disabledTimes(dateOf(range.active), range.active)}
         {locale}
         onchange={chooseTime}
         range={ENDS[range.active]}
