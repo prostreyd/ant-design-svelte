@@ -40,9 +40,11 @@ including playground links. The open language menu adds a temporary `ads-lang=en
 link for browser actions that bypass the click handler. The new tab removes it before hydration and keeps
 the recipient's saved preference. An ordinary menu selection still saves the choice.
 
-Each `article.bin` streams the requested language's HTML first, followed by the two translations.
-The browser can display that first record while the rest downloads. The translations reference unchanged
-parts of the HTML, and the build checks that both reconstruct the original markup exactly.
+Each `article.bin` contains just the requested language. Its optional `translations.bin` loads at low priority
+once the article response starts. After a language selection in this tab, both requests start together so a
+second switch can display translated text sooner. The translations reference unchanged parts of the HTML.
+The build verifies both translations and the client checks the revision before applying them.
+If translations are slow or unavailable, the example module can still start and render the selected language.
 Readers can change the language while the examples are still loading. A hydrated article updates its text in place
 so the examples retain their state.
 
@@ -56,7 +58,8 @@ The article build uses Vite's client manifest to keep the styles needed by each 
 The compressed article includes every stylesheet except those shared by all pages, since search can open it
 from any section. The head parser preserves the original markup outside the removed links.
 Run the full docs build when changing these imports. Check both a direct visit and navigation from the catalogue.
-The list in `src/docs/article-loading.ts` controls which pages defer examples and delay imports on slow connections.
+The list in `src/docs/article-loading.ts` controls which pages defer examples. Large articles give the browser
+a chance to paint before importing the examples so a reader who already left can skip the download.
 On Table, Form and ConfigProvider, previews below the first examples download their modules near the viewport.
 Clicks on prerendered buttons wait for the original preview to become interactive. Leaving the article
 discards pending clicks. Native checkboxes and radio buttons respond immediately, even before hydration.
@@ -113,7 +116,7 @@ Svelte plugin on first use. Undo restores the previous formatting in one step.
    `pages.ts`; in `componentGroups` set the component's `phase` to `'now'` and give it a `path`.
    Any link to a component, from any page, loads the prerendered article inside the shell of the components
    (`[[lang=lang]]/+layout.svelte` takes the navigation over from the router, so a link needs nothing special). The shared layout discovers the route,
-   and the build generates a compressed `article.bin` for each language. Use matching `<prefix>.title` and
+   and the build generates compressed `article.bin` and `translations.bin` files for each language. Use matching `<prefix>.title` and
    `<prefix>.lead` translation keys so that the first screen agrees with the full page. Keep the numbered examples
    and their `?raw` imports in `src/docs/<component>-examples.ts`. Direct visits use the full HTML.
 3. Add the texts to `strings.ts` in all three languages.

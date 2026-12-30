@@ -111,39 +111,55 @@ test.describe('navigation before hydration', () => {
     });
   }
 
-  test('Table paints before the last translation bytes and uses the latest language', async ({ page, baseURL }) => {
+  for (const slug of ['table', 'form']) {
+    test(`${slug} becomes interactive while background translations are blocked`, async ({ page, baseURL }) => {
+      await page.goto(new URL('components/', baseURL).href);
+      await expect(page.locator('#svelte-announcer')).toBeAttached();
+      await page.evaluate(() => {
+        const original = window.fetch;
+        window.fetch = async (input, init) => {
+          if (String(input).endsWith('/translations.bin')) {
+            document.body.dataset.translationPriority = init?.priority;
+            await new Promise(resolve => window.addEventListener('release-translations', resolve, { once: true }));
+          }
+          return original(input, init);
+        };
+      });
+      try {
+        await page.locator(`nav.side a[data-ads-key="/components/${slug}/"]`).click();
+        await expect(page.locator('#examples')).toHaveText('Examples');
+        await expect(page.locator('body')).toHaveAttribute('data-translation-priority', 'low');
+        await expect(page.locator('.demo-pre[data-interactive]').first()).toBeAttached();
+        await page.locator('.langwrap button').click();
+        await page.locator('#lang-menu a[lang=ru]').click();
+        await expect(page.locator('#examples')).toHaveText('Примеры');
+      } finally {
+        await page.evaluate(() => window.dispatchEvent(new Event('release-translations')));
+      }
+      await expect(page.locator('.toc a[href="#examples"]')).toHaveText('Примеры');
+    });
+  }
+
+  test('missing translations do not block a language switch during navigation', async ({ page, baseURL }) => {
     await page.goto(new URL('components/', baseURL).href);
     await expect(page.locator('#svelte-announcer')).toBeAttached();
-    await page.evaluate(() => {
-      const fetch = window.fetch;
-      window.fetch = async (input, init) => {
-        const response = await fetch(input, init);
-        if (!response.url.endsWith('/table/article.bin')) return response;
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        // Hold the final kilobyte. A reader that buffers the entire response cannot show the article.
-        return new Response(new ReadableStream({
-          start(controller) {
-            controller.enqueue(bytes.slice(0, -1024));
-            window.addEventListener('release-translations', () => {
-              controller.enqueue(bytes.slice(-1024));
-              controller.close();
-            }, { once: true });
-          }
-        }));
-      };
+    await page.route('**/translations.bin', route => route.abort());
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/table/article.bin', async route => {
+      await gate;
+      await route.continue();
     });
     try {
       await page.locator('a.card[data-component=Table]').click();
-      await expect(page.locator('#examples')).toHaveText('Examples');
       await page.locator('.langwrap button').click();
       await page.locator('#lang-menu a[lang=ru]').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     } finally {
-      await page.evaluate(() => window.dispatchEvent(new Event('release-translations')));
+      release();
     }
-    await expect(page.locator('#examples')).toHaveText('Примеры');
-    await expect(page.locator('.toc a[href="#examples"]')).toHaveText('Примеры');
     await expect(page.locator('.demo-pre[data-interactive]').first()).toBeAttached();
+    await expect(page.locator('#examples')).toHaveText('Примеры');
   });
 
   for (const slug of ['checkbox', 'radio']) {

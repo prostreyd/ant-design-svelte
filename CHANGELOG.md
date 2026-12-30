@@ -15,7 +15,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   The switch keeps live examples, query parameters and links to sections intact.
   Links without a language prefix now use the language chosen in the header across tabs when browser storage is available.
   An English link opened in another tab preserves the recipient's language preference.
-  Component articles stream the requested language first so the text can appear while the translations download.
+  Component articles load other languages separately at low priority. Table and Form can start their examples
+  without waiting for translations or a fixed delay.
 - Pages load their own styles and translations. Table, Form and ConfigProvider defer distant examples.
   Articles opened through search include their preview styles even when starting outside the catalogue.
   Prerendered buttons retain early clicks. Native checkboxes and radio buttons respond immediately.

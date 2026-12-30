@@ -1,6 +1,7 @@
 <script lang="ts">
   import { flushSync } from 'svelte';
   import { page } from '$app/state';
+  import { anticipateLanguageSwitch } from '#docs/hybrid';
   import { href } from '#docs/href';
   import { LANG_INFO, LANGS, type Lang } from '#docs/i18n';
   import { currentPath } from '#docs/navigation';
@@ -24,6 +25,7 @@
   }
 
   function choose(lang: Lang) {
+    anticipateLanguageSwitch();
     // Restore the clean href before the router handles an ordinary click.
     flushSync(() => { open = false; });
     try {

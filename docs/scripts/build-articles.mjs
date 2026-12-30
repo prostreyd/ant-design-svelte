@@ -1,8 +1,6 @@
-// Stream the selected HTML first. The two remaining translations follow in the
-// same response so switching while examples load needs no extra round trip.
+import { hash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createGzip, constants } from 'node:zlib';
-import { buffer } from 'node:stream/consumers';
+import { gzipSync } from 'node:zlib';
 import { articleParts, restoreTranslation } from '../src/docs/article-format.ts';
 import { componentPages, localize } from '../src/docs/pages.ts';
 import { trimPageStyles } from './page-styles.mjs';
@@ -12,7 +10,7 @@ const languages = ['en', 'ru', 'zh'];
 
 // Keep the original markup, including hydration comments. Reference identical
 // pieces of the first language instead of sending the examples three times.
-async function pack(lang, fragments) {
+function pack(lang, fragments, folder) {
   const html = fragments[lang];
   const base = articleParts(html);
   const indexes = new Map(base.map((part, i) => [part, i]));
@@ -30,13 +28,10 @@ async function pack(lang, fragments) {
     if (restoreTranslation(base, translation) !== fragments[other]) throw new Error(`Invalid translation: ${lang} to ${other}`);
     translations[other] = translation;
   }
-  const gzip = createGzip({ level: 9 });
-  const result = buffer(gzip);
-  // NUL cannot occur in HTML. Flush the first record independently of the tail.
-  gzip.write(lang + '\n' + html + '\0');
-  gzip.flush(constants.Z_SYNC_FLUSH);
-  gzip.end(JSON.stringify(translations));
-  return result;
+  // A cached translation must only be applied to the matching HTML, even across deploys.
+  const revision = hash('sha256', html);
+  writeFileSync(new URL('article.bin', folder), gzipSync(lang + '\n' + revision + '\n' + html, { level: 9 }));
+  writeFileSync(new URL('translations.bin', folder), gzipSync(JSON.stringify({ revision, translations }), { level: 9 }));
 }
 
 for (const { path } of componentPages) {
@@ -55,6 +50,6 @@ for (const { path } of componentPages) {
     fragments[lang] = `<style data-article-styles>${css}</style>${html.slice(start, end)}</div>`;
   }
   for (const lang of languages) {
-    writeFileSync(new URL(`../build${localize(path, lang)}article.bin`, import.meta.url), await pack(lang, fragments));
+    pack(lang, fragments, new URL(`../build${localize(path, lang)}`, import.meta.url));
   }
 }

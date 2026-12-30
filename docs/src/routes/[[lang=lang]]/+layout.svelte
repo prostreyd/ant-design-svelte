@@ -45,7 +45,7 @@
     });
   });
 
-  // An article comes as one small file on a click: the code of its page is not fetched under a passing pointer.
+  // Fetch the article on click. A passing pointer should not load the example code.
   // In the capture phase: before the router looks at the link.
   $effect(() => {
     const quiet = (event: Event) => {

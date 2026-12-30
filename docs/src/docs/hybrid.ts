@@ -14,56 +14,58 @@ export function articleModule(slug: string) {
   return articles[`../routes/[[lang=lang]]/components/${slug}/+page.svelte`]();
 }
 
-type Translations = Partial<Record<Lang, Translation>>;
+interface TranslationFile {
+  revision: string;
+  translations: Partial<Record<Lang, Translation>>;
+}
 
-export const packedArticles = import.meta.env.PROD && typeof DecompressionStream !== 'undefined' && typeof TextDecoderStream !== 'undefined';
+export const packedArticles = import.meta.env.PROD && typeof DecompressionStream !== 'undefined';
 
-/** The first record contains the current HTML. Only decode the other languages on demand. */
-export async function loadArticle(url: string, slug: string, target: HTMLElement, signal: AbortSignal) {
-  const response = await fetch(packedArticles ? new URL('article.bin', url) : url, {
-    signal, mode: 'same-origin', redirect: 'error', priority: 'high'
-  });
+// Client only. After a menu choice, anticipate another switch in this tab.
+let multilingual = false;
+export function anticipateLanguageSwitch() {
+  multilingual = true;
+}
+
+async function unpack(response: Response) {
   if (!response.ok || !response.body) throw new Error('Missing article');
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+/** Only the requested language is required. Live examples can translate themselves. */
+export async function loadArticle(url: string, slug: string, target: HTMLElement, signal: AbortSignal) {
   const show = (html: string) => showArticle(html, slug, target, signal);
   if (!packedArticles) {
+    const response = await fetch(url, { signal, mode: 'same-origin', redirect: 'error', priority: 'high' });
+    if (!response.ok) throw new Error('Missing article');
     const html = await response.text();
     return { render: () => show(html), complete: Promise.resolve() };
   }
 
-  const reader = response.body.pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
-  let first = '';
-  let rest = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) throw new Error('Incomplete article');
-    const end = value.indexOf('\0');
-    if (end >= 0) {
-      first += value.slice(0, end);
-      rest = value.slice(end + 1);
-      break;
-    }
-    first += value;
-  }
-  const separator = first.indexOf('\n');
-  const current = first.slice(0, separator);
-  const html = first.slice(separator + 1);
-  let translations: Translations | undefined;
-  async function finish() {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return;
-      rest += value;
-    }
-  }
-  let loaded = false;
-  const complete = finish().then(() => { loaded = true; });
+  const options = { signal, mode: 'same-origin', redirect: 'error' } as const;
+  const article = fetch(new URL('article.bin', url), { ...options, priority: 'high' });
+  let extra: TranslationFile | undefined;
+  // On links that ignore priority, give the article a head start until its headers arrive.
+  // When switching languages, overlap both round trips from the start.
+  if (!multilingual) await article;
+  const complete = fetch(new URL('translations.bin', url), { ...options, priority: 'low' })
+    .then(unpack)
+    .then(text => { extra = JSON.parse(text); })
+    .catch(() => { /* Optional. The page module handles a missing or cancelled translation. */ });
+  const text = await unpack(await article);
+  const separator = text.indexOf('\n');
+  const end = text.indexOf('\n', separator + 1);
+  if (separator < 0 || end < 0) throw new Error('Invalid article');
+  const current = text.slice(0, separator);
+  const revision = text.slice(separator + 1, end);
+  const html = text.slice(end + 1);
   function render(lang: Lang) {
     if (lang === current) return show(html);
-    if (!loaded) return null;
-    translations ??= JSON.parse(rest) as Translations;
-    const translation = translations[lang];
-    if (!translation) throw new Error('Missing translation');
-    return show(restoreTranslation(articleParts(html), translation));
+    const translation = extra?.revision === revision && extra.translations?.[lang];
+    if (translation) return show(restoreTranslation(articleParts(html), translation));
+    // Leave an empty mount point if the live page wins the race with the translation.
+    target.replaceChildren();
+    return null;
   }
   return { render, complete };
 }
