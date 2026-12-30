@@ -1107,7 +1107,7 @@ test.describe('little room and long texts', () => {
     }
   });
 
-  test('P8: on a phone the quick choices scroll above the calendar and a long one is cut', async ({ page }) => {
+  test('P8: on a phone the quick choices scroll above the calendar and a long one keeps to the panel', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.getByTestId('presets').click();
     const list = await box(dialog(page).locator('.ads-picker-presets'));

@@ -23,7 +23,8 @@
     <span class="caption">showTime: each end waits for OK</span>
     <DateRangePicker
       aria-label="Shift"
-      showTime={{ format: 'HH:mm' }}
+      showTime
+      format="D MMM HH:mm"
       bind:value={shift}
       onok={(value) => (confirmed = `${value[0]?.getHours()}:00 to ${value[1]?.getHours()}:00`)}
     />

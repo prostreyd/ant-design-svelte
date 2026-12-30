@@ -4,6 +4,7 @@
   import zhCn from 'svelte-ant-design/locales/zh-cn';
 
   const moment = new Date(2026, 0, 1, 9, 5);
+  const shift: [Date, Date] = [moment, new Date(2026, 0, 1, 18, 0)];
 </script>
 
 <div class="stack">
@@ -17,7 +18,7 @@
   </div>
   <div class="field">
     <span class="caption">ru, a range</span>
-    <TimeRangePicker aria-label="Смена" locale={ru} format="HH:mm" />
+    <TimeRangePicker aria-label="Смена" locale={ru} format="h:mm A" value={shift} />
   </div>
 </div>
 

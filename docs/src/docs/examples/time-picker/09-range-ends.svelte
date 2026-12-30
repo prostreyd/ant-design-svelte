@@ -27,7 +27,7 @@
       aria-label="Opening"
       format="HH:mm"
       allowEmpty={[false, true]}
-      placeholder={['Opens', 'Closes (optional)']}
+      placeholder={['Opens', 'Optional']}
       inputLabels={['Opening time', 'Closing time']}
       onchange={(_, text) => (open = text.map((part) => part || 'open').join(' – '))}
     />

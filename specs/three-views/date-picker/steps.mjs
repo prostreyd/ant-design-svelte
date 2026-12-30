@@ -14,6 +14,14 @@ const pause = (section, time = 150) => section.page().waitForTimeout(time);
 const box = (locator) => locator.evaluate((one) => { const r = one.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
 const css = (locator, name) => locator.evaluate((one, key) => getComputedStyle(one)[key], name);
 const texts = async (locator) => (await locator.allInnerTexts()).map((one) => one.trim());
+/** The texts of the inputs that are longer than the room for them; `scrollWidth` is a whole number and misses a part of a pixel, which already brings the ellipsis. */
+const cutTexts = (inputs) => inputs.evaluateAll((all) => all.filter((one) => {
+  const style = getComputedStyle(one);
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = style.font;
+  const room = one.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return one.scrollWidth > one.clientWidth || pen.measureText(one.value || one.placeholder).width > room;
+}).map((one) => one.value || one.placeholder));
 /** The heights of a field of each size: a screen under 400 px has smaller ones (specs/narrow-screens.md). */
 const heights = (view) => (view.width < 400 ? { large: 36, medium: 28, small: 24 } : { large: 40, medium: 32, small: 24 });
 
@@ -236,7 +244,7 @@ add('basic-climb', 'typical', ['basic'], 'Year, decade, then down again to the d
 add('pickers-pick', 'typical', ['pickers', 'picker (api)'], 'Pick in each of the four', 'a week, a month, a quarter, a year', look('pickers', async ({ demo, scope }) => {
   for (let i = 0; i < 4; i++) { await roots(demo).nth(i).scrollIntoViewIfNeeded(); await open(demo, i); await days(scope).nth(2).click(); await pause(demo, 250); must(await input(demo, i).inputValue(), `field ${i + 1} is empty`); }
 }));
-add('format-read', 'edge [long-item]', ['format', 'format (api)'], 'Read the three dates', 'each text is whole', look('format', async ({ demo }) => { for (const n of [0, 1, 2]) { const cut = await input(demo, n).evaluate((one) => one.scrollWidth - one.clientWidth); must(cut <= 0, `the text of field ${n + 1} is cut by ${cut} px`); } }, ['320-light', '390-light', '768-light', '1024-light', '1100-light', '1440-light']));
+add('format-read', 'edge [long-item]', ['format', 'format (api)'], 'Read the three dates', 'each text is whole', look('format', async ({ demo }) => { same(await cutTexts(demo.locator('.ads-picker input')), []); }, ['320-light', '390-light', '768-light', '1024-light', '1100-light', '1440-light']));
 add('time-pick', 'typical', ['time', 'showTime (api)', 'needConfirm (api)'], 'A day, an hour, OK', 'the value comes with OK', look('time', async ({ demo, scope }) => {
   await open(demo); await day(scope, 15).click(); await column(scope, 'hour').getByText('02', { exact: true }).click(); await pause(demo);
   must((await demo.getByRole('status').first().innerText()).includes('nothing'), 'taken before OK');
@@ -245,7 +253,7 @@ add('time-pick', 'typical', ['time', 'showTime (api)', 'needConfirm (api)'], 'A 
 }, PRESSED));
 add('time-read', 'edge [long-item]', ['time', 'showTime (api)'], 'A date with its time stands in the field', 'the whole text can be read', look('time', async ({ demo, scope }) => {
   await open(demo); await day(scope, 15).click(); await panel(scope).getByRole('button', { name: 'OK' }).click(); await pause(demo);
-  must(await input(demo).evaluate((one) => one.scrollWidth <= one.clientWidth), 'the text is cut');
+  same(await cutTexts(input(demo)), []);
 }));
 add('dates-weekend', 'edge [disabled-mix, double-click]', ['disabled-dates', 'disabledDate (api)'], 'Press a Saturday twice', 'nothing is chosen, the panel stays', look('disabled-dates', async ({ demo, scope }) => { await open(demo); await panel(scope).locator('.ads-picker-cell-disabled').first().dblclick({ force: true }); must(await isOpen(scope), 'closed'); same(await input(demo).inputValue(), ''); }));
 add('confirm-ok', 'typical', ['confirm', 'needConfirm (api)', 'extraFooter (api)'], 'Pick a day, press OK', 'the day is confirmed under the field', look('confirm', async ({ demo, scope }) => { await open(demo); await day(scope, 15).click(); await panel(scope).getByRole('button', { name: 'OK' }).click(); await pause(demo); must((await demo.getByRole('status').innerText()).includes('15'), 'not confirmed'); }));
@@ -262,14 +270,16 @@ add('multiple-back', 'edge [rapid, keyboard-only]', ['multiple'], 'Backspace fou
 add('range-pick', 'typical', ['range', 'value (range)'], 'Pick the 10th and the 20th', 'a range under the field, closed', look('range', async ({ demo, scope }) => {
   await open(demo); await day(scope, 10).click(); await pause(demo); must(await isOpen(scope), 'closed after one end'); await day(scope, 20).click(); await pause(demo, 250);
   must(!(await isOpen(scope)), 'open after two ends'); must(/-10$/.test(await input(demo, 0, 0).inputValue()) && /-20$/.test(await input(demo, 0, 1).inputValue()), 'wrong ends');
-  must(await input(demo).evaluate((one) => one.scrollWidth <= one.clientWidth), 'the date is cut');
+  same(await cutTexts(roots(demo).first().locator('input')), []);
 }, PRESSED));
 add('range-shade', 'middle', ['range'], 'The range is chosen, the panel is open again', 'the days between are shaded', look('range', async ({ demo, scope }) => { await open(demo); await day(scope, 10).click(); await day(scope, 20).click(); await pause(demo, 250); await open(demo); must((await panel(scope).locator('.ads-picker-cell-in-range').count()) === 9, 'not nine days'); }));
 add('range-time', 'typical', ['range-pickers', 'showTime (api)'], 'Both ends with a time', 'both texts can be read', look('range-pickers', async ({ demo, scope }) => {
   await open(demo, 1);
   for (const one of [10, 20]) { await day(scope, one).click(); await column(scope, 'hour').getByText('10', { exact: true }).click(); await panel(scope).getByRole('button', { name: 'OK' }).click(); await pause(demo, 250); }
-  for (const end of [0, 1]) { const cut = await input(demo, 1, end).evaluate((one) => one.scrollWidth - one.clientWidth); must(cut <= 0, `the text of end ${end + 1} is cut by ${cut} px`); }
-}, PRESSED));
+  same(await cutTexts(roots(demo).nth(1).locator('input')), []);
+}, [...PRESSED, '1024-light', '1100-light']));
+add('texts-range-ends', 'typical', ['range-ends', 'placeholder (range)'], 'Look at the texts of the fields', 'each can be read whole', look('range-ends', async ({ demo }) => same(await cutTexts(demo.locator('.ads-picker input')), []), ['320-light', '390-dark', '768-light', '1024-light', '1100-light', '1440-dark']));
+add('texts-locale', 'typical', ['locale', 'locale (api)'], 'Look at the texts of the fields', 'each can be read whole', look('locale', async ({ demo }) => same(await cutTexts(demo.locator('.ads-picker input')), []), ['320-light', '390-dark', '768-light', '1024-light', '1100-light', '1440-dark']));
 add('range-fixed', 'edge [disabled-mix]', ['range-ends', 'disabled (range)'], 'Look at the disabled end', 'it is gray, the other is not', look('range-ends', async ({ demo }) => { const [a, b] = [await css(input(demo, 1, 0), 'color'), await css(input(demo, 1, 1), 'color')]; must(a !== b, `both ends are ${a}`); }));
 add('range-week', 'typical', ['range-ends', 'disabledDate (range)'], 'Pick the 10th as the start of a short trip', 'the 17th is disabled, the 16th is not', look('range-ends', async ({ demo, scope }) => { await roots(demo).nth(2).scrollIntoViewIfNeeded(); await open(demo, 2); await day(scope, 10).click(); await pause(demo); same([await day(scope, 16).getAttribute('aria-disabled'), await day(scope, 17).getAttribute('aria-disabled')], [null, 'true']); }));
 add('states-clear', 'typical', ['field-states', 'allowClear (api)'], 'Press the own cross', 'the field is empty and keeps its size, the panel is closed', look('field-states', async ({ demo, scope }) => { const before = await widths(demo); await roots(demo).nth(3).getByRole('button').click(); await pause(demo); same(await input(demo, 3).inputValue(), ''); same(await widths(demo), before); must(!(await isOpen(scope)), 'open'); }));
@@ -312,7 +322,7 @@ own('v-max-selected', 'maxDate (api)', 'disabled-mix', 'The chosen day is past t
 own('v-confirm', 'needConfirm (api)', 'live-change, change-while-open, escape-midway', 'It is turned off while a date waits', 'no error, Escape drops the date', value(`${D('needConfirm={on}')}${BUTTON}`, TURN, async ({ section, scope, page }) => { await open(section); await day(scope, 3).click(); await press(section); await page.keyboard.press('Escape'); await pause(section); same(await input(section).inputValue(), ''); }));
 own('v-now', 'showNow (api)', 'live-change, change-while-open', 'It goes while the panel is open', 'no foot is left', value(`${D('showNow={on}')}${BUTTON}`, TURN, async ({ section, scope }) => { await open(section); await press(section); same(await panel(scope).locator('.ads-picker-footer').count(), 0); }));
 own('v-week', 'showWeek (api)', 'live-change, change-while-open', 'It comes while the panel is open', 'the panel keeps its width', value(`${D('showWeek={!on}')}${BUTTON}`, TURN, async ({ section, scope }) => { await open(section); const before = (await box(panel(scope))).w; await press(section); near((await box(panel(scope))).w, before); same(await panel(scope).locator('th.ads-picker-week').count(), 6); }));
-own('v-presets', 'presets (api)', 'long-item, only-spaces, empty', 'Long labels, an empty one', 'cut in their place', value(D("presets={[{ label: LONG, value: at(1) }, { label: WORD, value: at(2) }, { label: '', value: at(3) }, { label: '   ', value: at(5) }, { label: 'Short', value: at(4) }]}"), '', async ({ section }) => open(section), ['320-light', '768-light', '1440-dark']));
+own('v-presets', 'presets (api)', 'long-item, only-spaces, empty', 'Two long labels, an empty one, one of spaces, a short one', 'each label is whole, on as many lines as it takes', value(D("presets={[{ label: LONG, value: at(1) }, { label: WORD, value: at(2) }, { label: '', value: at(3) }, { label: '   ', value: at(5) }, { label: 'Short', value: at(4) }]}"), '', async ({ section, scope }) => { await open(section); const all = panel(scope).locator('.ads-picker-preset'); same([await all.count(), await all.evaluateAll((list) => list.filter((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight).length)], [5, 0]); must((await box(all.nth(0))).h > (await box(all.nth(4))).h * 1.5, 'the long label takes one line'); }, ['320-light', '768-light', '1440-dark']));
 own('v-presets-many', 'presets (api)', 'many-items', 'Forty of them', 'the panel stays on the screen, the list scrolls', value(D('presets={Array.from({ length: 40 }, (_, i) => ({ label: `In ${i} days`, value: at(i + 1) }))}'), '', async ({ section, scope }) => { await open(section); const p = await box(panel(scope)); must(p.h < 640, `the panel is ${Math.round(p.h)} px high`); }));
 own('v-presets-wrong', 'presets (api)', 'wrong-value, disabled-mix', 'An invalid date, and one that is disabled', 'both are off', value(D("maxDate={at(10)} presets={[{ label: 'Bad', value: BAD }, { label: 'Late', value: at(20) }]}"), '', async ({ section, scope }) => { await open(section); for (const name of ['Bad', 'Late']) must(await panel(scope).getByRole('button', { name }).isDisabled(), `${name} is on`); }));
 own('v-mode', 'mode (api)', 'wrong-value, live-change, change-while-open', 'decade, then a panel that does not exist', 'the days', value(`${D("mode={on ? 'decade' : ('week' as never)}")}${BUTTON}`, TURN, async ({ section, scope }) => { await open(section); await press(section); must(await panel(scope).locator('.ads-picker-panel-date').count(), 'not the days'); }));
@@ -488,6 +498,247 @@ story('r-preset', 'middle', table(['presets', 'disabled'], 'range'), 'The end, 1
   const [start, end] = (await said(section, 'outs')).split(' / ');
   same([start.split(' ')[0], end], ['1/5/2020', '1/10/2020 17:00:00']);
 });
+
+// ---- The faults mended on 2026-12-29 and 2026-12-30: each scenario fails on the code before them ----
+const PC = ['1440-light', '1440-dark'];
+const fault = (id, level, covers, words, expected, markup, run, { views = VALUES, script = '', forced = false } = {}) => add(id, level, covers, words, expected, { ...value(markup, `${script.includes('locales/en') ? '' : EN}${DAY}${script}  const used = [en, date, range, sent].length;\n`, run, views), forced });
+/** The accessible name of the cell that has the focus. */
+const focusedDay = (scope) => scope.evaluate(() => document.activeElement?.closest('.ads-picker-cell')?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+const title = async (scope, n = 0) => (await panel(scope).locator('.ads-picker-title').nth(n).innerText()).replace(/\s+/g, ' ').trim();
+/** Another tab takes the focus and gives it back: the active element of the page stays the same. */
+const lookAway = async (scope) => {
+  for (const names of [['blur', 'focusout'], ['focus', 'focusin']]) {
+    await scope.evaluate((all) => all.forEach((name) => document.activeElement.dispatchEvent(new FocusEvent(name, { bubbles: name.length > 5 }))), names);
+    await scope.waitForTimeout(100);
+  }
+};
+
+fault('f-bind', 'typical', table(['value'], 'range'), 'A range bound to a variable with no value yet; the 10th and the 20th of January 2020 are pressed', 'two empty inputs, then 10 and 20 January in the inputs and in the variable', `${R('bind:value={none} pickerValue={on10()}')}\n  <p data-out>{none ? none.map(written).join(' / ') : 'nothing'}</p>`, async ({ section, scope }) => {
+  same([await input(section, 0, 0).inputValue(), await input(section, 0, 1).inputValue(), await said(section)], ['', '', 'nothing']);
+  await open(section);
+  await day(scope, 10).click();
+  await day(scope, 20).click();
+  await pause(section, 350);
+  same([await input(section, 0, 0).inputValue(), await input(section, 0, 1).inputValue(), await said(section)], ['2020-01-10', '2020-01-20', '1/10/2020 00:00:00 / 1/20/2020 00:00:00']);
+}, { views: PRESSED, script: '  let none = $state<[Date | null, Date | null] | null | undefined>();\n' });
+
+fault('f-week', 'middle', [...table(['locale']), 'calendar (locale)'], 'Two English fields on January 2020: the weeks of the first start on Monday, of the second on Sunday', 'the 10th stands under "Fr" in both; the first cells are 30 and 29 December', lines([D("value={on10()} locale={{ ...en, calendar: { name: 'en', weekStart: 1 } } as never}"), D('value={on10()} locale={en}')]), async ({ section, scope, page }) => {
+  const seen = [];
+  for (const n of [0, 1]) {
+    await open(section, n);
+    seen.push(await panel(scope).evaluate((one) => {
+      const names = [...one.querySelectorAll('.ads-picker-weekday')].map((name) => name.textContent.trim());
+      const cells = [...one.querySelectorAll('.ads-picker-cell')].map((cell) => cell.getAttribute('aria-label'));
+      return [names[0], cells[0], names[cells.indexOf('January 10, 2020') % 7]];
+    }));
+    await page.keyboard.press('Escape');
+    await pause(section, 300);
+  }
+  await open(section);
+  same(seen, [['Mo', 'December 30, 2019', 'Fr'], ['Su', 'December 29, 2019', 'Fr']]);
+});
+
+fault('f-double', 'edge [double-click]', table(['value']), 'On 10 January 2020 the months are opened and May is pressed by a double click', 'the days of May are shown; the field and the application keep 10 January', `${D('bind:value={date}')}\n  <p data-out>{written(date)}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await panel(scope).locator('.ads-picker-title-month').click();
+  await day(scope, 'May').dblclick();
+  await pause(section, 350);
+  same([await title(scope), await input(section).inputValue(), await said(section)], ['May 2020', '2020-01-10', '1/10/2020 09:00:00']);
+}, { views: PRESSED });
+
+fault('f-away', 'edge [keyboard-only, change-while-open]', table(['value'], 'range'), 'The start is typed over as 2020-01-05, another window takes the focus and gives it back, then Down', 'the text stays, the panel is open, the focus stands on 5 January', R('value={range}'), async (c) => {
+  await open(c.section);
+  await input(c.section).fill('2020-01-05');
+  await lookAway(c.scope);
+  same([await input(c.section).inputValue(), await isOpen(c.scope)], ['2020-01-05', true]);
+  await key(c, 'ArrowDown');
+  same(await focusedDay(c.scope), 'January 5, 2020');
+}, { views: PC });
+
+fault('f-away-half', 'edge [escape-midway]', table(['value'], 'range'), 'Half of a date, "2020-01-", is typed over the start, another window takes the focus and gives it back', 'the half stays in the field', R('value={range}'), async (c) => {
+  await open(c.section);
+  await input(c.section).fill('2020-01-');
+  await lookAway(c.scope);
+  same([await input(c.section).inputValue(), await isOpen(c.scope)], ['2020-01-', true]);
+});
+
+fault('f-required', 'middle', table(['value'], 'range'), 'A required range in a form: Send, then the 10th and the 20th are pressed', 'both inputs say that they are required, and after Send that they are wrong and why; the dates take it back', `  <Form initialValues={{}}><FormItem name="stay" label="Stay" rules={[{ required: true, message: 'Choose a stay' }]}>{#snippet children(field)}<DateRangePicker {...field.attrs as object} id={undefined} pickerValue={on10()} bind:value={field.value as never} />{/snippet}</FormItem><button type="submit">Send</button></Form>`, async ({ section, scope }) => {
+  const told = () => section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-required'), one.getAttribute('aria-invalid') === 'true', (one.getAttribute('aria-describedby') ?? '').split(' ').some((id) => id && document.getElementById(id)?.textContent.includes('Choose a stay'))]));
+  same(await told(), [['true', false, false], ['true', false, false]]);
+  await section.getByRole('button', { name: 'Send' }).click();
+  await pause(section, 400);
+  same(await told(), [['true', true, true], ['true', true, true]]);
+  await open(section);
+  await day(scope, 10).click();
+  await day(scope, 20).click();
+  await pause(section, 500);
+  same((await told()).map((one) => one[1]), [false, false]);
+}, { script: "  import { Form, FormItem } from 'svelte-ant-design';\n" });
+
+const NOW = `  let shown = $state<Date | undefined>();\n  let kept = $state<Date | undefined>();\n  const month = (one: Date | undefined) => (one ? \`\${one.getFullYear()}-\${one.getMonth() + 1}\` : 'nothing');\n  const here = new Date();\n  const after = (n: number) => month(new Date(here.getFullYear(), here.getMonth() + n, 1));\n`;
+const PERIOD = "\n  <p data-out>{month(shown)}</p><p data-now>{after(0)} {after(1)}</p>";
+fault('f-view-bind', 'middle', table(['pickerValue']), '`bind:pickerValue` with an empty variable: open, the next month, Escape, open again', 'opening alone writes nothing; the variable gets the next month, and the present one at the second opening', `${D('bind:pickerValue={shown}')}${PERIOD}`, async (c) => {
+  const [present, next] = (await said(c.section, 'now')).split(' ');
+  await open(c.section);
+  const seen = [await said(c.section)];
+  await panel(c.scope).getByRole('button', { name: 'Next month' }).click();
+  await pause(c.section);
+  seen.push(await said(c.section));
+  await key(c, 'Escape');
+  await pause(c.section, 300);
+  await open(c.section);
+  same([...seen, await said(c.section)], ['nothing', next, present]);
+}, { script: NOW });
+fault('f-view-kept', 'edge [change-while-open]', table(['pickerValue', 'onpanelchange']), 'The page writes the month back in `onpanelchange`, without `bind:`: the next month, Escape, open again', 'the panel shows the next month again', `${D('pickerValue={kept} onpanelchange={(next) => (kept = next)}')}\n  <p data-out>{month(kept)}</p>`, async (c) => {
+  await open(c.section);
+  const first = await title(c.scope);
+  await panel(c.scope).getByRole('button', { name: 'Next month' }).click();
+  await pause(c.section);
+  const next = await title(c.scope);
+  must(first !== next, 'the panel did not move');
+  await key(c, 'Escape');
+  await pause(c.section, 300);
+  await open(c.section);
+  same(await title(c.scope), next);
+}, { script: NOW });
+
+fault('f-ring', 'edge [keyboard-only]', table(['picker']), 'With the keys: Down into the chosen week of 10 January 2020', 'the ring of the 10th has the color of its number, not of the filled row', D('picker="week" value={on10()}'), async (c) => {
+  await input(c.section).focus();
+  await key(c, 'ArrowDown');
+  same(await focusedDay(c.scope), 'January 10, 2020');
+  const [ring, style, text, row] = await c.scope.evaluate(() => { const cell = document.activeElement; const inner = getComputedStyle(cell.querySelector('.ads-picker-cell-inner')); return [inner.outlineColor, inner.outlineStyle, inner.color, getComputedStyle(cell).backgroundColor]; });
+  same([ring, style], [text, 'solid']);
+  must(ring !== row, `the ring and the row are both ${row}`);
+}, { views: PC });
+
+fault('f-paste', 'middle', table(['value']), '2020-03-05 is put into the closed field that holds 10 January, then Down', 'March 2020 is shown and the focus stands on the 5th', D('value={on10()}'), async (c) => {
+  await input(c.section).focus();
+  await input(c.section).fill('2020-03-05');
+  await pause(c.section, 300);
+  same(await title(c.scope), 'Mar 2020');
+  await key(c, 'ArrowDown');
+  same(await focusedDay(c.scope), 'March 5, 2020');
+}, { views: ['390-light', '1440-light', '1440-dark'] });
+fault('f-end', 'typical', table(['value'], 'range'), 'With the keys: Down at the end of 10 to 20 January 2020', 'the focus stands on 20 January', R('value={[on10(), new Date(2020, 0, 20)]}'), async (c) => {
+  await input(c.section, 0, 1).focus();
+  await key(c, 'ArrowDown');
+  same(await focusedDay(c.scope), 'January 20, 2020');
+}, { views: PC });
+
+fault('f-width', 'middle', table(['format', 'showTime']), 'Fields as wide as their content: with a time, with 12 hours, a long date, a range with a time', 'every text is whole', ['  <DatePicker aria-label="F" style="width: auto" value={on10(10, 35)} showTime />', '  <DatePicker aria-label="F" style="width: auto" value={on10(22, 35)} showTime={{ use12Hours: true }} />', '  <DatePicker aria-label="F" style="width: auto" value={new Date(2020, 8, 23)} format="dddd, D MMMM YYYY" />', '  <DateRangePicker aria-label="F" style="width: auto" value={[on10(10, 35), on10(22, 35)]} showTime format="YYYY-MM-DD HH:mm" />'].map((one) => `  <div style="display: flex">${one.trim()}</div>`).join('\n'), async ({ section }) => {
+  same(await section.locator('.ads-picker').evaluateAll((all) => all.every((one) => one.clientWidth < one.parentElement.clientWidth)), true);
+  same(await cutTexts(section.locator('.ads-picker input')), []);
+}, { views: ['1100-light', '1440-dark'] });
+
+fault('f-weeks', 'typical', ['picker (api)', 'value (range)'], 'A range of weeks from 8 to 22 January 2020', 'two filled rows without a band, the seven days of 12 to 18 January shaded between them', R('picker="week" value={[new Date(2020, 0, 8), new Date(2020, 0, 22)]}'), async ({ section, scope }) => {
+  await open(section);
+  const band = (where) => panel(scope).first().locator(`${where} .ads-picker-cell-in-range`).evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  same(await panel(scope).locator('.ads-picker-row-selected').count(), 2);
+  same([await band('.ads-picker-row-selected'), await band('.ads-picker-row')], [[], ['12', '13', '14', '15', '16', '17', '18']]);
+});
+fault('f-preview', 'typical', table(['value'], 'range'), 'The range is 10 to 24 January 2020: the 8th is pressed as the start, the pointer stands on the 16th, then a press', '9 to 15 are shaded and nothing after; the press gives 8 to 16', `${R('bind:value={range}')}\n  <p data-out>{range ? range.map(written).join(' / ') : 'empty'}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await day(scope, 8).click();
+  await day(scope, 16).hover();
+  await pause(section);
+  same([await texts(panel(scope).locator('.ads-picker-cell-in-hover')), await texts(panel(scope).locator('.ads-picker-cell-in-range'))], [['9', '10', '11', '12', '13', '14', '15'], []]);
+  await day(scope, 16).click();
+  await pause(section, 350);
+  same(await said(section), '1/8/2020 00:00:00 / 1/16/2020 00:00:00');
+  await open(section);
+}, { views: ['1100-light', '1440-light', '1440-dark'], script: '  range = [on10(), new Date(2020, 0, 24)];\n' });
+
+fault('f-today', 'edge [forced-colors]', table(['value']), 'The days of the present month, also in forced colors', 'today alone has a frame', D(''), async ({ section, scope }) => {
+  await open(section);
+  const framed = await panel(scope).locator('.ads-picker-cell').evaluateAll((cells) => {
+    const ground = getComputedStyle(cells[0].closest('.ads-picker-popup')).backgroundColor;
+    return cells.filter((cell) => { const color = getComputedStyle(cell.querySelector('.ads-picker-cell-inner')).borderTopColor; return color !== 'rgba(0, 0, 0, 0)' && color !== ground; }).map((cell) => cell.getAttribute('aria-current'));
+  });
+  same(framed, ['date']);
+}, { forced: true });
+
+fault('f-typed-tag', 'middle', table(['multiple']), 'With several dates 2020-01-15 is typed and the 12th is pressed', 'both are tags, the application is told once', `${D('multiple pickerValue={on10()} bind:value={many} onchange={() => (sent += 1)}')}\n  <p data-out>{sent}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await input(section).fill('2020-01-15');
+  await pause(section, 200);
+  await day(scope, 12).click();
+  await pause(section, 300);
+  same([(await texts(tagsOf(section))).sort(), await said(section)], [['2020-01-12', '2020-01-15'], '1']);
+}, { script: '  let many = $state<Date[]>([]);\n' });
+
+fault('f-drawer', 'edge [zoom-200]', table(['showTime']), 'A date with a time in a drawer, in a window of 568 px in height', 'the whole panel is in the window and OK in sight; the last hour is reached by scrolling', `  <Drawer open title="Booking" size={300}><DatePicker aria-label="F" value={on10(9)} showTime /></Drawer>`, async ({ page, section, scope }) => {
+  await page.addStyleTag({ content: '.pl-preview .pl-stage { height: 568px !important; }' });
+  await scope.waitForFunction(() => innerHeight === 568);
+  await pause(section, 400);
+  await scope.locator('.ads-drawer-section .ads-picker input').click();
+  await pause(section, 400);
+  const p = await box(panel(scope));
+  must(p.y >= 0 && p.bottom <= 568, `the panel stands at ${Math.round(p.y)} to ${Math.round(p.bottom)} of 568`);
+  const ok = await box(button(scope, 'OK'));
+  must(ok.y >= p.y && ok.bottom <= p.bottom && ok.h > 0, `OK stands at ${Math.round(ok.y)} to ${Math.round(ok.bottom)}`);
+  await hour(scope, '23').scrollIntoViewIfNeeded();
+  const last = await box(hour(scope, '23'));
+  must(last.bottom <= ok.y + 1, `hour 23 ends at ${Math.round(last.bottom)}, under OK at ${Math.round(ok.y)}`);
+}, { script: "  import { Drawer } from 'svelte-ant-design';\n", views: ['320-light', '390-dark', '1440-dark'] });
+
+fault('f-limit', 'typical', table(['maxDate', 'pickerValue']), 'No value, the last day is 31 December 2008: open, then the month before', 'December 2008, "next" is off; then November 2008', D('maxDate={new Date(2008, 11, 31)}'), async ({ section, scope }) => {
+  await open(section);
+  same([await title(scope), await panel(scope).getByRole('button', { name: 'Next month' }).isDisabled()], ['Dec 2008', true]);
+  await panel(scope).getByRole('button', { name: 'Previous month' }).click();
+  await pause(section);
+  same(await title(scope), 'Nov 2008');
+}, { views: PRESSED });
+fault('f-month', 'middle', table(['disabledDate']), 'Nothing before 10 January 2020: the months of 2020, then of 2019', 'no month of 2020 is off, every month of 2019 is', D('pickerValue={on10()} disabledDate={(one) => one < on10()}'), async ({ section, scope }) => {
+  await open(section);
+  await panel(scope).locator('.ads-picker-title-month').click();
+  const off = () => panel(scope).locator('.ads-picker-cell[aria-disabled="true"]').count();
+  const seen = [await off()];
+  await panel(scope).locator('.ads-picker-header-super-prev').click();
+  await pause(section);
+  same([...seen, await off()], [0, 12]);
+});
+fault('f-same', 'typical', ['value (api)', 'onchange (api)'], 'The 10th, held with 9 o\'clock, is pressed again', 'no `onchange`, the application keeps 9 o\'clock', `${D('bind:value={date} onchange={() => (sent += 1)}')}\n  <p data-out>{sent} {written(date)}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await day(scope, 10).click();
+  await pause(section, 350);
+  same(await said(section), '0 1/10/2020 09:00:00');
+}, { views: PRESSED });
+fault('f-once', 'typical', table(['onpanelchange']), 'The months are opened and May is pressed', 'one call for the months, one for May with the days', `${D('value={on10()} onpanelchange={(one, mode) => calls.push(`${mode} ${one.getMonth() + 1}`)}')}\n  <p data-out>{calls.join(', ')}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await panel(scope).locator('.ads-picker-title-month').click();
+  await pause(section);
+  await day(scope, 'May').click();
+  await pause(section, 300);
+  same(await said(section), 'month 1, date 5');
+}, { script: '  let calls = $state<string[]>([]);\n' });
+fault('f-name', 'middle', table(['picker']), 'The names that the months give to voice control', 'each holds the text of its cell: "Jan 2020" for "Jan"', D('picker="month" value={on10()}'), async ({ section, scope }) => {
+  await open(section);
+  const cells = await days(scope).evaluateAll((all) => all.map((one) => [one.textContent.trim(), one.getAttribute('aria-label')]));
+  same([cells.length, cells[0], cells.filter(([text, name]) => name !== `${text} 2020`)], [12, ['Jan', 'Jan 2020'], []]);
+});
+fault('f-cursor', 'typical', table(['value']), 'On 10 January 2020 the next month is pressed, the focus goes to the first day of February, Enter', '1 February is chosen in the field and in the application', `${D('bind:value={date}')}\n  <p data-out>{written(date)}</p>`, async (c) => {
+  await open(c.section);
+  await panel(c.scope).getByRole('button', { name: 'Next month' }).click();
+  await pause(c.section);
+  await panel(c.scope).locator('.ads-picker-cell[tabindex="0"]').focus();
+  same(await focusedDay(c.scope), 'February 1, 2020');
+  await key(c, 'Enter');
+  await pause(c.section, 300);
+  same([await input(c.section).inputValue(), (await said(c.section)).split(' ')[0]], ['2020-02-01', '2/1/2020']);
+}, { views: PC });
+fault('f-typed-time', 'middle', table(['showTime', 'value']), '2020-03-05 14:30:00 is typed over 10 January, minute 45 is pressed, then the 12th and OK', 'the column marks 14; the typed day and hour are kept, then the typed time', `${D('showTime bind:value={date}')}\n  <p data-out>{written(date)}</p>`, async ({ section, scope }) => {
+  await open(section);
+  await input(section).fill('2020-03-05 14:30:00');
+  await pause(section, 200);
+  same(await column(scope, 'hour').locator('[aria-selected="true"]').innerText(), '14');
+  await column(scope, 'minute').getByRole('option', { name: '45', exact: true }).click();
+  await pause(section, 200);
+  same(await input(section).inputValue(), '2020-03-05 14:45:00');
+  await day(scope, 12).click();
+  await button(scope, 'OK').click();
+  await pause(section, 350);
+  same(await said(section), '3/12/2020 14:45:00');
+}, { views: PRESSED });
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));
