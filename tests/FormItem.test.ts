@@ -69,6 +69,15 @@ describe('ITEM-1: the structure', () => {
     expect(label).toContain('--ads-col-span-sm: 6');
   });
 
+  it('xs columns of one row keep the label beside the control on a narrow screen, xs columns of the whole row do not', async () => {
+    const { rerender } = render(FormPlainHarness, { props: { formProps: { labelCol: { xs: 8 }, wrapperCol: { xs: 16 } } } });
+    expect(item()).toHaveClass('ads-form-item-beside');
+    await rerender({ formProps: { labelCol: { xs: 24 }, wrapperCol: { xs: 24 } } });
+    expect(item()).not.toHaveClass('ads-form-item-beside');
+    await rerender({ formProps: { layout: 'vertical', labelCol: { xs: 8 }, wrapperCol: { xs: 16 } } });
+    expect(item()).not.toHaveClass('ads-form-item-beside');
+  });
+
   it('an item value of labelCol wins over the form value', () => {
     render(FormPlainHarness, { props: { formProps: { labelCol: { span: 6 } }, itemProps: { labelCol: { span: 3 } } } });
     expect(colFor(labelOf()).getAttribute('style')).toContain('--ads-col-span-sm: 3');
@@ -641,6 +650,19 @@ describe('ITEM-11 and ITEM-12', () => {
     unmount();
     render(FormHarness, { props: { formProps: { initialValues: { username: 'from form', remember: true } }, itemProps: { initialValue: 'from item' } } });
     expect(username()).toHaveValue('from form');
+  });
+
+  it('a name given as a new list with the same steps is the same field: its error and its value stay', async () => {
+    const form = createForm();
+    const formProps = { form, initialValues: { user: { name: '' }, remember: true } };
+    const itemProps = { name: ['user', 'name'], preserve: false };
+    const { rerender } = render(FormHarness, { props: { form, formProps, itemProps } });
+    await form.validateFields().catch(() => {});
+    expect(await screen.findByText('Please input your username')).toBeInTheDocument();
+    await rerender({ itemProps: { ...itemProps, name: ['user', 'name'] } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Please input your username')).toBeInTheDocument();
+    expect(form.getFieldsValue()).toEqual({ user: { name: '' }, remember: true });
   });
 });
 

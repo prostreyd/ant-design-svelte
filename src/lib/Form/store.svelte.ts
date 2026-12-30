@@ -71,7 +71,7 @@ interface Validation {
 }
 
 const FOCUSABLE =
-  'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+  'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])';
 
 const asList = <T>(value: T | readonly T[] | undefined): T[] =>
   value === undefined ? [] : Array.isArray(value) ? [...(value as readonly T[])] : [value as T];
@@ -102,14 +102,23 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
   #itemInitials = new Map<string, { path: FormNamePathPart[]; value: unknown }>();
   #hooks: FormHooks = {};
-  /** The id of the latest validation of each field: a result of an older one is dropped. */
+  /**
+   * The id of the latest validation of each field: a result of an older one is dropped. `checking`: it raised the `validating`
+   * flag and has not finished.
+   */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
-  #runs = new Map<string, number>();
+  #runs = new Map<string, { id: number; checking: boolean }>();
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
   #timers = new Map<symbol, ReturnType<typeof setTimeout>>();
   /** Fields whose `change` validation waits for the end of an IME composition. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
   #pending = new Set<symbol>();
+  /**
+   * The names whose items left with `preserve` off, until the end of the turn. The rows of a list that move leave their names
+   * and take new ones in one turn, and while an effect is torn down Svelte reads the values from before the change, so only
+   * then it is known which names nobody took and what stands there.
+   */
+  #left: { key: string; path: FormNamePathPart[]; model: Record<string, unknown> | undefined }[] = [];
   #validateRun = 0;
 
   // ---- the owner (Form) and the items ---------------------------------------------------------------------------
@@ -120,11 +129,11 @@ export class FormStore<Values extends object = Record<string, unknown>> {
    * `initialValues` only fill what it lacks, and the model as it is now is what `resetFields()` returns to.
    */
   init(initialValues?: Record<string, unknown>, model?: Record<string, unknown>): void {
-    const preset = $state.snapshot(this.#values) as Record<string, unknown>;
+    const preset = clone(this.#values);
     if (model) {
       fillMissing(model, preset);
       fillMissing(model, initialValues ?? {});
-      this.#initial = clone($state.snapshot(model) as Record<string, unknown>);
+      this.#initial = clone(model);
       this.#values = {};
       this.#model = model;
       this.#settle();
@@ -144,7 +153,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   attachModel(model: Record<string, unknown> | undefined): void {
     const current = untrack(() => this.#model);
     if (current === model) return;
-    if (!model && current) this.#values = clone($state.snapshot(current) as Record<string, unknown>);
+    if (!model && current) this.#values = clone(current);
     this.#model = model;
     this.#settle();
   }
@@ -170,20 +179,16 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     return () => {
       this.#entries.delete(entry.id);
       this.#bump();
-      const timer = this.#timers.get(entry.id);
-      if (timer !== undefined) clearTimeout(timer);
-      this.#timers.delete(entry.id);
-      this.#pending.delete(entry.id);
+      this.#stopWaiting(entry);
       const path = entry.path();
       const key = pathKey(path);
-      const stays = [...this.#entries.values()].some((other) => pathKey(other.path()) === key);
-      if (!stays) {
-        this.#runs.set(key, (this.#runs.get(key) ?? 0) + 1);
-        this.#meta.delete(key);
-        this.#seen.delete(key);
-        if (!entry.preserve()) deleteIn(this.#current(), path);
-        this.#settle(path);
-      }
+      if (this.#has(key)) return;
+      this.#cancel(key);
+      this.#meta.delete(key);
+      this.#seen.delete(key);
+      if (entry.preserve()) return;
+      if (this.#left.length === 0) queueMicrotask(() => this.#sweep());
+      this.#left = [...this.#left.filter((left) => left.key !== key), { key, path, model: untrack(() => this.#model) }];
     };
   }
 
@@ -223,7 +228,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     const isList = Array.isArray(names);
     const filter = options?.filter ?? (names && names !== true && !isList ? (names as GetFieldsOptions).filter : undefined);
     const data = this.#data();
-    if (names === true) return clone($state.snapshot(data)) as Values;
+    if (names === true) return clone(data) as Values;
     const paths = isList ? (names as readonly FormNamePath[]).map(toPath) : this.#registeredPaths();
     const result: Record<string, unknown> = {};
     for (const path of paths) {
@@ -231,7 +236,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
         const meta = this.fieldMeta(path);
         if (!filter({ touched: meta.touched, validating: meta.validating })) continue;
       }
-      setIn(result, path, clone($state.snapshot(getIn(data, path))));
+      setIn(result, path, clone(getIn(data, path)));
     }
     return result as Values;
   }
@@ -272,28 +277,21 @@ export class FormStore<Values extends object = Record<string, unknown>> {
 
   // ---- writing --------------------------------------------------------------------------------------------------
 
-  /** Sets a value and clears the messages of the field. It is not a user change: no callback, no validation. */
+  /** Sets a value and clears the messages of the fields it reaches. It is not a user change: no callback, no validation. */
   setFieldValue<K extends keyof Values>(name: K, value: Values[K]): void;
   setFieldValue(name: readonly FormNamePathPart[], value: unknown): void;
   setFieldValue(name: FormNamePath, value: unknown): void {
     const path = toPath(name);
     setIn(this.#data(), path, value);
     this.#settle(path);
-    this.#clear(path);
+    this.#clearReached([path]);
   }
 
   /** Merges values into the store and clears the messages of the fields they reach. No callback, no validation. */
   setFieldsValue(values: FormDeepPartial<Values>): void {
     mergeDeep(this.#data(), values as Record<string, unknown>);
     this.#settle();
-    const leaves = leafPaths(values);
-    const reached: Record<string, true> = {};
-    for (const entry of this.#entries.values()) {
-      const path = entry.path();
-      if (leaves.some((leaf) => isPrefix(leaf, path) || isPrefix(path, leaf))) reached[pathKey(path)] = true;
-    }
-    for (const leaf of leaves) reached[pathKey(leaf)] = true;
-    for (const key of Object.keys(reached)) this.#clearKey(key);
+    this.#clearReached(leafPaths(values));
   }
 
   /** Sets the state of fields: any of the value, `touched`, `validating`, `errors`, `warnings`. */
@@ -310,36 +308,44 @@ export class FormStore<Values extends object = Record<string, unknown>> {
       if (field.errors !== undefined) patch.errors = [...field.errors];
       if (field.warnings !== undefined) patch.warnings = [...field.warnings];
       if (field.errors !== undefined || field.warnings !== undefined) patch.validated = true;
-      if (Object.keys(patch).length > 0) {
-        this.#runs.set(key, (this.#runs.get(key) ?? 0) + 1);
-        this.#patch(key, patch);
-      }
+      // The state of a check given from code ends the check of the store; a `touched` flag alone leaves it running.
+      if (patch.validated || patch.validating !== undefined) {
+        this.#stopWaitingFor(key);
+        this.#patch(key, { ...this.#cancel(key), ...patch });
+      } else if (patch.touched !== undefined) this.#patch(key, patch);
     }
   }
 
   /** Back to the initial values (all fields, or the listed ones), with no touched flags and no messages. */
   resetFields(names?: readonly FormNamePath[]): void {
     if (!names) {
-      const base = clone(this.#initial);
-      for (const { path, value } of this.#itemInitials.values()) {
-        if (getIn(base, path) === undefined && value !== undefined) setIn(base, path, clone(value));
-      }
-      this.#replaceData(base);
+      this.#replaceData(this.#startValues());
       this.#settle();
       for (const key of [...this.#meta.keys()]) this.#clearKey(key, true);
       for (const entry of this.#entries.values()) this.#clearKey(pathKey(entry.path()), true);
       return;
     }
     const data = this.#data();
+    const base = this.#startValues();
     for (const name of names) {
       const path = toPath(name);
-      const key = pathKey(path);
-      const initial = getIn(this.#initial, path) ?? this.#itemInitials.get(key)?.value;
+      const initial = getIn(base, path);
       if (initial === undefined) deleteIn(data, path);
       else setIn(data, path, clone(initial));
       this.#settle(path);
-      this.#clearKey(key, true);
+      this.#clearKey(pathKey(path), true);
+      // A reset of `user` is a reset of `user.name` too.
+      for (const inner of this.#registeredPaths()) if (isPrefix(path, inner)) this.#clearKey(pathKey(inner), true);
     }
+  }
+
+  /** What the fields start with: the values of the form, and the `initialValue` of the items where it has none. */
+  #startValues(): Record<string, unknown> {
+    const base = clone(this.#initial);
+    for (const { path, value } of this.#itemInitials.values()) {
+      if (getIn(base, path) === undefined && value !== undefined) setIn(base, path, clone(value));
+    }
+    return base;
   }
 
   // ---- validation -----------------------------------------------------------------------------------------------
@@ -427,8 +433,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     const model = this.#model;
     if (!model) return;
     const path = entry.path();
-    // The deep snapshot reads every part of the value, so the effect runs again when any part of it changes.
-    const current = $state.snapshot(getIn(model, path));
+    // The deep copy reads every part of the value, so the effect runs again when any part of it changes.
+    const current = clone(getIn(model, path));
     untrack(() => {
       if (isEqual(this.#seen.get(pathKey(path)), current)) return;
       this.#remember(path);
@@ -440,11 +446,10 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   #changed(entry: FieldEntry, value: unknown): void {
     const path = entry.path();
     const key = pathKey(path);
-    this.#runs.set(key, (this.#runs.get(key) ?? 0) + 1);
-    this.#patch(key, { touched: true });
+    this.#patch(key, { ...this.#cancel(key), touched: true });
     if (this.#hooks.onvalueschange) {
       const changed: Record<string, unknown> = {};
-      setIn(changed, path, clone($state.snapshot(value)));
+      setIn(changed, path, clone(value));
       this.#hooks.onvalueschange(changed, this.#collect());
     }
     this.#emit([path]);
@@ -468,6 +473,21 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   }
 
   // ---- inside ---------------------------------------------------------------------------------------------------
+
+  /** Takes the values of the items that left out of the data, unless another item has the name by now. */
+  #sweep(): void {
+    const left = this.#left;
+    this.#left = [];
+    for (const { key, path, model } of left) {
+      if (this.#has(key)) continue;
+      deleteIn(model ?? this.#values, path);
+      this.#settle(path);
+    }
+  }
+
+  #has(key: string): boolean {
+    return [...this.#entries.values()].some((entry) => pathKey(entry.path()) === key);
+  }
 
   /** Tells the readers of `getFieldsValue()` that the set of fields changed. It reads nothing, so an effect may call it. */
   #bump(): void {
@@ -502,16 +522,18 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   #remember(path: readonly FormNamePathPart[]): void {
     this.#seen.set(
       pathKey(path),
-      untrack(() => $state.snapshot(getIn(this.#model ?? this.#values, path)))
+      untrack(() => clone(getIn(this.#model ?? this.#values, path)))
     );
   }
 
-  /** After a write by the store: remember the values of the fields it may have touched (all, or those around `path`). */
+  /**
+   * After a write by the store: remember the values of the fields it may have touched (all, or those around `path`). A name
+   * whose item has just left keeps what is written to it.
+   */
   #settle(path?: readonly FormNamePathPart[]): void {
-    for (const entry of this.#entries.values()) {
-      const mine = entry.path();
-      if (!path || isPrefix(path, mine) || isPrefix(mine, path)) this.#remember(mine);
-    }
+    const near = (mine: readonly FormNamePathPart[]) => !path || isPrefix(path, mine) || isPrefix(mine, path);
+    for (const entry of this.#entries.values()) if (near(entry.path())) this.#remember(entry.path());
+    this.#left = this.#left.filter((left) => !near(left.path));
   }
 
   #registeredPaths(): FormNamePathPart[][] {
@@ -531,13 +553,38 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     this.#meta.set(key, { ...(this.#meta.get(key) ?? EMPTY), ...patch });
   }
 
-  #clear(path: readonly FormNamePathPart[]): void {
-    this.#clearKey(pathKey(path));
+  /** Drops the messages of the fields a write reaches: those named, those inside them and those around them. */
+  #clearReached(paths: readonly FormNamePathPart[][]): void {
+    const reached: Record<string, true> = {};
+    for (const path of paths) reached[pathKey(path)] = true;
+    for (const mine of this.#registeredPaths()) {
+      if (paths.some((path) => isPrefix(path, mine) || isPrefix(mine, path))) reached[pathKey(mine)] = true;
+    }
+    for (const key of Object.keys(reached)) this.#clearKey(key);
   }
 
-  /** Drops the messages of a field and cancels what is running for it; `all` drops the touched flag too. */
+  /** The running check of a field comes too late: its result is dropped. Gives what to write to end its `validating` flag. */
+  #cancel(key: string): Partial<FieldMeta> {
+    const last = this.#runs.get(key) ?? { id: 0, checking: false };
+    this.#runs.set(key, { id: last.id + 1, checking: false });
+    return last.checking ? { validating: false } : {};
+  }
+
+  /** Drops the check of an item that has not started: it waits for the debounce or for the end of an IME composition. */
+  #stopWaiting(entry: FieldEntry): void {
+    clearTimeout(this.#timers.get(entry.id));
+    this.#timers.delete(entry.id);
+    this.#pending.delete(entry.id);
+  }
+
+  #stopWaitingFor(key: string): void {
+    for (const entry of this.#entries.values()) if (pathKey(entry.path()) === key) this.#stopWaiting(entry);
+  }
+
+  /** Drops the messages of a field and cancels what is running or waiting for it; `all` drops the touched flag too. */
   #clearKey(key: string, all = false): void {
-    this.#runs.set(key, (this.#runs.get(key) ?? 0) + 1);
+    this.#cancel(key);
+    this.#stopWaitingFor(key);
     const current = this.#meta.get(key);
     if (!current) return;
     if (all) this.#meta.delete(key);
@@ -548,7 +595,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     const meta = this.fieldMeta(path);
     return {
       name: path,
-      value: clone($state.snapshot(getIn(this.#current(), path))),
+      value: clone(getIn(this.#current(), path)),
       touched: meta.touched,
       validating: meta.validating,
       errors: [...meta.errors],
@@ -612,27 +659,30 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     const key = pathKey(path);
     const rules = this.#rulesFor(entry, trigger);
     if (rules.length === 0 && trigger !== null) return null;
-    const run = (this.#runs.get(key) ?? 0) + 1;
-    this.#runs.set(key, run);
+    // A silent run has no number, so it is never the latest one.
+    let run = 0;
     if (!silent) {
+      this.#cancel(key);
+      run = this.#runs.get(key)!.id;
+      this.#runs.set(key, { id: run, checking: true });
       this.#patch(key, { validating: true });
       this.#emit([path]);
     }
     let result: Validation;
     try {
       result = await runRules({
-        value: $state.snapshot(getIn(this.#current(), path)),
+        value: clone(getIn(this.#current(), path)),
         rules,
         first: entry.validateFirst(),
         messages: mergeMessages(this.#hooks.messages?.()),
         variables: entry.variables()
       });
     } catch (error) {
-      if (!silent && this.#runs.get(key) === run) this.#patch(key, { validating: false });
+      if (this.#runs.get(key)?.id === run) this.#patch(key, this.#cancel(key));
       throw error;
     }
-    if (!silent && this.#runs.get(key) === run) {
-      this.#patch(key, { validating: false, validated: true, errors: result.errors, warnings: result.warnings });
+    if (this.#runs.get(key)?.id === run) {
+      this.#patch(key, { ...this.#cancel(key), validated: true, errors: result.errors, warnings: result.warnings });
       this.#emit([path]);
     }
     return result;

@@ -164,6 +164,20 @@ describe('MODEL-2: a direct change of a registered field is a user change (Q5 A)
     await settle();
     expect(form.getFieldError('username')).toEqual(['short']);
   });
+
+  it('a value of a class, a Map or a Set is a change only when it is replaced', () => {
+    const values = { username: new Map([['a', 1]]), confirm: new Set([1]), extra: new URL('https://a.b/') };
+    const model = reactive({ ...profile(), ...values } as unknown as Profile);
+    const { form, onvalueschange } = wired(model, { username: {}, confirm: {}, extra: {} });
+    flushSync();
+    expect(onvalueschange).not.toHaveBeenCalled();
+    expect(form.isFieldsTouched()).toBe(false);
+    const next = new Map([['a', 1]]);
+    model.username = next as unknown as string;
+    flushSync();
+    expect(onvalueschange).toHaveBeenCalledTimes(1);
+    expect(onvalueschange.mock.calls[0][0].username).toBe(next);
+  });
 });
 
 describe('MODEL-3: the setter of a field reports once', () => {
@@ -357,7 +371,7 @@ describe('MODEL-8: a replaced model is attached again', () => {
 });
 
 describe('MODEL-9: preserve', () => {
-  it('an item that leaves with preserve false deletes its key from the model, with preserve true it keeps it', () => {
+  it('an item that leaves with preserve false deletes its key from the model, with preserve true it keeps it', async () => {
     const model = reactive(profile());
     const form = createForm<Profile>();
     form.init(undefined, model as unknown as Record<string, unknown>);
@@ -368,6 +382,7 @@ describe('MODEL-9: preserve', () => {
     const leaveKept = form.register(kept.item);
     leaveDropped();
     leaveKept();
+    await Promise.resolve();
     expect('extra' in model).toBe(false);
     expect(model.confirm).toBe('');
   });

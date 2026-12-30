@@ -8,12 +8,14 @@ import { createForm } from '../src/lib/Form/store.svelte.js';
 import type { FormInstance } from '../src/lib/Form/types.js';
 import FormBindHarness from './fixtures/FormBindHarness.svelte';
 import FormHarness from './fixtures/FormHarness.svelte';
+import FormListHarness from './fixtures/FormListHarness.svelte';
 import FormNativeHarness from './fixtures/FormNativeHarness.svelte';
 import FormPassHarness from './fixtures/FormPassHarness.svelte';
 import FormPlainHarness from './fixtures/FormPlainHarness.svelte';
 import FormProbeHarness from './fixtures/FormProbeHarness.svelte';
 import FormSwapHarness from './fixtures/FormSwapHarness.svelte';
 import FormProbe from './fixtures/FormProbe.svelte';
+import { reactive } from './helpers/model.svelte.js';
 
 const scrollIntoView = vi.fn();
 
@@ -387,6 +389,60 @@ describe('FORM-11: disabled, size and variant reach the control through field', 
     const { rerender } = render(FormPassHarness, { props: { formProps: { disabled: false } } });
     await rerender({ formProps: { disabled: true } });
     expect(screen.getByRole('textbox', { name: 'A' })).toBeDisabled();
+  });
+});
+
+describe('STORE-10 in the DOM: a list whose rows drop their values', () => {
+  const shown = () => (screen.getAllByRole('textbox') as HTMLInputElement[]).map((input) => input.value);
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const moves: [string, string[], string[]][] = [
+    ['the first row is removed', ['b', 'c'], ['Bob', 'Cid']],
+    ['the middle row is removed', ['a', 'c'], ['Ann', 'Cid']],
+    ['the last row is removed', ['a', 'b'], ['Ann', 'Bob']],
+    ['two rows change places', ['b', 'a', 'c'], ['Bob', 'Ann', 'Cid']],
+    ['a row is added in front', ['d', 'a', 'b', 'c'], ['Dan', 'Ann', 'Bob', 'Cid']],
+    ['the first row is replaced', ['d', 'b', 'c'], ['Dan', 'Bob', 'Cid']]
+  ];
+
+  describe.each([{}, { initialValue: 'new' }])('item props %j', (itemProps) => {
+    it.each(moves)('%s: every other row keeps its value', async (_, ids, names) => {
+      const user = userEvent.setup();
+      const form = createForm();
+      const onfinish = vi.fn();
+      const { rerender } = render(FormListHarness, { props: { form, ids: ['a', 'b', 'c'], itemProps, onfinish } });
+      form.setFieldValue('users', names);
+      await rerender({ ids });
+      await settled();
+      expect(shown()).toEqual(names);
+      await user.click(submit());
+      await waitFor(() => expect(onfinish).toHaveBeenCalledWith({ users: names }));
+    });
+  });
+
+  it('rows of a model: a spliced row takes only its own value', async () => {
+    const user = userEvent.setup();
+    const onfinish = vi.fn();
+    const model = reactive({ users: [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Cid' }] });
+    render(FormListHarness, { props: { form: createForm(), model, onfinish } });
+    model.users.splice(0, 1);
+    await settled();
+    expect(shown()).toEqual(['Bob', 'Cid']);
+    expect(model.users).toEqual([{ id: 'b', name: 'Bob' }, { id: 'c', name: 'Cid' }]);
+    await user.click(submit());
+    await waitFor(() => expect(onfinish).toHaveBeenCalledWith({ users: [{ name: 'Bob' }, { name: 'Cid' }] }));
+  });
+
+  it('rows of a model that is a list of texts, changed in place', async () => {
+    const model = reactive({ users: ['Ann', 'Bob', 'Cid'] });
+    render(FormListHarness, { props: { form: createForm(), model } });
+    model.users.splice(0, 1);
+    await settled();
+    expect(shown()).toEqual(['Bob', 'Cid']);
+    expect(model.users).toEqual(['Bob', 'Cid']);
+    model.users.reverse();
+    await settled();
+    expect(shown()).toEqual(['Cid', 'Bob']);
+    expect(model.users).toEqual(['Cid', 'Bob']);
   });
 });
 

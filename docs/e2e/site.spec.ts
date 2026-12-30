@@ -5584,6 +5584,34 @@ test.describe('Form page', () => {
     expect(await pastTheStage(page)).toEqual([]);
   });
 
+  test('binding: the function binding keeps every character that is typed, in the middle of the text too', async ({ page }) => {
+    const binding = liveOf(page, 'Binding other controls');
+    const input = binding.getByRole('textbox', { name: 'Function binding' });
+    await input.fill('');
+    await input.pressSequentially('dark 1.5');
+    await expect(input).toHaveValue('dark 1.5');
+    for (let step = 0; step < 4; step++) await input.press('ArrowLeft');
+    await input.pressSequentially(' red');
+    await expect(input).toHaveValue('dark red 1.5');
+    await binding.getByText('I agree').click();
+    await binding.getByRole('button', { name: 'Submit' }).click();
+    await expect(binding.getByRole('status')).toContainText('"tags":["dark","red","1.5"]');
+  });
+
+  for (const [lang, path] of [['en', ''], ['ru', 'ru/'], ['zh', 'zh/']]) {
+    test(`the tables of the props and of the methods fit the page of 1440 px (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, `${path}components/form/`);
+      const wide = await page.locator('table').evaluateAll((tables) =>
+        tables.flatMap((table) => {
+          const past = table.getBoundingClientRect().right - table.parentElement!.getBoundingClientRect().right;
+          return past > 1 ? [`${table.closest('[id]')?.id}: ${Math.round(past)} px`] : [];
+        })
+      );
+      expect(wide).toEqual([]);
+    });
+  }
+
   test('every example is the real component and shows its own source', async ({ page }) => {
     test.slow();
     const examples = page.locator('section.demo');

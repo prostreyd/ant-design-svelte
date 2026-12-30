@@ -18,6 +18,8 @@ async function box(locator: Locator) {
 
 const item = (page: Page, name: string) => page.getByTestId(`item-${name}`);
 
+const xsItem = (page: Page, name: string) => page.getByTestId(`xs-item-${name}`);
+
 /** The box of an input (its border), not the native element inside it, which sits inside the padding. */
 const field = (page: Page, testId: string) => page.getByTestId(testId).locator('xpath=ancestor::*[contains(@class,"ads-input")][1]');
 
@@ -106,6 +108,24 @@ test.describe('layout', () => {
     expect(label.x + label.width).toBeLessThanOrEqual(input.x + 1);
   });
 
+  test('ITEM-1: xs columns that share the row keep the label on the line and at the edge of its control', async ({ page }) => {
+    for (const width of [320, 390, 575, 576]) {
+      await page.setViewportSize({ width, height: 800 });
+      const label = await box(xsItem(page, 'beside').locator('label'));
+      const input = await box(field(page, 'xs-input-beside'));
+      expect(Math.abs(label.y + label.height / 2 - (input.y + input.height / 2)), `the line at ${width} px`).toBeLessThanOrEqual(2);
+      expect(Math.abs(input.x - (label.x + label.width)), `the gap at ${width} px`).toBeLessThanOrEqual(9);
+    }
+  });
+
+  test('ITEM-1: xs columns of the whole row put the label above, at the start of its control', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    const label = await box(xsItem(page, 'above').locator('label'));
+    const input = await box(field(page, 'xs-input-above'));
+    expect(label.y + label.height).toBeLessThanOrEqual(input.y + 1);
+    expect(Math.abs(label.x - input.x)).toBeLessThanOrEqual(1);
+  });
+
   test('on a narrow screen the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -175,6 +195,13 @@ test.describe('a failed submit', () => {
     expect(rect.y + rect.height).toBeLessThanOrEqual(700);
     await expect(page.getByTestId('tall-item-38').locator('.ads-form-item-help-item')).toHaveText('Field 38 is required');
   });
+});
+
+test('STORE-9: scrollToField focuses a text editor written with an empty or a plain-text contenteditable', async ({ page }) => {
+  await page.getByTestId('to-note').click();
+  await expect(page.getByTestId('editable-note')).toBeFocused();
+  await page.getByTestId('to-plain').click();
+  await expect(page.getByTestId('editable-plain')).toBeFocused();
 });
 
 test.describe('the status icons', () => {

@@ -11,6 +11,15 @@ import type { DateRange } from './types.js';
 /** The start (0) or the end (1) of a range. */
 export type End = 0 | 1;
 
+/**
+ * The id that the owner gave to the input of an end. The `attrs` of a `FormItem` hold one id as a text: it goes to the start, so
+ * the label of the item leads there.
+ */
+export function givenId(id: unknown, end: 'start' | 'end'): string | undefined {
+  if (typeof id === 'string') return end === 'start' ? id : undefined;
+  return (id as Partial<Record<'start' | 'end', string>> | null | undefined)?.[end];
+}
+
 export const EMPTY_RANGE: DateRange = [null, null];
 
 export interface RangePickerOptions {

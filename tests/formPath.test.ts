@@ -73,9 +73,11 @@ describe('STORE-2: name paths', () => {
     const target: Record<string, unknown> = { a: { b: 1, c: 2 }, list: ['x', 'y'] };
     deleteIn(target, ['a', 'b']);
     deleteIn(target, ['list', 0]);
+    deleteIn(target, ['list', 2]);
     deleteIn(target, ['nothing', 'here']);
     deleteIn(target, []);
     expect(target.a).toEqual({ c: 2 });
+    // An element past the end is not there to be emptied: writing it would make the list longer.
     expect(target.list).toEqual([undefined, 'y']);
   });
 
@@ -123,6 +125,37 @@ describe('STORE-2: name paths', () => {
       ['f'],
       ['g']
     ]);
+  });
+
+  it('a `__proto__` step or key changes no other object', () => {
+    const hostile = JSON.parse('{"__proto__":{"hacked":"yes"},"a":{"__proto__":{"hacked":"yes"}},"b":1}');
+    const written: Record<string, unknown> = { a: {} };
+    setIn(written, ['__proto__', 'hacked'], 'yes');
+    setIn(written, ['a', '__proto__', 'hacked'], 'yes');
+    setIn(written, ['__proto__'], { hacked: 'yes' });
+    const merged: Record<string, unknown> = { a: {} };
+    mergeDeep(merged, hostile);
+    const filled: Record<string, unknown> = { a: {} };
+    fillMissing(filled, hostile);
+    const copy = clone(hostile);
+    deleteIn(written, ['__proto__', 'toString']);
+
+    expect(({} as Record<string, unknown>).hacked).toBeUndefined();
+    expect(typeof {}.toString).toBe('function');
+    for (const result of [written, merged, filled, copy]) {
+      expect((result as Record<string, unknown>).hacked).toBeUndefined();
+      expect((result.a as Record<string, unknown>).hacked).toBeUndefined();
+    }
+    expect([written, merged, filled, copy]).toEqual([{ a: {} }, { a: {}, b: 1 }, { a: {}, b: 1 }, { a: {}, b: 1 }]);
+    expect(getIn(written, ['__proto__'])).toBeUndefined();
+  });
+
+  it('clone copies a value that refers to itself', () => {
+    const node: Record<string, unknown> = { title: 'root', children: [] };
+    (node.children as unknown[]).push({ title: 'leaf', parent: node });
+    const copy = clone(node);
+    expect(copy).not.toBe(node);
+    expect((copy.children as { parent: unknown }[])[0].parent).toBe(copy);
   });
 });
 

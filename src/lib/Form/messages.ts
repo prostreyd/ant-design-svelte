@@ -1,4 +1,5 @@
 import type { FormValidateMessages } from './types.js';
+import { isUnsafeKey } from './path.js';
 import { defaultValidateMessages as englishValidateMessages } from '../internal/config/validateMessages.js';
 
 /** The generated messages, English (`internal/config/validateMessages.ts`); checked against the shape of the form here. */
@@ -15,7 +16,7 @@ export function mergeMessages(...layers: ReadonlyArray<FormValidateMessages | un
   const result: Record<string, unknown> = {};
   const lay = (target: Record<string, unknown>, source: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(source)) {
-      if (value === undefined || value === '') continue;
+      if (value === undefined || value === '' || isUnsafeKey(key)) continue;
       if (isRecord(value)) {
         const inner = isRecord(target[key]) ? (target[key] as Record<string, unknown>) : {};
         target[key] = inner;

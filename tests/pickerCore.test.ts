@@ -2,7 +2,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import dayjs from 'dayjs';
-import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { DatePicker, DateRangePicker, TimePicker, TimeRangePicker } from '../src/lib/index';
 import {
   addDate,
   addTime,
@@ -321,5 +324,43 @@ describe('panels', () => {
     expect(outsideLimits('date', view, undefined, date('2026-05-01'))).toBe(false);
     expect(outsideLimits('date', view, undefined, date('2026-04-30'))).toBe(true);
     expect(outsideLimits('date', view, undefined, undefined)).toBe(false);
+  });
+});
+
+describe('a native reset of the form around a picker', () => {
+  const morning = new Date(2026, 4, 6, 7, 8, 9);
+  const evening = new Date(2026, 4, 9, 19, 8, 9);
+  const pickers = [
+    ['DatePicker', DatePicker, { value: morning }, ['2026-05-06']],
+    ['DateRangePicker', DateRangePicker, { value: [morning, evening] }, ['2026-05-06', '2026-05-09']],
+    ['TimePicker', TimePicker, { value: morning }, ['07:08:09']],
+    ['TimeRangePicker', TimeRangePicker, { value: [morning, evening] }, ['07:08:09', '19:08:09']]
+  ] as const;
+  const texts = () => (screen.getAllByRole('combobox') as HTMLInputElement[]).map((input) => input.value);
+
+  it.each(pickers)('%s keeps showing the value it holds, and shows a value that `onreset` gives', async (_, component, props, shown) => {
+    vi.useFakeTimers();
+    try {
+      const form = document.createElement('form');
+      document.body.append(form);
+      const view = render(component as typeof DatePicker, { target: form, props: { 'aria-label': 'When', ...props } as never });
+      await tick();
+      expect(texts()).toEqual(shown);
+      form.reset();
+      await vi.runAllTimersAsync();
+      expect(texts()).toEqual(shown);
+
+      form.addEventListener('reset', () => void view.rerender({ value: null } as never), { once: true });
+      form.reset();
+      await vi.runAllTimersAsync();
+      expect(texts()).toEqual(shown.map(() => ''));
+
+      form.reset();
+      view.unmount();
+      await expect(vi.runAllTimersAsync()).resolves.not.toThrow();
+      form.remove();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

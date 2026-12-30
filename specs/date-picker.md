@@ -119,7 +119,7 @@ The props of `DatePicker` without `multiple`, `tagRender`, `maxTagCount`, `maxTa
 | `allowEmpty` | `[boolean, boolean]` | `[false, false]` | An end that may stay empty. |
 | `separator` | `string \| Snippet` | an arrow | Between the inputs. |
 | `order` | `boolean` | `true` | The start is not after the end (R3). |
-| `id` | `{ start?: string; end?: string }` | generated | The ids of the inputs. |
+| `id` | `{ start?: string; end?: string }` | generated | The ids of the inputs. A text, which the `attrs` of a `FormItem` hold, goes to the start. |
 | `autofocus` | `boolean` | `false` | The start input takes the focus. |
 | `presets` | `{ label, value: [Date, Date] \| () => [Date, Date] }[]` | `[]` | Quick choices (R6). |
 | `disabledTime` | `(date: Date \| null, range: 'start' \| 'end') => DisabledTimes` | — | |
@@ -152,7 +152,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden, so the field does not change size. Below 400 px a range field has one place for it and for the suffix icon
   ([narrow-screens.md](narrow-screens.md), N6).
-- **F6.** A change of `value` from outside is shown at once; it calls nothing. What was chosen on the old value and not confirmed is
+- **F6.** A change of `value` from outside is shown at once; it calls nothing. A native reset of the form around the field leaves the text
+  of the value it holds. What was chosen on the old value and not confirmed is
   dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.

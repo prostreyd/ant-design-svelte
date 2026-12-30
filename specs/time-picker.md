@@ -105,7 +105,7 @@ The props of `TimePicker`, with:
 | `allowEmpty` | `[boolean, boolean]` | `[false, false]` | An end that may stay empty. |
 | `separator` | `string \| Snippet` | an arrow | Between the inputs. |
 | `order` | `boolean` | `true` | The start is not after the end (R2). |
-| `id` | `{ start?: string; end?: string }` | generated | |
+| `id` | `{ start?: string; end?: string }` | generated | A text, which the `attrs` of a `FormItem` hold, goes to the start. |
 | `presets` | `{ label: string \| Snippet, value: [Date, Date] \| (() => [Date, Date]) }[]` | `[]` | Quick choices. |
 | `disabledTime` | `(date: Date \| null, range: 'start' \| 'end') => DisabledTimes` | — | |
 | `cellRender` | `Snippet<[cell: TimeCell]>` | — | The cell also names its `range`. |
@@ -134,7 +134,8 @@ The other attributes go to the root, which is a `group`, except those named in A
 - **F4.** Escape closes the panel and drops what was not taken; a press outside and the focus leaving close it.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden.
-- **F6.** A change of `value` from outside is shown at once; it calls nothing. What was chosen on the old value and not confirmed is
+- **F6.** A change of `value` from outside is shown at once; it calls nothing. A native reset of the form around the field leaves the text
+  of the value it holds. What was chosen on the old value and not confirmed is
   dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.

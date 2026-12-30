@@ -173,6 +173,32 @@ describe('STORE-3: initial values and reset', () => {
     expect(form.isFieldTouched('a')).toBe(false);
     expect(form.isFieldTouched('b')).toBe(true);
   });
+
+  it('resetFields(names) gives exactly what resetFields() gives', () => {
+    const start = () => {
+      const { form } = mounted({ empty: {}, 'user,name': {}, 'user,city': {} }, { empty: null, user: { name: 'Ann' } });
+      form.setItemInitial(['empty'], 'item');
+      form.setItemInitial(['user', 'city'], 'Oslo');
+      form.setFieldsValue({ empty: 'x', user: { name: 'Bob', city: 'Riga' } });
+      return form;
+    };
+    const all = start();
+    all.resetFields();
+    expect(all.getFieldsValue()).toEqual({ empty: null, user: { name: 'Ann', city: 'Oslo' } });
+    const byName = start();
+    byName.resetFields(['empty', 'user']);
+    expect(byName.getFieldsValue()).toEqual(all.getFieldsValue());
+  });
+
+  it('resetFields(names) clears the state of the fields inside a name', async () => {
+    const { form, items } = mounted({ 'user,name': { rules: [required] }, other: { rules: [required] } }, { user: { name: '' }, other: '' });
+    form.userChange(items['user,name'].item, '');
+    await failure(form);
+    form.resetFields(['user']);
+    expect(form.getFieldError(['user', 'name'])).toEqual([]);
+    expect(form.isFieldTouched(['user', 'name'])).toBe(false);
+    expect(form.getFieldError('other')).toEqual(['needed']);
+  });
 });
 
 describe('STORE-4: setting values from code', () => {
@@ -217,6 +243,48 @@ describe('STORE-4: setting values from code', () => {
     form.setFieldValue('a', 'z');
     await vi.advanceTimersByTimeAsync(100);
     expect(form.getFieldError('a')).toEqual([]);
+  });
+
+  it('setFieldValue clears the messages of every field it reaches, inside the name and around it', async () => {
+    const names = { user: { rules: [{ validator: () => 'x' in {} }] }, 'user,name': { rules: [required] }, 'user,address,city': { rules: [required] }, other: { rules: [required] } };
+    const { form } = mounted(names, { user: { name: '', address: { city: '' } }, other: '' });
+    await failure(form);
+    form.setFieldValue('user', { name: 'Ann', address: { city: 'Oslo' } });
+    expect(form.getFieldsError().map(({ errors }) => errors.length)).toEqual([0, 0, 0, 1]);
+    await failure(form);
+    expect(form.getFieldError('user')).toHaveLength(1);
+    form.setFieldValue(['user', 'name'], 'Bob');
+    expect(form.getFieldError('user')).toEqual([]);
+  });
+
+  it('a value of a class, a Map, a Set or a file goes in and out as the same object', async () => {
+    class Money {
+      constructor(public amount: number) {}
+      double() {
+        return this.amount * 2;
+      }
+      toJSON() {
+        return String(this.amount);
+      }
+    }
+    const values = { price: new Money(2), site: new URL('https://a.b/'), map: new Map([['a', 1]]), set: new Set([1]), file: new File(['x'], 'x.txt') };
+    const validator = vi.fn();
+    const onvalueschange = vi.fn();
+    const onfieldschange = vi.fn();
+    const { form, items } = mounted({ price: { rules: [{ validator }] }, site: {}, map: {}, set: {}, file: {} }, values);
+    form.bind({ onvalueschange, onfieldschange });
+    const finished = (await form.validateFields()) as typeof values;
+    for (const key of Object.keys(values) as (keyof typeof values)[]) expect(finished[key]).toBe(values[key]);
+    expect(finished.price.double()).toBe(4);
+    expect((form.getFieldsValue(true) as typeof values).price).toBe(values.price);
+    expect(validator.mock.calls[0][1]).toBe(values.price);
+    const next = new Money(3);
+    form.userChange(items.price.item, next);
+    expect(onvalueschange.mock.calls[0][0].price).toBe(next);
+    expect(onfieldschange.mock.lastCall![0][0].value).toBe(next);
+    // A second `init` (the same store in a new Form) keeps what is set.
+    form.init({});
+    expect(form.getFieldValue('price')).toBe(next);
   });
 });
 
@@ -302,6 +370,62 @@ describe('STORE-6: the flags and the messages of a field', () => {
     form.setFields([{ name: ['a'], errors: [] }]);
     expect(form.getFieldError('a')).toEqual([]);
     expect(form.getFieldValue('a')).toBe('v');
+  });
+
+  /** A field with a check that takes 50 ms, started and not finished. */
+  const checking = async (options: EntryOptions = {}) => {
+    vi.useFakeTimers();
+    const slow: FormRuleConfig = { validator: () => new Promise<void>((_, reject) => setTimeout(() => reject('Taken'), 50)) };
+    const { form, items } = mounted({ a: { rules: [slow], ...options } }, { a: 'x' });
+    form.validateFields().catch(() => {});
+    await settle();
+    expect(form.isFieldValidating('a')).toBe(true);
+    return { form, item: items.a.item };
+  };
+
+  it('typing during a check ends its validating flag when no new check starts', async () => {
+    const { form, item } = await checking({ triggers: ['blur'] });
+    const onfieldschange = vi.fn();
+    form.bind({ onfieldschange });
+    form.userChange(item, 'y');
+    expect(form.isFieldValidating('a')).toBe(false);
+    expect(onfieldschange.mock.lastCall![0][0].validating).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(form.getFieldError('a')).toEqual([]);
+    expect(form.isFieldValidating('a')).toBe(false);
+  });
+
+  it('validateOnly during a check leaves that check alone', async () => {
+    const { form } = await checking();
+    form.validateFields(['a'], { validateOnly: true }).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    expect(form.isFieldValidating('a')).toBe(false);
+    expect(form.getFieldError('a')).toEqual(['Taken']);
+  });
+
+  it('setFields during a check: touched lets it finish, messages of the application end it', async () => {
+    const first = await checking();
+    first.form.setFields([{ name: ['a'], touched: true }]);
+    expect(first.form.isFieldValidating('a')).toBe(true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(first.form.isFieldValidating('a')).toBe(false);
+    expect(first.form.getFieldError('a')).toEqual(['Taken']);
+
+    const second = await checking();
+    second.form.setFields([{ name: ['a'], errors: ['Mine'] }]);
+    expect(second.form.isFieldValidating('a')).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(second.form.getFieldError('a')).toEqual(['Mine']);
+  });
+
+  it('a validating flag that the application set stays until the application ends it', async () => {
+    const { form, item } = await checking({ triggers: ['blur'] });
+    form.setFields([{ name: ['a'], validating: true }]);
+    form.userChange(item, 'y');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(form.isFieldValidating('a')).toBe(true);
+    form.setFields([{ name: ['a'], validating: false }]);
+    expect(form.isFieldValidating('a')).toBe(false);
   });
 });
 
@@ -484,6 +608,49 @@ describe('VAL-5 and VAL-7: debounce and stale results', () => {
     expect(form.getFieldError('a')).toEqual([]);
     expect(form.isFieldValidating('a')).toBe(false);
   });
+
+  it('a waiting check is dropped with the messages: after a reset, a value from code and messages from code', async () => {
+    vi.useFakeTimers();
+    const actions: [(form: FormStore) => void, string[]][] = [
+      [(form) => form.resetFields(), []],
+      [(form) => form.resetFields(['a']), []],
+      [(form) => form.setFieldValue('a', 'code'), []],
+      [(form) => form.setFieldsValue({ a: 'code' }), []],
+      [(form) => form.setFields([{ name: ['a'], errors: ['Mine'] }]), ['Mine']]
+    ];
+    for (const [act, expected] of actions) {
+      const validator = vi.fn(() => Promise.reject('late'));
+      const { form, items } = mounted({ a: { rules: [{ validator }], debounce: 100 }, b: { rules: [{ validator }], debounce: 100 } }, { a: '', b: '' });
+      form.userChange(items.a.item, 'typed');
+      form.setFields([{ name: ['b'], touched: true }]);
+      act(form);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(validator).not.toHaveBeenCalled();
+      expect(form.getFieldError('a')).toEqual(expected);
+    }
+  });
+
+  it('a waiting check survives a reset of another field and a touched flag from code', async () => {
+    vi.useFakeTimers();
+    const { form, items } = mounted({ a: { rules: [required], debounce: 100 }, b: {} }, { a: 'x', b: '' });
+    form.userChange(items.a.item, '');
+    form.resetFields(['b']);
+    form.setFields([{ name: ['a'], touched: true }]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(form.getFieldError('a')).toEqual(['needed']);
+  });
+
+  it('a check held back by an IME composition is dropped by a reset too', async () => {
+    const { form, items } = mounted({ a: { rules: [required] } }, { a: 'x' });
+    items.a.state.composing = true;
+    form.userChange(items.a.item, '');
+    form.resetFields();
+    form.setFieldValue('a', '');
+    items.a.state.composing = false;
+    form.compositionEnd(items.a.item);
+    await settle();
+    expect(form.getFieldError('a')).toEqual([]);
+  });
 });
 
 describe('VAL-8: dependencies', () => {
@@ -579,7 +746,7 @@ describe('FORM-8: the hooks', () => {
 });
 
 describe('STORE-10: preserve', () => {
-  it('an item that leaves removes its value when preserve is false, and keeps it otherwise', () => {
+  it('an item that leaves removes its value when preserve is false, and keeps it otherwise', async () => {
     const form = createForm();
     form.init({ a: 1, b: 2 });
     const keep = entry('a');
@@ -588,6 +755,7 @@ describe('STORE-10: preserve', () => {
     const unregisterDrop = form.register(drop.item);
     unregisterKeep();
     unregisterDrop();
+    await Promise.resolve();
     expect(form.getFieldsValue(true)).toEqual({ a: 1 });
   });
 
@@ -614,6 +782,26 @@ describe('STORE-10: preserve', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(validator).not.toHaveBeenCalled();
     expect(form.isFieldTouched('a')).toBe(false);
+  });
+
+  it('the value goes at the end of the turn, unless an item takes the name or a value is written to it by then', async () => {
+    const leave = (form: FormStore) => form.register(entry('a', { preserve: false }).item)();
+    const { form } = mounted({}, { a: 'kept', b: 1 });
+    leave(form);
+    form.setItemInitial(['a'], 'start');
+    const again = form.register(entry('a', { preserve: false }).item);
+    await Promise.resolve();
+    expect(form.getFieldsValue(true)).toEqual({ a: 'kept', b: 1 });
+
+    again();
+    form.setFieldValue('b', 2);
+    await Promise.resolve();
+    expect(form.getFieldsValue(true)).toEqual({ b: 2 });
+
+    leave(form);
+    form.setFieldValue('a', 'written');
+    await Promise.resolve();
+    expect(form.getFieldsValue(true)).toEqual({ a: 'written', b: 2 });
   });
 });
 
@@ -763,6 +951,17 @@ describe('STORE-9: scrollToField', () => {
     const { form } = mounted({ a: { controlId: 'group', container: box } });
     form.scrollToField('a', { focus: true });
     expect(document.activeElement).toBe(box.querySelector('#inner'));
+    box.remove();
+  });
+
+  it.each(['', 'true', 'plaintext-only'])('contenteditable="%s" is an editor that takes focus, contenteditable="false" is not', (value) => {
+    const box = document.createElement('div');
+    box.innerHTML = `<div contenteditable="false" id="fixed">x</div><div contenteditable="${value}" id="editor">y</div>`;
+    document.body.append(box);
+    const focus = vi.spyOn(box.querySelector<HTMLElement>('#editor')!, 'focus');
+    const { form } = mounted({ a: { container: box } });
+    form.scrollToField('a', { focus: true });
+    expect(focus).toHaveBeenCalledTimes(1);
     box.remove();
   });
 });

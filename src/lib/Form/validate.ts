@@ -111,6 +111,19 @@ function libraryRule(rule: FormRuleConfig, kind: Unit['kind'], messages: FormVal
   return out;
 }
 
+/**
+ * The rule that speaks for a part of the value: `path` is how the library names it (`name`, `0.age`; empty: the value
+ * itself). It follows `fields` and `defaultField`, as the library does.
+ */
+function ruleAt(rule: FormRuleConfig, path: string): FormRuleConfig {
+  if (path === '') return rule;
+  for (const [key, inner] of Object.entries(rule.fields ?? {})) {
+    if (path === key || path.startsWith(`${key}.`)) return ruleAt(inner, path.slice(key.length + 1));
+  }
+  // What no key of `fields` names is checked by `defaultField`.
+  return ruleAt({ ...rule.defaultField }, path.split('.').slice(1).join('.'));
+}
+
 /** The values a template can use: the variables of the item, and what the rule says. */
 function templateVariables(rule: FormRuleConfig, variables: Readonly<Record<string, string>>): Record<string, string> {
   const out: Record<string, string> = { type: rule.type ?? 'string', ...variables };
@@ -130,11 +143,12 @@ async function runUnit(unit: Unit, input: RuleRunInput): Promise<string[]> {
     await schema.validate({ [KEY]: input.value }, { suppressWarning: true });
     return [];
   } catch (thrown) {
-    const errors = (thrown as { errors?: { message: string }[] } | null)?.errors;
+    const errors = (thrown as { errors?: { message: string; field: string }[] } | null)?.errors;
     // `errors` is how the library reports a rule that failed; anything else is a bug and is not hidden.
     if (!Array.isArray(errors)) throw thrown;
-    const variables = templateVariables(unit.rule, input.variables);
-    return errors.map((error) => formatMessage(error.message, variables));
+    return errors.map((error) =>
+      formatMessage(error.message, templateVariables(ruleAt(unit.rule, error.field.slice(KEY.length + 1)), input.variables))
+    );
   }
 }
 

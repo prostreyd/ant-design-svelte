@@ -3,6 +3,7 @@
 
   // The lab of the Form (e2e/form.spec.ts). Every form has its test ids; the tests read geometry and focus.
   const basic = createForm();
+  const editable = createForm();
   const tall = createForm();
   const ime = createForm();
   let message = $state('Short');
@@ -127,5 +128,29 @@
       {/each}
       <Button htmlType="submit" data-testid="tall-submit">Submit tall</Button>
     </Form>
+  </section>
+
+  <section data-testid="lab-xs" style="width: 100%; max-width: 600px">
+    <Form name="xs" initialValues={{ beside: '', above: '' }}>
+      <FormItem name="beside" label="Beside" labelCol={{ xs: { span: 8 } }} wrapperCol={{ xs: { span: 16 } }} data-testid="xs-item-beside">
+        {#snippet children(field)}<Input bind:value={field.value} data-testid="xs-input-beside" {...field.attrs} />{/snippet}
+      </FormItem>
+      <FormItem name="above" label="Above" labelCol={{ xs: 24, sm: 8 }} wrapperCol={{ xs: 24, sm: 16 }} data-testid="xs-item-above">
+        {#snippet children(field)}<Input bind:value={field.value} data-testid="xs-input-above" {...field.attrs} />{/snippet}
+      </FormItem>
+    </Form>
+  </section>
+
+  <section data-testid="lab-editable" style="width: 100%; max-width: 600px">
+    <Form form={editable} name="editable" initialValues={{ note: '', plain: '' }}>
+      <FormItem name="note" label="Note">
+        <div contenteditable="" role="textbox" aria-label="Note" data-testid="editable-note">Note</div>
+      </FormItem>
+      <FormItem name="plain" label="Plain">
+        <div contenteditable="plaintext-only" role="textbox" aria-label="Plain" data-testid="editable-plain">Plain</div>
+      </FormItem>
+    </Form>
+    <Button onclick={() => editable.scrollToField(['note'], { focus: true })} data-testid="to-note">To note</Button>
+    <Button onclick={() => editable.scrollToField(['plain'], { focus: true })} data-testid="to-plain">To plain</Button>
   </section>
 </main>

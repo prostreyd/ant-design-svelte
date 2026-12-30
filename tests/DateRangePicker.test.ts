@@ -1305,6 +1305,10 @@ describe('DateRangePicker: choosing', () => {
       expect((await axe.run(document.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
     render(FormHarness);
     const group = screen.getByRole('group', { name: 'Stay' });
+    // The label leads to the start; the end has an id of its own.
+    expect(document.querySelector('label')!.control).toBe(start());
+    expect(end().id).not.toBe(start().id);
+    expect(end().id).toMatch(/-end$/);
     for (const input of [start(), end()]) {
       expect(input).toBeRequired();
       expect(input).toHaveAccessibleDescription('Nights are counted');

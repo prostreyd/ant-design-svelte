@@ -28,8 +28,12 @@ export function pathText(path: readonly FormNamePathPart[]): string {
 const isContainer = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+/** A key that leads out of the data, to the object every other object inherits from: it is never read, written or copied. */
+export const isUnsafeKey = (key: FormNamePathPart): boolean => String(key) === '__proto__';
+
 /** The value at a path, or `undefined` where the path leaves the data. */
 export function getIn(source: unknown, path: readonly FormNamePathPart[]): unknown {
+  if (path.some(isUnsafeKey)) return undefined;
   let current: unknown = source;
   for (const part of path) {
     if (!isContainer(current)) return undefined;
@@ -43,7 +47,7 @@ export function getIn(source: unknown, path: readonly FormNamePathPart[]): unkno
  * yet; a string step creates an object (so `'0'` keeps an object).
  */
 export function setIn(target: Record<string, unknown>, path: readonly FormNamePathPart[], value: unknown): void {
-  if (path.length === 0) return;
+  if (path.length === 0 || path.some(isUnsafeKey)) return;
   let current: Record<string, unknown> = target;
   for (let index = 0; index < path.length - 1; index++) {
     const part = path[index] as string;
@@ -63,8 +67,10 @@ export function deleteIn(target: Record<string, unknown>, path: readonly FormNam
   if (!isContainer(parent)) return;
   const last = path[path.length - 1] as string;
   // An element of an array is emptied, not removed: removing it would shift the other fields of the list.
-  if (Array.isArray(parent)) (parent as unknown as Record<string, unknown>)[last] = undefined;
-  else delete (parent as Record<string, unknown>)[last];
+  // One past the end is not there to be emptied: writing it would make the list longer.
+  if (Array.isArray(parent)) {
+    if (last in parent) (parent as unknown as Record<string, unknown>)[last] = undefined;
+  } else delete (parent as Record<string, unknown>)[last];
 }
 
 /** Whether `prefix` is `path` or the start of it. */
@@ -79,13 +85,26 @@ const isPlain = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null;
 };
 
-/** A deep copy of plain objects, arrays and dates. Other values (functions, files, class instances) are kept as they are. */
-export function clone<T>(value: T): T {
-  if (Array.isArray(value)) return value.map((item) => clone(item)) as unknown as T;
-  if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+/** The keys of an object that hold data. */
+const dataKeys = (value: object): string[] => Object.keys(value).filter((key) => !isUnsafeKey(key));
+
+/**
+ * A deep copy of plain objects, arrays and dates; every part of a reactive value is read. Other values (functions, files,
+ * maps, class instances) are kept as they are. `copies` holds what is copied already: a value may refer to itself.
+ */
+export function clone<T>(value: T, copies = new Map<unknown, unknown>()): T {
+  if (copies.has(value)) return copies.get(value) as T;
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    copies.set(value, copy);
+    for (const item of value) copy.push(clone(item, copies));
+    return copy as T;
+  }
+  if (value instanceof Date) return new Date(value.getTime()) as T;
   if (isPlain(value)) {
     const copy: Record<string, unknown> = {};
-    for (const key of Object.keys(value)) copy[key] = clone(value[key]);
+    copies.set(value, copy);
+    for (const key of dataKeys(value)) copy[key] = clone(value[key], copies);
     return copy as T;
   }
   return value;
@@ -93,7 +112,7 @@ export function clone<T>(value: T): T {
 
 /** Writes `source` into `target`: objects are merged key by key, everything else (arrays included) is replaced. */
 export function mergeDeep(target: Record<string, unknown>, source: Record<string, unknown>): void {
-  for (const key of Object.keys(source)) {
+  for (const key of dataKeys(source)) {
     const incoming = source[key];
     const existing = target[key];
     if (isPlain(incoming) && isPlain(existing)) mergeDeep(existing, incoming);
@@ -106,7 +125,7 @@ export function mergeDeep(target: Record<string, unknown>, source: Record<string
  * sides are filled key by key. For the initial values of a model that the consumer owns.
  */
 export function fillMissing(target: Record<string, unknown>, source: Record<string, unknown>): void {
-  for (const key of Object.keys(source)) {
+  for (const key of dataKeys(source)) {
     const incoming = source[key];
     const existing = target[key];
     if (existing === undefined) target[key] = clone(incoming);

@@ -11,7 +11,7 @@
   import { classList, styleText } from '../internal/semantic.js';
   import FeedbackIcon from './FeedbackIcon.svelte';
   import { getFormContext, type FormContext } from './context.js';
-  import { itemColumns } from './layout.js';
+  import { itemColumns, staysBeside } from './layout.js';
   import { lookupRules, pathId, pathKey, pathText, toPath } from './path.js';
   import { createForm, type FieldEntry } from './store.svelte.js';
   import type {
@@ -99,7 +99,9 @@
   } satisfies FormContext;
   const ctx: FormContext = getFormContext() ?? standalone;
 
-  const path = $derived(name === undefined ? undefined : toPath(name));
+  // A name given as a new list with the same steps is the same name: the field must not leave and come back.
+  const nameKey = $derived(name === undefined ? undefined : pathKey(toPath(name)));
+  const path = $derived(nameKey === undefined ? undefined : untrack(() => toPath(name!)));
   const itemLayout = $derived(
     layout === undefined ? ctx.layout : resolveOption('FormItem', 'layout', layout, ITEM_LAYOUTS, 'horizontal')
   );
@@ -311,13 +313,16 @@
     return isGiven(merged.title) ? merged : undefined;
   });
 
-  const columns = $derived(itemColumns(ctx.layout === 'inline' ? 'inline' : itemLayout, labelCol ?? ctx.labelCol, wrapperCol ?? ctx.wrapperCol));
+  const ownLabelCol = $derived(labelCol ?? ctx.labelCol);
+  const ownWrapperCol = $derived(wrapperCol ?? ctx.wrapperCol);
+  const columns = $derived(itemColumns(ctx.layout === 'inline' ? 'inline' : itemLayout, ownLabelCol, ownWrapperCol));
   const rowLayout = $derived(ctx.layout === 'inline' ? 'inline' : itemLayout);
 
   const rootClasses = $derived(
     classList(
       'ads-form-item',
       `ads-form-item-${rowLayout}`,
+      rowLayout === 'horizontal' && staysBeside(ownLabelCol, ownWrapperCol) && 'ads-form-item-beside',
       config.current.componentSize === 'large' && 'ads-form-item-large',
       hidden && 'ads-form-item-hidden',
       status && `ads-form-item-has-${status}`,
@@ -673,9 +678,12 @@
     overflow: visible;
   }
 
-  /* Below 576 px the horizontal layout stacks the label above the control (see layout.ts for the columns). */
+  /*
+   * Below 576 px the horizontal layout stacks the label above the control (see layout.ts for the columns), unless `xs`
+   * columns keep the two on one line.
+   */
   @media (max-width: 575px) {
-    .ads-form-item-horizontal .ads-form-item-label-box {
+    .ads-form-item-horizontal:not(.ads-form-item-beside) .ads-form-item-label-box {
       justify-content: flex-start;
       min-height: 0;
       padding-block-end: 8px;

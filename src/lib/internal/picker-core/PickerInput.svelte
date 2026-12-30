@@ -29,11 +29,27 @@
   export const edited = () => early.text !== undefined;
   export const takeEarly = early.take;
 
+  const text = $derived(early.text ?? value);
+
+  // A native form reset empties the input behind the state's back. The state is the truth (the parent resets it in `onreset`),
+  // so the view is restored to it once the reset has run, as in Input.
+  $effect(() => {
+    const form = element?.form;
+    if (!form) return;
+    const restore = () => {
+      setTimeout(() => {
+        if (element) element.value = text;
+      });
+    };
+    form.addEventListener('reset', restore);
+    return () => form.removeEventListener('reset', restore);
+  });
+
   const descriptionId = `${uid}-value`;
   const describedBy = $derived([describedby, description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined);
 </script>
 
-<input {...rest} {...{ [EARLY_ATTRIBUTE]: earlyMark(uid) }} value={early.text ?? value} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
+<input {...rest} {...{ [EARLY_ATTRIBUTE]: earlyMark(uid) }} value={text} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
 
 <style>
   .ads-picker-input {
