@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import dayjs from 'dayjs';
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { DatePicker, DateRangePicker, TimePicker, TimeRangePicker } from '../src/lib/index';
@@ -360,6 +360,41 @@ describe('a native reset of the form around a picker', () => {
       await expect(vi.runAllTimersAsync()).resolves.not.toThrow();
       form.remove();
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(pickers)('%s forgets the text that is being typed, and keeps it when the reset is prevented', async (_, component, props, shown) => {
+    vi.useFakeTimers();
+    const form = document.createElement('form');
+    document.body.append(form);
+    try {
+      const onchange = vi.fn();
+      const view = render(component as typeof DatePicker, { target: form, props: { 'aria-label': 'When', ...props, onchange } as never });
+      const typed = shown.map((text) => text.replace('0', '1'));
+      const type = async () => {
+        for (const [index, input] of screen.getAllByRole('combobox').entries()) {
+          input.focus();
+          await fireEvent.input(input, { target: { value: typed[index] } });
+        }
+      };
+      await type();
+      const last = typed.length - 1;
+      form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+      form.reset();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(texts()[last]).toBe(typed[last]);
+
+      onchange.mockClear();
+      form.addEventListener('reset', () => void view.rerender({ value: null } as never), { once: true });
+      form.reset();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(texts()).toEqual(shown.map(() => ''));
+      await fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+      expect(onchange).not.toHaveBeenCalled();
+      view.unmount();
+    } finally {
+      form.remove();
       vi.useRealTimers();
     }
   });

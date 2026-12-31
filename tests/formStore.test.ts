@@ -571,6 +571,29 @@ describe('STORE-7: validateFields', () => {
     expect(seen).toEqual([{ list: [1] }]);
   });
 
+  it.each([['the form', undefined], ['the field', ['name']]])('a reset of %s while the rules run stays clean, and the failure is out of date', async (_, names) => {
+    vi.useFakeTimers();
+    const { form, items } = mounted({ name: { rules: [required] }, login: { rules: [slowRule()] } }, { name: '', login: 'ann' });
+    form.userChange(items.name.item, 'Ann');
+    const failed = failure(form);
+    await vi.advanceTimersByTimeAsync(20);
+    form.resetFields(names);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await failed).toEqual({
+      values: { name: '', login: 'ann' },
+      errorFields: [{ name: ['name'], errors: ['needed'], warnings: [] }],
+      outOfDate: true
+    });
+    expect(form.getFieldError('name')).toEqual([]);
+    expect(form.isFieldTouched('name')).toBe(false);
+  });
+
+  it('a silent run that fails is not out of date: it leaves no messages of its own', async () => {
+    const { form } = mounted({ a: { rules: [required] } }, { a: '' });
+    const info = await form.validateFields(undefined, { validateOnly: true }).then(null, (error: FormFinishFailedInfo) => error);
+    expect(info?.outOfDate).toBe(false);
+  });
+
   it('a field that failed is reported at once: a correction made meanwhile does not send the form', async () => {
     vi.useFakeTimers();
     const { form, items } = mounted({ name: { rules: [required] }, login: { rules: [slowRule()] } }, { name: '', login: 'ann' });
@@ -884,6 +907,20 @@ describe('VAL-1: a check during a press of the mouse waits for its click', () =>
     expect(validator).toHaveBeenCalledTimes(2);
     stop = watchPress();
   });
+
+  it('a second press that starts before the page has heard the end of the first is a press of its own', () => {
+    mouse('mousedown');
+    mouse('mouseup');
+    mouse('click');
+    mouse('mousedown');
+    vi.runAllTimers();
+    const { form, item, validator } = blurred();
+    form.blur(item);
+    expect(validator).not.toHaveBeenCalled();
+    mouse('mouseup');
+    mouse('click');
+    expect(validator).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('VAL-2: IME composition', () => {
@@ -1156,6 +1193,37 @@ describe('STORE-10: preserve', () => {
     form.setFieldValue('a', 'written');
     await Promise.resolve();
     expect(form.getFieldsValue(true)).toEqual({ a: 'written', b: 2 });
+  });
+
+  it('setFieldsValue keeps the value of an item that left only when it writes to it', async () => {
+    const { form } = mounted({ b: {} }, { a: 'old', b: 1, list: ['x', 'y'] });
+    const leave = (name: FormNamePath) => form.register(entry(name, { preserve: false }).item)();
+    leave('a');
+    leave(['list', 0]);
+    form.setFieldsValue({ b: 2, list: ['new'] });
+    await Promise.resolve();
+    expect(form.getFieldsValue(true)).toEqual({ b: 2, list: ['new'] });
+  });
+
+  it('an item that takes a name before its owner leaves does not get the messages of the owner', async () => {
+    const { form } = mounted({}, { a: '' });
+    const leave = form.register(entry('a').item);
+    form.setFields([{ name: ['a'], errors: ['needed'], touched: true }]);
+    await Promise.resolve();
+    form.register(entry('a').item);
+    leave();
+    expect(form.getFieldError('a')).toEqual([]);
+    expect(form.isFieldTouched('a')).toBe(false);
+  });
+
+  it('the messages stay when one of two items that live with the same name leaves', async () => {
+    const { form } = mounted({}, { a: '' });
+    const leave = form.register(entry('a').item);
+    form.register(entry('a').item);
+    await Promise.resolve();
+    form.setFields([{ name: ['a'], errors: ['needed'] }]);
+    leave();
+    expect(form.getFieldError('a')).toEqual(['needed']);
   });
 });
 

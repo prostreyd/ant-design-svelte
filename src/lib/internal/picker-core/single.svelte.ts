@@ -74,10 +74,15 @@ export function createSinglePicker(options: SinglePickerOptions) {
 
   const focusField = () => options.field()?.focus({ preventScroll: true });
 
-  /** Closes the panel and drops what was not taken. */
-  function close(): void {
+  /** Drops what was not taken. */
+  function drop(): void {
     draft = null;
     pending = null;
+  }
+
+  /** Closes the panel and drops what was not taken. */
+  function close(): void {
+    drop();
     options.setOpen(false);
   }
 
@@ -270,6 +275,7 @@ export function createSinglePicker(options: SinglePickerOptions) {
     confirm,
     clear,
     remove,
+    drop,
     close,
     leave,
     keydown,

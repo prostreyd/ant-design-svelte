@@ -165,7 +165,7 @@ export interface FormFieldError {
 export interface FormFinishFailedInfo<Values extends object = Record<string, unknown>> {
   values: Values;
   errorFields: FormFieldError[];
-  /** A newer validation started while this one ran. */
+  /** A newer validation started while this one ran, or the fields that failed were reset meanwhile. */
   outOfDate: boolean;
 }
 

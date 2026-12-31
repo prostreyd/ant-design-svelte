@@ -3,10 +3,15 @@
 
 let target: Node | null = null;
 let watchers = 0;
+/** Waits for the click that may follow a release. */
+let timer: ReturnType<typeof setTimeout> | undefined;
 const waiting = new Set<() => void>();
 
 function press(event: MouseEvent): void {
-  if (event.button === 0 && event.target instanceof Node) target = event.target;
+  if (event.button !== 0 || !(event.target instanceof Node)) return;
+  // On a busy page a new press comes before the timer of the last release, which would end it.
+  clearTimeout(timer);
+  target = event.target;
 }
 
 /**
@@ -25,7 +30,7 @@ function end(): void {
 function release(): void {
   if (!target) return;
   target = null;
-  setTimeout(end);
+  timer = setTimeout(end);
 }
 
 /** The release was not heard: it happened in another window or under a menu of the system. */

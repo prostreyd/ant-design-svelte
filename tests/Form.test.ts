@@ -432,6 +432,24 @@ describe('STORE-10 in the DOM: a list whose rows drop their values', () => {
     await waitFor(() => expect(onfinish).toHaveBeenCalledWith({ users: [{ name: 'Bob' }, { name: 'Cid' }] }));
   });
 
+  const people = () => reactive({ users: [{ id: 'a', name: 'Ann' }, { id: 'b', name: '' }, { id: 'c', name: 'Cid' }] });
+  type People = ReturnType<typeof people>['users'];
+  it.each<[string, (users: People) => unknown]>([
+    ['a row is added in front', (users) => users.unshift({ id: 'd', name: 'Dan' })],
+    ['the first row is removed', (users) => users.shift()],
+    ['the first two rows change places', (users) => users.splice(0, 2, users[1], users[0])]
+  ])('%s: the message of a row does not pass to another one', async (_, move) => {
+    const form = createForm();
+    const model = people();
+    render(FormListHarness, { props: { form, model, itemProps: { rules: [{ required: true, message: 'needed' }] } } });
+    await form.validateFields().catch(() => {});
+    expect(await screen.findByText('needed')).toBeInTheDocument();
+    move(model.users);
+    await settled();
+    const wrong = form.getFieldsError().filter(({ name, errors }) => errors.length > 0 && form.getFieldValue(name) !== '');
+    expect(wrong).toEqual([]);
+  });
+
   it('rows of a model that is a list of texts, changed in place', async () => {
     const model = reactive({ users: ['Ann', 'Bob', 'Cid'] });
     render(FormListHarness, { props: { form: createForm(), model } });

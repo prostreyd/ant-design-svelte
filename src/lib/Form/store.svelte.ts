@@ -80,6 +80,9 @@ const MAX_ROUNDS = 10;
 const asList = <T>(value: T | readonly T[] | undefined): T[] =>
   value === undefined ? [] : Array.isArray(value) ? [...(value as readonly T[])] : [value as T];
 
+/** Whether a write to one of the paths reaches the other: they are equal, or one is inside the other. */
+const isNear = (a: readonly FormNamePathPart[], b: readonly FormNamePathPart[]): boolean => isPrefix(a, b) || isPrefix(b, a);
+
 /** The element that takes focus for a control: itself when it can, else the first focusable inside. */
 function focusTarget(element: HTMLElement): HTMLElement | null {
   if (element.matches(FOCUSABLE)) return element;
@@ -123,6 +126,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
    * then it is known which names nobody took and what stands there.
    */
   #left: { key: string; path: FormNamePathPart[]; model: Record<string, unknown> | undefined }[] = [];
+  /** The items that registered in this turn. The rows of a list that move take the name of a neighbor before it leaves it. */
+  #arrived: symbol[] = [];
   #validateRun = 0;
 
   // ---- the owner (Form) and the items ---------------------------------------------------------------------------
@@ -178,6 +183,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   /** Called by an item when it mounts. Returns what to call when it leaves. */
   register(entry: FieldEntry): () => void {
     this.#entries.set(entry.id, entry);
+    if (this.#arrived.length === 0) queueMicrotask(() => (this.#arrived = []));
+    this.#arrived.push(entry.id);
     this.#remember(entry.path());
     this.#bump();
     return () => {
@@ -186,9 +193,12 @@ export class FormStore<Values extends object = Record<string, unknown>> {
       this.#stopWaiting(entry);
       const path = entry.path();
       const key = pathKey(path);
-      if (this.#has(key)) return;
+      const owners = [...this.#entries.values()].filter((other) => pathKey(other.path()) === key);
+      if (owners.some((owner) => !this.#arrived.includes(owner.id))) return;
+      // The messages are about the value of the item that leaves, not of the one that has just come.
       this.#cancel(key);
       this.#meta.delete(key);
+      if (owners.length > 0) return;
       this.#seen.delete(key);
       if (entry.preserve()) return;
       if (this.#left.length === 0) queueMicrotask(() => this.#sweep());
@@ -294,8 +304,9 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   /** Merges values into the store and clears the messages of the fields they reach. No callback, no validation. */
   setFieldsValue(values: FormDeepPartial<Values>): void {
     mergeDeep(this.#data(), values as Record<string, unknown>);
-    this.#settle();
-    this.#clearReached(leafPaths(values));
+    const written = leafPaths(values);
+    this.#settle(undefined, written);
+    this.#clearReached(written);
   }
 
   /** Sets the state of fields: any of the value, `touched`, `validating`, `errors`, `warnings`. */
@@ -357,7 +368,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   /**
    * Validates the fields that have an item (or the listed ones) and resolves with their values. A failure rejects with
    * `{ values, errorFields, outOfDate }`. A field with only warnings does not fail. A value that changed while the rules ran
-   * is one they have not seen: the rules of that field and of those that depend on it run again.
+   * is one they have not seen: the rules of that field and of those that depend on it run again, silently for a field that
+   * was reset meanwhile.
    */
   async validateFields(
     names?: readonly FormNamePath[],
@@ -371,9 +383,13 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     let before = snapshot();
     let targets = this.#select(names, config);
     const seen: FieldEntry[] = [];
+    const silent = config.validateOnly === true;
+    // A check that shows its state writes the state of the field at once; only a reset (or leaving) takes it away.
+    const wasReset = (name: FormNamePathPart[]) => !silent && !this.#meta.has(pathKey(name));
     for (let round = 0; targets.length > 0 && errorFields.length === 0 && round < MAX_ROUNDS; round++) {
+      const runs = targets.map((entry) => this.#validate(entry, null, silent || (seen.includes(entry) && wasReset(entry.path()))));
       seen.push(...targets);
-      const results = await Promise.all(targets.map((entry) => this.#validate(entry, null, config.validateOnly === true)));
+      const results = await Promise.all(runs);
       targets.forEach((entry, index) => {
         const result = results[index];
         if (result && result.errors.length > 0) {
@@ -392,8 +408,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     }
     const values = untrack(() => this.#collect(names));
     errorFields.sort((a, b) => this.#documentOrder(a.name, b.name));
-    const outOfDate = run !== this.#validateRun;
     if (errorFields.length > 0) {
+      const outOfDate = run !== this.#validateRun || errorFields.every(({ name }) => wasReset(name));
       const info: FormFinishFailedInfo<Values> = { values, errorFields, outOfDate };
       throw info;
     }
@@ -549,12 +565,11 @@ export class FormStore<Values extends object = Record<string, unknown>> {
 
   /**
    * After a write by the store: remember the values of the fields it may have touched (all, or those around `path`). A name
-   * whose item has just left keeps what is written to it.
+   * whose item has just left keeps what is written to it (`written`: the paths of the write, all when not given).
    */
-  #settle(path?: readonly FormNamePathPart[]): void {
-    const near = (mine: readonly FormNamePathPart[]) => !path || isPrefix(path, mine) || isPrefix(mine, path);
-    for (const entry of this.#entries.values()) if (near(entry.path())) this.#remember(entry.path());
-    this.#left = this.#left.filter((left) => !near(left.path));
+  #settle(path?: readonly FormNamePathPart[], written = path && [path]): void {
+    for (const entry of this.#entries.values()) if (!path || isNear(path, entry.path())) this.#remember(entry.path());
+    this.#left = this.#left.filter((left) => written && !written.some((one) => isNear(one, left.path)));
   }
 
   #registeredPaths(): FormNamePathPart[][] {
@@ -579,7 +594,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     const reached: Record<string, true> = Object.create(null);
     for (const path of paths) reached[pathKey(path)] = true;
     for (const mine of this.#registeredPaths()) {
-      if (paths.some((path) => isPrefix(path, mine) || isPrefix(mine, path))) reached[pathKey(mine)] = true;
+      if (paths.some((path) => isNear(path, mine))) reached[pathKey(mine)] = true;
     }
     for (const key of Object.keys(reached)) this.#clearKey(key);
   }
@@ -744,7 +759,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   #revalidateDependents(source: FieldEntry): void {
     const changed = source.path();
     for (const entry of this.#entries.values()) {
-      const related = entry.dependencies().some((dependency) => isPrefix(dependency, changed) || isPrefix(changed, dependency));
+      const related = entry.dependencies().some((dependency) => isNear(dependency, changed));
       if (!related) continue;
       const meta = this.fieldMeta(entry.path());
       if (meta.touched || meta.validated || meta.errors.length > 0 || meta.warnings.length > 0) this.#schedule(entry, null, source);

@@ -383,6 +383,7 @@
     marked={popupOpen ? range.active : null}
     {separator}
     input={inputOf}
+    onformreset={range.drop}
     element={(end) => inputs[end]}
     onelement={(end, element) => (inputs[end] = element)}
   />

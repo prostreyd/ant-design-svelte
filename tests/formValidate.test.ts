@@ -289,6 +289,11 @@ describe('VAL-3 and VAL-4: warnings and the order of the rules', () => {
     expect((await run('a', [{ min: 3 }, { pattern: /^\d+$/ }])).errors).toHaveLength(2);
   });
 
+  it.each([5, null, ['a'], 'user.email'])('an error of a validator may carry a `field` of its own: %j', async (field) => {
+    const validator = () => Promise.reject(Object.assign(new Error('at least ${min}'), { field }));
+    expect((await run('a', [{ validator, min: 1 }])).errors).toEqual(['at least 1']);
+  });
+
   it('no rules, no messages', async () => {
     expect(await run('x', [])).toEqual({ errors: [], warnings: [] });
   });

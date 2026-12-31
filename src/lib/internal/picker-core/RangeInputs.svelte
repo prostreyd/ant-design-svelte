@@ -20,9 +20,10 @@
     input: (end: End) => HTMLInputAttributes & { description?: string };
     element: (end: End) => HTMLInputElement | undefined;
     onelement: (end: End, element: HTMLInputElement | undefined) => void;
+    onformreset: () => void;
   }
 
-  let { marked, separator: between, input, element, onelement }: Props = $props();
+  let { marked, separator: between, input, element, onelement, onformreset }: Props = $props();
 
   // `null` is as not given.
   const separator = $derived(between ?? undefined);
@@ -39,7 +40,7 @@
 
 {#snippet endInput(end: End)}
   <span class={classList('ads-picker-end', marked === end && 'ads-picker-end-active')}>
-    <PickerInput bind:this={fields[end]} paired {...input(end)} bind:element={() => element(end), (node) => onelement(end, node)} />
+    <PickerInput bind:this={fields[end]} paired {onformreset} {...input(end)} bind:element={() => element(end), (node) => onelement(end, node)} />
   </span>
 {/snippet}
 

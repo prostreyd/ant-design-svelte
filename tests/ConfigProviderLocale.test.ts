@@ -127,6 +127,11 @@ describe('ConfigProvider: C6 the texts of each component come from locale', () =
     expect(said({ checkbox: {} })).toHaveAccessibleDescription('required');
   });
 
+  it('C6: CheckableTagGroup says the word of a required group of checkboxes', () => {
+    show('CheckableTagGroup', { options: ['A'], 'aria-label': 'Letters', 'aria-required': 'true' }, { locale: ru });
+    expect(named('group', 'Letters')).toHaveAccessibleDescription('обязательно');
+  });
+
   it('C6: Tag and Drawer: the close button', async () => {
     show('Tag', { closable: true }, { locale: ru });
     expect(named('button', 'Закрыть')).toBeInTheDocument();

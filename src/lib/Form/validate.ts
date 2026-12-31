@@ -143,12 +143,15 @@ async function runUnit(unit: Unit, input: RuleRunInput): Promise<string[]> {
     await schema.validate({ [KEY]: input.value }, { suppressWarning: true });
     return [];
   } catch (thrown) {
-    const errors = (thrown as { errors?: { message: string; field: string }[] } | null)?.errors;
+    const errors = (thrown as { errors?: { message: string; field?: unknown }[] } | null)?.errors;
     // `errors` is how the library reports a rule that failed; anything else is a bug and is not hidden.
     if (!Array.isArray(errors)) throw thrown;
-    return errors.map((error) =>
-      formatMessage(error.message, templateVariables(ruleAt(unit.rule, error.field.slice(KEY.length + 1)), input.variables))
-    );
+    return errors.map((error) => {
+      // An error that a validator gives may carry a `field` of its own, of any type: it speaks for the value itself.
+      const field = String(error.field);
+      const path = field.startsWith(`${KEY}.`) ? field.slice(KEY.length + 1) : '';
+      return formatMessage(error.message, templateVariables(ruleAt(unit.rule, path), input.variables));
+    });
   }
 }
 

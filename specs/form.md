@@ -394,10 +394,11 @@ Each numbered point gets at least one test (rule 9.1).
 - **STORE-7** `validateFields(names?, config?)` validates the registered fields (or `names`; `recursive` also the ones below
   a path; `dirty` only the touched or already validated ones; an empty list checks none and gives `{}`, 2026-12-31) and returns a
   promise of the values, or **rejects** with `{ values, errorFields, outOfDate }`. A run that a newer one superseded has
-  `outOfDate: true`. `validateOnly` computes without showing messages or setting the status.
+  `outOfDate: true`, and so has one whose failed fields were reset meanwhile. `validateOnly` computes without showing messages or setting the status.
   **What is resolved has passed the rules** (2026-12-31): when every rule passed but a value (one of `names`, when they are
   given) changed while they ran, the rules of that field run again, and those of the fields that list it in `dependencies` or
-  that came meanwhile; the other fields keep their result, so a one-time code is not asked for twice. Two limits: a rule that reads
+  that came meanwhile; the other fields keep their result, so a one-time code is not asked for twice. A field that was reset
+  meanwhile is checked without showing a message: the form stays clean, and nothing is scrolled to. Two limits: a rule that reads
   another field without `dependencies` does not run again for it, and after 10 runs the values go as they are, since a rule may
   write a new value on every run. A failure is reported at once and never followed by another run, so a correction made
   meanwhile sends nothing.
@@ -405,8 +406,9 @@ Each numbered point gets at least one test (rule 9.1).
 - **STORE-9** `scrollToField(name, options)` scrolls the control into view (`options` as `scrollToFirstError`). Every
   `contenteditable` but `"false"` takes the focus.
 - **STORE-10** `preserve`: an item with `preserve: false` removes its value when it is destroyed; the default keeps it. The value goes
-  at the end of the same turn (a microtask), and stays when another item has the name by then or something was written to it: the
-  rows of a list change their names when one is removed or moved. Removing past the end of an array writes nothing.
+  at the end of the same turn (a microtask), and stays when another item has the name by then or something was written to it
+  (`setFieldsValue` with other names does not count): the rows of a list change their names when one is removed or moved. An
+  item that takes the name in the same turn does not take the messages: they are about the value that left. Removing past the end of an array writes nothing.
 - **STORE-13** Values go in and out as copies of plain objects and arrays; a `Date`, `File`, `URL`, `Map`, `Set` and an object of a
   class are the same object. A `Map` or a `Set` in a `model` is a change only when it is replaced.
 - **STORE-11** A field that has **no initial value** and is bound with `bind:` to a control that has a default (`Input`,
@@ -547,8 +549,8 @@ Validating input" and WCAG 3.3.1 (error identification), 3.3.3 (error suggestion
   **whenever the item has a label text** (not only for a group; an item with no label, or a `null` one, has none: an empty label would take the name of the control away), so it keeps its name when `htmlFor={null}` takes the click away from the label.
 - `aria-describedby` on the control lists the ids of the messages area (when it has messages) and of `extra`; it points only
   to ids that exist (public bug 59702 of React; we have no `noStyle` in v1.0).
-- `aria-invalid="true"` while the status is `error` (a warning does not set it); `aria-required="true"` while required. A `CheckboxGroup` says it in its description
-  instead: ARIA has no required `group` ([checkbox.md](checkbox.md), A11y).
+- `aria-invalid="true"` while the status is `error` (a warning does not set it); `aria-required="true"` while required. A `CheckboxGroup`
+  and a `CheckableTagGroup` say it in their description instead: ARIA has no required `group` ([checkbox.md](checkbox.md), A11y).
 - **The messages area is not `role="alert"`** (public issue 52661) and has no live region (the React behaviour, measured);
   a screen reader reads a message through `aria-describedby` when the control gets focus. On a **failed submit** focus
   moves to the first invalid control by default (Q4 B, FORM-2), so the reader reads the label, the invalid state and the

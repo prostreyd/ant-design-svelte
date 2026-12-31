@@ -1,7 +1,12 @@
 <script lang="ts">
   import type { CheckableTagGroupProps, CheckableTagGroupValue, CheckableTagOption, CheckableTagValue } from './types.js';
   import CheckableTag from './CheckableTag.svelte';
+  import { readConfig } from '../internal/config/context.svelte.js';
+  import { localeSection } from '../internal/config/locale.js';
   import { classList, styleText } from '../internal/semantic.js';
+
+  const uid = $props.id();
+  const config = readConfig();
 
   let {
     options = [],
@@ -13,6 +18,8 @@
     styles,
     class: customClass,
     style: customStyle,
+    'aria-required': required = undefined,
+    'aria-describedby': describedBy = undefined,
     ...rest
   }: CheckableTagGroupProps = $props();
 
@@ -25,6 +32,11 @@
     if (Array.isArray(value)) return value;
     return value === undefined || value === null ? [] : [value];
   });
+
+  // A group cannot be required (ARIA): it says it in words, as CheckboxGroup does.
+  const isRequired = $derived(required === true || required === 'true');
+  const requiredId = `${uid}-required`;
+  const description = $derived([isRequired ? requiredId : '', describedBy].filter(Boolean).join(' ') || undefined);
 
   function press(item: CheckableTagValue, checked: boolean): void {
     let next: CheckableTagGroupValue;
@@ -43,6 +55,7 @@
 <div
   {...rest}
   role="group"
+  aria-describedby={description}
   class={classList('ads-tag-checkable-group', customClass, classNames?.root)}
   style={styleText(customStyle, styles?.root)}
 >
@@ -57,6 +70,7 @@
       {#if typeof item.label === 'function'}{@render item.label()}{:else}{item.label ?? String(item.value)}{/if}
     </CheckableTag>
   {/each}
+  {#if isRequired}<span id={requiredId} hidden>{localeSection(config.current.locale, 'checkbox')?.required ?? 'required'}</span>{/if}
 </div>
 
 <style>

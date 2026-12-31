@@ -153,8 +153,8 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   it is hidden, so the field does not change size. Below 400 px a range field has one place for it and for the suffix icon
   ([narrow-screens.md](narrow-screens.md), N6).
 - **F6.** A change of `value` from outside is shown at once; it calls nothing. A native reset of the form around the field leaves the text
-  of the value it holds. What was chosen on the old value and not confirmed is
-  dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
+  of the value it holds; what is typed or chosen and not taken yet goes with the reset. What was chosen on the old value and
+  not confirmed is dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.
   Nor is a press of the user on the date that is held: `onchange` is not called and the value keeps the part the picker does not

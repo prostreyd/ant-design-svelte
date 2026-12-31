@@ -67,7 +67,7 @@ export interface LocaleSections {
   typography?: { copy?: string; copied?: string; edit?: string; expand?: string; collapse?: string };
   form?: { optional?: string; tooltip?: string; validateMessages?: Readonly<Record<string, unknown>> };
   checkbox?: {
-    /** What a required group says after its name. */
+    /** What a required group (of checkboxes or of checkable tags) says after its name. */
     required?: string;
   };
   tag?: { close?: string };

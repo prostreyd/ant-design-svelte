@@ -303,6 +303,7 @@
     readonly={inputReadOnly}
     oninput={handleInput}
     onkeydown={handleKeydown}
+    onformreset={single.drop}
   />
 </PickerField>
 

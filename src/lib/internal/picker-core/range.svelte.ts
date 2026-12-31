@@ -92,7 +92,8 @@ export function createRangePicker(options: RangePickerOptions) {
     return touched[other] || options.off()[other] ? shown[other] : null;
   }
 
-  function reset(): void {
+  /** Drops what was not taken. */
+  function drop(): void {
     picking = null;
     touched = [false, false];
     drafts = [null, null];
@@ -100,7 +101,7 @@ export function createRangePicker(options: RangePickerOptions) {
   }
 
   function close(): void {
-    reset();
+    drop();
     options.setOpen(false);
   }
 
@@ -295,7 +296,7 @@ export function createRangePicker(options: RangePickerOptions) {
     const off = options.off();
     const values = options.values();
     const kept: DateRange = [off[0] ? values[0] : null, off[1] ? values[1] : null];
-    reset();
+    drop();
     commit(kept[0] || kept[1] ? kept : null);
     options.cleared();
     focusInput(off[0] ? 1 : 0);
@@ -436,6 +437,7 @@ export function createRangePicker(options: RangePickerOptions) {
     clear,
     type,
     blurred,
+    drop,
     close,
     leave,
     keydown,

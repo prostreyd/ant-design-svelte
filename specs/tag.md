@@ -139,7 +139,8 @@ Each item has a test; the names of the tests start with the number.
   `<span role="checkbox" aria-checked tabindex="0">` (observed); the toggle button is the pattern of a button that stays
   pressed, and a native button needs no key handling of its own.
 - `CheckableTagGroup`: `role="group"`, each item a toggle button with `aria-pressed` (for single and multiple choice).
-  Ant Design's group has no role (observed).
+  Ant Design's group has no role (observed). ARIA has no required group: `aria-required`, which a required `FormItem` gives,
+  becomes the word "required" in the description of the group (the word of `CheckboxGroup`, `locale.checkbox.required`).
 - Focus ring on every focusable part. The cross is 10 px; its press area is about 20 × 22 px. WCAG 2.5.8 is met by the
   spacing exception: no other target lies within 24 px of its center inside a tag, and tags in a row stand 8 px apart.
 - Forced colors: the border shows in the text color, a checked CheckableTag is `Highlight`, a disabled one `GrayText`.
