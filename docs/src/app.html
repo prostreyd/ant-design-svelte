@@ -31,19 +31,16 @@
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         } catch (e) {}
       })();
-      // A prerendered control can receive a click before the article or its
-      // deferred example has loaded. Keep that activation with the original DOM.
-      document.addEventListener('click', event => {
-        if (event.defaultPrevented || event.button !== 0) return;
-        const control = event.target.closest?.('button');
-        const preview = control?.closest('.demo-pre:not([data-interactive])');
-        if (!preview || control.matches(':disabled, [aria-disabled=true]')) return;
-        event.preventDefault();
-        preview.setAttribute('data-pending-click', '');
-        preview.addEventListener('ads:interactive', () => {
-          if (control.isConnected && preview.contains(control)) control.click();
-        }, { once: true });
-      });
+      // A disabled fieldset covers native controls. Guard links and custom controls too.
+      function guardPreview(event) {
+        if (!event.target.closest?.('.demo-pre[disabled]')) return;
+        if (event.type === 'focusin') event.target.blur?.();
+        else event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      for (const type of ['click', 'auxclick', 'focusin', 'beforeinput', 'submit']) {
+        document.addEventListener(type, guardPreview, true);
+      }
       // The static example toolbar can be used while the application is downloading.
       document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('button[data-copy-done]');

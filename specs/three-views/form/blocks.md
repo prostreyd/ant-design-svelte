@@ -28,7 +28,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `messages` | Messages and templates | the labels and the fields pressed, the form filled, sent and tabbed through both ways | B5 | B5 | ok | ok | ok | ok |
 | `dynamic` | Dynamic fields | the labels and the fields pressed, the form filled, sent and tabbed through both ways; fields added and removed | B5 | B5 | ok | ok | ok | ok |
 | `typed` | A typed form | the labels and the fields pressed, the form filled, sent and tabbed through both ways | B5, B15 | B5 | ok | ok | ok | ok |
-| `model` | Your own model | the labels and the fields pressed, the form filled, sent and tabbed through both ways; the model changed from outside | B5 | B5 | ok | ok | ok | ok |
+| `model` | Your own model | the labels and the fields pressed, the form filled, sent and tabbed through both ways; the model changed from outside, text entered before hydration | B5 | B5 | ok | ok | ok | ok |
 | `#values` | Typed values and your own model |  | ok | ok | ok | ok | ok | ok |
 | `#api` | Form API |  | ok | ok | ok | ok | ok | ok |
 | `#api-item` | FormItem API |  | ok | ok | ok | ok | ok | ok |
@@ -93,4 +93,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **Left as it is** (outside the examples, every width): a long text as a status icon (`feedbackIcons`, `hasFeedback.icons`) goes past the field; an icon is meant there
   (specs/form.md).
 
-<!-- three-views stamp: date=2026-12-31 component=25c54293f4d7 sections=6f381ed05ba5 basic=85e9a9ec7c85 binding=f5d3ccf7d946 layout=16d47c5c1078 label-col=f554a022baf2 required-mark=a187f792e9ff rules=bc52b9c97d4a validate-trigger=97c22959c2a9 validate-first=84fd142d4255 feedback=4f8839b02563 help-extra=3ce1a25f4490 initial-hidden=beb203ca16c1 dependencies=1427cf6ed099 instance=7fc9de2dc019 submit=659182d6558b size-variant=352071957d50 semantic=2e251d863c6b messages=49c34b50a8a7 dynamic=565d6bb71092 typed=c76bde7c2c60 model=22b500cf2871 #values=6f381ed05ba5 #api=6f381ed05ba5 #api-item=6f381ed05ba5 #api-field=6f381ed05ba5 #api-methods=6f381ed05ba5 #api-rules=6f381ed05ba5 #api-helpers=6f381ed05ba5 #tokens=6f381ed05ba5 -->
+<!-- three-views stamp: date=2026-12-31 component=25c54293f4d7 sections=6f381ed05ba5 basic=85e9a9ec7c85 binding=f5d3ccf7d946 layout=16d47c5c1078 label-col=f554a022baf2 required-mark=a187f792e9ff rules=bc52b9c97d4a validate-trigger=97c22959c2a9 validate-first=84fd142d4255 feedback=4f8839b02563 help-extra=3ce1a25f4490 initial-hidden=beb203ca16c1 dependencies=1427cf6ed099 instance=7fc9de2dc019 submit=659182d6558b size-variant=352071957d50 semantic=2e251d863c6b messages=49c34b50a8a7 dynamic=565d6bb71092 typed=c76bde7c2c60 model=1cd2a1dd6185 #values=6f381ed05ba5 #api=6f381ed05ba5 #api-item=6f381ed05ba5 #api-field=6f381ed05ba5 #api-methods=6f381ed05ba5 #api-rules=6f381ed05ba5 #api-helpers=6f381ed05ba5 #tokens=6f381ed05ba5 -->

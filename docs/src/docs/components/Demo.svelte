@@ -5,8 +5,8 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { preview, type Example as DemoExample } from '#docs/preview';
-  import { Tooltip } from 'svelte-ant-design';
+  import { preview, type PreviewState, type Example as DemoExample } from '#docs/preview';
+  import { Spin, Tooltip } from 'svelte-ant-design';
   import { highlight } from '#docs/highlight';
   import { createCopier } from '#docs/copy.svelte';
   import { localHref } from '#docs/href';
@@ -47,6 +47,8 @@
   let open = $state(false);
   let hasOpened = $state(false);
   let enhanced = $state(false);
+  let previewState = $state<PreviewState>('loading');
+  const updatePreview = (next: PreviewState) => { previewState = next; };
 
   // A reader can open the native disclosure before the application has loaded.
   function enhance(details: HTMLDetailsElement) {
@@ -176,7 +178,22 @@
 
 <!-- The id of the block is what the table of contents links to: the whole example comes into view, not only its title. -->
 <section bind:this={section} class="demo" style:z-index={layer || null} id="example-{id}" class:open={layer > 0} class:wide aria-labelledby="demo-{id}">
-  {@render preview(Example, id, column, surface, eager)}
+  <div class="demo-stage">
+    {@render preview(Example, id, column, surface, eager, updatePreview)}
+    {#if previewState === 'loading'}
+      <div class="demo-loading">
+        <Spin description={t('demo.loading')} />
+        <a class="demo-reload" href="." data-sveltekit-reload>{t('demo.reload')}</a>
+      </div>
+    {:else if typeof previewState === 'object'}
+      <div class="demo-loading failed">
+        <div role="alert">
+          {t('demo.failed')}
+          <button type="button" onclick={previewState.retry}>{previewState.reload ? t('demo.reload') : t('demo.retry')}</button>
+        </div>
+      </div>
+    {/if}
+  </div>
   <div class="demo-meta">
     <h3 class="demo-title" id="demo-{id}">{title}</h3>
     <p class="demo-desc"><Html html={description} /></p>

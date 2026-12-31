@@ -1,6 +1,96 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { activatePreview } from './preview';
+
+// Hold just one compiled example. The others must be free to finish.
+function scriptFor(example: string) {
+  const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8'));
+  const entry = manifest[`src/docs/examples/${example}.svelte`];
+  return `**/${entry.file}`;
+}
 
 test.describe('navigation resources', () => {
+  for (const article of ['button', 'select']) {
+    test(`${article} includes its examples without a second round of imports`, async () => {
+      const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8'));
+      const deferred = Object.keys(manifest).filter(key =>
+        key.startsWith(`src/docs/examples/${article}/`) && key.endsWith('.svelte') && manifest[key].isDynamicEntry
+      );
+      expect(deferred).toEqual([]);
+    });
+  }
+
+  test('distant previews stay searchable and accessible before scripts arrive', async ({ page, baseURL }) => {
+    await page.route('**/_app/immutable/**/*.js', route => route.abort());
+    await page.goto(new URL('components/form/', baseURL).href);
+    const preview = page.locator('#example-model .demo-pre');
+    await expect(preview.getByRole('textbox', { name: 'Username', exact: true })).toHaveCount(1);
+    expect(await preview.evaluate(el => el instanceof HTMLElement && !el.closest('[inert]') && el.innerText.includes('Username'))).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('missing application scripts leave readable titles and no endless spinner', async ({ page, baseURL }) => {
+    await page.route('**/_app/immutable/**/*.js', route => route.abort());
+    await page.goto(new URL('components/table/', baseURL).href);
+    const title = page.locator('.demo-title').first();
+    await title.scrollIntoViewIfNeeded();
+    const layer = page.locator('.demo-loading').first();
+    await expect(layer.locator('.ads-spin')).toBeVisible();
+    await layer.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => {
+      if (animation instanceof CSSAnimation && animation.animationName.startsWith('demo-')) animation.finish();
+    }));
+    await expect(layer.locator('.ads-spin')).toBeHidden();
+    await expect(layer.getByRole('link', { name: 'Reload page' })).toBeVisible();
+    expect(await title.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.left + 10, box.top + 3));
+    })).toBe(true);
+  });
+
+  test('a broken preview cannot stop later previews from connecting', async ({ page, baseURL }) => {
+    await page.route(scriptFor('table/04-radio'), route => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'export default function Broken() { throw new Error("broken example"); }'
+    }));
+    await page.goto(new URL('components/table/', baseURL).href);
+    await expect(page.locator('.demo:not(#example-radio) .demo-pre:not([data-interactive])')).toHaveCount(0);
+    await expect(page.locator('#example-radio [role=alert] button')).toHaveText('Reload page');
+  });
+
+  for (const article of ['table', 'form', 'config-provider']) {
+    test(`${article} unlocks every preview without scrolling`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width: 390, height: 640 });
+      await page.goto(new URL(`components/${article}/`, baseURL).href);
+      await expect(page.locator('.demo-pre').last()).toHaveAttribute('data-interactive', '');
+      await expect(page.locator('.demo-pre:not([data-interactive]), .demo-loading')).toHaveCount(0);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+  }
+
+  test('a slow fourth preview keeps its static content while the last preview connects', async ({ page, baseURL }) => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const first = page.locator('.demo:nth-child(-n+3) .demo-pre[data-interactive]');
+    let readyAtRequest = 0;
+    await page.route(scriptFor('table/04-radio'), async route => {
+      readyAtRequest = await first.count();
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.goto(new URL('components/table/#example-semantic', baseURL).href, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#example-semantic .demo-pre')).toHaveAttribute('data-interactive', '');
+      await expect(page.locator('#example-semantic .demo-loading')).toHaveCount(0);
+      await expect(page.locator('#example-radio .demo-loading .ads-spin')).toBeVisible();
+      await expect(page.locator('#example-radio .demo-pre')).toHaveAttribute('disabled', '');
+      expect(readyAtRequest).toBe(3);
+    } finally {
+      release();
+    }
+    await expect(page.locator('#example-radio .demo-pre')).toHaveAttribute('data-interactive', '');
+    await expect(page.locator('#example-radio .demo-loading')).toHaveCount(0);
+  });
+
   test('FAQ opens without the styles of unrelated component demos', async ({ page, baseURL }) => {
     await page.goto(new URL('docs/faq/', baseURL).href);
     await expect(page.locator('#svelte-announcer')).toBeAttached();
@@ -163,7 +253,7 @@ test.describe('navigation before hydration', () => {
   });
 
   for (const slug of ['checkbox', 'radio']) {
-    test(`native ${slug} changes immediately and keeps its value after hydration`, async ({ page, baseURL }) => {
+    test(`native ${slug} unlocks only after hydration`, async ({ page, baseURL }) => {
       let release!: () => void;
       const gate = new Promise<void>(resolve => { release = resolve; });
       await page.route('**/_app/immutable/**', async route => {
@@ -174,43 +264,88 @@ test.describe('navigation before hydration', () => {
       const input = preview.locator(`input[type=${slug}]`);
       try {
         await page.goto(new URL(`components/${slug}/`, baseURL).href, { waitUntil: 'commit' });
-        await preview.locator('label').first().click();
-        expect(await input.isChecked()).toBe(slug === 'radio');
-        const icon = preview.locator(`.ads-${slug}-icon`);
-        await expect.poll(() => icon.evaluate(el => getComputedStyle(el, '::after').opacity))
-          .toBe(slug === 'radio' ? '1' : '0');
-        await expect(preview).not.toHaveAttribute('data-interactive', '');
+        await expect(preview).toHaveAttribute('disabled', '');
+        await expect(input).toBeDisabled();
+        await expect(page.locator('#example-basic .demo-loading')).toBeVisible();
+        await preview.locator('label').first().click({ force: true });
+        await expect(input).toBeChecked({ checked: slug === 'checkbox' });
       } finally {
         release();
       }
-      await expect(preview).toHaveAttribute('data-interactive', '');
+      await activatePreview(preview);
+      await preview.locator('label').first().click();
       await expect(input).toBeChecked({ checked: slug === 'radio' });
     });
   }
 
-  for (const [slug, example, selector, state, result] of [
-    ['table', 'expand', 'tbody button.ads-table-row-expand-icon', 'aria-expanded', 'true'],
-    ['form', 'initial-hidden', '[role=switch][aria-label=hidden]', 'aria-checked', 'false'],
-    ['config-provider', 'theme', '[role=switch][aria-label=Dark]', 'aria-checked', 'true']
+  test('Form examples unlock independently and validate edits after loading', async ({ page, baseURL }) => {
+    const first = page.locator('.demo-pre').first();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route(scriptFor('form/20-model'), async route => {
+      await gate;
+      await route.continue();
+    });
+    const preview = page.locator('#example-model .demo-pre');
+    const input = preview.getByRole('textbox', { name: 'Username', exact: true });
+    try {
+      await page.goto(new URL('components/form/', baseURL).href, { waitUntil: 'domcontentloaded' });
+      await preview.scrollIntoViewIfNeeded();
+      await expect(page.locator('#example-model .demo-loading')).toBeVisible();
+      await expect(first).toHaveAttribute('data-interactive', '');
+      await expect(preview).toHaveAttribute('disabled', '');
+      await expect(input).toBeDisabled();
+    } finally {
+      release();
+    }
+    await activatePreview(preview);
+    await input.fill('ab');
+    await expect(input).toHaveValue('ab');
+    await expect(preview.getByText('At least 3 characters')).toBeVisible();
+    await expect(preview.locator('pre')).toContainText('"username": "ab"');
+  });
+
+  test('a failed example offers retry and a reload if the browser cached the failure', async ({ page, baseURL }) => {
+    const script = scriptFor('form/20-model');
+    await page.route(script, route => route.abort());
+    await page.goto(new URL('components/form/', baseURL).href);
+    const example = page.locator('#example-model');
+    await example.scrollIntoViewIfNeeded();
+    const retry = example.locator('.demo-loading.failed button');
+    await expect(retry).toHaveText('Retry');
+    await expect(example.locator('.demo-pre')).toHaveAttribute('disabled', '');
+    await page.unroute(script);
+    await retry.click();
+    await expect(example.locator('[data-interactive]').or(retry.filter({ hasText: 'Reload' }))).toBeVisible();
+  });
+
+  for (const [slug, file, selector, state, result] of [
+    ['table', '11-expand', 'tbody button.ads-table-row-expand-icon', 'aria-expanded', 'true'],
+    ['form', '11-initial-hidden', '[role=switch][aria-label=hidden]', 'aria-checked', 'false'],
+    ['config-provider', '05-theme', '[role=switch][aria-label=Dark]', 'aria-checked', 'true']
   ]) {
-    test(`the first click on a deferred ${slug} control takes effect once`, async ({ page, baseURL }) => {
-      await page.goto(new URL(`components/${slug}/`, baseURL).href);
-      await expect(page.locator('.demo-pre[data-interactive]').first()).toBeAttached();
+    test(`a deferred ${slug} ignores clicks until ready`, async ({ page, baseURL }) => {
+      const example = file.slice(3);
       let release!: () => void;
       const gate = new Promise<void>(resolve => { release = resolve; });
-      await page.route('**/_app/immutable/**', async route => {
+      await page.route(scriptFor(`${slug}/${file}`), async route => {
         await gate;
         await route.continue();
       });
       const preview = page.locator(`#example-${example} .demo-pre`);
       const control = preview.locator(selector).first();
       try {
-        await control.click();
-        await expect(preview).toHaveAttribute('aria-busy', 'true');
+        await page.goto(new URL(`components/${slug}/`, baseURL).href, { waitUntil: 'domcontentloaded' });
+        await control.scrollIntoViewIfNeeded();
+        await expect(page.locator(`#example-${example} .demo-loading`)).toBeVisible();
+        await control.click({ force: true });
+        await expect(control).toBeDisabled();
       } finally {
         release();
       }
-      await expect(preview).toHaveAttribute('data-interactive', '');
+      await activatePreview(preview);
+      await expect(control).toHaveAttribute(state, result === 'true' ? 'false' : 'true');
+      await control.click();
       await expect(control).toHaveAttribute(state, result);
     });
   }

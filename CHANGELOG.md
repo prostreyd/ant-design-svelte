@@ -96,9 +96,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   An English link opened in another tab preserves the recipient's language preference.
   Component articles load other languages separately at low priority. Table and Form can start their examples
   without waiting for translations or a fixed delay.
-- Pages load their own styles and translations. Table, Form and ConfigProvider defer distant examples.
+- Pages load their own styles and translations. Table, Form, and ConfigProvider
+  load the first three examples first, then fetch the remaining modules together and connect up to two per frame.
   Articles opened through search include their preview styles even when starting outside the catalogue.
-  Prerendered buttons retain early clicks. Native checkboxes and radio buttons respond immediately.
+  Each preview disables controls and shows a spinner until ready. Its text remains searchable and accessible.
+  A failed example offers recovery without stopping other previews.
   The icon gallery loads separately. On slow links, quickly leaving a large article can skip its example scripts.
 - Hovering over Playground no longer downloads the editor. The built-in starters run without downloading the compiler
   until the reader edits them.

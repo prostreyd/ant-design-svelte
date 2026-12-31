@@ -60,10 +60,14 @@ from any section. The head parser preserves the original markup outside the remo
 Run the full docs build when changing these imports. Check both a direct visit and navigation from the catalogue.
 The list in `src/docs/article-loading.ts` controls which pages defer examples. Large articles give the browser
 a chance to paint before importing the examples so a reader who already left can skip the download.
-On Table, Form and ConfigProvider, previews below the first examples download their modules near the viewport.
-Clicks on prerendered buttons wait for the original preview to become interactive. Leaving the article
-discards pending clicks. Native checkboxes and radio buttons respond immediately, even before hydration.
-The first four examples and Form's height-changing examples load with the article. The Icon gallery starts from
+On Table, Form and ConfigProvider the article includes the first three examples.
+Once those previews connect, all remaining imports start together. The page connects up to two loaded examples
+per frame, prioritizing linked and visible blocks. Button and Select ship their examples with the article.
+A disabled fieldset keeps each preview readable and searchable while its controls are unavailable.
+Clicks during loading are ignored. Each block shows its own spinner after 300 ms and unlocks on connection.
+Failed imports offer a retry. A stalled request offers a page reload after 30 seconds, even if the application
+never starts. A rendering error affects only its own preview.
+Form's height-changing examples load with the article to keep scroll positions stable. The Icon gallery starts from
 its prerendered drawings and loads the full set separately.
 
 ## Playground

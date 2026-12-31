@@ -164,46 +164,35 @@ nav.crumbs li + li::before { content: "/"; margin: 0 6px; }
 .demo:hover { box-shadow: var(--s-shadow); }
 .demo-pre { padding: 36px 20px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .demo-pre.col { flex-direction: column; align-items: stretch; }
-/* Before hydration the browser updates :checked but the SSR classes stay fixed.
-   Reflect only a changed choice, leaving disabled and mixed marks alone. */
-.demo-pre:not([data-interactive]) {
-  .ads-checkbox-input:enabled:checked:not([checked]) + .ads-checkbox-icon:not(.ads-checkbox-icon-indeterminate) {
-    background-color: var(--ads-checkbox-checked-bg);
-    border-color: var(--ads-checkbox-checked-bg);
-    &::after { opacity: 1; transform: translate(-50%, -58%) rotate(45deg); }
-  }
-  .ads-radio-input:enabled:checked:not([checked]) + .ads-radio-icon {
-    background-color: var(--ads-radio-checked-bg);
-    border-color: var(--ads-radio-checked-bg);
-    &::after { opacity: 1; transform: translate(-50%, -50%); }
-  }
-  .ads-checkbox-input:enabled[checked]:not(:checked) + .ads-checkbox-icon:not(.ads-checkbox-icon-indeterminate) {
-    background-color: var(--ads-checkbox-bg);
-    border-color: var(--ads-checkbox-border);
-    &::after { opacity: 0; }
-  }
-  .ads-radio-input:enabled[checked]:not(:checked) + .ads-radio-icon {
-    background-color: var(--ads-radio-bg);
-    border-color: var(--ads-radio-border);
-    &::after { opacity: 0; }
-  }
-  .ads-radio-button:has(> input:enabled[checked]:not(:checked)) {
-    background-color: var(--ads-radio-button-bg);
-    border-color: var(--ads-radio-button-border);
-    color: var(--ads-radio-button-color);
-    z-index: auto;
-  }
-  .ads-radio-button:has(> input:enabled:checked:not([checked])) {
-    background-color: var(--ads-radio-button-checked-bg);
-    border-color: var(--ads-color-primary-text);
-    color: var(--ads-color-primary-text);
-    z-index: 1;
-    &.ads-radio-button-solid {
-      background-color: var(--ads-color-primary-solid);
-      border-color: var(--ads-color-primary-solid);
-      color: var(--ads-color-text-inverse);
-    }
-  }
+/* Native controls are disabled without removing the preview from search or the accessibility tree. */
+fieldset.demo-pre { margin: 0; border: 0; min-inline-size: 0; }
+.demo-stage:has(.demo-loading) { position: relative; }
+.demo-pre[disabled] { isolation: isolate; }
+.demo-pre[disabled]:empty { min-height: 100px; }
+.demo-loading { display: grid; place-items: center; padding: 8px 12px 24px; }
+.demo-loading:not(.failed) {
+  position: absolute; inset: 0 0 14px; cursor: wait;
+  background: color-mix(in srgb, var(--ads-color-bg-container) 48%, transparent);
+  border-radius: 8px 8px 0 0;
+  padding: 0;
+  animation: demo-wait 300ms step-end;
+}
+.demo-loading > .ads-spin, .demo-reload {
+  grid-area: 1 / 1;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--ads-color-bg-container);
+}
+.demo-loading .ads-spin-description { color: var(--s-link); font-size: 14px; }
+.demo-reload { visibility: hidden; }
+/* If even the application script never arrives, CSS still offers a normal page reload. */
+.demo-pre:not([data-managed]) + .demo-loading > .ads-spin { animation: demo-expire 30s step-end forwards; }
+.demo-pre:not([data-managed]) + .demo-loading > .demo-reload { visibility: visible; animation: demo-wait 30s step-end; }
+@keyframes demo-wait { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes demo-expire { to { visibility: hidden; } }
+.demo-loading.failed button {
+  cursor: pointer; color: var(--s-link); background: none; border: 1px solid currentColor;
+  font: inherit; border-radius: 6px; padding: 3px 10px;
 }
 /* A line of output in an example: a value typed without spaces wraps instead of widening the page. The class of a component is not touched. */
 .demo-pre > :is(span, p):not([class]) { min-width: 0; overflow-wrap: anywhere; }
