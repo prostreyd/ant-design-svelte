@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import { Button, Form, FormItem, Input, Switch, createForm } from 'svelte-ant-design';
 
   interface Profile {
@@ -11,6 +12,16 @@
   const values: Profile = $state({ username: '', email: '', subscribe: false });
   const form = createForm<Profile>();
   let result = $state('');
+
+  // Input may restore a prerendered edit before FormItem starts watching the model.
+  onMount(async () => {
+    await tick();
+    const edited = (['username', 'email'] as const).filter(name => values[name] && !form.isFieldTouched(name));
+    if (edited.length) {
+      // FormItem displays the validation messages for these fields.
+      await form.validateFields(edited).catch(() => {});
+    }
+  });
 </script>
 
 <div class="stage">

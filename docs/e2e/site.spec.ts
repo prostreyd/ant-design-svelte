@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
+import { activatePreview } from './preview';
 import { demos } from '../src/docs/data/button.ts';
 import { demos as checkboxDemos } from '../src/docs/data/checkbox.ts';
 import { demos as dropdownDemos } from '../src/docs/data/dropdown.ts';
@@ -49,20 +50,32 @@ const HTML_LANG: Record<Lang, string> = { en: 'en', ru: 'ru', zh: 'zh-CN' };
 const rel = (path: SitePath, lang: Lang = 'en') => localize(path, lang).slice(1);
 
 /** Wait for the network to settle. In WebKit hydration can still be pending. */
-async function open(page: Page, url: string) {
+async function visit(page: Page, url: string) {
   return page.goto(url, { waitUntil: 'networkidle' });
+}
+
+// Playwright waits for a control to be enabled before it scrolls a control into view.
+// Visit each preview for interaction tests. Loading and first-view tests use visit directly.
+async function open(page: Page, url: string) {
+  const response = await visit(page, url);
+  if (!/^(?:ru\/|zh\/)?components\/[^/]+\/$/.test(url)) return response;
+  await expect(page.locator('#svelte-announcer')).toBeAttached();
+  await page.evaluate(async () => {
+    const top = scrollY;
+    for (const preview of document.querySelectorAll('.demo-pre[disabled]')) {
+      if (!preview.hasAttribute('disabled')) continue;
+      preview.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    }
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+  await expect(page.locator('.demo-pre:not([data-interactive]), .demo-pre[disabled], .demo-loading')).toHaveCount(0);
+  return response;
 }
 
 async function openInteractive(page: Page, url: string) {
   await open(page, url);
   await expect(page.locator('#svelte-announcer')).toBeAttached();
-}
-
-// A prerendered example can be visible to locators before it has measured its layout
-// or created its interactive controls. Reach it the same way a reader does.
-async function activatePreview(preview: Locator) {
-  await preview.scrollIntoViewIfNeeded();
-  await expect(preview).toHaveAttribute('data-interactive', '');
 }
 
 interface Violation {
@@ -157,7 +170,7 @@ async function showAs(page: Page, [size, theme]: View) {
  */
 async function expectSoundPage(page: Page, path: SitePath, lang: Lang, views: View[]) {
   const problems = collectProblems(page);
-  await open(page, rel(path, lang));
+  await visit(page, rel(path, lang));
   // SvelteKit adds this element when the page has come alive. "networkidle" comes before that in WebKit, and the checks then read
   // the page as the server sent it.
   await expect(page.locator('#svelte-announcer')).toBeAttached();
@@ -520,7 +533,7 @@ test.describe('the table of contents lists the examples', () => {
       // The Table page is the heaviest of the site (25 tables, one of 10 000 rows): three loads took WebKit over 30 s.
       test.slow(slug === 'table');
       for (const lang of LANGS) {
-        await open(page, rel(`/components/${slug}/`, lang));
+        await visit(page, rel(`/components/${slug}/`, lang));
         const links = contents(page).locator('li:has(> a[href="#examples"]) li a');
         await expect(links, lang).toHaveText(list.map((demo) => demo.title[lang]));
         expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), lang).toEqual(list.map((demo) => `#example-${demo.slug}`));
@@ -935,7 +948,7 @@ test.describe('component navigation', () => {
   }
 
   for (const [name, list] of [['Button', demos], ['Table', tableDemos], ['Form', formDemos]] as const) {
-    test(`${name} opens in the same shell with working source disclosures before scripts and activates distant examples on demand`, async ({ page }) => {
+    test(`${name} opens in the same shell with working source disclosures before scripts and activates distant examples`, async ({ page }) => {
       await open(page, 'components/');
       const slug = name.toLowerCase();
       await expect(page.getByRole('searchbox', { name: 'Find a component' })).toBeFocused();
@@ -1004,8 +1017,7 @@ test.describe('component navigation', () => {
       expect(await positions()).toEqual(initial);
       expect(await first.locator('.demo-code pre').textContent()).toBe(source);
       await expect(first.locator('.demo-pre')).toHaveAttribute('data-interactive', '');
-      await expect(last).not.toHaveAttribute('data-interactive', '');
-      await last.scrollIntoViewIfNeeded();
+      if (slug === 'button') await last.scrollIntoViewIfNeeded();
       await expect(last).toHaveAttribute('data-interactive', '');
       expect(await header!.evaluate((el) => el === document.querySelector('header.hdr'))).toBe(true);
       expect(await sidebar!.evaluate((el) => el === document.querySelector('nav.side'))).toBe(true);
@@ -1427,6 +1439,31 @@ test.describe('component navigation', () => {
     await expect.poll(() => page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 24))).toBeLessThan(2);
   });
 
+  test('an empty preview shows a bounded spinner and recovers when the script arrives late', async ({ page }) => {
+    await page.clock.install();
+    const link = await mountedTable(page);
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8'));
+    await page.route(`**/${manifest['src/docs/examples/table/04-radio.svelte'].file}`, async route => {
+      await gate;
+      await route.continue();
+    });
+    const example = page.locator('#example-radio');
+    try {
+      await link.evaluate(el => (el as HTMLAnchorElement).click());
+      await expect(example.locator('.demo-loading .ads-spin')).toBeVisible();
+      await expect(page.locator('.demo-pre').last()).toHaveAttribute('data-interactive', '');
+      await page.clock.fastForward(31000);
+      await expect(example.getByRole('alert')).toBeVisible();
+      await expect(example.locator('.ads-spin')).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(example.locator('.demo-pre')).toHaveAttribute('data-interactive', '');
+    await expect(example.locator('.demo-loading')).toHaveCount(0);
+  });
+
   test('the first screen is ready before distant tables and all previews finish without scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const result = await mountedTable(page);
@@ -1482,8 +1519,7 @@ test.describe('a page whose scripts are still on the way', () => {
 
   /** The scripts of an example start when it comes into view. */
   async function awake(control: Locator): Promise<void> {
-    await control.scrollIntoViewIfNeeded();
-    await expect(control.locator('xpath=ancestor::*[@data-interactive]')).toHaveCount(1);
+    await activatePreview(control.locator('xpath=ancestor::fieldset[contains(concat(" ", normalize-space(@class), " "), " demo-pre ")][1]'));
   }
 
   test('a text typed into the search of the overview stays there and filters the cards', async ({ page }) => {
@@ -1499,21 +1535,29 @@ test.describe('a page whose scripts are still on the way', () => {
     await expect(search).toHaveValue('picker');
   });
 
+  async function checkLocked(control: Locator) {
+    await expect(control).toBeDisabled();
+    await control.evaluate(el => (el as HTMLElement).focus());
+    await expect(control).not.toBeFocused();
+  }
+
   test('Input, InputPassword, InputSearch, InputTextArea and InputOTP keep what was typed', async ({ page }) => {
     const go = await openHeld(page, 'components/input/');
     const fields = ['input[type="text"].ads-input-input:not(.ads-input-otp *)', 'input[type="password"]', '.ads-input-search input', 'textarea'].map((selector) =>
       page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first()
     );
+    await checkLocked(fields[0]!);
+    await go();
     for (const [index, field] of fields.entries()) {
+      await awake(field);
       await field.click();
       await page.keyboard.type(`my ${index}`);
     }
     const typed = await Promise.all(fields.map((field) => field.inputValue()));
     const cells = page.locator('.demo-pre .ads-input-otp').first().locator('input');
+    await awake(cells.first());
     await cells.first().click();
     await page.keyboard.type('7');
-    await go();
-    await awake(cells.first());
     await expect(cells.first()).toHaveValue('7');
     await expect(cells.nth(1)).toBeFocused();
     for (const [index, field] of fields.entries()) {
@@ -1527,12 +1571,13 @@ test.describe('a page whose scripts are still on the way', () => {
     test(`${name}: the selection stays in a text nobody changed`, async ({ page }) => {
       const go = await openHeld(page, 'components/input/');
       const field = page.locator(name === 'Input' ? '#example-clear input' : '#example-autosize textarea').first();
+      await checkLocked(field);
+      await go();
+      await awake(field);
       await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => {
         element.focus({ preventScroll: true });
         element.setSelectionRange(2, 5);
       });
-      await go();
-      await awake(field);
       await expect(field).toBeFocused();
       expect(await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd])).toEqual([2, 5]);
     });
@@ -1565,12 +1610,14 @@ test.describe('a page whose scripts are still on the way', () => {
       page.locator('.demo-pre .ads-checkbox:not(.ads-checkbox-disabled)').first(),
       page.locator('.demo-pre .ads-checkbox-group .ads-checkbox:not(.ads-checkbox-disabled)').first()
     ];
+    await checkLocked(labels[0]!.locator('input'));
+    await go();
     const were = [];
     for (const label of labels) {
+      await awake(label);
       were.push(await label.locator('input').isChecked());
       await label.click();
     }
-    await go();
     for (const [index, label] of labels.entries()) {
       await awake(label);
       await expect(label.locator('input')).toBeChecked({ checked: !were[index] });
@@ -1581,13 +1628,15 @@ test.describe('a page whose scripts are still on the way', () => {
   test('a Radio, alone, in a group and as a button, keeps the choice', async ({ page }) => {
     const go = await openHeld(page, 'components/radio/');
     const kinds = ['.ads-radio-group label.ads-radio', 'label.ads-radio-button'];
+    await checkLocked(page.locator('.demo-pre .ads-radio-group input').first());
+    await go();
     for (const [index, kind] of kinds.entries()) {
       const labels = page.locator(`.demo-pre ${kind}`);
       const at = await labels.evaluateAll((all) => all.findIndex((label) => !label.querySelector('input')!.checked && !label.querySelector('input')!.disabled));
+      await awake(labels.nth(at));
       await labels.nth(at).click();
       await labels.nth(at).evaluate((label, id) => label.setAttribute('data-chosen', String(id)), index);
     }
-    await go();
     for (const index of kinds.keys()) {
       const label = page.locator(`[data-chosen="${index}"]`);
       await awake(label);
@@ -1598,16 +1647,17 @@ test.describe('a page whose scripts are still on the way', () => {
     }
   });
 
-  /** The first field of a page that can be typed into, with the text typed before the scripts came; `leaves`: the user has gone on. */
-  async function early(page: Page, url: string, selector: string, text: string, leaves: boolean): Promise<Locator> {
+  /** The first field of a page that can be typed into, after the example unlocks; `leaves`: the user has gone on. */
+  async function typeWhenReady(page: Page, url: string, selector: string, text: string, leaves: boolean): Promise<Locator> {
     const go = await openHeld(page, url);
     const field = page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first();
+    await checkLocked(field);
+    await go();
+    await awake(field);
     await field.click();
     await field.fill('');
     await page.keyboard.type(text);
     if (leaves) await page.locator('main h1').first().click();
-    await go();
-    await awake(field);
     return field;
   }
 
@@ -1617,7 +1667,7 @@ test.describe('a page whose scripts are still on the way', () => {
     ['TimePicker', 'components/time-picker/', '.ads-picker:not(.ads-picker-range) input', '10:20:30']
   ] as const) {
     test(`${name}: the text stays in the field and its panel opens, as when it is typed`, async ({ page }) => {
-      const field = await early(page, url, selector, text, false);
+      const field = await typeWhenReady(page, url, selector, text, false);
       await expect(field).toHaveValue(text);
       await expect(field).toBeFocused();
       await expect(field).toHaveAttribute('aria-expanded', 'true');
@@ -1625,7 +1675,7 @@ test.describe('a page whose scripts are still on the way', () => {
   }
 
   test('DatePicker: a date is taken when the user has left the field, and no panel stays open', async ({ page }) => {
-    const field = await early(page, 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05', true);
+    const field = await typeWhenReady(page, 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05', true);
     await expect(field).toHaveValue('2026-05-05');
     await expect(field).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.ads-popup:visible')).toHaveCount(0);
@@ -1634,18 +1684,19 @@ test.describe('a page whose scripts are still on the way', () => {
   test('DateRangePicker: both ends are taken', async ({ page }) => {
     const go = await openHeld(page, 'components/date-picker/');
     const ends = page.locator('.demo-pre .ads-picker-range').first().locator('input');
+    await checkLocked(ends.first());
+    await go();
+    await awake(ends.first());
     await ends.nth(0).fill('2026-05-05');
     await ends.nth(1).fill('2026-05-09');
     await page.locator('main h1').first().click();
-    await go();
-    await awake(ends.first());
     await expect(ends.nth(0)).toHaveValue('2026-05-05');
     await expect(ends.nth(1)).toHaveValue('2026-05-09');
   });
 
   test('Pagination: a number in the jumper stays, and leads to its page when the user has left', async ({ page }) => {
     const selector = '.ads-pagination-quick-jumper input';
-    const field = await early(page, 'components/pagination/', selector, '3', false);
+    const field = await typeWhenReady(page, 'components/pagination/', selector, '3', false);
     const current = field.locator('xpath=ancestor::nav').locator('[aria-current="page"]');
     await expect(field).toHaveValue('3');
     await expect(current).not.toHaveText('3');
@@ -2647,8 +2698,9 @@ test.describe('DatePicker page', () => {
   });
 
   test('a range chosen in its example shows both ends and the last one chosen', async ({ page }) => {
-    await open(page, 'components/date-picker/');
+    await page.goto('components/date-picker/');
     const range = demoOf(page, 'Range').locator('.demo-pre');
+    await activatePreview(range);
     const [start, end] = [range.getByRole('combobox').first(), range.getByRole('combobox').last()];
     await start.click();
     await day(page, 10).click();
@@ -2663,8 +2715,10 @@ test.describe('DatePicker page', () => {
   });
 
   test('the seven days of the short trip hold, also when one end of a chosen range is changed', async ({ page }) => {
-    await open(page, 'components/date-picker/');
-    const trip = demoOf(page, 'The ends of a range').locator('.demo-pre').getByRole('group', { name: 'Short trip' });
+    await page.goto('components/date-picker/');
+    const preview = demoOf(page, 'The ends of a range').locator('.demo-pre');
+    await activatePreview(preview);
+    const trip = preview.getByRole('group', { name: 'Short trip' });
     const [start, end] = [trip.getByRole('combobox').first(), trip.getByRole('combobox').last()];
     const cellOf = (number: number) => day(page, number);
     await start.click();
@@ -2837,8 +2891,9 @@ test.describe('Select page', () => {
   }
 
   test('the list example: the button of the page opens the list, a press elsewhere closes it and is reported', async ({ page }) => {
-    await open(page, 'components/select/');
+    await page.goto('components/select/');
     const demo = demoOf(page, 'The list').locator('.demo-pre');
+    await activatePreview(demo);
     const button = demo.getByRole('button', { name: 'Open from the page' });
     const field = demo.getByRole('combobox', { name: 'Controlled list' });
     await button.click();
@@ -3417,7 +3472,8 @@ test.describe('Popover page', () => {
 
   test('the pointer activates a distant popup before the first mouseenter', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 480 });
-    await open(page, 'components/popover/');
+    await visit(page, 'components/popover/');
+    await expect(page.locator('#svelte-announcer')).toBeAttached();
     const preview = demoOf(page, 'Arrow').locator('.demo-pre');
     await expect(preview).not.toHaveAttribute('data-interactive', '');
     // Dispatch without scrolling so IntersectionObserver cannot activate the preview first.
@@ -5941,6 +5997,7 @@ test.describe('Form page', () => {
 
   test('model: a bound control and an assignment in code are changes by the user, the instance methods are not', async ({ page }) => {
     const demo = liveOf(page, 'Your own model');
+    await activatePreview(demo);
     const name = demo.getByRole('textbox', { name: 'Username', exact: true });
     await name.fill('a');
     await expect(demo.getByText('At least 3 characters')).toBeVisible();

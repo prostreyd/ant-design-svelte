@@ -12,6 +12,7 @@
 //
 // Before the page is hydrated, and on a phone (one column), the CSS of `.demos` lays the list out alone.
 
+import { firstBatchSize } from './article-loading';
 import { flushSync } from 'svelte';
 
 /** The space between two demos, in both directions; the same as the gap of `.demos` in site.css. */
@@ -62,7 +63,7 @@ export function queuePreview(pre: Element, render: () => void) {
 }
 
 /** Mount the first screen before paint, then fill the rest in document order in small batches. */
-function stagePreviews(list: HTMLElement, layout: () => void, pin: (hash: string) => void) {
+function stagePreviews(list: HTMLElement, layout: () => void) {
   const ahead = 320;
   let frame = 0;
   const pending: { pre: HTMLElement; render: () => void }[] = [];
@@ -74,7 +75,6 @@ function stagePreviews(list: HTMLElement, layout: () => void, pin: (hash: string
   function finish(event: KeyboardEvent | MouseEvent) {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
     if (event.type === 'click' && !link) return;
-    if (link && (event.type === 'click' || (event instanceof KeyboardEvent && event.key === 'Enter'))) pin(link.hash);
     stop();
     // The browser resolves a fragment before ResizeObserver runs. Commit both the previews
     // and their new positions before the default action scrolls to the target.
@@ -96,10 +96,10 @@ function stagePreviews(list: HTMLElement, layout: () => void, pin: (hash: string
   // later ones down, so the first pass also covers everything visible after they mount.
   queueMicrotask(() => {
     if (!list.isConnected) return;
-    for (const pre of list.querySelectorAll<HTMLElement>(':scope > .demo > .demo-pre')) {
+    for (const pre of list.querySelectorAll<HTMLElement>(':scope > .demo > .demo-stage > .demo-pre')) {
       const render = previews.get(pre);
       if (!render) continue;
-      if (pre.getBoundingClientRect().top + scrollY < innerHeight + ahead) render();
+      if (pre.closest(`.demo:nth-child(-n+${firstBatchSize})`) || pre.getBoundingClientRect().top + scrollY < innerHeight + ahead) render();
       else pending.push({ pre, render });
     }
     if (!pending.length) return;
@@ -172,6 +172,13 @@ export function demoColumns(list: HTMLElement): () => void {
     clearTimeout(timer);
     timer = setTimeout(releaseWhenReady, 2000);
   }
+  // A router mount can still be filling empty blocks after stagePreviews
+  // finishes. Keep a contents link aligned through the later imports too.
+  function followLink(event: MouseEvent) {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    if (link && list.querySelector('.demo-pre[aria-busy="true"]:empty')) pin(link.hash);
+  }
+  window.addEventListener('click', followLink, true);
   pin(location.hash);
   const relayout = () => {
     layout();
@@ -194,8 +201,9 @@ export function demoColumns(list: HTMLElement): () => void {
   media.addEventListener('change', layout);
   watch();
   relayout();
-  const stopPreviews = stagePreviews(list, layout, pin);
+  const stopPreviews = stagePreviews(list, layout);
   return () => {
+    window.removeEventListener('click', followLink, true);
     stopPreviews();
     resizes.disconnect();
     mutations.disconnect();
