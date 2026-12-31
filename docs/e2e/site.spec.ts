@@ -170,7 +170,8 @@ async function showAs(page: Page, [size, theme]: View) {
  */
 async function expectSoundPage(page: Page, path: SitePath, lang: Lang, views: View[]) {
   const problems = collectProblems(page);
-  await visit(page, rel(path, lang));
+  // Scroll through lazy previews so axe can test keyboard access to their scrollable regions.
+  await open(page, rel(path, lang));
   // SvelteKit adds this element when the page has come alive. "networkidle" comes before that in WebKit, and the checks then read
   // the page as the server sent it.
   await expect(page.locator('#svelte-announcer')).toBeAttached();
@@ -2480,7 +2481,7 @@ test.describe('Input page', () => {
   test('password demo: the toggle shows the text and the controlled field follows its state', async ({ page }) => {
     await open(page, 'components/input/');
     const demo = demoOf(page, 'Password');
-    const field = demo.getByLabel('Password', { exact: true });
+    const field = demo.getByLabel('Password', { exact: true }).and(demo.locator('input'));
     await expect(field).toHaveAttribute('type', 'password');
     await field.locator('xpath=..').getByRole('button', { name: 'Show password' }).click();
     await expect(field).toHaveAttribute('type', 'text');
