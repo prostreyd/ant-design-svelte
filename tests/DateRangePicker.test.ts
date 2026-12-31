@@ -1134,9 +1134,15 @@ describe('DateRangePicker: choosing', () => {
     expect(onopenchange).not.toHaveBeenCalled();
   });
 
-  it('inputReadOnly: the inputs are read-only and there is nothing to clear', () => {
-    render(DateRangePicker, { props: { value: two, inputReadOnly: true } });
+  it('F5: inputReadOnly: nothing can be typed, the clear button empties the ends that are on', async () => {
+    const onchange = vi.fn();
+    const view = render(DateRangePicker, { props: { value: two, inputReadOnly: true, onchange } });
     expect(start()).toHaveAttribute('readonly');
+    expect(button('Clear')).not.toHaveClass('ads-picker-clear-hidden');
+    await userEvent.setup().click(button('Clear'));
+    expect(onchange.mock.lastCall![0]).toBeNull();
+    expect([start().value, end().value]).toEqual(['', '']);
+    await view.rerender({ value: two, disabled: true });
     expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
   });
 

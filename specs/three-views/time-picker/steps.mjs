@@ -262,6 +262,14 @@ p('hideDisabledOptions', (v) => T(`hideDisabledOptions={${v}} disabledTime={() =
 p('defaultOpenValue', (v) => `<TimePicker aria-label="F" defaultOpenValue={${v} as never} />`, { values: ['BAD', 'null'], attacks: 'wrong-value', live: ['at(9)', 'at(20)'] });
 for (const name of ['needConfirm', 'showNow', 'changeOnScroll', 'inputReadOnly']) p(name, (v) => T(`${name}={${v}}`), { values: ['true', 'false'], attacks: name === 'inputReadOnly' ? 'readonly' : 'wrong-value' });
 p('disabled', (v) => T(`disabled={${v}} allowClear prefix="From"`), { values: ['true', 'false'], attacks: 'disabled-mix', run: async () => {} });
+own('v-readonly-cross', 'inputReadOnly (api)', 'readonly, no-items', 'The cross of a read-only time and of a read-only range is pressed', 'three empty inputs, no cross left, no panel open', code(`${T('inputReadOnly')}|||<TimeRangePicker aria-label="F" inputReadOnly value={[at(9), at(10)]} />`, { script: S, run: async ({ section, scope }) => {
+  const fields = section.locator('.cell .ads-picker');
+  for (const n of [0, 1]) await fields.nth(n).locator('.ads-picker-clear').click();
+  await pause(section);
+  same(await fields.locator('input').evaluateAll((all) => all.map((one) => one.value)), ['', '', '']);
+  same(await fields.locator('.ads-picker-clear-hidden').count(), 2);
+  same(await scope.locator('[role=dialog]:visible').count(), 0);
+} }));
 own('v-disabled-open', 'disabled (api)', 'change-while-open', 'Switched on while the panel is open', 'the panel closes', code(T('disabled={!on}'), { script: S, run: async (c) => { await openOne(c); await turn(c.section); } }));
 p('cellRender', (v) => T(`cellRender={${v} as never}`), { values: ['long', 'none', 'big'], attacks: 'long-text, no-items, long-item', live: ['mark', 'undefined'], expected: 'each in its cell' });
 own('v-cell-long', 'cellRender (api)', 'long-text', 'A sentence in every cell', 'cut in the cell', code(T('cellRender={long as never}'), { script: S, run: openOne }));

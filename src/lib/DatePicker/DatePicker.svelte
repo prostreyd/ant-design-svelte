@@ -469,7 +469,7 @@
   clear={allowClear === false
     ? undefined
     : {
-        visible: values.length > 0 && !disabled && !inputReadOnly,
+        visible: values.length > 0 && !disabled,
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,
@@ -492,7 +492,7 @@
         maxCount={maxTagCount}
         keep=":scope > .ads-picker-search"
         name="ads-picker-tag"
-        closable={() => !disabled && !inputReadOnly}
+        closable={() => !disabled}
         title={write}
         removeLabel={(date) => `${locale.texts.remove} ${write(date)}`}
         onremove={single.remove}

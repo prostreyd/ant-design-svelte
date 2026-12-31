@@ -560,7 +560,7 @@
   clear={allowClear === false
     ? undefined
     : {
-        visible: !inputReadOnly && !allOff && values.some((date, end) => date !== null && !off[end]),
+        visible: !allOff && values.some((date, end) => date !== null && !off[end]),
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,

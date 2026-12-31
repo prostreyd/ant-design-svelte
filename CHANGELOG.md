@@ -23,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `DatePicker`, `DateRangePicker`: a choice of a month, a year or a decade calls `onpanelchange` once, with the final panel and period. The first call, with
   the panel being left, is gone (`'month'` for a choice of a month).
 - `DatePicker`, `DateRangePicker`: the accessible name of a month holds the text of its cell ("Jan 2026" for "Jan"), so voice control finds it.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: with `inputReadOnly` the clear button and the remove buttons of tags stay; only typing is
+  off. A chosen date could not be taken back. `allowClear={false}` hides the clear button.
 - `Form`: `validateFields([])` checks no field and gives `{}`. It checked the whole form.
 - `FormItem`: `name={[]}` throws while developing. The field showed all the values and stored nothing.
 - `FormItem`: a plain `div`, a `Row` or a nested item that is alone in an item takes the whole width. `width: fit-content` on it gives the old look

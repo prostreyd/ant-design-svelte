@@ -108,7 +108,7 @@ export const apiRows: ApiRow[] = [
   row('extraFooter', l('Under the columns.', 'Под колонками.', '时间列下方内容。'), 'string | Snippet'),
   row('placeholder', l('The hint of the empty field; by default from the locale.', 'Подсказка пустого поля; по умолчанию из локали.', '空字段的占位提示；默认取自语言包。'), 'string'),
   row('disabled', l('The field cannot be used.', 'Поле недоступно.', '禁用字段。'), 'boolean', 'false'),
-  row('inputReadOnly', l('The field cannot be typed in; a phone shows no keyboard.', 'В поле нельзя печатать; телефон не показывает клавиатуру.', '字段不可输入；手机不弹出键盘。'), 'boolean', 'false'),
+  row('inputReadOnly', l('The field cannot be typed in; a phone shows no keyboard. The clear button stays.', 'В поле нельзя печатать; телефон не показывает клавиатуру. Кнопка очистки остаётся.', '字段不可输入；手机不弹出键盘。清除按钮仍然可用。'), 'boolean', 'false'),
   row('allowClear', l('A button that empties the value; an object changes its icon, name and <code>tabindex</code>.', 'Кнопка очистки; объект меняет значок, имя и <code>tabindex</code>.', '清除按钮；传对象可改图标、名称和 <code>tabindex</code>。'), 'boolean | { clearIcon?, label?, tabIndex? }', 'true'),
   row('size', l('<code>medium</code> unless a <code>SpaceCompact</code> says otherwise; <code>middle</code> and <code>default</code> are aliases.', '<code>medium</code>, если не задан <code>SpaceCompact</code>; <code>middle</code> и <code>default</code> — алиасы.', '默认 <code>medium</code>（紧凑布局可覆盖）；<code>middle</code>、<code>default</code> 为别名。'), "'large' | 'medium' | 'middle' | 'small' | 'default'"),
   row('variant', l('The look of the field.', 'Вид поля.', '字段外观。'), "'outlined' | 'filled' | 'borderless' | 'underlined'", "'outlined'"),

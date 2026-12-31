@@ -268,7 +268,7 @@
   clear={allowClear === false
     ? undefined
     : {
-        visible: values.length > 0 && !disabled && !inputReadOnly,
+        visible: values.length > 0 && !disabled,
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,

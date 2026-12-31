@@ -57,7 +57,7 @@ export interface TimePickerCommonProps {
   cellRender?: Snippet<[cell: TimeCell]>;
   /** Under the columns. */
   extraFooter?: string | Snippet;
-  /** The field cannot be typed in. */
+  /** The field cannot be typed in; the panel and the clear button still change the value. */
   inputReadOnly?: boolean;
   /** A button that empties the value. */
   allowClear?: boolean | TimePickerAllowClear;

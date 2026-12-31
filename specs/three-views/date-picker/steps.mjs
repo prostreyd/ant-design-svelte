@@ -332,6 +332,16 @@ own('v-placeholder', 'placeholder (api)', 'empty, only-spaces, long-text, rtl', 
 own('v-disabled', 'disabled (api)', 'live-change, change-while-open, disabled-mix', 'Turned on while the panel is open, with everything else', 'the panel closes, no cross, the size stays', value(`${D('value={at(3)} status="error" disabled={!on}')}\n${D('multiple value={[at(3), at(4)]} disabled')}${BUTTON}`, TURN, async ({ section, scope }) => { const before = await widths(section); await open(section); await press(section); await pause(section, 200); must(!(await isOpen(scope)), 'open'); same(await widths(section), before); }));
 own('v-readonly', 'inputReadOnly (api)', 'readonly, keyboard-only', 'Typing and Backspace in a read-only field with tags', 'nothing is removed', value(D('inputReadOnly multiple value={[at(3), at(4)]}'), '', async ({ section, page, focus }) => { await focus(input(section)); await page.keyboard.type('1'); await page.keyboard.press('Backspace'); same(await tagsOf(section).count(), 2); }));
 own('v-readonly-clear', 'inputReadOnly (api)', 'readonly, touch-only', 'A date is picked in the panel', 'taken; the field cannot be typed in', value(D('inputReadOnly'), '', async ({ section, scope }) => { await open(section); await day(scope, 3).click(); must(await input(section).inputValue(), 'empty'); }));
+own('v-readonly-cross', 'inputReadOnly (api)', 'readonly, no-items', 'The cross of a read-only date, of a range and of one of two tags is pressed', 'two empty fields, one tag left, no panel open, the fields keep their size', value(lines([D('inputReadOnly value={at(3)}'), R('inputReadOnly value={[at(3), at(9)]}'), D('inputReadOnly multiple value={[at(3), at(4)]}')]), '', async ({ section, scope }) => {
+  const before = await widths(section);
+  await roots(section).nth(0).locator('.ads-picker-clear').click();
+  await roots(section).nth(1).locator('.ads-picker-clear').click();
+  await tagsOf(section, 2).first().getByRole('button').click();
+  await pause(section);
+  same([await input(section).inputValue(), await input(section, 1).inputValue(), await input(section, 1, 1).inputValue(), await tagsOf(section, 2).count()], ['', '', '', 1]);
+  must(!(await isOpen(scope)), 'a panel is open');
+  same((await widths(section)).slice(0, 2), before.slice(0, 2));
+}));
 own('v-clear', 'allowClear (api)', 'long-text, empty, wrong-value', 'An icon of a long text, an empty one, an empty object', 'the text is cut, the date can be read', value(lines([D('value={at(3)} allowClear={{ clearIcon: LONG }}'), D("value={at(3)} allowClear={{ clearIcon: '' }}"), D('value={at(3)} allowClear={{}}')])));
 own('v-size', 'size (api)', 'wrong-value, live-change', 'small, then a size that does not exist', 'the middle one', value(`${D("size={on ? 'small' : ('huge' as never)}")}${BUTTON}`, TURN, async ({ section, view }) => { await press(section); near((await box(roots(section).first())).h, heights(view).medium); }));
 own('v-size-tags', 'size (api)', 'many-items', 'Tags in the three sizes', 'the rows wrap, the tags stay inside', value(lines(['large', 'medium', 'small'].map((one) => D(`size="${one}" multiple value={[at(1), at(2), at(3), at(4), at(5), at(6)]}`)))));

@@ -85,7 +85,7 @@ Not taken: `bordered` (`variant`), `dateRender` and `monthCellRender` (`cellRend
 | `pickerValue` | `Date` (`$bindable`) | the value, else today or the limit nearest to it | The period the panel shows. A bound variable gets every period the user moves to, also one that starts empty; only a period the owner gave is kept at the next opening, also one written back from `onpanelchange`. |
 | `placeholder` | `string` | by `picker` and `locale` | |
 | `disabled` | `boolean` | `false` | |
-| `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). |
+| `inputReadOnly` | `boolean` | `false` | The field cannot be typed in (no keyboard on a phone). The panel, the clear button and the remove buttons of tags still change the value (F5). |
 | `allowClear` | see the value forms | `true` | |
 | `size`, `variant`, `status` | as `Select` | `medium`, `outlined`, — | |
 | `prefix`, `suffix` | `string \| Snippet` | the calendar icon | |
@@ -151,7 +151,9 @@ The other attributes (`aria-label`, `data-*`) go to the root, which is a `group`
   typed date as F2 says.
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden, so the field does not change size. Below 400 px a range field has one place for it and for the suffix icon
-  ([narrow-screens.md](narrow-screens.md), N6).
+  ([narrow-screens.md](narrow-screens.md), N6). `inputReadOnly` stops typing only: the clear button and the remove buttons of tags stay,
+  Backspace removes nothing. React (Ant Design 5.29.3 and 6.7.5) and Vue (4.2.6) do the same (seen in the browser, 2026-12-31), and the Angular
+  documentation hides the button only for a disabled or an empty field. `allowClear={false}` takes it away.
 - **F6.** A change of `value` from outside is shown at once; it calls nothing. A native reset of the form around the field leaves the text
   of the value it holds; what is typed or chosen and not taken yet goes with the reset. What was chosen on the old value and
   not confirmed is dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.

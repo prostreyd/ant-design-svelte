@@ -279,13 +279,23 @@ describe('DatePicker: the field and the panel', () => {
     expect(onopenchange).not.toHaveBeenCalled();
   });
 
-  it('inputReadOnly: the input is read-only and the value cannot be cleared, the panel still chooses', async () => {
-    render(DatePicker, { props: { ...named, inputReadOnly: true, value: date('2026-12-24') } });
+  it('F5: inputReadOnly: nothing can be typed, the panel chooses and the clear button empties', async () => {
+    const onchange = vi.fn();
+    const view = render(DatePicker, { props: { ...named, inputReadOnly: true, value: date('2026-12-24'), onchange } });
     expect(field()).toHaveAttribute('readonly');
-    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
     const user = await open();
     await user.click(cell('December 25, 2026'));
     expect(field()).toHaveValue('2026-12-25');
+    expect(button('Clear')).not.toHaveClass('ads-picker-clear-hidden');
+    await user.click(button('Clear'));
+    expect(field()).toHaveValue('');
+    expect(onchange.mock.lastCall![0]).toBeNull();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
+    await view.rerender({ value: date('2026-12-26'), disabled: true });
+    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
+    await view.rerender({ disabled: false, allowClear: false });
+    expect(queryButton('Clear')).toBeNull();
   });
 
   it('open: controlled by the parent, with onopenchange for the user only', async () => {

@@ -104,7 +104,7 @@ export interface PickerCommonProps {
   mode?: PanelMode;
   /** The period the panel shows; without it that of the value, else of today or of the nearest limit. Use `bind:pickerValue`. */
   pickerValue?: Date;
-  /** The field cannot be typed in. */
+  /** The field cannot be typed in; the panel and the clear button still change the value. */
   inputReadOnly?: boolean;
   /** A button that empties the value. */
   allowClear?: boolean | DatePickerAllowClear;
