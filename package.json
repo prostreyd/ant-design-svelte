@@ -1,6 +1,6 @@
 {
   "name": "svelte-ant-design",
-  "version": "0.36.8",
+  "version": "0.36.9",
   "description": "An independent UI component library for Svelte 5, inspired by Ant Design.",
   "license": "MIT",
   "repository": {

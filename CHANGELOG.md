@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.9] - 2026-12-31
+
 ### Changed
 
 - `DatePicker`, `DateRangePicker`: with a time or a long format the field asks for the width of its longest text, which was cut. A field that shows only the
