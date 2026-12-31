@@ -2,6 +2,8 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { pageStrings } from './scripts/page-strings.ts';
+import { deferredExamples } from './src/docs/article-loading.ts';
 import { allEntries } from './src/docs/pages.ts';
 
 // The site imports the real library from ../src/lib, never a copy, so the examples show what ships.
@@ -32,6 +34,7 @@ export default defineConfig({
   },
   server: { fs: { allow: ['..'] } },
   plugins: [
+    pageStrings(fileURLToPath(new URL('./src', import.meta.url))),
     {
       name: 'playground-modules',
       configureServer(server) {
@@ -50,10 +53,20 @@ export default defineConfig({
       enforce: 'pre',
       resolveId(id, importer, options) {
         if (options.ssr || !importer?.endsWith('-examples.ts')) return;
+        // Keep the first screen and height-changing examples synchronous. The
+        // other previews on these large pages can use their prerendered markup.
+        const demo = /\/examples\/([\w-]+)\/(\d+)-([\w-]+)\.svelte$/.exec(id);
+        if (demo && deferredExamples.includes(demo[1]) && Number(demo[2]) > 4 && !['instance', 'dynamic'].includes(demo[3])) {
+          return `\0article-preview:${demo[1]}/${demo[2]}-${demo[3]}`;
+        }
         const match = /\/examples\/([\w-]+)\/\d+-([\w-]+)\.svelte\?raw$/.exec(id);
         if (match) return `\0article-source:${match[1]}/${match[2]}:${id.split('/').pop()}`;
       },
       load(id) {
+        if (id.startsWith('\0article-preview:')) {
+          const file = `#docs/examples/${id.split(':')[1]}.svelte`;
+          return `export default { load: () => import(${JSON.stringify(file)}) };`;
+        }
         if (!id.startsWith('\0article-source:')) return;
         const [, key, file] = id.split(':');
         const fallback = `#docs/examples/${key.split('/')[0]}/${file}`;

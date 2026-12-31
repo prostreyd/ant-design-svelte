@@ -147,7 +147,7 @@ export function demoColumns(list: HTMLElement): () => void {
 
   // The browser brought the demo of the address into view by the layout before hydration, and the demos above it still change
   // their heights while they mount. Scroll anchoring skips absolutely placed blocks, so the demo is kept in view here until the
-  // reader scrolls, follows a link, or two seconds pass.
+  // reader scrolls, follows a link, or the previews have settled.
   let pinned: HTMLElement | null = null;
   let timer: ReturnType<typeof setTimeout>;
   const INPUT = ['wheel', 'touchstart', 'keydown', 'pointerdown', 'hashchange'] as const;
@@ -159,12 +159,18 @@ export function demoColumns(list: HTMLElement): () => void {
   };
   // Some previews measure their contents again after mounting. Keep an early click in
   // the contents aligned through those resizes, just like a visit with a fragment.
+  function releaseWhenReady() {
+    // Router-only visits have no prerendered markup to reserve the preview height.
+    if (list.querySelector('.demo-pre[aria-busy="true"]:empty')) timer = setTimeout(releaseWhenReady, 2000);
+    else unpin();
+  }
   function pin(hash: string) {
     const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
     if (!target || !list.contains(target)) return;
     pinned = target;
     for (const name of INPUT) window.addEventListener(name, unpin, { passive: true });
-    timer = setTimeout(unpin, 2000);
+    clearTimeout(timer);
+    timer = setTimeout(releaseWhenReady, 2000);
   }
   pin(location.hash);
   const relayout = () => {

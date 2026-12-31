@@ -42,7 +42,7 @@
       {#if !hybrid || ready}<Pager {section} />{/if}
     </article>
     {#if !hybrid || ready}
-      {#key hybrid}<Toc />{/key}
+      {#key hybrid && page.data.lang + path}<Toc />{/key}
     {/if}
   </main>
 </div>

@@ -1,7 +1,10 @@
 <script lang="ts">
-  import { flushSync, hydrate, onMount, unmount } from 'svelte';
+  import { flushSync, hydrate, mount, onMount, unmount } from 'svelte';
+  import { page } from '$app/state';
+  import type { Lang } from '#docs/i18n';
   import { Spin } from 'svelte-ant-design';
   import { createArticleContext, getArticlePosition, getLoadingPath } from '#docs/navigation';
+  import { heavyArticles } from '#docs/article-loading';
   import { articleModule, loadArticle } from '#docs/hybrid';
   import ArticleIntro from './ArticleIntro.svelte';
   import type { SitePath } from '#docs/pages';
@@ -18,6 +21,15 @@
   // Where the reader left this article, when Back or Forward brings it again.
   const places = getArticlePosition();
   let target: HTMLDivElement;
+  // The preview styles must outlive hydration while distant examples are static.
+  let styles = $state('');
+
+  // Only the static interval needs another render. Live examples update in place.
+  let translateStatic: ((lang: Lang) => void) | undefined;
+  $effect.pre(() => {
+    const lang = page.data.lang;
+    translateStatic?.(lang);
+  });
 
   onMount(() => {
     const controller = new AbortController();
@@ -28,10 +40,9 @@
     loading.article(path);
 
     async function show() {
-      const styles = await loadArticle(url, slug, target, signal);
+      const { render, complete } = await loadArticle(url, slug, target, signal);
       if (signal.aborted) return;
-      ready = true;
-      loading.article(null);
+      let shown: Lang | undefined;
       const position = places.take(controller);
       const { hash } = location;
       // Where the reader wants to be: the place they left, or the heading of the address.
@@ -39,18 +50,63 @@
         if (position !== null) window.scrollTo({ top: position, behavior: 'instant' });
         else if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
       };
-      // The contents and the pager come back first: they are a part of the height.
-      flushSync();
-      arrive();
-      const arrived = window.scrollY;
+      let arrived: number | undefined;
+      const firstPaint = () => {
+        if (arrived !== undefined) return;
+        loading.article(null);
+        flushSync();
+        arrive();
+        arrived = window.scrollY;
+      };
+      translateStatic = lang => {
+        if (lang !== shown) {
+          const css = render(lang);
+          shown = css === null ? undefined : lang;
+          if (css !== null) styles = css;
+        }
+        ready = lang === shown;
+      };
+      translateStatic(page.data.lang);
+      if (ready) firstPaint();
+      // A change while the HTML is in flight can finish via either the background file or the live page.
+      void complete.then(() => {
+        if (signal.aborted || !translateStatic) return;
+        translateStatic(page.data.lang);
+        if (ready) firstPaint();
+      });
 
-      // Give the HTML priority over the larger interactive modules on a slow connection.
+      // The router handles link clicks after paint. Wait for it only if the reader
+      // actually followed another link, since a dynamic import cannot be cancelled.
+      if (heavyArticles.includes(slug) && !hash && ready) {
+        let followingLink = false;
+        const clicked = (event: MouseEvent) => {
+          if (event.target instanceof Element && event.target.closest('a[href]')) followingLink = true;
+        };
+        document.addEventListener('click', clicked, true);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        document.removeEventListener('click', clicked, true);
+        if (followingLink && !signal.aborted) {
+          // A cancelled navigation must still let this article become interactive.
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
+        if (signal.aborted) return;
+      }
       const module = await articleModule(slug);
       if (signal.aborted) return;
-      styles?.remove();
+      translateStatic = undefined;
+      if (!ready) {
+        instance = mount(module.default, { target, context });
+        ready = true;
+        firstPaint();
+        return;
+      }
+      // Scroll anchoring can change scrollY while keeping the heading at its scroll margin.
+      const heading = hash && position === null ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const aligned = heading && Math.abs(heading.getBoundingClientRect().top - parseFloat(getComputedStyle(heading).scrollMarginTop)) < 2;
+      const stay = location.hash === hash && (window.scrollY === arrived || aligned);
       instance = hydrate(module.default, { target, context, recover: false });
       // The examples take their columns now, which moves them. A reader who has scrolled meanwhile stays where they are.
-      if (window.scrollY === arrived && location.hash === hash) {
+      if (stay) {
         flushSync();
         arrive();
       }
@@ -72,13 +128,19 @@
   });
 </script>
 
+<svelte:head>
+  {#if styles}
+    <svelte:element this={'style'} data-article-styles>{styles}</svelte:element>
+  {/if}
+</svelte:head>
+
 {#if !ready}
   <ArticleIntro {path} />
   {#if loading.current() === path}
     <div class="article-loading" aria-hidden="true"><Spin /></div>
   {/if}
 {/if}
-<div class="component-article" aria-busy={!ready} bind:this={target}></div>
+<div class="component-article" hidden={!ready} aria-busy={!ready} bind:this={target}></div>
 
 <style>
   .article-loading { display: grid; place-items: center; padding: 48px 0; }

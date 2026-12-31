@@ -31,6 +31,41 @@ The tests in `../tests/docs/` keep the content honest: the API table must match 
 match `tokens.css`, every example must render, all texts must exist in three languages, and every route must be in the
 registry.
 
+## Language
+
+The header saves an explicit language choice in `localStorage` under `ads-docs-lang`. Opening any unprefixed link
+uses that choice, including in a new tab. Links with `/ru/` or `/zh/` keep their language. Without a saved choice,
+unprefixed links open in English. Switching languages preserves the query and fragment,
+including playground links. The open language menu adds a temporary `ads-lang=en` query parameter to the English
+link for browser actions that bypass the click handler. The new tab removes it before hydration and keeps
+the recipient's saved preference. An ordinary menu selection still saves the choice.
+
+Each `article.bin` contains just the requested language. Its optional `translations.bin` loads at low priority
+once the article response starts. After a language selection in this tab, both requests start together so a
+second switch can display translated text sooner. The translations reference unchanged parts of the HTML.
+The build verifies both translations and the client checks the revision before applying them.
+If translations are slow or unavailable, the example module can still start and render the selected language.
+Readers can change the language while the examples are still loading. A hydrated article updates its text in place
+so the examples retain their state.
+
+## Loading pages
+
+The client build puts translations used by a single page in that page's module. Keep the keys in the page
+literal when possible. The shell needs titles, introductions, search entries and navigation in every language.
+The server still renders the complete dictionary.
+
+The article build uses Vite's client manifest to keep the styles needed by each route and its static previews.
+The compressed article includes every stylesheet except those shared by all pages, since search can open it
+from any section. The head parser preserves the original markup outside the removed links.
+Run the full docs build when changing these imports. Check both a direct visit and navigation from the catalogue.
+The list in `src/docs/article-loading.ts` controls which pages defer examples. Large articles give the browser
+a chance to paint before importing the examples so a reader who already left can skip the download.
+On Table, Form and ConfigProvider, previews below the first examples download their modules near the viewport.
+Clicks on prerendered buttons wait for the original preview to become interactive. Leaving the article
+discards pending clicks. Native checkboxes and radio buttons respond immediately, even before hydration.
+The first four examples and Form's height-changing examples load with the article. The Icon gallery starts from
+its prerendered drawings and loads the full set separately.
+
 ## Playground
 
 The Playground link between Components and Changelog opens `/playground/` in the current language.
@@ -60,7 +95,8 @@ Renaming updates local imports in files that parse successfully and preserves co
 The × button also asks for confirmation before deleting a file. Remove references to deleted files in your code.
 The entry point `App.svelte` cannot be renamed or deleted.
 The playground supports flat Svelte files and the modules in `scripts/playground-modules.mjs`.
-The editor compiles in a worker. A sandboxed iframe runs the compiled code and reports errors and console output.
+The production build compiles each unmodified starter ahead of time. Edited projects, shared examples and
+component examples compile in a worker. A sandboxed iframe runs the compiled code and reports errors and console output.
 When serving the build outside GitHub Pages, allow cross-origin reads of the public playground JavaScript modules
 for the sandbox. The development and local build servers configure this for the playground.
 
@@ -80,7 +116,7 @@ Svelte plugin on first use. Undo restores the previous formatting in one step.
    `pages.ts`; in `componentGroups` set the component's `phase` to `'now'` and give it a `path`.
    Any link to a component, from any page, loads the prerendered article inside the shell of the components
    (`[[lang=lang]]/+layout.svelte` takes the navigation over from the router, so a link needs nothing special). The shared layout discovers the route,
-   and the build generates a compressed `article.bin` for each language. Use matching `<prefix>.title` and
+   and the build generates compressed `article.bin` and `translations.bin` files for each language. Use matching `<prefix>.title` and
    `<prefix>.lead` translation keys so that the first screen agrees with the full page. Keep the numbered examples
    and their `?raw` imports in `src/docs/<component>-examples.ts`. Direct visits use the full HTML.
 3. Add the texts to `strings.ts` in all three languages.

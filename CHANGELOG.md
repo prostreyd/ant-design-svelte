@@ -53,6 +53,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 - `DatePicker`: `minDate` and `maxDate` are whole days; hours are taken out by `disabledTime`.
 - `DatePicker` and `TimePicker` pages: the texts of the range fields in the examples can be read whole at every width; some ended with an ellipsis.
+- Switching languages no longer waits for example scripts when reading a component article on a slow connection.
+  The switch keeps live examples, query parameters and links to sections intact.
+  Links without a language prefix now use the language chosen in the header across tabs when browser storage is available.
+  An English link opened in another tab preserves the recipient's language preference.
+  Component articles load other languages separately at low priority. Table and Form can start their examples
+  without waiting for translations or a fixed delay.
+- Pages load their own styles and translations. Table, Form and ConfigProvider defer distant examples.
+  Articles opened through search include their preview styles even when starting outside the catalogue.
+  Prerendered buttons retain early clicks. Native checkboxes and radio buttons respond immediately.
+  The icon gallery loads separately. On slow links, quickly leaving a large article can skip its example scripts.
+- Hovering over Playground no longer downloads the editor. The built-in starters run without downloading the compiler
+  until the reader edits them.
 
 ## [0.36.8] - 2026-12-29
 

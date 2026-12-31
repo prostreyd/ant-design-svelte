@@ -1,27 +1,55 @@
-// GitHub Pages serves the full HTML for direct visits. Catalogue navigation only needs the article.
-// Store gzip bytes separately so this also works on static hosts without HTTP compression.
+import { hash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { componentPages } from '../src/docs/pages.ts';
 import { gzipSync } from 'node:zlib';
+import { articleParts, restoreTranslation } from '../src/docs/article-format.ts';
+import { componentPages, localize } from '../src/docs/pages.ts';
+import { trimPageStyles } from './page-styles.mjs';
 
-const styles = (html, folder) => [...html.matchAll(/<link href="([^"]+)" rel="stylesheet"/g)]
-  .map((match) => new URL(match[1], folder).href);
+const articleStyles = trimPageStyles();
+const languages = ['en', 'ru', 'zh'];
 
-for (const lang of ['', 'ru/', 'zh/']) {
-  const catalogue = new URL(`../build/${lang}components/`, import.meta.url);
-  const shared = new Set(styles(readFileSync(new URL('index.html', catalogue), 'utf8'), catalogue));
-  for (const { path } of componentPages) {
-    if (path === '/components/') continue;
-    const slug = path.split('/')[2];
-    const folder = new URL(`../build/${lang}components/${slug}/`, import.meta.url);
+// Keep the original markup, including hydration comments. Reference identical
+// pieces of the first language instead of sending the examples three times.
+function pack(lang, fragments, folder) {
+  const html = fragments[lang];
+  const base = articleParts(html);
+  const indexes = new Map(base.map((part, i) => [part, i]));
+  const translations = {};
+  for (const other of languages) {
+    if (other === lang) continue;
+    let offset = 0;
+    const translation = articleParts(fragments[other]).map((part, i) => {
+      if (base[i + offset] === part) return offset;
+      const index = indexes.get(part);
+      if (index === undefined) return part;
+      offset = index - i;
+      return offset;
+    });
+    if (restoreTranslation(base, translation) !== fragments[other]) throw new Error(`Invalid translation: ${lang} to ${other}`);
+    translations[other] = translation;
+  }
+  // A cached translation must only be applied to the matching HTML, even across deploys.
+  const revision = hash('sha256', html);
+  writeFileSync(new URL('article.bin', folder), gzipSync(lang + '\n' + revision + '\n' + html, { level: 9 }));
+  writeFileSync(new URL('translations.bin', folder), gzipSync(JSON.stringify({ revision, translations }), { level: 9 }));
+}
+
+for (const { path } of componentPages) {
+  if (path === '/components/') continue;
+  const slug = path.split('/')[2];
+  const fragments = {};
+  for (const lang of languages) {
+    const route = localize(path, lang);
+    const folder = new URL(`../build${route}`, import.meta.url);
     const html = readFileSync(new URL('index.html', folder), 'utf8');
     const start = html.indexOf(`<div class="component-article" data-article="${slug}">`);
     const end = html.indexOf('<!--end-article-->', start);
     if (start < 0 || end <= start) throw new Error(`Missing static article in ${folder.pathname}`);
-    // The examples can paint before their JS modules and associated stylesheets arrive.
-    const css = styles(html, folder).filter((href) => !shared.has(href))
+    const css = articleStyles(route)
       .map((href) => readFileSync(new URL(href), 'utf8')).join('\n');
-    const fragment = `<style data-article-styles>${css}</style>${html.slice(start, end)}</div>`;
-    writeFileSync(new URL('article.bin', folder), gzipSync(fragment));
+    fragments[lang] = `<style data-article-styles>${css}</style>${html.slice(start, end)}</div>`;
+  }
+  for (const lang of languages) {
+    pack(lang, fragments, new URL(`../build${localize(path, lang)}`, import.meta.url));
   }
 }
