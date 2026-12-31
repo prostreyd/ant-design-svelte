@@ -538,7 +538,8 @@ Each numbered point gets at least one test (rule 9.1).
   appearance animation (rule 9.1, layout on state change). On a screen narrower than 400 px the margin and the line of a message are
   20 px (the margin was 16 px, so a message moved the form by 8 px; 2026-12-24). A message of an `inline` item breaks to the width of
   the control, so it does not push the items beside it (2026-12-31); a control narrower than 120 px (a Switch) gives way to the
-  message up to that width, so the message is not a ribbon of single words.
+  message up to that width, so the message is not a ribbon of single words. The `extra` of an `inline` item breaks too, at the width of
+  the control or at 240 px when the control is narrower: its long line took the room of the label ("N…" for "Name").
 
 ## A11y
 
@@ -768,6 +769,9 @@ as the place where the values live**, so the `field` object still carries `attrs
 - **MODEL-11** Without `model` the instance behaves as before (nothing is watched).
 - **MODEL-12** A server render shows the values of the model.
 - **MODEL-13** A change during an IME composition does not validate until it ends (the same hold as for `field.value`).
+- **MODEL-14** A text typed into the HTML of a server before hydration (`specs/input.md`, "Typed before hydration") is a user change of its field,
+  with `model` and without: touched, validated on `change`, and `onvalueschange` runs when all the items have registered, so `all` has every
+  field. Nothing is reported when code has set another value by then.
 - **FRULES-1** Form-level rules apply by name; nested names follow nested objects.
 - **FRULES-2** The item's rules are added after the form's; either one gives the required mark and `aria-required`.
 - **FRULES-3** A changed `rules` prop is used by the next validation and updates the mark; function rules receive the instance.
@@ -914,10 +918,10 @@ Each point of "Store", "Form", "FormItem", "Validation" and "A11y" above has at 
   form, `dir="rtl"`, a failed submit far down the page, generated colours, the tooltip),
   `e2e/form-ime.chromium.spec.ts`, `e2e/form-touch.chromium.spec.ts`, the Form block of `e2e/forced-colors.spec.ts`,
   `screen-reader/form.spec.ts`, and the Form lab check of `scripts/floor/smoke.cjs`.
-- Revision R: `tests/formModelStore.test.ts` (MODEL-1 to 11 and 13 at the level of the store: the watcher, reset, copies, a replaced
+- Revision R: `tests/formModelStore.test.ts` (MODEL-1 to 11, 13 and 14 at the level of the store: the watcher, reset, copies, a replaced
   model, `preserve`, two items on one name, IME), `tests/FormModel.test.ts` (MODEL-1 to 9 in the DOM, FRULES-1 to 4),
   `tests/formTypes.test.ts` with `tests/fixtures/FormTyped.svelte` (TYPE-1 to 3), `tests/formPath.test.ts` (`fillMissing`, `isEqual`,
-  `lookupRules`), `tests/FormServer.test.ts` (MODEL-12).
+  `lookupRules`), `tests/FormServer.test.ts` (MODEL-12), `tests/earlyEdit.test.ts` (MODEL-14 in the DOM).
 - `tests/docs/form-page.test.ts` and the "Form page" block of `docs/e2e/site.spec.ts`: the page.
 - `tests/packaging/tree-shaking.test.ts`: the validation library is bundled with the Form only.
 

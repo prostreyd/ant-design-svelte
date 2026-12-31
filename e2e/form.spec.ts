@@ -549,6 +549,20 @@ test.describe('long texts and narrow screens', () => {
     }
   });
 
+  test('ITEM-8: a long `extra` of an inline item breaks and leaves its label whole', async ({ page }) => {
+    await open(page, 1000);
+    for (const [testId, name, lines] of [['hint-long', 'Name', 2], ['hint-word', 'Letters', 2], ['hint-short', 'News', 1]] as const) {
+      const row = page.getByTestId(testId);
+      const text = row.locator('.ads-form-item-label-text');
+      await expect(text).toHaveText(name);
+      expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth), testId).toBeLessThanOrEqual(0);
+      const hint = await box(row.locator('.ads-form-item-extra'));
+      expect(Math.round(hint.width), testId).toBeLessThanOrEqual(240);
+      expect(Math.round(hint.height / 24), testId).toBeGreaterThanOrEqual(lines);
+      if (lines === 1) expect(hint.height).toBeLessThan(40);
+    }
+  });
+
   test('FORM-2: a failed submit goes to the first field that can be seen', async ({ page }) => {
     await open(page, 1000);
     await page.getByTestId('hidden-submit').click();

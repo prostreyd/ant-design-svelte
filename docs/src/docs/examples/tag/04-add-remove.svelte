@@ -52,7 +52,7 @@
       />
       <Button onclick={add}>Add</Button>
     </div>
-    <span class="status" role="status">{tags.length} tags</span>
+    <span class="status" role="status">Tags: {tags.length}</span>
   </div>
 </div>
 

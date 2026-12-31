@@ -198,4 +198,12 @@
       </FormItem>
     </Form>
   </section>
+
+  <section data-testid="hints" style="max-width: 460px">
+    <Form layout="inline">
+      <FormItem label="Name" extra="As it stands in the passport, with the second name when there is one" data-testid="hint-long"><Input /></FormItem>
+      <FormItem label="Letters" extra={WORD} data-testid="hint-word"><Switch /></FormItem>
+      <FormItem label="News" extra="Once a week, never more" data-testid="hint-short"><Switch /></FormItem>
+    </Form>
+  </section>
 </main>

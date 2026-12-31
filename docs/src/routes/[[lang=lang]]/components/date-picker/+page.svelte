@@ -131,7 +131,7 @@
     </thead>
     <tbody>
       {#each tokenRows as row (row.name)}
-        <tr><th scope="row">{row.name}</th><td><Html html={row.description[lang]} /></td><td class="df">{row.value}</td></tr>
+        <tr><th scope="row">{row.name}</th><td><Html html={row.description[lang]} /></td><td class="df" class:wrapped={row.value.length > 40}>{row.value}</td></tr>
       {/each}
     </tbody>
   </table>

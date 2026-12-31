@@ -403,3 +403,46 @@ describe('MODEL-11: without a model nothing is watched', () => {
     expect(onvalueschange).not.toHaveBeenCalled();
   });
 });
+
+describe('MODEL-14: a control that binds the model writes to it before its item registers', () => {
+  function early(names: string[], model = reactive(profile())) {
+    const onvalueschange = vi.fn();
+    const form = createForm<Profile>();
+    form.bind({ onvalueschange });
+    form.init(undefined, model as unknown as Record<string, unknown>);
+    const rendered = names.map((name) => ({ item: entry(name).item, value: form.getFieldValue([name]) }));
+    return { form, model, onvalueschange, mount: () => rendered.map(({ item, value }) => form.register(item, { value })) };
+  }
+
+  it('the change is reported once every item has registered', async () => {
+    const { form, model, onvalueschange, mount } = early(['username', 'confirm']);
+    model.username = 'typed';
+    mount();
+    expect(onvalueschange).not.toHaveBeenCalled();
+    await settle();
+    expect(onvalueschange.mock.calls).toEqual([[{ username: 'typed' }, { username: 'typed', confirm: '' }]]);
+    expect(form.isFieldTouched('confirm')).toBe(false);
+  });
+
+  it('two items on one name report it once', async () => {
+    const { model, onvalueschange, mount } = early(['username', 'username']);
+    model.username = 'typed';
+    mount();
+    await settle();
+    expect(onvalueschange).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing is reported when code sets another value meanwhile, or the item leaves', async () => {
+    const set = early(['username']);
+    set.model.username = 'typed';
+    set.mount();
+    set.form.resetFields();
+    const left = early(['username']);
+    left.model.username = 'typed';
+    left.mount().forEach((unregister) => unregister());
+    await settle();
+    expect(set.onvalueschange).not.toHaveBeenCalled();
+    expect(set.form.isFieldTouched('username')).toBe(false);
+    expect(left.onvalueschange).not.toHaveBeenCalled();
+  });
+});

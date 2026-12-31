@@ -267,6 +267,8 @@ table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .api td.df { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; color: var(--ads-color-text-secondary); white-space: nowrap; }
 /* A long default value of an API table may break (at its hyphens), so that it does not push the table past its box. */
 .api td.df.long { white-space: normal; }
+/* A list of shadows takes several lines: its column is as wide as the other values, the rest is left to the descriptions. */
+.api td.df.wrapped { width: 0; white-space: normal; }
 .api td.ver { color: var(--ads-color-text-secondary); white-space: nowrap; }
 .api.plain td:first-child { color: inherit; font-family: inherit; font-size: inherit; font-weight: 500; }
 .ov { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }

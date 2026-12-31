@@ -149,7 +149,7 @@ const EXAMPLES = {
     await submitOf(demo).click();
     await pause(demo);
     const got = JSON.parse(await demo.locator('.results').innerText());
-    same(got, { alerts: true, agree: true, hobbies: ['music', 'sport'], plan: 'pro', city: 'oslo', amount: 10 });
+    same(got, { alerts: true, agree: true, hobbies: ['music', 'sport'], plan: 'pro', city: 'oslo', tags: ['red', 'green'] });
   }],
   layout: [[...api('layout', 'labelCol', 'wrapperCol'), ...item('layout')], 3, async ({ demo, scope }) => {
     for (const name of ['vertical', 'inline', 'horizontal']) {
@@ -159,7 +159,7 @@ const EXAMPLES = {
       await sound(scope, LIVE);
     }
   }],
-  'label-col': [[...api('labelAlign', 'labelWrap', 'colon', 'labelCol', 'wrapperCol'), ...item('colon / labelAlign / labelWrap / labelCol / wrapperCol')], 2, async ({ demo }) => {
+  'label-col': [[...api('labelAlign', 'labelWrap', 'colon', 'labelCol', 'wrapperCol')], 2, async ({ demo }) => {
     await demo.getByRole('switch', { name: 'labelWrap' }).click();
     await choose(demo, 'start');
     await demo.getByRole('switch', { name: 'colon' }).click();
@@ -389,6 +389,12 @@ const TEXTS = {
   help: { props: (v) => `label="Name" help=${v}`, find: '.ads-form-item-help-item' },
   extra: { props: (v) => `label="Name" extra=${v}`, find: '.ads-form-item-extra' }
 };
+/** A long text under a control leaves the label of its item whole. */
+const WHOLE = (name) => async ({ section }) => {
+  if (name === 'label') return;
+  const cut = await section.locator('.ads-form-item-label-text').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth + 1).length);
+  must(!cut, `${cut} label(s) cut by a long ${name}`);
+};
 for (const [name, { props, find }] of Object.entries(TEXTS)) {
   own(`v-${name}-empty`, `${name} (item)`, 'empty', 'An empty string beside an ordinary item', 'no empty line, no name of the field from nothing', value(F(`${I(props('""'))}\n${I('label="Next"', 'b')}`), '', async ({ section }) => {
     if (name === 'label') return;
@@ -397,8 +403,8 @@ for (const [name, { props, find }] of Object.entries(TEXTS)) {
     if (await section.locator(find).count()) throw new Error(`an empty ${name} is drawn`);
   }));
   own(`v-${name}-spaces`, `${name} (item)`, 'only-spaces', 'A text of only spaces', 'nothing breaks', value(F(`${I(props('"   "'))}\n${I('label="Next"', 'b')}`)));
-  own(`v-${name}-long`, `${name} (item)`, 'long-text', 'A long sentence, in the three layouts', 'it stays in its column, the next item is under it', value(['horizontal', 'vertical', 'inline'].map((layout) => `  <Form ${layout === 'horizontal' ? 'labelCol={{ span: 8 }} wrapperCol={{ span: 16 }}' : ''} layout="${layout}" initialValues={{ a: '', b: '' }}>\n${I(props('{LONG}'))}\n${I('label="Next"', 'b')}\n  </Form>`).join('\n'), ''));
-  own(`v-${name}-word`, `${name} (item)`, 'no-spaces, long-text', 'A word of 80 letters, in the three layouts', 'it stays in its column', value(['horizontal', 'vertical', 'inline'].map((layout) => `  <Form ${layout === 'horizontal' ? 'labelCol={{ span: 8 }} wrapperCol={{ span: 16 }}' : ''} layout="${layout}" initialValues={{ a: '', b: '' }}>\n${I(props('{WORD}'))}\n${I('label="Next"', 'b')}\n  </Form>`).join('\n'), ''));
+  own(`v-${name}-long`, `${name} (item)`, 'long-text', 'A long sentence, in the three layouts', 'it stays in its column, the next item is under it', value(['horizontal', 'vertical', 'inline'].map((layout) => `  <Form ${layout === 'horizontal' ? 'labelCol={{ span: 8 }} wrapperCol={{ span: 16 }}' : ''} layout="${layout}" initialValues={{ a: '', b: '' }}>\n${I(props('{LONG}'))}\n${I('label="Next"', 'b')}\n  </Form>`).join('\n'), '', WHOLE(name)));
+  own(`v-${name}-word`, `${name} (item)`, 'no-spaces, long-text', 'A word of 80 letters, in the three layouts', 'it stays in its column', value(['horizontal', 'vertical', 'inline'].map((layout) => `  <Form ${layout === 'horizontal' ? 'labelCol={{ span: 8 }} wrapperCol={{ span: 16 }}' : ''} layout="${layout}" initialValues={{ a: '', b: '' }}>\n${I(props('{WORD}'))}\n${I('label="Next"', 'b')}\n  </Form>`).join('\n'), '', WHOLE(name)));
   own(`v-${name}-rtl`, `${name} (item)`, 'rtl', 'A Hebrew text in `dir="rtl"`', 'it starts at the right', value(`  <div dir="rtl">\n${F(I(props('"שם פרטי ושם משפחה"')))}\n  </div>`));
 }
 own('v-label-emoji', 'label (item)', 'emoji, zero-width', 'An emoji and an invisible character', 'the label keeps its line', value(F(`${I('label="👩‍👩‍👧‍👦 Family"')}\n${I('label={"\\u200b"}', 'b')}`)));
@@ -439,15 +445,26 @@ own('v-layout-live', 'layout (api)', 'live-change, rapid', 'Switched seven times
 own('v-item-layout', 'layout (item)', 'wrong-value, long-item', 'Vertical and unknown items in a horizontal form, a vertical one in an inline form', 'each keeps to its own layout', value(`${F(`${I('label="A" layout="vertical"')}\n${I('label="B" layout={"x" as never}', 'b')}\n${I('label="C"', 'c')}`)}\n  <Form layout="inline" initialValues={{ a: '', b: '' }}>\n${I('label="A" layout="vertical"')}\n${I('label="B"', 'b')}\n  </Form>`));
 own('v-item-layout-live', 'layout (item)', 'live-change', 'One item switched', 'the others stand still', value(F(`${I("label=\"A\" layout={on ? 'horizontal' : 'vertical'}")}\n${I('label="B"', 'b')}`) + BUTTON, TURN, async ({ section }) => press(section)));
 for (const [name, other] of [['labelCol', 'wrapperCol'], ['wrapperCol', 'labelCol']]) {
-  own(`v-${name}-odd`, `${name} (api)`, 'zero, negative', 'A span of 0, of 24 and of -3', 'the control can be used', value((name === 'labelCol' ? [0, 24, -3] : [24, 23, -3]).map((span) => `  <Form ${name}={{ span: ${span} }} initialValues={{ a: '' }}>\n${I('label="Name"')}\n  </Form>`).join('\n')));
+  own(`v-${name}-odd`, `${name} (api)`, 'zero, negative', `Spans of ${(name === 'labelCol' ? [0, 24, -3] : [24, 23, -3]).join(', ')}`, 'the control can be used', value((name === 'labelCol' ? [0, 24, -3] : [24, 23, -3]).map((span) => `  <Form ${name}={{ span: ${span} }} initialValues={{ a: '' }}>\n${I('label="Name"')}\n  </Form>`).join('\n')));
   own(`v-${name}-only`, `${name} (api)`, 'long-item', `Only \`${name}\`, no \`${other}\`, a long label`, 'the other column takes the rest', value(`  <Form ${name}={{ span: 10 }} initialValues={{ a: '' }}>\n${I('label={LONG}')}\n  </Form>\n  <Form ${name}={{ flex: '110px' }} initialValues={{ a: '' }}>\n${I('label="Name"')}\n  </Form>`));
 }
 own('v-align-wrong', 'labelAlign (api)', 'wrong-value', 'An unknown alignment', 'the label is drawn as `end`', value(F(I('label="Name"'), 'labelAlign={"middle" as never}'), '', async ({ section, view }) => { if (view.width > 575) must(/^(flex|flow)-end$/.test(await css(section.locator('.ads-form-item-label-box').first(), 'justifyContent')), 'not at the end'); }));
 own('v-align-rtl', 'labelAlign (api)', 'rtl', '`start` in `dir="rtl"`', 'the label stands at the right edge', value(`  <div dir="rtl">\n${F(I('label="Name"'), 'labelAlign="start"')}\n  </div>`, '', async ({ section }) => near((await box(labels(section).first())).right, (await box(section.locator('.ads-form').first())).right, 1)));
 own('v-colon-label', 'colon (api)', 'long-item', 'A label that ends with its own colon, `null` as a label, a tooltip', 'one colon of the form after each', value(F(`${I('label="Name:"')}\n${I('label={null}', 'b')}\n${I('label="Tip" tooltip="Tip"', 'c')}`)));
 own('v-colon-live', 'colon (api)', 'live-change', 'Switched off', 'the label does not move', value(F(I('label="Name"'), 'colon={on}') + BUTTON, TURN, async ({ section }) => { const before = await box(section.locator('.ads-form-item-content').first()); await press(section); near((await box(section.locator('.ads-form-item-content').first())).x, before.x); }));
-own('v-item-looks', 'colon / labelAlign / labelWrap / labelCol / wrapperCol (item)', 'long-item, live-change', 'An item with its own columns, alignment, wrap and no colon among others', 'only that item differs', value(F(`${I('label={LONG} colon={false} labelAlign="start" labelWrap labelCol={{ span: 12 }} wrapperCol={{ span: 12 }}')}\n${I('label="B"', 'b')}`)));
-own('v-item-looks-wrong', 'colon / labelAlign / labelWrap / labelCol / wrapperCol (item)', 'wrong-value', 'Spans over 24 in one item', 'the control goes under the label', value(F(`${I('label="A" labelCol={{ span: 20 }} wrapperCol={{ span: 20 }}')}\n${I('label="B"', 'b')}`)));
+add('t-item-looks', 'typical', item('colon', 'labelAlign', 'labelWrap', 'labelCol', 'wrapperCol'), 'One of two items with its own columns, alignment, wrap and no colon', 'only that item differs', value(F(`${I('label="The name of a person, whole" colon={false} labelAlign="start" labelWrap labelCol={{ span: 12 }} wrapperCol={{ span: 12 }}')}\n${I('label="B"', 'b')}`), '', async ({ section, view }) => {
+  same((await texts(labels(section))).map((one) => one.endsWith(':')), [false, true]);
+  if (view.width < 576) return;
+  const [own, other] = [await box(section.locator('.ads-form-item-content').nth(0)), await box(section.locator('.ads-form-item-content').nth(1))];
+  must(own.w < other.w, 'the item does not have its own columns');
+  must((await box(labels(section).nth(0))).x < other.x - 100, 'the label does not stand at the start');
+}));
+add('v-item-looks', 'edge [long-item]', item('colon', 'labelAlign', 'labelWrap', 'labelCol', 'wrapperCol'), 'An item with its own columns, alignment, wrap and no colon among others', 'only that item differs', value(F(`${I('label={LONG} colon={false} labelAlign="start" labelWrap labelCol={{ span: 12 }} wrapperCol={{ span: 12 }}')}\n${I('label="B"', 'b')}`)));
+add('v-item-looks-wrong', 'edge [wrong-value]', item('labelCol', 'wrapperCol'), 'Spans over 24 in one item', 'the control goes under the label', value(F(`${I('label="A" labelCol={{ span: 20 }} wrapperCol={{ span: 20 }}')}\n${I('label="B"', 'b')}`)));
+own('v-item-colon', 'colon (item)', 'live-change', 'Switched off on one of two items', 'its colon goes, the one of the other stays', value(F(`${I('label="A" colon={on}')}\n${I('label="B"', 'b')}`) + BUTTON, TURN, async ({ section }) => { await press(section); same((await texts(labels(section))).map((one) => one.endsWith(':')), [false, true]); }));
+own('v-item-align', 'labelAlign (item)', 'wrong-value, live-change', 'An unknown alignment, then `start`', 'the first is drawn as `end`, the second at the start', value(F(I("label=\"Name\" labelAlign={on ? ('middle' as never) : 'start'}")) + BUTTON, TURN, async ({ section, view }) => { if (view.width < 576) return; const at = () => css(section.locator('.ads-form-item-label-box').first(), 'justifyContent'); must(/^(flex|flow)-end$/.test(await at()), 'not at the end'); await press(section); must(!/end$/.test(await at()), 'still at the end'); }));
+own('v-item-wrap', 'labelWrap (item)', 'live-change', 'Switched on for one of two items with long labels', 'that row grows, the other keeps its height', value(F(`${I('label={LONG} labelWrap={!on}')}\n${I('label={LONG}', 'b')}`) + BUTTON, TURN, async ({ section }) => { const high = async (n) => (await box(items(section).nth(n))).h; const before = [await high(0), await high(1)]; await press(section); must((await high(0)) > before[0], 'the row did not grow'); near(await high(1), before[1]); }));
+for (const [name, spans] of [['labelCol', [0, 24, -3]], ['wrapperCol', [24, 23, -3]]]) own(`v-item-${name}-odd`, `${name} (item)`, 'zero, negative', `Spans of ${spans.join(', ')} on three items`, 'the controls can be used', value(F(`${spans.map((span, n) => I(`label="Name" ${name}={{ span: ${span} }}`, 'abc'[n])).join('\n')}${name === 'wrapperCol' ? `\n${I('label="Offset" wrapperCol={{ offset: 0, span: 6 }}', 'd')}` : ''}`, '', "{ a: '', b: '', c: '', d: '' }"), '', async ({ section }) => { for (const one of await section.locator('.ads-form-item-content input').all()) must((await box(one)).w > 20, 'a control has no width'); }));
 
 // ---- The marks and the statuses ----
 own('v-mark-snippet', 'requiredMark (api)', 'long-item', 'A snippet that draws a long text', 'it is cut with an ellipsis or wraps', value(`  {#snippet mark({ label }: { label: unknown })}{label} {LONG}{/snippet}\n${F(I('label="Name" rules={[{ required: true }]}'), 'requiredMark={mark as never}')}`));
@@ -585,7 +602,7 @@ own('v-trigger-rule-out', 'validateTrigger (rule)', 'wrong-value', 'A trigger th
 
 // ---- The methods ----
 const METHOD = (id, name, attacks, words, expected, code, wanted, level = null, inner = `${I('label="A" rules={[{ required: true }]}')}\n${I('label="B"', 'b')}`) =>
-  add(id, level ?? `edge [${attacks}]`, [`${name} (method)`], words, expected, value(F(inner) + DO(`out = String(await (async () => { ${code} })())`) + OUT, LET, async (context) => { await press(context.section, 'do'); if (typeof wanted === 'function') await wanted(context); else same(await out(context.section), wanted); }));
+  add(id, level ?? `edge [${attacks}]`, [name].flat().map((one) => `${one} (method)`), words, expected, value(F(inner) + DO(`out = String(await (async () => { ${code} })())`) + OUT, LET, async (context) => { await press(context.section, 'do'); if (typeof wanted === 'function') await wanted(context); else same(await out(context.section), wanted); }));
 const FAIL = 'await form.validateFields().catch(() => {});';
 METHOD('m-get-none', 'getFieldValue(name)', 'wrong-value', 'A name that is not there', 'undefined', "return form.getFieldValue('zzz')", 'undefined');
 METHOD('m-get-path', 'getFieldValue(name)', 'long-item', 'A path that leaves the data', 'undefined, no error', "return form.getFieldValue(['a', 'x', 0])", 'undefined');
@@ -595,14 +612,20 @@ METHOD('m-set-long', 'setFieldValue(name, value)', 'long-text', 'A long value ov
 METHOD('m-set-rapid', 'setFieldValue(name, value)', 'rapid', 'Set a hundred times', 'the last one stays', "for (let i = 0; i < 100; i++) form.setFieldValue('a', 'v' + i); return form.getFieldValue('a')", 'v99');
 METHOD('m-set-all-empty', 'setFieldsValue(values)', 'no-items', 'An empty object', 'nothing changes', "form.setFieldValue('a', 'x'); form.setFieldsValue({}); return form.getFieldValue('a')", 'x');
 METHOD('m-set-all-more', 'setFieldsValue(values)', 'many-items', 'Values for fields that are not there', 'they are kept for later', "form.setFieldsValue({ a: '1', zzz: '2' }); return JSON.stringify(form.getFieldsValue(true).zzz)", '"2"');
-METHOD('m-error-1', 'getFieldError(name) / getFieldWarning(name)', '', 'After a failed check', 'one error', `${FAIL} return form.getFieldError('a').length + '/' + form.getFieldWarning('a').length`, '1/0', 'typical');
-METHOD('m-error-none', 'getFieldError(name) / getFieldWarning(name)', 'wrong-value', 'A name that is not there', 'an empty list', "return form.getFieldError('zzz').length", '0');
-METHOD('m-error-many', 'getFieldError(name) / getFieldWarning(name)', 'many-items', 'Five rules that fail', 'five texts', `${FAIL} return form.getFieldError('a').length`, '5', null, I(`label="A" ${MANY}`));
+METHOD('m-error-1', ['getFieldError(name)', 'getFieldWarning(name)'], '', 'After a failed check', 'one error', `${FAIL} return form.getFieldError('a').length + '/' + form.getFieldWarning('a').length`, '1/0', 'typical');
+METHOD('m-error-none', 'getFieldError(name)', 'wrong-value', 'A name that is not there', 'an empty list', "return form.getFieldError('zzz').length", '0');
+METHOD('m-error-many', 'getFieldError(name)', 'many-items', 'Five rules that fail', 'five texts', `${FAIL} return form.getFieldError('a').length`, '5', null, I(`label="A" ${MANY}`));
+METHOD('m-warning-none', 'getFieldWarning(name)', 'wrong-value', 'A name that is not there', 'an empty list', "return form.getFieldWarning('zzz').length", '0');
+METHOD('m-warning-many', 'getFieldWarning(name)', 'many-items', 'Three warnings and no error', 'three texts, the check passes', "await form.validateFields(); return form.getFieldWarning('a').length + '/' + form.getFieldError('a').length", '3/0', null, I("label=\"A\" rules={[1, 2, 3].map((n) => ({ warningOnly: true, validator: () => Promise.reject('Warning ' + n) }))}"));
 METHOD('m-errors-names', 'getFieldsError(names?)', 'no-items', 'An empty list of names', 'an empty list', 'return form.getFieldsError([]).length', '0');
 METHOD('m-errors-all', 'getFieldsError(names?)', 'many-items', 'Every field', 'a row for each', 'return form.getFieldsError().length', '2');
-METHOD('m-touched-1', 'isFieldTouched(name) / isFieldsTouched(names?, allTouched?) / isFieldValidating(name)', '', 'One of two fields typed in', 'any: yes, all: no', "return [form.isFieldTouched('a'), form.isFieldsTouched(), form.isFieldsTouched(['a', 'b'], true), form.isFieldValidating('a')].join()", async ({ section }) => { await field(section).fill('x'); await pause(section); await press(section, 'do'); same(await out(section), 'true,true,false,false'); }, 'typical');
-METHOD('m-touched-none', 'isFieldTouched(name) / isFieldsTouched(names?, allTouched?) / isFieldValidating(name)', 'no-items', 'An empty list, all of them', 'no', 'return form.isFieldsTouched([], true)', 'false');
-METHOD('m-touched-set', 'isFieldTouched(name) / isFieldsTouched(names?, allTouched?) / isFieldValidating(name)', 'wrong-value', 'Set from code', 'not touched', "form.setFieldValue('a', 'x'); return form.isFieldTouched('a')", 'false');
+METHOD('m-touched-1', ['isFieldTouched(name)', 'isFieldsTouched(names?, allTouched?)', 'isFieldValidating(name)'], '', 'One of two fields typed in', 'any: yes, all: no', "return [form.isFieldTouched('a'), form.isFieldsTouched(), form.isFieldsTouched(['a', 'b'], true), form.isFieldValidating('a')].join()", async ({ section }) => { await field(section).fill('x'); await pause(section); await press(section, 'do'); same(await out(section), 'true,true,false,false'); }, 'typical');
+METHOD('m-touched-none', 'isFieldsTouched(names?, allTouched?)', 'no-items', 'An empty list, all of them', 'no', 'return form.isFieldsTouched([], true)', 'false');
+METHOD('m-touched-set', 'isFieldTouched(name)', 'wrong-value', 'Set from code', 'not touched', "form.setFieldValue('a', 'x'); return form.isFieldTouched('a')", 'false');
+METHOD('m-touched-keys', 'isFieldTouched(name)', 'keyboard-only', 'A field with a check on blur is passed with Tab, nothing is typed', 'it counts as touched', "return form.isFieldTouched('a')", async ({ section, page }) => { await field(section).focus(); await page.keyboard.press('Tab'); await pause(section); await press(section, 'do'); same(await out(section), 'true'); }, null, `${I('label="A" validateTrigger="blur" rules={[{ required: true }]}')}\n${I('label="B"', 'b')}`);
+METHOD('m-touched-other', 'isFieldsTouched(names?, allTouched?)', 'one-item', 'A list of one name, another field is typed in', 'no', "return form.isFieldsTouched(['a'])", async ({ section }) => { await field(section, 1).fill('x'); await press(section, 'do'); same(await out(section), 'false'); });
+METHOD('m-validating-none', 'isFieldValidating(name)', 'wrong-value', 'A name that is not there', 'no', "return form.isFieldValidating('zzz')", 'false');
+METHOD('m-validating-mid', 'isFieldValidating(name)', 'mid-animation', 'Asked while a check of 200 ms runs and after it', 'yes, then no', "const run = form.validateFields(); const during = form.isFieldValidating('a'); await run; return during + '/' + form.isFieldValidating('a')", async ({ section }) => { await pause(section, 400); same(await out(section), 'true/false'); }, null, I('label="A" rules={[{ validator: () => new Promise<void>((yes) => setTimeout(yes, 200)) }]}'));
 METHOD('m-fields-long', 'setFields(fields)', 'long-text', 'A long error and a long warning from the server', 'both wrap under the field', "form.setFields([{ name: ['a'], errors: [LONG], warnings: [LONG] }]); return ''", async ({ section }) => same(await help(section).count(), 2));
 METHOD('m-fields-validating', 'setFields(fields)', 'rapid', '`validating` on and off', 'the state follows', "form.setFields([{ name: ['a'], validating: true }]); form.setFields([{ name: ['a'], validating: false }]); return form.isFieldValidating('a')", 'false');
 METHOD('m-validate-only', 'validateFields(names?, config?)', 'keyboard-only', '`validateOnly`', 'it rejects, no message is shown', "try { await form.validateFields(undefined, { validateOnly: true }); return 'passed' } catch { return 'rejected' }", async ({ section }) => { same(await out(section), 'rejected'); same(await help(section).count(), 0); });
@@ -631,6 +654,144 @@ own('v-item-layout-inline', 'layout (item)', 'long-item', 'A vertical item in an
   must(control.x - label.right >= 4 || control.y - label.bottom >= 4, 'the label touches the control');
 }));
 own('v-mark-optional-wrap', 'requiredMark (api)', 'long-text', '`optional` with `labelWrap` and a long label', '`(optional)` stays one word', value(F(I('label={LONG}'), 'labelWrap requiredMark="optional"'), '', async ({ section }) => { const h = (await box(section.locator('.ads-form-item-optional'))).h; must(h < 30, `(optional) is ${Math.round(h)} px high`); }));
+
+// ---- The faults of the pages of applications ----
+/** Rows of a list that take their values with them when they leave. */
+const ROWS = (props = '') => `  <Form {form} {model}>\n    {#each model.users as person, index (person.id)}\n      <FormItem name={['users', index, 'name']} label={person.id} preserve={false} ${props}>{#snippet children(field)}<Input bind:value={field.value} status={field.status} {...field.attrs} />{/snippet}</FormItem>\n    {/each}\n  </Form>`;
+const PEOPLE = (...names) => `  const model = $state({ users: [${names.map((name, n) => `{ id: 'Row ${n + 1}', name: '${name}' }`).join(', ')}] });\n`;
+const shown = (section) => section.locator('.ads-form input').evaluateAll((all) => all.map((one) => one.value));
+/** An item with a control of the consumer. */
+const OF = (control, props = 'name="a" label="A"') => `    <FormItem ${props}>{#snippet children(field)}${control}{/snippet}</FormItem>`;
+const SLOW = 'validator: (_r: unknown, v: string) => new Promise<void>((yes, no) => setTimeout(() => (v ? yes() : no(\'needed\')), 300))';
+add('f-rows-cut', 'typical', ['dynamic', ...item('name')], 'Three rows that drop their values: the middle one is removed, then the last one, then a new one is added', 'the other rows keep their names; the new row is empty and is the only new one', value(`${ROWS()}${DO('model.users.splice(1, 1)')}\n  <button type="button" data-last onclick={() => model.users.pop()}>last</button>\n  <button type="button" data-more onclick={() => model.users.push({ id: 'Row 4', name: '' })}>more</button>`, PEOPLE('Ann', 'Bob', 'Cid'), async ({ section }) => {
+  await press(section, 'do');
+  same(await shown(section), ['Ann', 'Cid']);
+  await press(section, 'last');
+  same(await shown(section), ['Ann']);
+  await press(section, 'more');
+  same(await shown(section), ['Ann', '']);
+}));
+add('f-rows-swap', 'middle', ['dynamic', ...item('name')], 'The first and the last of three rows change places, twice', 'each name goes with its row', value(`${ROWS()}${DO('model.users.reverse()')}`, PEOPLE('Ann', 'Bob', 'Cid'), async ({ section }) => {
+  await press(section, 'do');
+  same([await shown(section), (await texts(labels(section))).map((one) => one.split('\n')[0])], [['Cid', 'Bob', 'Ann'], ['Row 3', 'Row 2', 'Row 1']]);
+  await press(section, 'do');
+  same(await shown(section), ['Ann', 'Bob', 'Cid']);
+}));
+add('f-rows-message', 'middle', ['dynamic', ...rule('required')], 'An empty row has its message, a filled row is put before it', 'the message is not under the filled one', value(`${ROWS("rules={[{ required: true, message: 'needed' }]}")}${DO('await form.validateFields().catch(() => {})')}\n  <button type="button" data-more onclick={() => model.users.unshift({ id: 'Row 0', name: 'Eve' })}>more</button>`, PEOPLE('', 'Bob'), async ({ section }) => {
+  await press(section, 'do');
+  same(await texts(help(section)), ['needed']);
+  await press(section, 'more');
+  same([await shown(section), await help(items(section).first()).count()], [['Eve', '', 'Bob'], 0]);
+}));
+add('f-name-list', 'edge [live-change]', item('name'), 'The name is given again as a new list with the same steps while a message is shown', 'the message, the typed text and the focus stay', value(F(OF('<Input bind:value={field.value} status={field.status} {...field.attrs} />', "name={on ? ['a'] : ['a']} label=\"A\" rules={[{ min: 3 }]}"), '', "{ a: '' }") + BUTTON, TURN, async ({ section }) => {
+  await field(section).fill('ab');
+  await pause(section);
+  await press(section);
+  same([await help(section).count(), await field(section).inputValue(), await field(section).evaluate((one) => one === document.activeElement)], [1, 'ab', true]);
+}));
+add('f-names-of-object', 'middle', item('name'), 'Fields named `constructor`, `toString` and `valueOf`, one is typed in', 'each shows its own text, empty at first', value(F(['constructor', 'toString', 'valueOf'].map((name) => OF("<input {...field.attrs} value={field.value ?? ''} oninput={(event) => (field.value = event.currentTarget.value)} />", `name="${name}" label="${name}"`)).join('\n'), '', '{}') + '\n  <pre data-out style="white-space: pre-wrap; overflow-wrap: anywhere">{JSON.stringify(form.getFieldsValue())}</pre>', '', async ({ section }) => {
+  same(await shown(section), ['', '', '']);
+  await field(section, 0).fill('x');
+  await field(section, 2).fill('y');
+  same([await shown(section), JSON.parse(await out(section))], [['x', '', 'y'], { constructor: 'x', valueOf: 'y' }]);
+}));
+METHOD('f-class', 'getFieldsValue(names?, { filter }?)', '', 'A `URL` and a `Map` as values', 'both come out as they went in', "const link = new URL('https://example.com/a'); const map = new Map([['k', 1]]); form.setFieldsValue({ a: link, b: map }); const all = form.getFieldsValue(); return [all.a === link, all.b === map].join()", 'true,true', 'middle', `${OF('<span id={field.attrs.id}>{String(field.value)}</span>')}\n${OF('<span id={field.attrs.id}>{field.value?.size}</span>', 'name="b" label="B"')}`);
+METHOD('f-reset-null', 'resetFields(names?)', '', 'An initial value of `null`, reset by name and as a whole', 'both give `null`', "form.setFieldsValue({ d: 'x' }); form.resetFields(['d']); const one = form.getFieldValue('d'); form.setFieldsValue({ d: 'x' }); form.resetFields(); return one + '/' + form.getFieldValue('d')", 'null/null', 'middle', I('label="D" initialValue={null}', 'd'));
+add('f-binding-text', 'typical', ['binding', ...rule('type')], 'Words are typed letter by letter in "Function binding": "red green blue sky", then the last is removed', 'the text stays as it is typed; four words are too many, three are not', look('binding', async ({ demo }) => {
+  const tags = items(demo).filter({ hasText: 'Function binding' });
+  await tags.locator('input').fill('');
+  await tags.locator('input').pressSequentially('red green blue sky', { delay: 5 });
+  await pause(demo);
+  same([await tags.locator('input').inputValue(), await texts(help(tags))], ['red green blue sky', ['Up to 3 words']]);
+  await tags.locator('input').fill('red green blue');
+  await pause(demo);
+  same(await help(tags).count(), 0);
+}, PRESSED));
+
+// ---- A check, a reset and a press that meet ----
+add('f-validating-ends', 'middle', [...item('hasFeedback'), ...part('validating / touched')], 'A slow check on blur, the text is changed while it runs', 'the icon of a running check goes off', value(F(OF('<span><Input bind:value={field.value} {...field.attrs} /><span data-own>{field.validating}</span></span>', `name="a" label="A" validateTrigger="blur" rules={[{ ${SLOW} }]}`)), '', async ({ section }) => {
+  await field(section).fill('a');
+  await field(section).blur();
+  await pause(section, 60);
+  same(await section.locator('[data-own]').innerText(), 'true');
+  await field(section).fill('ab');
+  await pause(section, 600);
+  same(await section.locator('[data-own]').innerText(), 'false');
+}));
+add('f-debounce-reset', 'middle', [...item('validateDebounce'), 'resetFields(names?) (method)'], 'A letter is typed, the form is reset before the check of 300 ms starts', 'the field is empty and has no message', value(F(I('label="A" validateDebounce={300} rules={[{ required: true }, { min: 3 }]}')) + DO('form.resetFields()'), '', async ({ section }) => {
+  await field(section).fill('a');
+  await press(section, 'do');
+  await pause(section, 500);
+  same([await field(section).inputValue(), await help(section).count()], ['', 0]);
+}));
+add('f-submit-reset', 'middle', ['submit() (method)', 'resetFields(names?) (method)'], 'The form is reset while the slow check of a submit runs', 'the clean form gets no message', value(F(I(`label="A" rules={[{ ${SLOW} }]}`)) + DO('form.submit(); setTimeout(() => form.resetFields(), 50)'), '', async ({ section }) => {
+  await field(section).fill('a');
+  await press(section, 'do');
+  await pause(section, 900);
+  same([await field(section).inputValue(), await help(section).count()], ['', 0]);
+}));
+add('f-submit-change', 'typical', ['submit() (method)', ...api('rules')], 'Send, and the text is removed while the slow check runs', 'the empty form is not sent, the message is there', value(`${F(`${I(`label="A" rules={[{ ${SLOW} }]}`)}\n    <FormItem><Button htmlType="submit">Send</Button></FormItem>`, "onfinish={(values) => (out = 'sent ' + JSON.stringify(values))}")}${OUT}`, LET, async ({ section }) => {
+  await field(section).fill('a');
+  await submitOf(section).click();
+  await field(section).fill('');
+  await pause(section, 1100);
+  same([await out(section), await texts(help(section))], ['', ['needed']]);
+}));
+METHOD('f-set-object', 'setFieldValue(name, value)', '', 'The whole object is set over the messages of two fields inside it', 'the messages go, the values are shown', `${FAIL} const before = form.getFieldsError().filter((one) => one.errors.length).length; form.setFieldValue('user', { x: 'Ann', y: 'Oslo' }); return before`, async ({ section }) => { same([await out(section), await help(section).count(), await shown(section)], ['2', 0, ['Ann', 'Oslo']]); }, 'middle', ['x', 'y'].map((name) => OF('<Input bind:value={field.value} {...field.attrs} />', `name={['user', '${name}']} label="${name}" initialValue="" rules={[{ required: true }]}`)).join('\n'));
+METHOD('f-validate-none', 'validateFields(names?, config?)', 'no-items', 'An empty list of names', 'an empty object, no message', 'return JSON.stringify(await form.validateFields([]))', async ({ section }) => same([await out(section), await help(section).count()], ['{}', 0]));
+METHOD('f-scroll-editor', 'scrollToField(name, options?)', '', 'Two editors, `contenteditable=""` and `"plaintext-only"`', 'each takes the focus', "form.scrollToField('a', { focus: true }); const one = document.activeElement?.textContent; form.scrollToField('b', { focus: true }); return one + '/' + document.activeElement?.textContent", 'first/second', 'middle', `${OF('<div {...field.attrs as object} contenteditable="">first</div>')}\n${OF('<div {...field.attrs as object} contenteditable="plaintext-only">second</div>', 'name="b" label="B"')}`);
+add('f-press-blur', 'typical', [...item('validateTrigger'), 'validate-trigger'], 'A check on blur: a wrong field is left by a slow press on the button under it, whose long message comes', 'the button stands still until the click, the click counts and finds the error, then the message is shown', value(`${F(I('label="A" validateTrigger="blur" rules={[{ min: 3, message: LONG }]}'))}\n  <Button data-under onclick={() => (out += form.getFieldError('a').length + ' click')}>Next</Button>${OUT}`, LET, async ({ section, page }) => {
+  await field(section).fill('a');
+  const button = section.locator('[data-under]');
+  await button.hover();
+  const y = (await box(button)).y;
+  await page.mouse.down();
+  await pause(section, 300);
+  near((await box(button)).y, y);
+  await page.mouse.up();
+  await pause(section, 300);
+  same([await out(section), await help(section).count()], ['1 click', 1]);
+  must((await box(button)).y > y, 'the message takes no room');
+}));
+add('f-press-next', 'middle', [...item('validateTrigger'), 'isFieldValidating(name) (method)'], '"Next" asks for the errors of a field that its press has just left', 'it sees that the check runs and waits for its end', value(`${F(I('label="A" validateTrigger="blur" rules={[{ required: true }]}'))}\n  <Button data-under onclick={() => (out = String(form.isFieldValidating('a') || form.getFieldError('a').length > 0))}>Next</Button>${OUT}`, LET, async ({ section }) => {
+  await field(section).focus();
+  await section.locator('[data-under]').click();
+  await pause(section, 300);
+  same([await out(section), await help(section).count()], ['true', 1]);
+}));
+
+// ---- The texts and the width ----
+add('f-part-message', 'middle', rule('defaultField / fields', 'message'), 'A wrong part of a list and of an object, the generated texts', 'the number of the rule stands in the text', value(F(`${OF('<span id={field.attrs.id}>{field.value.join()}</span>', "name=\"a\" label=\"A\" rules={[{ type: 'array', defaultField: { min: 3 } }]}")}\n${OF('<span id={field.attrs.id}>{field.value.zip}</span>', "name=\"b\" label=\"B\" rules={[{ type: 'object', fields: { zip: { len: 5 } } }]}")}`, '', "{ a: ['ab'], b: { zip: '12' } }") + CHECK, '', async ({ section }) => {
+  await press(section, 'do');
+  const said = await texts(help(section));
+  must(said.length === 2 && said[0].includes('3') && said[1].includes('5') && !said.join('').includes('${'), `the messages are ${JSON.stringify(said)}`);
+}));
+add('f-own-field', 'edge [wrong-value]', rule('validator'), 'A validator rejects with an error of a server that has a `field` of its own: a number, a list, a text', 'the text of each error is shown', value(F([['a', '7'], ['b', '[1]'], ['c', "'user.email'"]].map(([name, of]) => I(`label="${name}" rules={[{ validator: () => Promise.reject(Object.assign(new Error('Taken ${name}'), { field: ${of} })) }]}`, name)).join('\n')) + CHECK, '', async ({ section }) => {
+  await press(section, 'do');
+  same(await texts(help(section)), ['Taken a', 'Taken b', 'Taken c']);
+}));
+add('f-beside-phone', 'typical', api('labelCol', 'wrapperCol', 'labelAlign'), 'Columns with `xs` of 8 and 16 parts', 'on a phone too the label stands on the line of its control and at it', value(`  <Form labelCol={{ xs: { span: 8 } }} wrapperCol={{ xs: { span: 16 } }} initialValues={{ a: '' }}>\n${I('label="Name"')}\n  </Form>`, '', async ({ section }) => {
+  const [label, control] = [await box(labels(section).first()), await box(section.locator('.ads-form-item-content').first())];
+  must(label.y < control.bottom && label.bottom > control.y, 'the label is not on the line of its control');
+  must(control.x - label.right >= 0 && control.x - label.right < 16, `${Math.round(control.x - label.right)} px between the label and its control`);
+}));
+add('f-wrapper-width', 'typical', ['layout', ...item('wrapperCol')], 'A `div` with a field alone in an item, a field with "USD" after it, a `div` with `width: fit-content`', 'the first takes the whole column, "USD" stays on the line, the last is as wide as its content', value(F(`${OF('<div data-lone><Input bind:value={field.value} {...field.attrs} /></div>')}\n${OF('<Input bind:value={field.value} {...field.attrs} /> <span data-after>USD</span>', 'name="b" label="B"')}\n${OF('<div data-fit style="width: fit-content">Text</div>', 'label="C"')}`), '', async ({ section }) => {
+  const column = async (n) => box(section.locator('.ads-form-item-content').nth(n));
+  near((await box(section.locator('[data-lone]'))).w, (await column(0)).w);
+  const [input, after] = [await box(items(section).nth(1).locator('.ads-input-affix-wrapper, input').first()), await box(section.locator('[data-after]'))];
+  must(after.x >= input.right - 1 && after.y < input.bottom && after.bottom <= (await column(1)).bottom + 1, '"USD" is not on the line of the field');
+  must((await box(section.locator('[data-fit]'))).w < 60, 'the narrow one is wide');
+}));
+add('f-inline-message', 'typical', [...api('layout'), ...item('help')], 'An inline form: a long message under a field and under a Switch', 'the messages wrap, the items after them stand still', value(`  <Form {form} layout="inline" initialValues={{ a: '', b: false, c: '' }}>\n${I('label="A" rules={[{ required: true, message: LONG }]}')}\n${OF('<Switch bind:checked={field.value} {...field.attrs} />', "name=\"b\" label=\"B\" rules={[{ type: 'enum', enum: [true], message: LONG }]}")}\n${I('label="C"', 'c')}\n  </Form>${CHECK}`, '', async ({ section }) => {
+  const control = async (n) => (await box(section.locator('.ads-form-item-content > *').nth(n))).w;
+  const wide = await control(0);
+  await press(section, 'do');
+  same(await help(section).count(), 2);
+  near(await control(0), wide);
+  must((await box(help(section).nth(0))).w <= Math.max(wide, 120) + 1, 'the message is wider than its field');
+  const room = (await box(section.locator('.ads-form-item-content').nth(1))).w;
+  must((await box(help(section).nth(1))).w <= Math.max(room, 120) + 1, 'the message of the Switch is wider than its column');
+}));
 
 // ---- Layouts of a page around the form ----
 add('page-row', 'edge [long-text]', ['layout', 'layout (api)'], 'An inline form in a flex row beside a text, a form in a column of 200 px', 'each keeps to its place', value(`  <div style="display: flex; gap: 8px"><span style="flex: 1 0 90px">A text beside the form</span><Form layout="inline" style="min-width: 0" initialValues={{ a: '', b: '' }}>\n${I('label="A"')}\n${I('label="B"', 'b')}\n  </Form></div>

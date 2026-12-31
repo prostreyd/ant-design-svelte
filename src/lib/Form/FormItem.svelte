@@ -12,7 +12,7 @@
   import FeedbackIcon from './FeedbackIcon.svelte';
   import { getFormContext, type FormContext } from './context.js';
   import { itemColumns, staysBeside } from './layout.js';
-  import { lookupRules, pathId, pathKey, pathText, toPath } from './path.js';
+  import { clone, lookupRules, pathId, pathKey, pathText, toPath } from './path.js';
   import { createForm, type FieldEntry } from './store.svelte.js';
   import type {
     FormField,
@@ -250,8 +250,10 @@
   };
 
   // The value the item starts with, before the first render, so a server render shows it.
-  untrack(() => {
-    if (path && initialValue !== undefined) ctx.form.setItemInitial(path, initialValue);
+  let rendered = untrack(() => {
+    if (!path) return undefined;
+    if (initialValue !== undefined) ctx.form.setItemInitial(path, initialValue);
+    return { value: clone(ctx.form.valueAt(path)) };
   });
 
   const warned: Record<string, true> = Object.create(null);
@@ -270,7 +272,9 @@
         );
       }
     });
-    return store.register(mine);
+    const first = rendered;
+    rendered = undefined;
+    return store.register(mine, first);
   });
 
   // With a `model` on the form, a value that was changed from outside (a control that binds the model, code that assigns to
@@ -801,12 +805,22 @@
 
   /*
    * A message does not widen an inline item, or the items after it would move aside: it breaks to the width of the control.
-   * A control narrower than 120 px (a Switch) gives way to the message up to that width.
+   * A control narrower than 120 px (a Switch) gives way to the message up to that width, and to a hint up to 240 px: a hint
+   * stands there from the start, but a long one would take the room of the label. In a grid the limits count for the
+   * width the item asks for, and a control that got less holds its texts.
    */
-  .ads-form-item-inline .ads-form-item-additional-on > .ads-form-item-help {
-    width: max-content;
+  .ads-form-item-inline .ads-form-item-additional-on {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ads-form-item-inline .ads-form-item-additional-on > * {
     min-width: 100%;
     max-width: 120px;
+  }
+
+  .ads-form-item-inline .ads-form-item-additional-on > .ads-form-item-extra {
+    max-width: 240px;
   }
 
   .ads-form-item-additional-on > .ads-form-item-help:not(:empty) {

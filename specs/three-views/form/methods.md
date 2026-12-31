@@ -11,9 +11,12 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `getFieldsValue(names?, { filter }?)` | method | `instance`, `dynamic` |  |
 | `setFieldValue(name, value)` | method | `dynamic`, `typed`, `model` |  |
 | `setFieldsValue(values)` | method | `instance`, `typed` |  |
-| `getFieldError(name) / getFieldWarning(name)` | method | `instance` |  |
+| `getFieldError(name)` | method | not visual | gives a value to the script; m-error-1 and m-error-many print it |
+| `getFieldWarning(name)` | method | not visual | gives a value to the script; m-error-1 and m-warning-many print it |
 | `getFieldsError(names?)` | method | `instance` |  |
-| `isFieldTouched(name) / isFieldsTouched(names?, allTouched?) / isFieldValidating(name)` | method | `instance` |  |
+| `isFieldTouched(name)` | method | not visual | gives a value to the script; m-touched-1 and m-touched-keys print it |
+| `isFieldsTouched(names?, allTouched?)` | method | `instance` |  |
+| `isFieldValidating(name)` | method | not visual | gives a value to the script; m-touched-1 and m-validating-mid print it |
 | `setFields(fields)` | method | `instance` |  |
 | `validateFields(names?, config?)` | method | `instance` |  |
 | `resetFields(names?)` | method | `instance`, `model` |  |

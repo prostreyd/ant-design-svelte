@@ -256,5 +256,21 @@ for (const [table, D] of [['api', T], ['group', G]]) {
 }
 for (const [table, D] of [['api', T], ['checkable', K], ['group', G]]) prop('style', table, (v) => D(`style={${v}}`), STYLE);
 
+/** What a screen reader hears of the group besides its name, and the size of the word that nobody should see. */
+const heard = (section) => section.locator('[role="group"]').evaluate((one) => {
+  const parts = (one.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)).filter(Boolean);
+  const word = parts[0]?.getBoundingClientRect();
+  return { required: one.getAttribute('aria-required'), text: parts.map((part) => part.textContent.trim()).join(' '), seen: Boolean(word && word.width > 1 && word.height > 1) };
+});
+add('f-required', 'typical', names(['options', 'native attributes'], 'group'), 'A required group in a form: Send, then one is chosen', 'the description says "required" and then the message; the word is not seen, the message goes', code("<Form initialValues={{ fruits: [] }}><FormItem name=\"fruits\" label=\"Fruits\" rules={[{ required: true, type: 'array', message: 'Choose a fruit' }]}>{#snippet children(field)}<CheckableTagGroup options={['Apple', 'Pear', 'Orange']} multiple {...field.attrs as object} bind:value={field.value as never} />{/snippet}</FormItem><button type=\"submit\" data-send>Send</button></Form>", { script: "  import { Form, FormItem } from 'svelte-ant-design';\n", views: PRESSED, run: async ({ section }) => {
+  same(await heard(section), { required: null, text: 'required', seen: false });
+  await section.locator('[data-send]').click();
+  await pause(section, 400);
+  same(await heard(section), { required: null, text: 'required Choose a fruit', seen: false });
+  await section.getByText('Pear', { exact: true }).click();
+  await pause(section, 500);
+  same([await section.locator('.ads-form-item-help-item').count(), await heard(section)], [0, { required: null, text: 'required', seen: false }]);
+} }));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

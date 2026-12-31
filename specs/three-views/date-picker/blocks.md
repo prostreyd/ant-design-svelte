@@ -33,7 +33,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `semantic` | Classes and styles | every panel opened by a press and closed by Escape, the first by the arrow keys | ok | ok | ok | ok | ok | ok |
 | `#api` | API |  | ok | ok | ok | ok | ok | ok |
 | `#methods` | Methods |  | ok | ok | ok | ok | ok | ok |
-| `#tokens` | Design tokens |  | ok | ok | ok | ok | ok | ok |
+| `#tokens` | Design tokens |  | B21 | B21 | B21 | B21 | B21 | B21 |
 
 ## Found
 
@@ -105,7 +105,11 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B20** (`range-ends` and `locale`, 1024): the placeholders "Ends (optional)" and "Дата окончания" were cut by 2 and 10 px. The first is
   shorter now, the range in Russian shows dates. Test: `docs/e2e/site.spec.ts` ("the texts of the range examples", red before the fix).
   Also tried: every field of the page at twelve widths from 320 to 1440. In `compact` at 320 "Select date" lacks 0.6 px: known, left.
+- **B21** (`#tokens`, every width): the shadow in the table of tokens stood in one long line, so the descriptions were squeezed into a column
+  of 106 px and the table went 344 px past its place at 1440. The shadow takes several lines now. Test: `docs/e2e/site.spec.ts` ("token tables
+  of the pickers", at 768 and 1440, red before the fix).
+  Also tried: 320, 390 and 1024 in both themes; on a phone the table still scrolls sideways, as the other tables do.
 - **Left as it is** (320, 390): a panel with a time is 510 to 560 px high; where there is less room above and under the field the page
   scrolls to the rest of it. A range with seconds does not fit a field; a format without seconds does (specs/date-picker.md).
 
-<!-- three-views stamp: date=2026-12-30 component=d2991d6eaa51 sections=195d2403727b basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=5d6235fe763f range-ends=54c7385b0e03 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=812a65b17662 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=195d2403727b #methods=195d2403727b #tokens=195d2403727b -->
+<!-- three-views stamp: date=2026-12-31 component=0b1703c589c5 sections=195d2403727b basic=fbabd8824005 pickers=2ae4acf23444 format=a573e293f79b time=8becef51975c disabled-dates=d1f9dbf15175 confirm=6b192db7c78d presets=72e8e0fd7861 multiple=e3f86d61736e range=a89a6e25d3d9 range-pickers=5d6235fe763f range-ends=54c7385b0e03 field-states=1b00fca55e15 sizes=5e5f5f502eb7 variants=23a0407d998b status=3369c3a859af icons=49f12d8789c9 cells=c9cb4e1b38a8 panel=f7cd1859db3c locale=812a65b17662 events=1b54c32f7c51 compact=ed2ca1e5996e semantic=3b4ab6cbcd3d #api=195d2403727b #methods=195d2403727b #tokens=195d2403727b -->

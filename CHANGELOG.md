@@ -23,6 +23,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 - `DatePicker`, `DateRangePicker`: a choice of a month, a year or a decade calls `onpanelchange` once, with the final panel and period. The first call, with
   the panel being left, is gone (`'month'` for a choice of a month).
 - `DatePicker`, `DateRangePicker`: the accessible name of a month holds the text of its cell ("Jan 2026" for "Jan"), so voice control finds it.
+- `Form`: `validateFields([])` checks no field and gives `{}`. It checked the whole form.
+- `FormItem`: `name={[]}` throws while developing. The field showed all the values and stored nothing.
+- `FormItem`: a plain `div`, a `Row` or a nested item that is alone in an item takes the whole width. `width: fit-content` on it gives the old look
+  back.
+- `Form`: with `validateTrigger="blur"` a check that a press of the mouse causes waits for its click and starts before the handlers of the page. `Tab`
+  still checks at once.
+- `Form`: with `preserve={false}` the value of an item that leaves is removed at the end of the same turn, not at once. Read it after `await tick()`.
 
 ### Fixed
 
@@ -48,6 +55,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   the arrows go on from it. They acted on the date left in the period that is no longer shown.
 - `DatePicker`, `DateRangePicker` with `showTime`: a date and a time typed and not yet taken are kept when a day or a number of the time is pressed, and the
   columns mark the typed time. The typed text was dropped, and the old value came back under the press.
+- `Form`: a value changed while a submit was being checked no longer reaches `onfinish` unchecked. The rules of the changed field and of the fields that
+  list it in `dependencies` run again. A form that is reset meanwhile stays clean, and the failure has `outOfDate: true`.
+- `Form`: with `preserve={false}` removing or swapping rows of a list no longer empties the other rows, and a removed last row no longer comes back
+  empty.
+- `Form`: the message of an empty row of a list no longer passes to a filled one when rows are added or moved.
+- `Form`: a press on a button is no longer lost when a message comes or goes as the focus leaves the field.
+- `Form`: a check that waits (`validateDebounce`) is taken back by a submit, so the rules do not run twice, and by `resetFields`, so no error appears on
+  a clean form.
+- `Form`: a field no longer stays "validating" for ever when it is changed during a check and no new check starts.
+- `Form`: a `URL` or an object of your own class reaches `onfinish` and the other callbacks as it is, not as a text or a plain copy.
+- `Form`: `setFieldValue` and `resetFields(names)` with the name of an object also clear the messages of the fields inside it.
+- `Form`: `resetFields(names)` gives the same values as `resetFields()` when an initial value is `null`.
+- `Form`: a `Map` or a `Set` in `model` no longer counts as a change by the user when the form is shown.
+- `Form`: a text typed before the page hydrates gives `onvalueschange` the values of every field, not only of those above. With controls that bind the
+  `model` the change is no longer passed over: the field is touched and checked.
+- `Form`: a field named `constructor`, `toString` or `valueOf` keeps its value like any other.
+- `Form`: a `__proto__` key in values or in `validateMessages` is passed over. It added properties to every object on the page.
+- `Form`: a message for a part of a value (`defaultField`, `fields`) shows the number of its own rule, not `${min}`.
+- `Form`: `scrollToField` with `focus` finds an editor with `contenteditable=""` or `"plaintext-only"`.
+- `Form`: in an `inline` form a long message breaks to the width of its control and no longer pushes the next items aside; a control narrower than 120
+  px (a Switch) gives way to it up to that width.
+- `Form`: in an `inline` form a long `extra` breaks at the width of its control (240 px for a narrower one). It took the room of the label, which was cut
+  to its first letter.
+- `FormItem`: a `name` given again as a new list with the same steps no longer drops the error, the touched flag and the value.
+- `FormItem`: a click on the label of a `DateRangePicker` or a `TimeRangePicker` puts the focus in its start.
+- `FormItem`: with `xs` columns that share the row the label stays at its control on a phone.
+- `CheckboxGroup`, `CheckableTagGroup`: a required group in a `FormItem` no longer has the `aria-required` that ARIA forbids on a group. A screen reader
+  hears "required" in its description; the text is `checkbox.required` of the locale.
+- `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeRangePicker`: a native reset of the form no longer empties the text while the value stays. The
+  text that is being typed and a choice without OK are dropped.
 
 ### Documentation
 
@@ -65,6 +102,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   The icon gallery loads separately. On slow links, quickly leaving a large article can skip its example scripts.
 - Hovering over Playground no longer downloads the editor. The built-in starters run without downloading the compiler
   until the reader edits them.
+- `Form`: the page and the specification say that `onfieldschange` does not hear what code sets, and how to follow that.
+- `Form`: the "Binding other controls" example no longer turns typed text into `NaN`; every method and prop has a row of its own, so the tables fit the
+  page; the page and the README say that `disabled`, `size` and `variant` reach the fields by themselves.
+- `Checkbox`: in the "Accessible name" example every box has a line of its own, next to its name.
+- `Tag`: the "Colors" example shows all 13 presets; `pink` and `yellow` were missing.
+- `DatePicker` and `TimePicker` pages: the descriptions in the token tables are no longer squeezed into a narrow column by one long value.
 
 ## [0.36.8] - 2026-12-29
 

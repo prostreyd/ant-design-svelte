@@ -180,8 +180,16 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     this.#settle(path);
   }
 
-  /** Called by an item when it mounts. Returns what to call when it leaves. */
-  register(entry: FieldEntry): () => void {
+  /**
+   * Called by an item when it mounts. Returns what to call when it leaves. `rendered`: the value the item was first rendered
+   * with; with a model, another one now was put there by a control that binds the model, while it mounted.
+   */
+  register(entry: FieldEntry, rendered?: { value: unknown }): () => void {
+    untrack(() => {
+      if (!rendered || !this.#model || this.#has(pathKey(entry.path()))) return;
+      const current = this.valueAt(entry.path());
+      if (!isEqual(rendered.value, current)) this.#changedEarly(entry, current);
+    });
     this.#entries.set(entry.id, entry);
     if (this.#arrived.length === 0) queueMicrotask(() => (this.#arrived = []));
     this.#arrived.push(entry.id);
@@ -460,7 +468,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     setIn(this.#current(), path, value);
     // The value is written by the store itself, so the watcher of the model must not report it a second time.
     this.#settle(path);
-    this.#changed(entry, value);
+    if (this.#entries.has(entry.id)) this.#changed(entry, value);
+    else this.#changedEarly(entry, value);
   }
 
   /**
@@ -477,6 +486,18 @@ export class FormStore<Values extends object = Record<string, unknown>> {
       if (isEqual(this.#seen.get(pathKey(path)), current)) return;
       this.#remember(path);
       this.#changed(entry, current);
+    });
+  }
+
+  /**
+   * A change that came before its item registered (a text typed into the server HTML, which a control passes on when it
+   * mounts) waits until all the items have registered: `all` then has every field. Nothing is sent when the item is gone by
+   * then, or when code has set another value.
+   */
+  #changedEarly(entry: FieldEntry, value: unknown): void {
+    const typed = clone(value);
+    queueMicrotask(() => {
+      if (this.#entries.has(entry.id) && isEqual(this.valueAt(entry.path()), typed)) this.#changed(entry, typed);
     });
   }
 

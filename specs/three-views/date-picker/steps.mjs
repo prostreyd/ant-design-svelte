@@ -740,5 +740,30 @@ fault('f-typed-time', 'middle', table(['showTime', 'value']), '2020-03-05 14:30:
   same(await said(section), '3/12/2020 14:45:00');
 }, { views: PRESSED });
 
+const FORMS = "  import { Form, FormItem } from 'svelte-ant-design';\n";
+/** A native form is reset from the script, so the focus stays where it is. */
+const resetForm = async (section) => { await section.locator('[data-reset]').evaluate((one) => one.reset()); await pause(section); };
+fault('f-reset', 'typical', [...table(['value']), 'value (range)'], 'A native form with a date and a range that the application holds is reset', 'every field still shows the date that is held', `<form data-reset>${D('bind:value={date}')}${R('bind:value={range}')}</form>\n  <p data-out>{written(date)}</p>`, async ({ section }) => {
+  const shown = async () => [await input(section, 0).inputValue(), await input(section, 1, 0).inputValue(), await input(section, 1, 1).inputValue(), await said(section)];
+  const before = await shown();
+  must(before.slice(0, 3).every((one) => one.startsWith('2020-01-')), `the fields show ${before}`);
+  await resetForm(section);
+  same(await shown(), before);
+}, { views: PRESSED });
+fault('f-reset-typing', 'middle', table(['value']), 'The form is reset while 2020-03-05 is being typed over 10 January, then Tab', 'the typed text goes, 10 January is shown and kept', `<form data-reset>${D('bind:value={date}')}</form>\n  <p data-out>{written(date)}</p>`, async (c) => {
+  await open(c.section);
+  await input(c.section).fill('2020-03-05');
+  await resetForm(c.section);
+  same(await input(c.section).inputValue(), '2020-01-10');
+  await key(c, 'Tab');
+  await pause(c.section, 350);
+  same([await input(c.section).inputValue(), await said(c.section)], ['2020-01-10', '1/10/2020 09:00:00']);
+}, { views: PC });
+fault('f-label', 'typical', [...table(['value'], 'range'), 'id (range)'], 'The label of a range in a form is pressed', 'the start has the focus', `  <Form initialValues={{}}><FormItem name="stay" label="Stay">{#snippet children(field)}<DateRangePicker {...field.attrs as object} bind:value={field.value as never} />{/snippet}</FormItem></Form>`, async ({ section }) => {
+  await section.locator('label').first().click();
+  await pause(section, 350);
+  same(await section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => one === document.activeElement)), [true, false]);
+}, { script: FORMS });
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

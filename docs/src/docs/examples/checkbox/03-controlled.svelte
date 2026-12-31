@@ -24,7 +24,7 @@
 >
   Enable the feature
 </Checkbox>
-<span role="status">{enabled ? 'enabled' : 'disabled'}, refused {refused} times</span>
+<span role="status">{enabled ? 'enabled' : 'disabled'}, refused: {refused}</span>
 
 <!-- preventDefault() in a forwarded onclick cancels the toggle and onchange. -->
 <Checkbox

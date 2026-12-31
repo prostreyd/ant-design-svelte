@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Tag } from 'svelte-ant-design';
 
-  const presets = ['magenta', 'red', 'volcano', 'orange', 'gold', 'lime', 'green', 'cyan', 'blue', 'geekblue', 'purple'];
+  const presets = [
+    'pink', 'magenta', 'red', 'volcano', 'orange', 'gold', 'yellow', 'lime', 'green', 'cyan', 'blue', 'geekblue', 'purple'
+  ];
   // Any CSS color: the light fill is a tenth of it, the full fill carries black or white text.
   const custom = ['#f50', '#2db7f5', '#87d068', '#108ee9'];
   const variants = ['filled', 'solid', 'outlined'] as const;

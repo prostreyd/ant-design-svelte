@@ -27,7 +27,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | `semantic` | Styling the parts | the labels and the fields pressed, the form filled, sent and tabbed through both ways | ok | ok | ok | ok | ok | ok |
 | `messages` | Messages and templates | the labels and the fields pressed, the form filled, sent and tabbed through both ways | B5 | B5 | ok | ok | ok | ok |
 | `dynamic` | Dynamic fields | the labels and the fields pressed, the form filled, sent and tabbed through both ways; fields added and removed | B5 | B5 | ok | ok | ok | ok |
-| `typed` | A typed form | the labels and the fields pressed, the form filled, sent and tabbed through both ways | B5 | B5 | ok | ok | ok | ok |
+| `typed` | A typed form | the labels and the fields pressed, the form filled, sent and tabbed through both ways | B5, B15 | B5 | ok | ok | ok | ok |
 | `model` | Your own model | the labels and the fields pressed, the form filled, sent and tabbed through both ways; the model changed from outside | B5 | B5 | ok | ok | ok | ok |
 | `#values` | Typed values and your own model |  | ok | ok | ok | ok | ok | ok |
 | `#api` | Form API |  | ok | ok | ok | ok | ok | ok |
@@ -83,7 +83,14 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   Also tried: a press on that label.
 - **B14** (every width): the example `required-mark` said "(required=false)" without its braces. No test: a word of an example.
   Also tried: the four marks.
+- **B15** (320): in the example `typed` a text typed before the page hydrated gave "username changed; newsletter is undefined": `all` lacked the fields
+  below. With controls that bind the `model` the change was not reported at all. Test: `tests/earlyEdit.test.ts` ("Form: a text typed into a field"),
+  `tests/formModelStore.test.ts` ("MODEL-14"); red before the fix.
+  Also tried: two fields typed into, two items on one name, a reset and an item gone before the report.
+- **B16** (outside the examples, from 768): a long `extra` of an `inline` item took the room of the label: "N…" for "Name", or half of an "N". Test: `e2e/form.spec.ts`
+  ("ITEM-8: a long `extra` of an inline item breaks and leaves its label whole"); red before the fix.
+  Also tried: a word of 80 letters, a short hint and a long one under a Switch, a long label with a long hint at 768.
 - **Left as it is** (outside the examples, every width): a long text as a status icon (`feedbackIcons`, `hasFeedback.icons`) goes past the field; an icon is meant there
   (specs/form.md).
 
-<!-- three-views stamp: date=2026-12-23 component=ca803c4aa963 sections=603154c3710a basic=85e9a9ec7c85 binding=24de74967209 layout=16d47c5c1078 label-col=f554a022baf2 required-mark=a187f792e9ff rules=bc52b9c97d4a validate-trigger=5650e88b16f5 validate-first=84fd142d4255 feedback=4f8839b02563 help-extra=3ce1a25f4490 initial-hidden=beb203ca16c1 dependencies=1427cf6ed099 instance=7fc9de2dc019 submit=659182d6558b size-variant=352071957d50 semantic=2e251d863c6b messages=49c34b50a8a7 dynamic=565d6bb71092 typed=c76bde7c2c60 model=22b500cf2871 #values=603154c3710a #api=603154c3710a #api-item=603154c3710a #api-field=603154c3710a #api-methods=603154c3710a #api-rules=603154c3710a #api-helpers=603154c3710a #tokens=603154c3710a -->
+<!-- three-views stamp: date=2026-12-31 component=25c54293f4d7 sections=6f381ed05ba5 basic=85e9a9ec7c85 binding=f5d3ccf7d946 layout=16d47c5c1078 label-col=f554a022baf2 required-mark=a187f792e9ff rules=bc52b9c97d4a validate-trigger=97c22959c2a9 validate-first=84fd142d4255 feedback=4f8839b02563 help-extra=3ce1a25f4490 initial-hidden=beb203ca16c1 dependencies=1427cf6ed099 instance=7fc9de2dc019 submit=659182d6558b size-variant=352071957d50 semantic=2e251d863c6b messages=49c34b50a8a7 dynamic=565d6bb71092 typed=c76bde7c2c60 model=22b500cf2871 #values=6f381ed05ba5 #api=6f381ed05ba5 #api-item=6f381ed05ba5 #api-field=6f381ed05ba5 #api-methods=6f381ed05ba5 #api-rules=6f381ed05ba5 #api-helpers=6f381ed05ba5 #tokens=6f381ed05ba5 -->
