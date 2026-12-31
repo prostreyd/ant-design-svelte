@@ -66,6 +66,10 @@ export interface LocaleSections {
   input?: { clear?: string; showPassword?: string };
   typography?: { copy?: string; copied?: string; edit?: string; expand?: string; collapse?: string };
   form?: { optional?: string; tooltip?: string; validateMessages?: Readonly<Record<string, unknown>> };
+  checkbox?: {
+    /** What a required group says after its name. */
+    required?: string;
+  };
   tag?: { close?: string };
   drawer?: { close?: string; resize?: string };
   menu?: { more?: string };

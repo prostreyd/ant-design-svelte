@@ -159,6 +159,7 @@ const ru: Locale = {
     }
   },
   alert: { info: 'Сведения', success: 'Готово', warning: 'Предупреждение', error: 'Ошибка', close: 'Закрыть' },
+  checkbox: { required: 'обязательно' },
   tag: { close: 'Закрыть' },
   drawer: { close: 'Закрыть', resize: 'Изменить размер' },
   menu: { more: 'Ещё' },

@@ -101,7 +101,13 @@
 
   // A name given as a new list with the same steps is the same name: the field must not leave and come back.
   const nameKey = $derived(name === undefined ? undefined : pathKey(toPath(name)));
-  const path = $derived(nameKey === undefined ? undefined : untrack(() => toPath(name!)));
+  const path = $derived.by(() => {
+    if (nameKey === undefined) return undefined;
+    const steps = untrack(() => toPath(name!));
+    // An empty path is not a field but all the values: the control would show them and store nothing.
+    if (steps.length === 0 && !isProduction()) throw new RangeError('FormItem name must have at least one step. Leave it out for an item without a field.');
+    return steps;
+  });
   const itemLayout = $derived(
     layout === undefined ? ctx.layout : resolveOption('FormItem', 'layout', layout, ITEM_LAYOUTS, 'horizontal')
   );
@@ -248,7 +254,7 @@
     if (path && initialValue !== undefined) ctx.form.setItemInitial(path, initialValue);
   });
 
-  const warned: Record<string, true> = {};
+  const warned: Record<string, true> = Object.create(null);
   $effect(() => {
     const store = ctx.form;
     const mine = entry;
@@ -764,6 +770,22 @@
   }
 
   /*
+   * A wrapper alone in the box (a plain `div`, a Row, a nested item) takes its whole width, as a block does; a width it
+   * has of its own stays. Text beside it, which `:only-child` does not see, stays on its line. An engine that does not
+   * know `:has()` leaves it as wide as its content.
+   */
+  .ads-form-item-content:has(
+      > :global(div:only-child:not([class^='ads-'], [class*=' ads-'], [style^='width'], [style*=' width'], [style*=';width']))
+    ),
+  .ads-form-item-content:has(> :global(.ads-row:only-child)),
+  .ads-form-item-content:has(> :global(.ads-form-item:only-child)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: fit-content(50%);
+  }
+
+  /*
    * The messages and the extra hint live in the space of the item's bottom margin: while they are shown, a negative
    * margin takes the margin away, so one line of message changes neither the height of the item nor the position of the
    * items below it (a longer message pushes them down by the extra lines only).
@@ -775,6 +797,16 @@
   .ads-form-item-help {
     font-size: var(--ads-font-size);
     overflow-wrap: anywhere;
+  }
+
+  /*
+   * A message does not widen an inline item, or the items after it would move aside: it breaks to the width of the control.
+   * A control narrower than 120 px (a Switch) gives way to the message up to that width.
+   */
+  .ads-form-item-inline .ads-form-item-additional-on > .ads-form-item-help {
+    width: max-content;
+    min-width: 100%;
+    max-width: 120px;
   }
 
   .ads-form-item-additional-on > .ads-form-item-help:not(:empty) {

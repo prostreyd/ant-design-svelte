@@ -853,6 +853,36 @@ describe('empty texts and wrong values', () => {
     expect(appClasses(item())).toEqual(['ads-form-item', 'ads-form-item-horizontal']);
   });
 
+  it('ITEM-11: a `name` with no steps throws while developing, also when it becomes empty later; in production it stays', async () => {
+    expect(() => render(FormHarness, { props: { itemProps: { name: [] } } })).toThrow(/FormItem name must have at least one step/);
+    document.body.innerHTML = '';
+    const { rerender } = render(FormHarness);
+    await expect(rerender({ itemProps: { name: [] } })).rejects.toThrow(/FormItem name must have at least one step/);
+    document.body.innerHTML = '';
+    vi.stubEnv('NODE_ENV', 'production');
+    render(FormHarness, { props: { itemProps: { name: [] } } });
+    expect(username()).toBeInTheDocument();
+  });
+
+  it('STORE-2: a field named `constructor` starts with its own value and warns when it has none', async () => {
+    const user = userEvent.setup();
+    const log: unknown[] = [];
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { unmount } = render(FormHarness, {
+      props: { log, itemProps: { name: 'constructor' }, formProps: { initialValues: { constructor: 'Ford', remember: true } } }
+    });
+    expect(username()).toHaveValue('Ford');
+    await user.clear(username());
+    await user.type(username(), 'Lotus');
+    await user.click(submit());
+    await waitFor(() => expect(log).toEqual([['finish', { constructor: 'Lotus', remember: true }]]));
+    expect(warn).not.toHaveBeenCalled();
+    unmount();
+    render(FormPlainHarness, { props: { itemProps: { name: 'constructor' } } });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('FormItem "constructor": the field has no initial value'));
+    warn.mockRestore();
+  });
+
   it('FORM-5: an unknown `labelAlign` throws while developing; in production it is `end`', () => {
     const labelAlign = 'middle' as never;
     expect(() => render(FormPlainHarness, { props: { itemProps: { labelAlign } } })).toThrow(/FormItem labelAlign must be one of/);

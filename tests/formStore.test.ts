@@ -1,8 +1,9 @@
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pathText, toPath } from '../src/lib/Form/path.js';
 import { createForm, type FieldEntry, type FormStore } from '../src/lib/Form/store.svelte.js';
 import type { FormFinishFailedInfo, FormNamePath, FormRuleConfig, FormValidateTrigger } from '../src/lib/Form/types.js';
+import { watchPress } from '../src/lib/internal/press.js';
 import { track } from './helpers/track.svelte.js';
 
 interface EntryOptions {
@@ -429,6 +430,35 @@ describe('STORE-6: the flags and the messages of a field', () => {
   });
 });
 
+describe('STORE-2: a field named as something every object inherits', () => {
+  it.each(['constructor', 'toString', 'valueOf'])('%s: is written, read, collected, reported and reset as any other', async (name) => {
+    const { form, items } = mounted({ [name]: { rules: [required] }, b: {} }, { b: 1 });
+    const { values, stop } = track(() => form.getFieldValue(name));
+    expect((await failure(form)).errorFields.map((f) => f.name)).toEqual([[name]]);
+    form.userChange(items[name].item, 'Lotus');
+    flushSync();
+    expect(values).toEqual([undefined, 'Lotus']);
+    stop();
+    await expect(form.validateFields()).resolves.toEqual({ [name]: 'Lotus', b: 1 });
+    expect(form.getFieldsValue(true)).toEqual({ [name]: 'Lotus', b: 1 });
+    form.setFieldsValue({ [name]: 'Ford' });
+    expect(form.getFieldValue(name)).toBe('Ford');
+    form.resetFields();
+    expect(form.getFieldValue(name)).toBeUndefined();
+    expect(form.isFieldTouched(name)).toBe(false);
+  });
+
+  it('a model loses on reset what it did not have at mount', () => {
+    const model: Record<string, unknown> = { a: 1 };
+    const { form } = mounted({ a: {}, constructor: {} });
+    form.init(undefined, model);
+    form.setFieldValue('constructor', 'Lotus');
+    expect(Object.entries(model)).toEqual([['a', 1], ['constructor', 'Lotus']]);
+    form.resetFields();
+    expect(Object.entries(model)).toEqual([['a', 1]]);
+  });
+});
+
 describe('STORE-7: validateFields', () => {
   it('resolves with the values of the registered fields', async () => {
     const { form } = mounted({ a: { rules: [required] }, b: {} }, { a: 'x', b: 'y', loose: 1 });
@@ -491,6 +521,145 @@ describe('STORE-7: validateFields', () => {
     expect((await second).outOfDate).toBe(false);
   });
 
+  it('an empty list of names checks no field', async () => {
+    const { form } = mounted({ a: { rules: [required] } }, { a: '' });
+    await expect(form.validateFields([])).resolves.toEqual({});
+    await expect(form.validateFields([], { recursive: true })).resolves.toEqual({});
+    expect(form.getFieldError('a')).toEqual([]);
+    expect((await failure(form)).errorFields.map((f) => f.name)).toEqual([['a']]);
+  });
+
+  /** A rule that takes 50 ms and passes; `seen` lists the values it was given. */
+  const slowRule = (seen: unknown[] = [], write?: () => void): FormRuleConfig => ({
+    validator: async (_, value) => {
+      seen.push(value);
+      write?.();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  });
+
+  it('a value that changed while the rules ran is checked before it is resolved', async () => {
+    vi.useFakeTimers();
+    const { form, items } = mounted({ name: { rules: [required] }, login: { rules: [slowRule()] } }, { name: 'Ann', login: 'ann' });
+    const emptied = failure(form);
+    await vi.advanceTimersByTimeAsync(20);
+    form.userChange(items.name.item, '');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await emptied).toEqual({
+      values: { name: '', login: 'ann' },
+      errorFields: [{ name: ['name'], errors: ['needed'], warnings: [] }],
+      outOfDate: false
+    });
+
+    form.userChange(items.name.item, 'Ann');
+    const renamed = form.validateFields();
+    await vi.advanceTimersByTimeAsync(20);
+    form.userChange(items.name.item, 'Bob');
+    await vi.advanceTimersByTimeAsync(200);
+    await expect(renamed).resolves.toEqual({ name: 'Bob', login: 'ann' });
+  });
+
+  it('a validation runs once when nothing changed, and does not wait for a field that is not in its list', async () => {
+    vi.useFakeTimers();
+    const seen: unknown[] = [];
+    const { form, items } = mounted({ a: { rules: [slowRule(seen)] }, b: { rules: [required] } }, { a: { list: [1] }, b: 'x' });
+    const only = form.validateFields(['a']);
+    await vi.advanceTimersByTimeAsync(20);
+    form.userChange(items.b.item, '');
+    await vi.advanceTimersByTimeAsync(200);
+    await expect(only).resolves.toEqual({ a: { list: [1] } });
+    expect(seen).toEqual([{ list: [1] }]);
+  });
+
+  it('a field that failed is reported at once: a correction made meanwhile does not send the form', async () => {
+    vi.useFakeTimers();
+    const { form, items } = mounted({ name: { rules: [required] }, login: { rules: [slowRule()] } }, { name: '', login: 'ann' });
+    const failed = failure(form);
+    await vi.advanceTimersByTimeAsync(20);
+    form.userChange(items.name.item, 'A');
+    await vi.advanceTimersByTimeAsync(40);
+    expect((await failed).errorFields.map((f) => f.name)).toEqual([['name']]);
+  });
+
+  it('what a rule writes itself is resolved, and a rule that never stops writing does not hang the form', async () => {
+    vi.useFakeTimers();
+    const seen: unknown[] = [];
+    const tidy: ReturnType<typeof mounted> = mounted(
+      { phone: { rules: [slowRule(seen, () => tidy.form.setFieldValue('phone', '555'))] } },
+      { phone: '5 5 5' }
+    );
+    const values = tidy.form.validateFields();
+    await vi.advanceTimersByTimeAsync(200);
+    await expect(values).resolves.toEqual({ phone: '555' });
+    expect(seen).toEqual(['5 5 5', '555']);
+
+    let count = 0;
+    const endless: ReturnType<typeof mounted> = mounted({ a: { rules: [slowRule([], () => endless.form.setFieldValue('a', ++count))] } }, { a: 0 });
+    const last = endless.form.validateFields();
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(last).resolves.toEqual({ a: 10 });
+  });
+
+  it('an effect that validates what was touched does not run again when the value of an untouched field changes', async () => {
+    const { form } = mounted({ a: {} }, { a: 'x' });
+    const { values, stop } = track(() => void form.validateFields(undefined, { dirty: true }));
+    form.setFieldValue('a', 'y');
+    flushSync();
+    expect(values).toHaveLength(1);
+    stop();
+  });
+
+  it('only what changed is checked again: the field, those that depend on it and those that came meanwhile', async () => {
+    vi.useFakeTimers();
+    const calls: string[] = [];
+    const rule = (name: string) => ({ rules: [{ validator: () => void calls.push(name) }] });
+    const { form } = mounted(
+      { code: rule('code'), note: rule('note'), copy: { ...rule('copy'), deps: ['note'] }, wait: { rules: [slowRule()] } },
+      { code: '1', note: '', copy: '', wait: '' }
+    );
+    const values = form.validateFields();
+    await vi.advanceTimersByTimeAsync(20);
+    form.setFieldValue('note', 'x');
+    form.register(entry('late', rule('late')).item);
+    await vi.advanceTimersByTimeAsync(200);
+    await expect(values).resolves.toEqual({ code: '1', note: 'x', copy: '', wait: '', late: undefined });
+    expect(calls).toEqual(['code', 'note', 'copy', 'note', 'copy', 'late']);
+
+    // The changed field is not among the names, the one that depends on it is.
+    calls.length = 0;
+    const some = form.validateFields(['copy', 'wait']);
+    await vi.advanceTimersByTimeAsync(20);
+    form.setFieldValue('note', 'y');
+    await vi.advanceTimersByTimeAsync(200);
+    await some;
+    expect(calls).toEqual(['copy', 'copy']);
+  });
+
+  it('a change in a model of a class is seen, and a getter that makes a new object on every read is no change', async () => {
+    vi.useFakeTimers();
+    class Point {}
+    class Model {
+      name = 'Ann';
+      get point() {
+        return new Point();
+      }
+    }
+    const model = new Model();
+    const seen: unknown[] = [];
+    const pointRule = vi.fn();
+    const form = createForm();
+    form.init({}, model as unknown as Record<string, unknown>);
+    form.register(entry('name', { rules: [slowRule(seen)] }).item);
+    form.register(entry('point', { rules: [{ validator: pointRule }] }).item);
+    const values = form.validateFields(['name', 'point']);
+    await vi.advanceTimersByTimeAsync(20);
+    model.name = 'Bob';
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(values).resolves.toMatchObject({ name: 'Bob' });
+    expect(seen).toEqual(['Ann', 'Bob']);
+    expect(pointRule).toHaveBeenCalledTimes(1);
+  });
+
   it('a field in a list of names that has no item is skipped', async () => {
     const { form } = mounted({ a: {} }, { a: 1 });
     await expect(form.validateFields(['nothing'])).resolves.toEqual({ nothing: undefined });
@@ -544,6 +713,179 @@ describe('VAL-1: triggers', () => {
   });
 });
 
+describe('VAL-1: a check during a press of the mouse waits for its click', () => {
+  let stop: () => void;
+  const mouse = (type: string, init?: MouseEventInit, on: EventTarget = document.body) =>
+    on.dispatchEvent(new MouseEvent(type, { bubbles: true, ...init }));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stop = watchPress();
+  });
+
+  afterEach(() => {
+    mouse('mouseup');
+    stop();
+    vi.runAllTimers();
+  });
+
+  /** A field that is empty and checked on blur, and how many times its rule ran. */
+  function blurred(options: EntryOptions = {}) {
+    const validator = vi.fn(() => Promise.reject('bad'));
+    const { form, items } = mounted({ a: { rules: [{ validator }], triggers: ['blur'], ...options } }, { a: '' });
+    return { form, item: items.a.item, validator };
+  }
+
+  it.each([
+    ['its release', 'mouseup', {}],
+    ['the end of a drag', 'dragend', {}],
+    ['a move without the button, when the release was not heard', 'mousemove', { buttons: 0 }]
+  ])('a blur during a press is checked after %s', async (_name, type, init) => {
+    const { form, item, validator } = blurred();
+    mouse('mousedown');
+    form.blur(item);
+    mouse('mousemove', { buttons: 1 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(validator).not.toHaveBeenCalled();
+    expect(form.isFieldTouched('a')).toBe(true);
+    mouse(type, init);
+    expect(validator).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validator).toHaveBeenCalledTimes(1);
+    expect(form.getFieldError('a')).toEqual(['bad']);
+  });
+
+  it('another button of the mouse is not waited for', () => {
+    const { form, item, validator } = blurred();
+    mouse('mousedown', { button: 2 });
+    form.blur(item);
+    expect(validator).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([['a click', 'click'], ['a key, when the release was not heard', 'keydown']])(
+    '%s starts the check before anything on the page hears it',
+    async (_name, type) => {
+      const { form, item, validator } = blurred();
+      const inside = document.body.appendChild(document.createElement('button'));
+      const calls: number[] = [];
+      inside.addEventListener(type, () => calls.push(validator.mock.calls.length));
+      mouse('mousedown', {}, inside);
+      form.blur(item);
+      mouse(type, {}, inside);
+      expect(calls).toEqual([1]);
+      form.blur(item);
+      expect(validator).toHaveBeenCalledTimes(2);
+      inside.remove();
+    }
+  );
+
+  it('a debounce that ends during a press waits for the click, one that ends after it does not', async () => {
+    const { form, item, validator } = blurred({ debounce: 100 });
+    form.blur(item);
+    await vi.advanceTimersByTimeAsync(50);
+    mouse('mousedown');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(validator).not.toHaveBeenCalled();
+    mouse('click');
+    expect(validator).toHaveBeenCalledTimes(1);
+    mouse('mousedown');
+    form.blur(item);
+    mouse('click');
+    await vi.advanceTimersByTimeAsync(99);
+    expect(validator).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(validator).toHaveBeenCalledTimes(2);
+  });
+
+  it('a submit takes the waiting check back, and its messages stay', async () => {
+    const { form, item, validator } = blurred();
+    mouse('mousedown');
+    form.blur(item);
+    const failed = failure(form);
+    mouse('mouseup');
+    expect((await failed).errorFields).toEqual([{ name: ['a'], errors: ['bad'], warnings: [] }]);
+    await vi.runAllTimersAsync();
+    expect(validator).toHaveBeenCalledTimes(1);
+    expect(form.getFieldError('a')).toEqual(['bad']);
+  });
+
+  it('a field that depends on the one being changed is checked at once, while that one is held', () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    const validator = vi.fn();
+    const { form, items } = mounted(
+      { a: { container }, b: { rules: [{ validator }], deps: ['a'] } },
+      { a: 0, b: 0 }
+    );
+    form.userChange(items.b.item, 1);
+    expect(validator).toHaveBeenCalledTimes(1);
+    mouse('mousedown', {}, container);
+    form.userChange(items.a.item, 1);
+    expect(validator).toHaveBeenCalledTimes(2);
+    container.remove();
+  });
+
+  it('a press on what is not an element is no press', () => {
+    const { form, item, validator } = blurred();
+    mouse('mousedown', {}, window);
+    form.blur(item);
+    expect(validator).toHaveBeenCalledTimes(1);
+  });
+
+  it('a silent validation does not take the check away', async () => {
+    const { form, item } = blurred();
+    mouse('mousedown');
+    form.blur(item);
+    form.validateFields(['a'], { validateOnly: true }).catch(() => {});
+    mouse('mouseup');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(form.getFieldError('a')).toEqual(['bad']);
+  });
+
+  it.each([
+    ['a reset', (form: FormStore) => form.resetFields()],
+    ['a written value', (form: FormStore) => form.setFieldValue('a', 'x')]
+  ])('%s by the click takes the check away', async (_name, act) => {
+    const { form, item, validator } = blurred();
+    mouse('mousedown');
+    form.blur(item);
+    mouse('mouseup');
+    act(form);
+    await vi.runAllTimersAsync();
+    expect(validator).not.toHaveBeenCalled();
+  });
+
+  it('a change made while something else is pressed waits, a change by a press inside the item does not', async () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    const { form, item, validator } = blurred({ triggers: ['change'], container });
+    mouse('mousedown');
+    form.userChange(item, '1');
+    expect(validator).not.toHaveBeenCalled();
+    mouse('mouseup');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validator).toHaveBeenCalledTimes(1);
+    mouse('mousedown', {}, container);
+    form.userChange(item, '2');
+    expect(validator).toHaveBeenCalledTimes(2);
+    container.remove();
+  });
+
+  it('the page is listened to until the last form is gone, and nothing stays waiting', async () => {
+    const { form, item, validator } = blurred();
+    const second = watchPress();
+    second();
+    mouse('mousedown');
+    form.blur(item);
+    expect(validator).not.toHaveBeenCalled();
+    stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validator).toHaveBeenCalledTimes(1);
+    mouse('mousedown');
+    form.blur(item);
+    expect(validator).toHaveBeenCalledTimes(2);
+    stop = watchPress();
+  });
+});
+
 describe('VAL-2: IME composition', () => {
   it('a change validation is held back while a composition is open and runs at its end with the final value', async () => {
     const validator = vi.fn();
@@ -592,6 +934,18 @@ describe('VAL-5 and VAL-7: debounce and stale results', () => {
     await vi.advanceTimersByTimeAsync(60);
     expect(validator).toHaveBeenCalledTimes(1);
     expect(validator.mock.calls[0][1]).toBe('ab');
+  });
+
+  it('a submit does the check that waits for the debounce, and its messages stay', async () => {
+    vi.useFakeTimers();
+    const onBlur: FormRuleConfig = { required: true, message: 'on blur', validateTrigger: 'blur' };
+    const { form, items } = mounted({ a: { rules: [onBlur, { min: 0 }], debounce: 100 } }, { a: 'x' });
+    form.userChange(items.a.item, '');
+    const failed = failure(form);
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await failed).errorFields).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(form.getFieldError('a')).toEqual(['on blur']);
   });
 
   it('only the latest result reaches the field: an older, slower validation is dropped', async () => {

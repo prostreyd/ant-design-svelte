@@ -115,6 +115,18 @@ describe('ConfigProvider: C6 the texts of each component come from locale', () =
     expect(named('button', 'Закрыть')).toBeInTheDocument();
   });
 
+  it('C6: CheckboxGroup: the word of a required group', () => {
+    const said = (locale?: unknown) => {
+      cleanup();
+      show('CheckboxGroup', { options: ['A'], 'aria-label': 'Letters', 'aria-required': 'true' }, { locale });
+      return named('group', 'Letters');
+    };
+    expect(said(ru)).toHaveAccessibleDescription('обязательно');
+    expect(said(zhCn)).toHaveAccessibleDescription('必填');
+    expect(said()).toHaveAccessibleDescription('required');
+    expect(said({ checkbox: {} })).toHaveAccessibleDescription('required');
+  });
+
   it('C6: Tag and Drawer: the close button', async () => {
     show('Tag', { closable: true }, { locale: ru });
     expect(named('button', 'Закрыть')).toBeInTheDocument();

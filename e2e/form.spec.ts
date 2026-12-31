@@ -411,6 +411,144 @@ test.describe('long texts and narrow screens', () => {
     });
   }
 
+  /** Leaves the message of two lines under the field, puts a good value in and gives the middle of the button below. */
+  async function ready(page: Page, value: string) {
+    const mail = page.getByTestId('press-mail');
+    await mail.fill('a');
+    await mail.press('Tab');
+    await expect(page.getByTestId('press-item').locator('.ads-form-item-help-item')).toBeVisible();
+    await mail.fill(value);
+    return middle(page, 'press-send');
+  }
+
+  async function middle(page: Page, testId: string) {
+    await page.getByTestId(testId).scrollIntoViewIfNeeded();
+    const at = await box(page.getByTestId(testId));
+    return [at.x + at.width / 2, at.y + at.height / 2] as const;
+  }
+
+  for (const width of [320, 1000]) {
+    for (const hold of [0, 150]) {
+      test(`VAL-1: a press of ${hold} ms on a button is a click, though the check on blur takes a message away, at ${width} px`, async ({ page }) => {
+        await open(page, width);
+        await page.mouse.move(...(await ready(page, 'a@b.co')));
+        await page.mouse.down();
+        await page.waitForTimeout(hold);
+        await expect(page.getByTestId('press-item').locator('.ads-form-item-help-item')).toBeVisible();
+        await page.mouse.up();
+        await expect(page.getByTestId('press-item').locator('.ads-form-item-help-item')).toHaveCount(0);
+        await expect(page.getByTestId('press-sent')).toHaveText('1');
+      });
+    }
+  }
+
+  test('VAL-1: a press on a button is a click, though the check on blur brings a message', async ({ page }) => {
+    await open(page, 320);
+    await page.getByTestId('press-mail').fill('a');
+    await page.mouse.move(...(await middle(page, 'press-send')));
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(page.getByTestId('press-item').locator('.ads-form-item-help-item')).toBeVisible();
+    await expect(page.getByTestId('press-sent')).toHaveText('1');
+  });
+
+  test('VAL-1: a press on a button is a click, though the control it takes the focus from gives its value then', async ({ page }) => {
+    await open(page, 1000);
+    const code = page.getByTestId('press-code');
+    const message = page.getByTestId('press-code-item').locator('.ads-form-item-help-item');
+    await code.fill('12');
+    await code.press('Tab');
+    await expect(message).toBeVisible();
+    await code.fill('5678');
+    await page.mouse.move(...(await middle(page, 'press-send')));
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await expect(message).toBeVisible();
+    await page.mouse.up();
+    await expect(message).toHaveCount(0);
+    await expect(page.getByTestId('press-sent')).toHaveText('1');
+  });
+
+  test('VAL-1: a handler of the click finds the messages of the field that was left', async ({ page }) => {
+    await open(page, 1000);
+    await page.getByTestId('press-mail').fill('a');
+    await page.getByTestId('press-next').click({ delay: 60 });
+    await expect(page.getByTestId('press-found')).toHaveText('1');
+  });
+
+  test('VAL-1: a reset by the button that takes the focus leaves no message', async ({ page }) => {
+    await open(page, 1000);
+    await page.getByTestId('press-mail').fill('a');
+    await page.getByTestId('press-reset').click();
+    await page.waitForTimeout(200);
+    await expect(page.getByTestId('press').locator('.ads-form-item-help-item')).toHaveCount(0);
+  });
+
+  test('ITEM-1: a wrapper alone in an item takes its width, everything else stays as it is', async ({ page }) => {
+    await open(page, 1000);
+    const width = async (testId: string) => Math.round((await box(page.getByTestId(testId))).width);
+    const field = async (testId: string) =>
+      Math.round((await box(page.getByTestId(testId).locator('xpath=ancestor::*[contains(@class,"ads-input")][1]'))).width);
+    expect(await field('wrapped-bare')).toBe(600);
+    expect(await field('wrapped-div')).toBe(600);
+    expect(await width('wrapped-select')).toBe(600);
+    expect(await width('wrapped-half')).toBe(300);
+    expect(await field('wrapped-nested')).toBe(600);
+    expect(await width('wrapped-own')).toBe(200);
+    expect(await field('wrapped-beside')).toBe(560);
+    expect(await width('wrapped-unit')).toBe(40);
+    expect(await width('wrapped-button')).toBeLessThan(80);
+    expect(await width('wrapped-space')).toBeLessThan(200);
+    // Text and what stands in a wrapper without a box of its own stay on the line of the control.
+    const height = async (testId: string) => (await box(page.getByTestId(testId).locator('.ads-form-item-content'))).height;
+    for (const testId of ['wrapped-text', 'wrapped-own-text', 'wrapped-contents']) expect(await height(testId), testId).toBe(32);
+    expect(await field('wrapped-by-text')).toBeGreaterThan(500);
+    expect(await field('wrapped-by-text')).toBeLessThan(600);
+  });
+
+  for (const width of [500, 1000]) {
+    test(`VAL-9: a long message of an inline item does not move what stands beside it at ${width} px`, async ({ page }) => {
+      await open(page, width);
+      // From the item with the message: the page scrolls to the field that is typed in.
+      const place = async () => {
+        const [from, to] = [await box(page.getByTestId('line-a')), await box(page.getByTestId('line-after'))];
+        return { x: to.x - from.x, y: to.y - from.y };
+      };
+      const beside = await place();
+      const control = (await box(page.getByTestId('line-a').locator('.ads-form-item-content'))).width;
+      await page.getByTestId('line-a').locator('input').fill('x');
+      await page.getByTestId('line-a').locator('input').fill('');
+      const message = page.getByTestId('line-a').locator('.ads-form-item-help');
+      await expect(message.locator('.ads-form-item-help-item')).toBeVisible();
+      expect(await place()).toEqual(beside);
+      expect((await box(message)).width).toBeCloseTo(control, 0);
+    });
+  }
+
+  test('VAL-9: a small control of an inline form gives way to its message, up to 120 px', async ({ page }) => {
+    await open(page, 1000);
+    for (const testId of ['line-b', 'line-c']) {
+      const row = page.getByTestId(testId);
+      const width = async (part: string) => (await box(row.locator(part))).width;
+      expect(await width('.ads-form-item-content')).toBe(44);
+      await row.getByRole('switch').click();
+      const message = row.locator('.ads-form-item-help-item');
+      await expect(message).toBeVisible();
+      const text = await message.evaluate((element) => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position: absolute; white-space: nowrap';
+        probe.textContent = element.textContent!.trim();
+        element.append(probe);
+        const { width } = probe.getBoundingClientRect();
+        probe.remove();
+        return width;
+      });
+      expect(text).toBeGreaterThan(44);
+      expect(await width('.ads-form-item-help')).toBeCloseTo(Math.min(text, 120), 0);
+    }
+  });
+
   test('FORM-2: a failed submit goes to the first field that can be seen', async ({ page }) => {
     await open(page, 1000);
     await page.getByTestId('hidden-submit').click();

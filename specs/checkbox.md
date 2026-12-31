@@ -67,7 +67,7 @@ and `blur()`.
 | `classNames` | `Partial<Record<'root' \| 'item' \| 'itemIcon' \| 'itemLabel', string>>` | — | `root` is the group element; `item`, `itemIcon` and `itemLabel` are appended to the `root`, `icon` and `label` parts of every checkbox inside (generated from `options` or placed in `children`), after the item's own `classNames`. |
 | `styles` | `Partial<Record<'root' \| 'item' \| 'itemIcon' \| 'itemLabel', Record<string, string \| number>>>` | — | The same mapping for inline styles. The item's own `styles` are written after the group's, so the item wins. |
 | `class`, `style` | `string` | — | Root element. |
-| Native attributes | `HTMLAttributes<HTMLDivElement>` | — | Forwarded to the root `<div>` (`id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-*`, handlers). The component owns `role`. |
+| Native attributes | `HTMLAttributes<HTMLDivElement>` | — | Forwarded to the root `<div>` (`id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-*`, handlers). The component owns `role`; `aria-required` becomes a text in the description (A11y). |
 
 No methods: the group has no focus of its own; focus a checkbox inside it.
 
@@ -143,6 +143,10 @@ Inside a `CheckboxGroup`:
 - Group: `role="group"`; the consumer names it with `aria-label` or `aria-labelledby`, or wraps it
   in a `<fieldset>` with a `<legend>`. Tab moves between the checkboxes; arrow keys are not part
   of the checkbox pattern and none of the three libraries documents them, so they do nothing.
+- **A required group** (2026-12-31): ARIA does not allow `aria-required` on `role="group"` (axe: critical), and on every checkbox it
+  would mean that each has to be checked. The group takes `aria-required` (a required `FormItem` gives it) and says "required" in its
+  accessible description instead, before the texts of `aria-describedby`. The word is `checkbox.required` of the language of a
+  ConfigProvider; the element that holds it is `hidden`.
 - Non-text contrast (WCAG 1.4.11): with `tokens-accessible.css` in the light theme, and without it
   in the dark theme, the box border against the page, the check mark against the checked fill, the
   indeterminate bar against the box and the focus ring reach 3:1 in the rest, hover and pressed
@@ -397,7 +401,9 @@ CheckboxGroup:
 - Forms: the `name` / `value` pairs of the checked options are submitted; a native reset restores the
   checkboxes to the group's `value`.
 - "Check all": an integration test with `indeterminate` and the group, as in the demo.
-- Axe: a group named with `aria-labelledby`, with checked, disabled and indeterminate items.
+- Axe: a group named with `aria-labelledby`, with checked, disabled and indeterminate items; a required group.
+- A required group: no `aria-required` on it or on its checkboxes, "required" first in its description, in the language of a
+  ConfigProvider.
 
 Browser (Playwright, `e2e/checkbox.spec.ts`):
 

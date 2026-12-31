@@ -7,6 +7,7 @@
   import { readConfig, setConfig } from '../internal/config/context.svelte.js';
   import { localeSection } from '../internal/config/locale.js';
   import { mergeConfig, pick } from '../internal/config/merge.js';
+  import { watchPress } from '../internal/press.js';
   import { mergeMessages } from './messages.js';
   import { createForm, type FormHooks, type FormStore } from './store.svelte.js';
   import type { FormFinishFailedInfo, FormLabelAlign, FormLayout, FormProps, FormValidateMessages, FormValidateTrigger } from './types.js';
@@ -159,6 +160,9 @@
   $effect.pre(() => {
     if (!form) form = store;
   });
+
+  // A check that starts during a press waits for the click (`#schedule` of the store).
+  $effect(() => watchPress());
 
   setFormContext({
     get form() {

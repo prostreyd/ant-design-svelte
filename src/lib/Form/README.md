@@ -114,7 +114,8 @@ turns that off. `novalidate` is set, because the rules validate.
 `createForm<Values>()` returns the instance: `getFieldValue`, `getFieldsValue`, `setFieldValue`, `setFieldsValue`, `getFieldError`,
 `getFieldWarning`, `getFieldsError`, `isFieldTouched`, `isFieldsTouched`, `isFieldValidating`, `setFields`, `validateFields`,
 `resetFields`, `submit`, `scrollToField`. Reading in markup, `$derived` or `$effect` is tracked. Values set from code clear the
-messages and raise no change callback. A component inside a `Form` reaches the instance with `getFormInstance()`.
+messages and raise no change callback, neither `onvalueschange` nor `onfieldschange`. `validateFields()` and a submit give values
+that passed the rules: a value that changes while they run is checked again, with the fields that list it in `dependencies`. A component inside a `Form` reaches the instance with `getFormInstance()`.
 
 With `createForm<Values>()`, `getFieldsValue()` (no argument, a list of names or `{ filter }`) is typed as a deep partial of `Values`: it
 reads the fields that have an item, so check a field before you use it. `getFieldsValue(true)` is the whole `Values`.

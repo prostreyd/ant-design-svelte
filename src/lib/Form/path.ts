@@ -31,13 +31,36 @@ const isContainer = (value: unknown): value is Record<string, unknown> =>
 /** A key that leads out of the data, to the object every other object inherits from: it is never read, written or copied. */
 export const isUnsafeKey = (key: FormNamePathPart): boolean => String(key) === '__proto__';
 
+/** The names every object answers to without holding them: `constructor`, `toString`, `valueOf` and the like. */
+const INHERITED = Object.getOwnPropertyNames(Object.prototype).filter((key) => !isUnsafeKey(key));
+
+const holds = (container: object, key: string): boolean => Object.prototype.hasOwnProperty.call(container, key);
+
+/** The data under a key: what an object only inherits is not data. */
+function read(container: Record<string, unknown>, part: FormNamePathPart): unknown {
+  const key = String(part);
+  if (INHERITED.includes(key) && !holds(container, key)) {
+    // A reactive object does not track the read of such a name; its list of keys changes when `write` adds it.
+    Reflect.ownKeys(container);
+    return undefined;
+  }
+  return container[key];
+}
+
+/** A reactive object does not store a name it inherits, unless the name was deleted before. */
+function write(container: Record<string, unknown>, part: FormNamePathPart, value: unknown): void {
+  const key = String(part);
+  if (INHERITED.includes(key) && !holds(container, key)) delete container[key];
+  container[key] = value;
+}
+
 /** The value at a path, or `undefined` where the path leaves the data. */
 export function getIn(source: unknown, path: readonly FormNamePathPart[]): unknown {
   if (path.some(isUnsafeKey)) return undefined;
   let current: unknown = source;
   for (const part of path) {
     if (!isContainer(current)) return undefined;
-    current = (current as Record<string, unknown>)[part as string];
+    current = read(current, part);
   }
   return current;
 }
@@ -50,14 +73,11 @@ export function setIn(target: Record<string, unknown>, path: readonly FormNamePa
   if (path.length === 0 || path.some(isUnsafeKey)) return;
   let current: Record<string, unknown> = target;
   for (let index = 0; index < path.length - 1; index++) {
-    const part = path[index] as string;
-    const next = current[part];
-    if (!isContainer(next)) {
-      current[part] = typeof path[index + 1] === 'number' ? [] : {};
-    }
-    current = current[part] as Record<string, unknown>;
+    const part = path[index];
+    if (!isContainer(read(current, part))) write(current, part, typeof path[index + 1] === 'number' ? [] : {});
+    current = read(current, part) as Record<string, unknown>;
   }
-  current[path[path.length - 1] as string] = value;
+  write(current, path[path.length - 1], value);
 }
 
 /** Removes the value at a path (the key, or the element of an array). */
@@ -85,8 +105,11 @@ const isPlain = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null;
 };
 
-/** The keys of an object that hold data. */
-const dataKeys = (value: object): string[] => Object.keys(value).filter((key) => !isUnsafeKey(key));
+/** The keys of an object that hold data. A reactive object leaves a written name that it also inherits out of its own list. */
+export function dataKeys(value: object): string[] {
+  const keys = Object.keys(value).filter((key) => !isUnsafeKey(key));
+  return [...keys, ...INHERITED.filter((key) => !keys.includes(key) && holds(value, key))];
+}
 
 /**
  * A deep copy of plain objects, arrays and dates; every part of a reactive value is read. Other values (functions, files,
@@ -114,9 +137,9 @@ export function clone<T>(value: T, copies = new Map<unknown, unknown>()): T {
 export function mergeDeep(target: Record<string, unknown>, source: Record<string, unknown>): void {
   for (const key of dataKeys(source)) {
     const incoming = source[key];
-    const existing = target[key];
+    const existing = read(target, key);
     if (isPlain(incoming) && isPlain(existing)) mergeDeep(existing, incoming);
-    else target[key] = clone(incoming);
+    else write(target, key, clone(incoming));
   }
 }
 
@@ -127,20 +150,27 @@ export function mergeDeep(target: Record<string, unknown>, source: Record<string
 export function fillMissing(target: Record<string, unknown>, source: Record<string, unknown>): void {
   for (const key of dataKeys(source)) {
     const incoming = source[key];
-    const existing = target[key];
-    if (existing === undefined) target[key] = clone(incoming);
+    const existing = read(target, key);
+    if (existing === undefined) write(target, key, clone(incoming));
     else if (isPlain(incoming) && isPlain(existing)) fillMissing(existing, incoming);
   }
 }
 
-/** Whether two snapshots hold the same data: plain objects, arrays and dates are compared by content, `NaN` equals `NaN`. */
-export function isEqual(a: unknown, b: unknown): boolean {
+/**
+ * Whether two snapshots hold the same data: plain objects, arrays and dates are compared by content, `NaN` equals `NaN`.
+ * `open` holds the pairs being compared: a value may refer to itself.
+ */
+export function isEqual(a: unknown, b: unknown, open: readonly (readonly [unknown, unknown])[] = []): boolean {
   if (a === b || (a !== a && b !== b)) return true;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, index) => isEqual(item, b[index]));
+  if (open.some((pair) => pair[0] === a && pair[1] === b)) return true;
+  const inside = [...open, [a, b] as const];
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => isEqual(item, b[index], inside));
+  }
   if (isPlain(a) && isPlain(b)) {
-    const keys = Object.keys(a);
-    return keys.length === Object.keys(b).length && keys.every((key) => key in b && isEqual(a[key], b[key]));
+    const keys = dataKeys(a);
+    return keys.length === dataKeys(b).length && keys.every((key) => holds(b, key) && isEqual(a[key], b[key], inside));
   }
   return false;
 }
@@ -156,8 +186,8 @@ export function lookupRules<T>(rules: unknown, path: readonly FormNamePathPart[]
 
 /** The paths of the leaves of a nested value: what `setFieldsValue({ user: { name: 'a' } })` addresses. */
 export function leafPaths(value: unknown, prefix: FormNamePathPart[] = []): FormNamePathPart[][] {
-  if (isPlain(value) && Object.keys(value).length > 0) {
-    return Object.keys(value).flatMap((key) => leafPaths(value[key], [...prefix, key]));
+  if (isPlain(value) && dataKeys(value).length > 0) {
+    return dataKeys(value).flatMap((key) => leafPaths(value[key], [...prefix, key]));
   }
   return prefix.length > 0 ? [prefix] : [];
 }

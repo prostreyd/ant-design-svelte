@@ -1,7 +1,8 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { mergeMessages } from './messages.js';
-import { clone, deleteIn, fillMissing, getIn, isEqual, isPrefix, leafPaths, mergeDeep, pathKey, setIn, toPath } from './path.js';
+import { afterPress, pressTarget } from '../internal/press.js';
+import { clone, dataKeys, deleteIn, fillMissing, getIn, isEqual, isPrefix, leafPaths, mergeDeep, pathKey, setIn, toPath } from './path.js';
 import type {
   FormDeepPartial,
   FormFieldData,
@@ -73,6 +74,9 @@ interface Validation {
 const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])';
 
+/** How many times a validation follows values that change under it. A rule that writes a new value on every run has no end. */
+const MAX_ROUNDS = 10;
+
 const asList = <T>(value: T | readonly T[] | undefined): T[] =>
   value === undefined ? [] : Array.isArray(value) ? [...(value as readonly T[])] : [value as T];
 
@@ -109,7 +113,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
   #runs = new Map<string, { id: number; checking: boolean }>();
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
-  #timers = new Map<symbol, ReturnType<typeof setTimeout>>();
+  #waits = new Map<symbol, () => void>();
   /** Fields whose `change` validation waits for the end of an IME composition. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the store, read by no template: it must not be reactive
   #pending = new Set<symbol>();
@@ -352,24 +356,42 @@ export class FormStore<Values extends object = Record<string, unknown>> {
 
   /**
    * Validates the fields that have an item (or the listed ones) and resolves with their values. A failure rejects with
-   * `{ values, errorFields, outOfDate }`. A field with only warnings does not fail.
+   * `{ values, errorFields, outOfDate }`. A field with only warnings does not fail. A value that changed while the rules ran
+   * is one they have not seen: the rules of that field and of those that depend on it run again.
    */
   async validateFields(
     names?: readonly FormNamePath[],
     config: FormValidateConfig = {}
   ): Promise<Values> {
     const run = ++this.#validateRun;
-    const targets = this.#select(names, config);
-    const results = await Promise.all(targets.map((entry) => this.#validate(entry, null, config.validateOnly === true)));
     const errorFields: FormFieldError[] = [];
-    targets.forEach((entry, index) => {
-      const result = results[index];
-      if (result && result.errors.length > 0) {
-        errorFields.push({ name: entry.path(), errors: result.errors, warnings: result.warnings });
-      }
-    });
+    // Without tracking: an effect that starts a validation does not depend on the values.
+    const snapshot = () =>
+      untrack(() => this.#collect([...this.#entries.values()].flatMap((entry) => [entry.path(), ...entry.dependencies()])));
+    let before = snapshot();
+    let targets = this.#select(names, config);
+    const seen: FieldEntry[] = [];
+    for (let round = 0; targets.length > 0 && errorFields.length === 0 && round < MAX_ROUNDS; round++) {
+      seen.push(...targets);
+      const results = await Promise.all(targets.map((entry) => this.#validate(entry, null, config.validateOnly === true)));
+      targets.forEach((entry, index) => {
+        const result = results[index];
+        if (result && result.errors.length > 0) {
+          errorFields.push({ name: entry.path(), errors: result.errors, warnings: result.warnings });
+        }
+      });
+      const checked = before;
+      const now = (before = snapshot());
+      const again = snapshot();
+      // A getter that makes a new object on every read gives nothing to compare.
+      const moved = (path: readonly FormNamePathPart[]) =>
+        !isEqual(getIn(checked, path), getIn(now, path)) && isEqual(getIn(now, path), getIn(again, path));
+      targets = this.#select(names, config).filter(
+        (entry) => !seen.includes(entry) || moved(entry.path()) || entry.dependencies().some(moved)
+      );
+    }
+    const values = untrack(() => this.#collect(names));
     errorFields.sort((a, b) => this.#documentOrder(a.name, b.name));
-    const values = names && names.length > 0 ? this.#collect(names) : this.#collect();
     const outOfDate = run !== this.#validateRun;
     if (errorFields.length > 0) {
       const info: FormFinishFailedInfo<Values> = { values, errorFields, outOfDate };
@@ -457,7 +479,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
       if (entry.composing()) this.#pending.add(entry.id);
       else this.#schedule(entry, 'change');
     }
-    this.#revalidateDependents(path);
+    this.#revalidateDependents(entry);
   }
 
   /** The control of a field lost focus. */
@@ -512,10 +534,9 @@ export class FormStore<Values extends object = Record<string, unknown>> {
       this.#values = base;
       return;
     }
-    for (const key of Object.keys(model)) {
-      if (!(key in base)) delete model[key];
-    }
-    for (const key of Object.keys(base)) model[key] = base[key];
+    const keys = dataKeys(base);
+    for (const key of dataKeys(model)) if (!keys.includes(key)) delete model[key];
+    for (const key of keys) setIn(model, [key], base[key]);
   }
 
   /** Remembers the value a registered field has now, as the one the store knows. Reads without tracking: it runs in effects. */
@@ -537,7 +558,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   }
 
   #registeredPaths(): FormNamePathPart[][] {
-    const seen: Record<string, true> = {};
+    const seen: Record<string, true> = Object.create(null);
     const paths: FormNamePathPart[][] = [];
     for (const entry of this.#entries.values()) {
       const path = entry.path();
@@ -555,7 +576,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
 
   /** Drops the messages of the fields a write reaches: those named, those inside them and those around them. */
   #clearReached(paths: readonly FormNamePathPart[][]): void {
-    const reached: Record<string, true> = {};
+    const reached: Record<string, true> = Object.create(null);
     for (const path of paths) reached[pathKey(path)] = true;
     for (const mine of this.#registeredPaths()) {
       if (paths.some((path) => isPrefix(path, mine) || isPrefix(mine, path))) reached[pathKey(mine)] = true;
@@ -572,9 +593,13 @@ export class FormStore<Values extends object = Record<string, unknown>> {
 
   /** Drops the check of an item that has not started: it waits for the debounce or for the end of an IME composition. */
   #stopWaiting(entry: FieldEntry): void {
-    clearTimeout(this.#timers.get(entry.id));
-    this.#timers.delete(entry.id);
+    this.#stopWait(entry);
     this.#pending.delete(entry.id);
+  }
+
+  #stopWait(entry: FieldEntry): void {
+    this.#waits.get(entry.id)?.();
+    this.#waits.delete(entry.id);
   }
 
   #stopWaitingFor(key: string): void {
@@ -615,7 +640,7 @@ export class FormStore<Values extends object = Record<string, unknown>> {
   /** The items a validation addresses. */
   #select(names: readonly FormNamePath[] | undefined, config: FormValidateConfig): FieldEntry[] {
     let entries = [...this.#entries.values()];
-    if (names && names.length > 0) {
+    if (names) {
       const wanted = names.map(toPath);
       entries = entries.filter((entry) => {
         const path = entry.path();
@@ -662,6 +687,8 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     // A silent run has no number, so it is never the latest one.
     let run = 0;
     if (!silent) {
+      // A run of all the rules has seen what a waiting check would see.
+      if (trigger === null) this.#stopWait(entry);
       this.#cancel(key);
       run = this.#runs.get(key)!.id;
       this.#runs.set(key, { id: run, checking: true });
@@ -688,28 +715,39 @@ export class FormStore<Values extends object = Record<string, unknown>> {
     return result;
   }
 
-  /** Starts a validation after the item's debounce. A newer change replaces a waiting one. */
-  #schedule(entry: FieldEntry, trigger: FormValidateTrigger | null): void {
-    const waiting = this.#timers.get(entry.id);
-    if (waiting !== undefined) clearTimeout(waiting);
+  /**
+   * Starts a validation after the item's debounce. A newer change replaces a waiting one. While the mouse is pressed on
+   * something else, the start waits for its click: a message that comes or goes could move the button from under it.
+   * `source` is the item that the user changes, when it is another one.
+   */
+  #schedule(entry: FieldEntry, trigger: FormValidateTrigger | null, source = entry): void {
+    this.#stopWait(entry);
     const run = () => {
-      this.#timers.delete(entry.id);
+      this.#waits.delete(entry.id);
       this.#validate(entry, trigger).catch((error) => {
         console.error('Form: a validation failed with an error.', error);
       });
     };
+    const start = () => {
+      const pressed = pressTarget();
+      if (pressed && (trigger === 'blur' || !source.container()?.contains(pressed))) this.#waits.set(entry.id, afterPress(run));
+      else run();
+    };
     const delay = entry.debounce();
-    if (delay !== undefined && delay > 0) this.#timers.set(entry.id, setTimeout(run, delay));
-    else run();
+    if (delay !== undefined && delay > 0) {
+      const timer = setTimeout(start, delay);
+      this.#waits.set(entry.id, () => clearTimeout(timer));
+    } else start();
   }
 
   /** The items that list the changed field as a dependency are validated again if they were touched or validated. */
-  #revalidateDependents(changed: readonly FormNamePathPart[]): void {
+  #revalidateDependents(source: FieldEntry): void {
+    const changed = source.path();
     for (const entry of this.#entries.values()) {
       const related = entry.dependencies().some((dependency) => isPrefix(dependency, changed) || isPrefix(changed, dependency));
       if (!related) continue;
       const meta = this.fieldMeta(entry.path());
-      if (meta.touched || meta.validated || meta.errors.length > 0 || meta.warnings.length > 0) this.#schedule(entry, null);
+      if (meta.touched || meta.validated || meta.errors.length > 0 || meta.warnings.length > 0) this.#schedule(entry, null, source);
     }
   }
 }
