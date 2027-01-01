@@ -43,16 +43,16 @@ export async function loadArticle(url: string, slug: string, target: HTMLElement
   }
 
   const options = { signal, mode: 'same-origin', redirect: 'error' } as const;
-  const article = fetch(new URL('article.bin', url), { ...options, priority: 'high' });
+  const article = fetch(new URL('article.bin', url), { ...options, priority: 'high' }).then(unpack);
   let extra: TranslationFile | undefined;
-  // On links that ignore priority, give the article a head start until its headers arrive.
+  // The translations would share the connection with the article and delay it, so they wait until it is here.
   // When switching languages, overlap both round trips from the start.
   if (!multilingual) await article;
   const complete = fetch(new URL('translations.bin', url), { ...options, priority: 'low' })
     .then(unpack)
     .then(text => { extra = JSON.parse(text); })
     .catch(() => { /* Optional. The page module handles a missing or cancelled translation. */ });
-  const text = await unpack(await article);
+  const text = await article;
   const separator = text.indexOf('\n');
   const end = text.indexOf('\n', separator + 1);
   if (separator < 0 || end < 0) throw new Error('Invalid article');

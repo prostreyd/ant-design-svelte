@@ -322,6 +322,39 @@ test.describe('navigation before hydration', () => {
     });
   }
 
+  test('the translations do not share the connection with the article: they start when it has arrived', async ({ page, baseURL }) => {
+    await page.goto(new URL('components/', baseURL).href);
+    await expect(page.locator('#svelte-announcer')).toBeAttached();
+    // The headers of the article come at once, its body waits.
+    await page.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith('/translations.bin')) document.body.dataset.translations = 'requested';
+        const response = await original(input, init);
+        if (!url.endsWith('/article.bin')) return response;
+        const bytes = await response.arrayBuffer();
+        document.body.dataset.article = 'headers';
+        return new Response(new ReadableStream({
+          start(controller) {
+            window.addEventListener('release-article', () => {
+              controller.enqueue(new Uint8Array(bytes));
+              controller.close();
+            }, { once: true });
+          }
+        }));
+      };
+    });
+    const body = page.locator('body');
+    await page.locator('nav.side a[data-ads-key="/components/table/"]').click();
+    await expect(body).toHaveAttribute('data-article', 'headers');
+    await page.waitForTimeout(300);
+    await expect(body).not.toHaveAttribute('data-translations');
+    await page.evaluate(() => window.dispatchEvent(new Event('release-article')));
+    await expect(page.locator('#examples')).toHaveText('Examples');
+    await expect(body).toHaveAttribute('data-translations', 'requested');
+  });
+
   test('missing translations do not block a language switch during navigation', async ({ page, baseURL }) => {
     await page.goto(new URL('components/', baseURL).href);
     await expect(page.locator('#svelte-announcer')).toBeAttached();

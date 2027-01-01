@@ -15,6 +15,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   The saved language of the other tabs does not change. A reload could switch the page back to the saved language.
 - The icon gallery enables its search when the full set has loaded, and offers a reload if the download fails or stalls.
   The search looked ready and did nothing.
+- A component opened from the catalogue shows its article sooner on a slow connection: the other languages are
+  downloaded after it, not together with it.
 
 ## [0.36.9] - 2026-12-31
 
