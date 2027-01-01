@@ -4,10 +4,25 @@
   import CheckableTagGroup from '$lib/Tag/CheckableTagGroup.svelte';
   import type { CheckableTagValue } from '$lib/Tag/types.js';
 
-  let { mode = 'single' }: { mode?: 'single' | 'group' | 'all' } = $props();
+  type Value = CheckableTagValue | CheckableTagValue[] | null;
+
+  let {
+    mode = 'single',
+    multiple = false,
+    start = null,
+    accepts = () => true
+  }: {
+    mode?: 'single' | 'group' | 'all' | 'refuse' | 'restore';
+    multiple?: boolean;
+    /** What the app holds at first, and which answers it takes (`refuse`, `restore`). */
+    start?: Value;
+    accepts?: (next: Value) => boolean;
+  } = $props();
 
   let checked = $state(false);
-  let values = $state<CheckableTagValue | CheckableTagValue[] | null>([]);
+  let values = $state<Value>([]);
+  // svelte-ignore state_referenced_locally
+  let held = $state<Value>(start);
 </script>
 
 {#if mode === 'single'}
@@ -18,6 +33,23 @@
   <CheckableTagGroup options={['a', 'b']} multiple bind:value={values} aria-label="Letters" />
   <button type="button" data-reset onclick={() => (values = [])}>Reset</button>
   <output>{JSON.stringify(values)}</output>
+{:else if mode === 'refuse'}
+  <CheckableTagGroup
+    options={['a', 'b', 'c']}
+    {multiple}
+    bind:value={() => held, (next) => { if (accepts(next)) held = next; }}
+    aria-label="Letters"
+  />
+  <output>{JSON.stringify(held)}</output>
+{:else if mode === 'restore'}
+  <CheckableTagGroup
+    options={['a', 'b', 'c']}
+    {multiple}
+    bind:value={held}
+    onchange={(next) => { if (!accepts(next)) held = start; }}
+    aria-label="Letters"
+  />
+  <output>{JSON.stringify(held)}</output>
 {:else}
   <CheckableTag>Movies</CheckableTag>
   <CheckableTag checked>Books</CheckableTag>

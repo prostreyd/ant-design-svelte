@@ -60,7 +60,12 @@ export type TagProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 
   closable?: boolean | TagClosable;
   /** `true` shows the default cross, a snippet replaces it (and shows the button), `false` and `null` hide the button. */
   closeIcon?: Snippet | boolean | null;
-  /** Called when the close button is pressed. Unless `event.preventDefault()` is called, the tag then removes itself. */
+  /**
+   * Called when the close button is pressed. Unless `event.preventDefault()` is called, the tag then removes itself.
+   * In a list, give `{#each}` a key (`{#each names as name (name)}`) or call `event.preventDefault()` and remove the item
+   * yourself: without a key, or with the index as the key, Svelte reuses the closed tag for the next item, and that item
+   * is not seen.
+   */
   onclose?: (event: MouseEvent) => void;
   /** Dims the tag; its close button and its link do nothing. */
   disabled?: boolean;
@@ -107,7 +112,10 @@ export type CheckableTagGroupProps = Omit<
 > & {
   /** The items. A string or a number is both the value and the label. */
   options?: ReadonlyArray<CheckableTagValue | CheckableTagOption>;
-  /** The checked value (`null` for none) or, with `multiple`, the checked values. Use `bind:value`. */
+  /**
+   * The checked value (`null` for none) or, with `multiple`, the checked values: in the order of the options, then those
+   * that match no option now (remove the ones that are gone for good yourself). Use `bind:value`.
+   */
   value?: CheckableTagGroupValue;
   /** Several items can be checked; the value is then an array. */
   multiple?: boolean;

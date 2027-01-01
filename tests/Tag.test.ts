@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Tag from '../src/lib/Tag/Tag.svelte';
 import { Tag as Exported } from '../src/lib/index';
 import { TAG_COLOR_NAMES, resolveTagColor } from '../src/lib/Tag/colors';
+import { contrastTextCss } from '../src/lib/internal/contrast';
+import TagListHarness from './fixtures/TagListHarness.svelte';
 
 const raw = (html: string) => createRawSnippet(() => ({ render: () => html }));
 const text = (value: string) => raw(`<span>${value}</span>`);
@@ -14,6 +16,9 @@ const part = (name: string) => document.querySelector(`.ads-tag-${name}`) as HTM
 const closeButton = () => document.querySelector('.ads-tag-close') as HTMLButtonElement | null;
 const appClasses = (element: Element | null) => [...(element?.classList ?? [])].filter((name) => name.startsWith('ads-'));
 
+/** A browser without relative colors: it knows every color, and no `color(from …)`. */
+const withoutRelativeColors = () => vi.stubGlobal('CSS', { supports: (_: string, value: string) => !value.includes('from') });
+
 const AXE_OPTIONS = {
   runOnly: { type: 'tag' as const, values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
   rules: { 'color-contrast': { enabled: false } }
@@ -21,6 +26,7 @@ const AXE_OPTIONS = {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('Tag: T1 the element', () => {
@@ -88,7 +94,19 @@ describe('Tag: T2 color', () => {
     expect(root()!.className).not.toMatch(/ads-tag-#/);
   });
 
-  it('T2: a CSS color gets a light fill of a tenth of it and the text of more contrast on the full fill', () => {
+  it.each(['#f50', 'oklch(0.9 0.15 95)', 'var(--brand)'])('T2: the browser itself works out the light fill and the text for %s', async (color) => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const view = render(Tag, { props: { color, variant: 'solid', children: text('x') } });
+    flushSync();
+    expect(root()!.getAttribute('style')).toContain(`--_bg: rgb(from ${color} r g b / 0.1)`);
+    expect(root()!.getAttribute('style')).toContain(`--_solid-color: ${contrastTextCss(color)}`);
+    await view.rerender({ color: 'hsl(20, 100%, 50%)', variant: 'solid', children: text('x') });
+    expect(root()!.getAttribute('style')).toContain('--_bg: rgb(from hsl(20, 100%, 50%) r g b / 0.1)');
+    expect(root()!.getAttribute('style')).toContain(`--_solid-color: ${contrastTextCss('hsl(20, 100%, 50%)')}`);
+  });
+
+  it('T2: without relative colors a CSS color gets a light fill of a tenth of it and the text of more contrast on the full fill', () => {
+    withoutRelativeColors();
     render(Tag, { props: { color: 'rgb(255, 85, 0)', variant: 'solid', children: text('x') } });
     flushSync();
     const style = root()!.style;
@@ -96,13 +114,15 @@ describe('Tag: T2 color', () => {
     expect(style.getPropertyValue('--_solid-color')).toBe('#000000');
   });
 
-  it('T2: a dark CSS color gets white text on the full fill', () => {
+  it('T2: without relative colors a dark CSS color gets white text on the full fill', () => {
+    withoutRelativeColors();
     render(Tag, { props: { color: 'rgb(20, 20, 120)', variant: 'solid', children: text('x') } });
     flushSync();
     expect(root()!.style.getPropertyValue('--_solid-color')).toBe('#ffffff');
   });
 
-  it('T2: a color the browser writes in a form that cannot be read (oklch) keeps the color, without a light fill', () => {
+  it('T2: without relative colors a color written in a form that cannot be read (oklch) keeps the color, without a light fill', () => {
+    withoutRelativeColors();
     const real = window.getComputedStyle;
     const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
       const style = real(element, pseudo);
@@ -138,7 +158,7 @@ describe('Tag: T2 color', () => {
     expect(resolveTagColor('#108ee9')).toEqual({ kind: 'custom', value: '#108ee9' });
   });
 
-  it.each(['transparent', ' Transparent ', 'currentColor'])('T2: %s leaves the default colors, as no text could be read on it', (color) => {
+  it.each(['transparent', ' Transparent ', 'currentColor', 'inherit', ' Initial', 'unset', 'revert', 'revert-layer'])('T2: %s leaves the default colors, as no text could be read on it', (color) => {
     expect(resolveTagColor(color)).toEqual({ kind: 'none' });
   });
 
@@ -273,6 +293,16 @@ describe('Tag: T7 onclose', () => {
     render(Tag, { props: { closable: true, children: text('x') } });
     await userEvent.click(closeButton()!);
     expect(root()).toBeNull();
+  });
+
+  it.each(['key', 'prevent'] as const)('T7: a closed tag of a list takes only its own item away (%s)', async (mode) => {
+    render(TagListHarness, { props: { mode } });
+    const names = () => [...document.querySelectorAll('.ads-tag')].map((tag) => tag.textContent!.trim());
+    await userEvent.click(closeButton()!);
+    expect(document.querySelector('output')).toHaveTextContent('B,C');
+    expect(names()).toEqual(['B', 'C']);
+    await userEvent.click(closeButton()!);
+    expect(names()).toEqual(['C']);
   });
 
   it('T7: the press does not reach a click handler of the tag', async () => {

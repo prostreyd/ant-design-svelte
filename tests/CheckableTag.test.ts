@@ -153,6 +153,93 @@ describe('CheckableTagGroup: G1', () => {
     expect(tags.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
   });
 
+  // The app does not take the change, or puts the old value back in `onchange`: the group draws what the app holds.
+  for (const mode of ['refuse', 'restore'] as const) {
+    const held = () => JSON.parse(document.querySelector('output')!.textContent!);
+    const shown = () => buttons().filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.textContent!.trim());
+    const drawn = () => [...document.querySelectorAll('.ads-tag-checkable-checked')].map((button) => button.textContent!.trim());
+
+    it(`G1: one value, at least one choice (${mode}): the refused press leaves the checked tag checked`, async () => {
+      render(CheckableTagHarness, { props: { mode, start: 'a', accepts: (next: unknown) => next !== null } });
+      for (let i = 0; i < 2; i++) {
+        await userEvent.click(buttons()[0]);
+        expect([held(), shown(), drawn()]).toEqual(['a', ['a'], ['a']]);
+      }
+      if (mode === 'restore') return;
+      // The next press that the app takes still works, and so does the refusal after it.
+      await userEvent.click(buttons()[1]);
+      expect([held(), shown(), drawn()]).toEqual(['b', ['b'], ['b']]);
+      await userEvent.click(buttons()[1]);
+      expect([held(), shown(), drawn()]).toEqual(['b', ['b'], ['b']]);
+    });
+
+    it(`G1: multiple, two at most (${mode}): the refused third tag stays unchecked`, async () => {
+      render(CheckableTagHarness, {
+        props: { mode, multiple: true, start: ['a', 'b'], accepts: (next: unknown) => (next as string[]).length <= 2 }
+      });
+      for (let i = 0; i < 2; i++) {
+        await userEvent.click(buttons()[2]);
+        expect([held(), shown(), drawn()]).toEqual([['a', 'b'], ['a', 'b'], ['a', 'b']]);
+      }
+      await userEvent.click(buttons()[0]);
+      expect([held(), shown(), drawn()]).toEqual([['b'], ['b'], ['b']]);
+      await userEvent.click(buttons()[2]);
+      expect([held(), shown(), drawn()]).toEqual([['b', 'c'], ['b', 'c'], ['b', 'c']]);
+    });
+  }
+
+  it('G1: a repeated option is drawn twice, and its value is in the value once', async () => {
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', 'b', 'a', 'a', 1, '1', 1, '1'], multiple: true, value: [], onchange } });
+    expect(buttons().map((button) => button.textContent!.trim())).toEqual(['a', 'b', 'a', 'a', '1', '1', '1', '1']);
+    await userEvent.click(buttons()[2]);
+    expect(onchange).toHaveBeenLastCalledWith(['a']);
+    expect(pressed()).toEqual(['true', 'false', 'true', 'true', 'false', 'false', 'false', 'false']);
+    await userEvent.click(buttons()[1]);
+    expect(onchange).toHaveBeenLastCalledWith(['a', 'b']);
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['b']);
+    expect(pressed()).toEqual(['false', 'true', 'false', 'false', 'false', 'false', 'false', 'false']);
+  });
+
+  it('G1: new options keep the tags of the values that stay, with the focus, also beside a repeated one', async () => {
+    const { rerender } = render(CheckableTagGroup, { props: { options: ['a', 'b', 'c'] } });
+    const c = buttons()[2];
+    c.focus();
+    await rerender({ options: ['b', 'b', 'c'] });
+    expect(buttons().map((button) => button.textContent!.trim())).toEqual(['b', 'b', 'c']);
+    expect(buttons()[2]).toBe(c);
+    expect(c).toHaveFocus();
+  });
+
+  it('G1: multiple keeps a checked value that the options do not show now, after the known ones, once', async () => {
+    const onchange = vi.fn();
+    const options = ['news', 'sport', 'music'];
+    // The search of the app leaves one option; the app holds `news`, checked before.
+    const { rerender } = render(CheckableTagGroup, { props: { options: ['sport'], multiple: true, value: ['news'], onchange } });
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['sport', 'news']);
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['news']);
+    // The search is cleared.
+    await rerender({ options, value: ['sport', 'news'] });
+    expect(pressed()).toEqual(['true', 'true', 'false']);
+    await userEvent.click(buttons()[2]);
+    expect(onchange).toHaveBeenLastCalledWith(['news', 'sport', 'music']);
+    // Two unknown values, one of them twice: the order they had, each once.
+    await rerender({ value: ['z', 'music', 'y', 'z'] });
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['news', 'music', 'z', 'y']);
+  });
+
+  it('G1: one value: a press replaces a value that the options do not show', async () => {
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', 'b'], value: 'gone', onchange } });
+    expect(pressed()).toEqual(['false', 'false']);
+    await userEvent.click(buttons()[1]);
+    expect(onchange).toHaveBeenLastCalledWith('b');
+  });
+
   it('G1: disabled on the group or on an item stops the presses', async () => {
     const onchange = vi.fn();
     render(CheckableTagGroup, { props: { options: ['a', { value: 'b', disabled: true }], onchange } });
