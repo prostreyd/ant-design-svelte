@@ -4,6 +4,17 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // long text in a narrow box, a CheckableTag that keeps its size when it toggles, a CSS color read back from the browser,
 // the dark theme. The `TagLab` page (e2e/fixtures/TagLab.svelte) holds fixed scenes.
 
+/** WCAG contrast of two computed `rgb()` colors. */
+const contrast = (a: string, b: string): number => {
+  const [light, dark] = [a, b]
+    .map((color) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.map((v) => (Number(v) / 255 <= 0.04045 ? Number(v) / 255 / 12.92 : ((Number(v) / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    })
+    .sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+};
+
 const open = async (page: Page) => {
   await page.goto('/#tag');
   await expect(page.getByTestId('plain')).toBeVisible();
@@ -95,6 +106,21 @@ test.describe('Tag: the look (measured on the Ant Design demo, 2026-12-11)', () 
     await expect(close).toBeFocused();
     await expect(close).toHaveCSS('outline-style', 'solid');
   });
+
+  for (const theme of ['light', 'dark']) {
+    test(`T6: the focus ring of the cross is seen on a full fill, 3:1 at least (${theme})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+      await page.keyboard.press('Shift');
+      for (const name of ['default', 'blue', 'processing', 'red', 'yellow', 'custom']) {
+        const tag = page.getByTestId(`ring-${name}`);
+        const close = tag.locator('.ads-tag-close');
+        await close.focus();
+        await expect(close).toHaveCSS('outline-style', 'solid');
+        expect(contrast(await computed(close, 'outline-color'), await computed(tag, 'background-color')), name).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
 });
 
 test.describe('Tag: closing', () => {

@@ -48,7 +48,7 @@
         placeholder="Tag name"
         aria-label="New tag"
         style="width: 160px"
-        onkeydown={(event) => event.key === 'Enter' && add()}
+        onpressenter={add}
       />
       <Button onclick={add}>Add</Button>
     </div>

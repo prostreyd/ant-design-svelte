@@ -904,6 +904,16 @@ test.describe('Forced colors: Tag', () => {
     expect(await computed(page.getByTestId('disabled'), 'color')).toBe(gray);
     expect(await computed(page.getByTestId('chk-disabled'), 'color')).toBe(gray);
   });
+
+  test('a disabled checked CheckableTag is filled with GrayText, a disabled unchecked one is not', async ({ page }) => {
+    const gray = await system(page, 'GrayText');
+    const canvas = await system(page, 'Canvas');
+    const checked = page.getByTestId('chk-disabled-checked');
+    expect(await computed(checked, 'background-color')).toBe(gray);
+    expect(await computed(checked, 'border-top-color')).toBe(gray);
+    expect(await computed(checked, 'color')).toBe(canvas);
+    expect(await computed(page.getByTestId('chk-disabled'), 'background-color')).toBe(canvas);
+  });
 });
 
 // The fill and the ring of a badge are dropped by the system: a border draws the number and the ribbon, and fills a dot

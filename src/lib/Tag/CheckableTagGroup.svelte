@@ -27,6 +27,14 @@
     options.map((option) => (typeof option === 'object' ? option : { value: option, label: String(option) }))
   );
 
+  /** A key per option: its value, and a key of its own for a repeated one (Svelte throws on equal keys). */
+  const keys = $derived(
+    items.map(({ value: key }, index) => {
+      const repeats = items.slice(0, index).filter((other) => other.value === key).length;
+      return repeats === 0 ? key : `${typeof key}\0${key}\0${repeats}`;
+    })
+  );
+
   /** The checked values, whatever the form of `value`. */
   const checkedValues = $derived.by((): CheckableTagValue[] => {
     if (Array.isArray(value)) return value;
@@ -42,8 +50,8 @@
     let next: CheckableTagGroupValue;
     if (multiple) {
       const chosen = checked ? [...checkedValues.filter((other) => other !== item), item] : checkedValues.filter((other) => other !== item);
-      // The order of the options, whatever the order of the presses.
-      next = items.map((option) => option.value).filter((other) => chosen.includes(other));
+      // The order of the options, whatever the order of the presses; a repeated option counts once.
+      next = [...new Set(items.map((option) => option.value))].filter((other) => chosen.includes(other));
     } else {
       next = checked ? item : null;
     }
@@ -59,13 +67,13 @@
   class={classList('ads-tag-checkable-group', customClass, classNames?.root)}
   style={styleText(customStyle, styles?.root)}
 >
-  {#each items as item (item.value)}
+  {#each items as item, index (keys[index])}
+    <!-- Bound to the value of the group: a press that the app refuses leaves the tag as the app has it. -->
     <CheckableTag
-      checked={checkedValues.includes(item.value)}
+      bind:checked={() => checkedValues.includes(item.value), (checked) => press(item.value, checked)}
       disabled={disabled || item.disabled === true}
       class={classList('ads-tag-checkable-group-item', classNames?.item, item.class)}
       style={styleText(styles?.item, item.style)}
-      onchange={(checked) => press(item.value, checked)}
     >
       {#if typeof item.label === 'function'}{@render item.label()}{:else}{item.label ?? String(item.value)}{/if}
     </CheckableTag>

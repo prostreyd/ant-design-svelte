@@ -137,6 +137,11 @@
       background: Canvas;
       color: GrayText;
     }
+
+    .ads-tag-checkable-checked:disabled {
+      background: GrayText;
+      color: Canvas;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

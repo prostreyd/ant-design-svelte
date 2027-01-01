@@ -316,6 +316,11 @@
     outline-offset: 0;
   }
 
+  /* On a full fill the common ring color can be the fill itself: the ring takes the color of the text. */
+  .ads-tag-solid .ads-tag-close:focus-visible {
+    outline-color: currentColor;
+  }
+
   .ads-tag-close:disabled,
   .ads-tag-colored .ads-tag-close:disabled,
   .ads-tag-solid .ads-tag-close:disabled {

@@ -3684,6 +3684,24 @@ test.describe('Tag page', () => {
     await expect(demo.getByRole('status')).toHaveText('Tags: 1');
   });
 
+  test('add and remove example: the Enter that confirms a word of an IME adds nothing, the next one adds the word', { tag: '@chromium' }, async ({ page, context }) => {
+    await open(page, 'components/tag/');
+    const demo = demoOf(page, 'Add and remove').locator('.demo-pre');
+    const field = demo.getByRole('textbox', { name: 'New tag' });
+    const names = () => demo.locator('.ads-tag').allInnerTexts();
+    const session = await context.newCDPSession(page);
+    await field.focus();
+    await session.send('Input.imeSetComposition', { text: 'ni', selectionStart: 2, selectionEnd: 2 });
+    await expect(field).toHaveValue('ni');
+    await page.keyboard.press('Enter');
+    await session.send('Input.insertText', { text: '你' });
+    await expect(field).toHaveValue('你');
+    expect(await names()).toEqual(['Unremovable', 'Tag 2', 'Tag 3']);
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue('');
+    expect(await names()).toEqual(['Unremovable', 'Tag 2', 'Tag 3', '你']);
+  });
+
   test('group example: the two groups keep their own values', async ({ page }) => {
     await open(page, 'components/tag/');
     const demo = demoOf(page, 'Checkable group').locator('.demo-pre');

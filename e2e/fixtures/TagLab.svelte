@@ -54,4 +54,13 @@
     bind:value={group}
   />
   <output data-testid="group-value">{JSON.stringify(group)}</output>
+  <div style="display: flex; gap: 8px; align-items: center">
+    <Tag data-testid="ring-default" variant="solid" closable>default</Tag>
+    <Tag data-testid="ring-blue" color="blue" variant="solid" closable>blue</Tag>
+    <Tag data-testid="ring-processing" color="processing" variant="solid" closable>processing</Tag>
+    <Tag data-testid="ring-red" color="red" variant="solid" closable>red</Tag>
+    <Tag data-testid="ring-yellow" color="yellow" variant="solid" closable>yellow</Tag>
+    <Tag data-testid="ring-custom" color="#1677ff" variant="solid" closable>#1677ff</Tag>
+    <CheckableTag data-testid="chk-disabled-checked" checked disabled>Off</CheckableTag>
+  </div>
 </main>

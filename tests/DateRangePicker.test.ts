@@ -743,6 +743,7 @@ describe('DateRangePicker: choosing', () => {
     expect(dialog()).toBeVisible();
   });
 
+  // Two typed moments, key by key: over 2 s with coverage, more than the default 5 s on a busy machine.
   it('R7, T5: Enter on a typed end that swaps into a refused place takes nothing', async () => {
     const onchange = vi.fn();
     const halves = (_: Date | null, which: string) => ({ disabledHours: () => Array.from({ length: 12 }, (_, h) => (which === 'start' ? h + 12 : h)) });
@@ -752,7 +753,7 @@ describe('DateRangePicker: choosing', () => {
     await user.type(end(), '2026-12-20 18:00:00{Enter}');
     expect(onchange).not.toHaveBeenCalled();
     expect(dialog()).toBeVisible();
-  });
+  }, 30_000);
 
   it('R4: an end kept from before outside the limits is dropped when the other is chosen', async () => {
     const onchange = vi.fn();
@@ -1088,6 +1089,7 @@ describe('DateRangePicker: choosing', () => {
     expect(onchange.mock.calls[1][1]).toEqual(['2026-12-24 09:00:00', '2026-12-30 18:00:00']);
   });
 
+  // Two typed moments, key by key: over 2 s with coverage, more than the default 5 s on a busy machine.
   it('R7: Enter on a typed date and time goes to the other end', async () => {
     const onchange = vi.fn();
     render(DateRangePicker, { props: { showTime: true, needConfirm: false, onchange } });
@@ -1097,7 +1099,7 @@ describe('DateRangePicker: choosing', () => {
     await user.type(end(), '2027-03-03 09:00:00{Enter}');
     expect(onchange.mock.calls[0][1]).toEqual(['2027-03-02 08:00:00', '2027-03-03 09:00:00']);
     expect(end()).toHaveAttribute('aria-expanded', 'false');
-  });
+  }, 30_000);
 
   it('Escape in the calendar returns to the input asked', async () => {
     render(DateRangePicker, { props: { value: two } });
@@ -1346,6 +1348,7 @@ describe('DateRangePicker: choosing', () => {
 });
 
 describe('DateRangePicker: OK takes a typed time (F2, R3)', () => {
+  // Two typed moments, key by key: over 2 s with coverage, more than the default 5 s on a busy machine.
   it('OK takes the typed end and asks for the other; the second OK takes the range', async () => {
     const onchange = vi.fn();
     const oncalendarchange = vi.fn();
@@ -1361,7 +1364,7 @@ describe('DateRangePicker: OK takes a typed time (F2, R3)', () => {
     await user.type(end(), '2026-12-12 10:30:00');
     await user.click(button('OK'));
     expect(onchange.mock.lastCall?.[0].map((value: Date) => format(value, 'YYYY-MM-DD HH:mm'))).toEqual(['2026-12-10 09:00', '2026-12-12 10:30']);
-  });
+  }, 30_000);
 
   it('OK stays off for a text that does not read', async () => {
     render(DateRangePicker, { props: { showTime: true } });

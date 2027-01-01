@@ -106,7 +106,7 @@ Each item has a test; the names of the tests start with the number.
   object wins over `closeIcon`.
 - **T6.** The close button is a `<button type="button">` after the text, named `Close` (or the `aria-label` of the
   object), disabled by `closable.disabled`; Tab reaches it, Enter and Space press it, a focus ring shows. The cross is
-  10 px, 3 px after the text, its focus ring drawn on its own box (an offset laid it on the last letter); its press area reaches the top, the bottom and the end of the tag.
+  10 px, 3 px after the text, its focus ring drawn on its own box (an offset laid it on the last letter), on a full fill in the color of the text (the common ring color can be the fill itself); its press area reaches the top, the bottom and the end of the tag.
 - **T7.** A press calls `onclose` once with the event, then the tag removes itself; `event.preventDefault()` keeps it.
   The press does not reach a click handler of the tag. Focus is not moved: the owner who removes a tag from a list
   decides where it goes (the "Add and remove" example of the site does).
@@ -128,7 +128,9 @@ Each item has a test; the names of the tests start with the number.
   number is value and label; a label can be a snippet). One value: a press checks it and unchecks the other, a second
   press gives `null`. `multiple`: an array in the order of the options. `bind:value` both ways, `onchange` once per
   press, `disabled` on the group or on an option, `classNames` / `styles` for `root` and `item`, `class` / `style` of an
-  option.
+  option. A change the app refuses (a function binding that keeps the old value, or the old value put back in
+  `onchange`) leaves the tags as the app has them. A repeated option is drawn again and does not throw; its value is in
+  the array once, and its tags are checked together.
 
 ## A11y (Q6)
 
@@ -143,7 +145,8 @@ Each item has a test; the names of the tests start with the number.
   becomes the word "required" in the description of the group (the word of `CheckboxGroup`, `locale.checkbox.required`).
 - Focus ring on every focusable part. The cross is 10 px; its press area is about 20 × 22 px. WCAG 2.5.8 is met by the
   spacing exception: no other target lies within 24 px of its center inside a tag, and tags in a row stand 8 px apart.
-- Forced colors: the border shows in the text color, a checked CheckableTag is `Highlight`, a disabled one `GrayText`.
+- Forced colors: the border shows in the text color, a checked CheckableTag is `Highlight`, a disabled one `GrayText`; a
+  disabled checked one is filled with `GrayText`, its text in `Canvas`, so that the choice still shows.
 - Contrast: every text on a full fill reaches 4.5:1 in every theme; texts on a light fill reach it with
   `tokens-accessible.css` and in the dark theme (the light default keeps the colors of Ant Design, some below 4.5:1, as
   the rest of the library).
@@ -251,10 +254,21 @@ All accepted as recommended (2026-12-11, "Принять").
   Design, 4.5:1 for every text on a full fill (three themes) and on a light fill (accessible and dark), the cross 3:1.
 - `e2e/tag.spec.ts` (`e2e/fixtures/TagLab.svelte`, three engines): T1, T2 (presets, a CSS color read back, dark theme),
   T4, T6 (size, hover, focus ring, press area), T7 (the row closes up), T8, T9 (two Tab stops), Q8, C1 (size kept while
-  toggling, colors, keys), G1 (order), touch; `e2e/tag.chromium.spec.ts`: no hover look after a tap on a phone.
+  toggling, colors, keys), G1 (order), the focus ring on a full fill (3:1, both themes), touch; `e2e/tag.chromium.spec.ts`: no hover look after a tap on a phone.
 - `e2e/forced-colors.spec.ts`: forced colors.
 
 ## Implementation notes (2026-12-24): the three views check
 
 - `transparent` and `currentColor` are no color for a tag (`customFill` in `src/lib/internal/presetColors.ts`, shared with Badge, Tooltip and Popover): no text could
   be read on it, so the default colors stay.
+
+## Implementation notes (2027-01-01): faults found after the release
+
+Which way of test design (rule 9.1) should have found each:
+
+- The group drew a choice the app had refused: state transitions (the app answers a press with the old value).
+- A repeated option threw `each_key_duplicate`: groups of values (`options` with equal values).
+- The focus ring of the cross was the color of a blue full fill: pairs (`variant` with `color`, on focus).
+- A disabled checked CheckableTag looked like an unchecked one in forced colors: decision table (`checked` with `disabled`).
+- The "Add and remove" example of the site took the Enter that confirms a word of an IME: none of the five; the IME row
+  of the matrix is about the component, and the example has a text field. The example now uses `onpressenter` of Input.
