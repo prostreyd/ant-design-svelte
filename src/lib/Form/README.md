@@ -102,6 +102,10 @@ The layout below 576 px stacks the label above the control, and below 400 px an 
 failed submit focuses the first invalid field; `scrollToFirstError={false}`
 turns that off. `novalidate` is set, because the rules validate.
 
+A reset button (`<Button htmlType="reset">`) or `reset()` of the element does what `resetFields()` does: the initial values come back,
+the messages and the touched flags go. `onreset` is called first; `event.preventDefault()` in it keeps the form as it is. The
+browser's own reset does not run, so a native control with no `FormItem` keeps its text.
+
 ## FormItem
 
 `name` (a key or a path), `label` (text, snippet or `null`), `rules`, `required`, `help` (text, snippet or `false`), `extra`,

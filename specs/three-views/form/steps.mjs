@@ -240,7 +240,7 @@ const EXAMPLES = {
     same(await demo.getByRole('switch').getAttribute('aria-checked'), 'false');
     must(texted.startsWith('htmlFor={null}:'), `the hint reads "${texted}"`);
   }],
-  'initial-hidden': [[...api('initialValues'), ...item('initialValue', 'hidden')], 4, async ({ demo }) => {
+  'initial-hidden': [[...api('initialValues'), ...item('initialValue', 'hidden')], 5, async ({ demo }) => {
     await demo.getByRole('switch', { name: 'hidden' }).click();
     await pause(demo);
     must(await demo.getByText('Secret', { exact: false }).first().isVisible(), 'the secret field is not shown');
@@ -329,7 +329,7 @@ const EXAMPLES = {
 const LONGWORD = 'W'.repeat(80);
 for (const [block, [props, count, act]] of Object.entries(EXAMPLES)) {
   const covers = [block, ...props];
-  add(`${block}-1`, 'typical', covers, 'Look at the example', `${count} item(s), nothing cut or overlapping`, look(block, async ({ demo }) => same(await items(demo).filter({ visible: true }).count(), block === 'initial-hidden' ? 3 : count)));
+  add(`${block}-1`, 'typical', covers, 'Look at the example', `${count} item(s), nothing cut or overlapping`, look(block, async ({ demo }) => same(await items(demo).filter({ visible: true }).count(), block === 'initial-hidden' ? 4 : count)));
   add(`${block}-2`, 'typical', covers, 'Use the example as it is meant: fill, press, submit', 'the messages, the values and the look follow', look(block, act, PRESSED));
   add(`${block}-3`, 'middle', [block], 'Change the theme of the site after the example was used', 'every part takes the colors of the other theme', look(block, async (context) => {
     await act(context);
@@ -723,6 +723,17 @@ add('f-debounce-reset', 'middle', [...item('validateDebounce'), 'resetFields(nam
   await press(section, 'do');
   await pause(section, 500);
   same([await field(section).inputValue(), await help(section).count()], ['', 0]);
+}));
+add('f-native-reset', 'typical', ['initial-hidden', ...api('initialValues'), ...item('initialValue')], 'Two texts are changed, one is emptied, then the reset button is pressed', 'the fields and the values are those of the start', look('initial-hidden', async ({ demo }) => {
+  const start = await demo.locator('pre').innerText();
+  const seen = () => demo.locator('.ads-form input').evaluateAll((all) => all.map((one) => one.value));
+  const shown = await seen();
+  await field(demo, 0).fill('');
+  await field(demo, 1).fill('Designer');
+  must((await demo.locator('pre').innerText()) !== start, 'nothing was changed');
+  await reach(demo, 'Reset').click();
+  await pause(demo);
+  same([await demo.locator('pre').innerText(), await seen()], [start, shown]);
 }));
 add('f-submit-reset', 'middle', ['submit() (method)', 'resetFields(names?) (method)'], 'The form is reset while the slow check of a submit runs', 'the clean form gets no message', value(F(I(`label="A" rules={[{ ${SLOW} }]}`)) + DO('form.submit(); setTimeout(() => form.resetFields(), 50)'), '', async ({ section }) => {
   await field(section).fill('a');

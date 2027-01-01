@@ -109,9 +109,9 @@ export const demos: DemoMeta[] = [
     slug: 'initial-hidden',
     title: l('Initial value, hidden and preserve', 'Начальное значение, hidden и preserve', '初始值、隐藏与保留'),
     description: l(
-      '<code>initialValue</code> gives a field its value when the form has none. <code>hidden</code> hides an item but the field is still collected and validated. <code>preserve</code> decides whether a field that leaves keeps its value.',
-      '<code>initialValue</code> задаёт значение поля, когда его нет в форме. <code>hidden</code> скрывает элемент, но поле по-прежнему собирается и проверяется. <code>preserve</code> решает, сохраняет ли значение поле, которое уходит.',
-      '<code>initialValue</code> 在表单没有该值时为字段提供值。<code>hidden</code> 会隐藏该项，但字段仍会被收集和校验。<code>preserve</code> 决定被移除的字段是否保留其值。'
+      '<code>initialValue</code> gives a field its value when the form has none. <code>hidden</code> hides an item but the field is still collected and validated. <code>preserve</code> decides whether a field that leaves keeps its value. A button with <code>htmlType="reset"</code> gives the fields their initial values back.',
+      '<code>initialValue</code> задаёт значение поля, когда его нет в форме. <code>hidden</code> скрывает элемент, но поле по-прежнему собирается и проверяется. <code>preserve</code> решает, сохраняет ли значение поле, которое уходит. Кнопка с <code>htmlType="reset"</code> возвращает полям начальные значения.',
+      '<code>initialValue</code> 在表单没有该值时为字段提供值。<code>hidden</code> 会隐藏该项，但字段仍会被收集和校验。<code>preserve</code> 决定被移除的字段是否保留其值。<code>htmlType="reset"</code> 的按钮会让字段回到初始值。'
     ),
     wide: true
   },
@@ -295,7 +295,7 @@ export const apiRows: ApiRow[] = [
   { name: 'children', description: l('The items of the form.', 'Элементы формы.', '表单中的各项。'), type: 'Snippet', default: '—' },
   { name: 'class', description: l('An additional CSS class.', 'Дополнительный CSS-класс.', '附加的 CSS 类名。'), type: 'string', default: '—' },
   { name: 'style', description: l('Inline style of the <code>&lt;form&gt;</code>.', 'Встроенный стиль элемента <code>&lt;form&gt;</code>.', '<code>&lt;form&gt;</code> 的内联样式。'), type: 'string', default: '—' },
-  { name: 'native attributes', description: l('Native <code>&lt;form&gt;</code> attributes except <code>onsubmit</code> (use <code>onfinish</code>). <code>novalidate</code> is set, because the rules validate; pass <code>novalidate={false}</code> to get the native validation back.', 'Нативные атрибуты <code>&lt;form&gt;</code>, кроме <code>onsubmit</code> (используйте <code>onfinish</code>). <code>novalidate</code> задан, потому что проверяют правила; передайте <code>novalidate={false}</code>, чтобы вернуть нативную проверку.', '原生 <code>&lt;form&gt;</code> 属性，但不含 <code>onsubmit</code>（请使用 <code>onfinish</code>）。默认带 <code>novalidate</code>，因为校验由规则完成；传入 <code>novalidate={false}</code> 可恢复原生校验。'), type: 'HTMLFormAttributes', default: '—' }
+  { name: 'native attributes', description: l('Native <code>&lt;form&gt;</code> attributes except <code>onsubmit</code> (use <code>onfinish</code>). <code>novalidate</code> is set, because the rules validate; pass <code>novalidate={false}</code> to get the native validation back. A reset button (<code>htmlType="reset"</code>) does what <code>resetFields()</code> does; <code>preventDefault()</code> in <code>onreset</code> keeps the values.', 'Нативные атрибуты <code>&lt;form&gt;</code>, кроме <code>onsubmit</code> (используйте <code>onfinish</code>). <code>novalidate</code> задан, потому что проверяют правила; передайте <code>novalidate={false}</code>, чтобы вернуть нативную проверку. Кнопка сброса (<code>htmlType="reset"</code>) делает то же, что <code>resetFields()</code>; <code>preventDefault()</code> в <code>onreset</code> оставляет значения.', '原生 <code>&lt;form&gt;</code> 属性，但不含 <code>onsubmit</code>（请使用 <code>onfinish</code>）。默认带 <code>novalidate</code>，因为校验由规则完成；传入 <code>novalidate={false}</code> 可恢复原生校验。重置按钮（<code>htmlType="reset"</code>）与 <code>resetFields()</code> 效果相同；在 <code>onreset</code> 中调用 <code>preventDefault()</code> 可保留当前值。'), type: 'HTMLFormAttributes', default: '—' }
 ];
 
 export const itemApiRows: ApiRow[] = [

@@ -3,6 +3,7 @@
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { EARLY_ATTRIBUTE, earlyMark } from '../early.js';
   import { createEarlyEdit, onceBound } from '../earlyEdit.svelte.js';
+  import { isResetRefused } from '../reset.js';
   import { classList } from '../semantic.js';
 
   type Props = HTMLInputAttributes & {
@@ -41,7 +42,7 @@
     const restore = (event: Event) => {
       setTimeout(() => {
         if (!element) return;
-        if (!event.defaultPrevented) onformreset();
+        if (!isResetRefused(event)) onformreset();
         element.value = text;
       });
     };

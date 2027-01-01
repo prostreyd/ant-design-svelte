@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Form, FormItem, Input, RadioGroup, Switch, createForm } from 'svelte-ant-design';
+  import { Button, Form, FormItem, Input, RadioGroup, Switch, createForm } from 'svelte-ant-design';
 
   const form = createForm();
   let hidden = $state(true);
@@ -59,6 +59,9 @@
           {/snippet}
         </FormItem>
       {/if}
+      <FormItem wrapperCol={{ offset: 8, span: 16 }}>
+        <Button htmlType="reset">Reset</Button>
+      </FormItem>
     </Form>
   </div>
   <div class="results">

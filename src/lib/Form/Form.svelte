@@ -8,6 +8,7 @@
   import { localeSection } from '../internal/config/locale.js';
   import { mergeConfig, pick } from '../internal/config/merge.js';
   import { watchPress } from '../internal/press.js';
+  import { takeReset } from '../internal/reset.js';
   import { mergeMessages } from './messages.js';
   import { createForm, type FormHooks, type FormStore } from './store.svelte.js';
   import type { FormFinishFailedInfo, FormLabelAlign, FormLayout, FormProps, FormValidateMessages, FormValidateTrigger } from './types.js';
@@ -46,6 +47,7 @@
     onfinishfailed,
     onvalueschange,
     onfieldschange,
+    onreset,
     novalidate = true,
     class: ownClass = undefined,
     style: ownStyle = undefined,
@@ -233,9 +235,18 @@
     event.preventDefault();
     void submit();
   }
+
+  function handleReset(event: Event & { currentTarget: EventTarget & HTMLFormElement }): void {
+    onreset?.(event);
+    if (event.defaultPrevented) return;
+    // The initial values are in the store, not in the markup: the native reset would empty the controls and, through
+    // `bind:value` of a native one, the store.
+    takeReset(event);
+    store.resetFields();
+  }
 </script>
 
-<form {...rest} {novalidate} class={classes} style={inlineStyle} onsubmit={handleSubmit}>
+<form {...rest} {novalidate} class={classes} style={inlineStyle} onsubmit={handleSubmit} onreset={handleReset}>
   {@render children?.()}
 </form>
 

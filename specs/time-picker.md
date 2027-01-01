@@ -136,7 +136,8 @@ The other attributes go to the root, which is a `group`, except those named in A
 - **F5.** The clear button empties the value, calls `onclear` and `onchange`, and does not open the panel. Its place is kept when
   it is hidden. It stays with `inputReadOnly`, which stops typing only (as `DatePicker`, F5).
 - **F6.** A change of `value` from outside is shown at once; it calls nothing. A native reset of the form around the field leaves the text
-  of the value it holds; what is typed or chosen and not taken yet goes with the reset. What was chosen on the old value and
+  of the value it holds (a `Form` gives it the initial one, `specs/form.md`, FORM-12); what is typed or chosen and not taken yet goes with
+  the reset. What was chosen on the old value and
   not confirmed is dropped; in a range both ends are asked again. A text that is being typed stays: Enter takes it, Escape shows the new value.
   No such change are: the same date in another `Date`, or one that differs only in a part the picker does not hold; a value equal to
   what is chosen; what the owner writes while `onchange` or `oncalendarchange` is called.

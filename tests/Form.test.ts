@@ -12,6 +12,7 @@ import FormListHarness from './fixtures/FormListHarness.svelte';
 import FormNativeHarness from './fixtures/FormNativeHarness.svelte';
 import FormPassHarness from './fixtures/FormPassHarness.svelte';
 import FormPlainHarness from './fixtures/FormPlainHarness.svelte';
+import FormResetHarness from './fixtures/FormResetHarness.svelte';
 import FormProbeHarness from './fixtures/FormProbeHarness.svelte';
 import FormSwapHarness from './fixtures/FormSwapHarness.svelte';
 import FormProbe from './fixtures/FormProbe.svelte';
@@ -177,6 +178,109 @@ describe('FORM-2: an error that is not a failed validation', () => {
     process.off('unhandledRejection', capture);
     expect(String(unhandled[0])).toContain('the library broke');
     expect(failures).not.toHaveBeenCalled();
+  });
+});
+
+describe('FORM-12: a native reset', () => {
+  const START = { name: 'Ann', native: 'start', day: new Date(2026, 0, 15), empty: null, agree: true, city: 'oslo' };
+  const CHANGED = { name: 'Bob', native: 'typed', day: new Date(2026, 1, 20), empty: new Date(2026, 2, 1), agree: false, city: 'rome' };
+  const field = (name: string) => document.getElementById(`reset_${name}`) as HTMLInputElement;
+  const press = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  /** The controls put their view right in a timeout after the event. */
+  const settled = () => new Promise((done) => setTimeout(done, 10));
+  const shown = () => ({
+    name: field('name').value,
+    native: field('native').value,
+    day: field('day').value,
+    empty: field('empty').value,
+    agree: field('agree').checked
+  });
+
+  it('the button gives every field its initial value, in the data and on the screen', async () => {
+    const form = createForm();
+    const onvalueschange = vi.fn();
+    const onfieldschange = vi.fn();
+    render(FormResetHarness, { props: { form, formProps: { onvalueschange, onfieldschange } } });
+    form.setFieldsValue(CHANGED);
+    await settled();
+    expect(shown()).toEqual({ name: 'Bob', native: 'typed', day: '2026-02-20', empty: '2026-03-01', agree: false });
+    await press();
+    await settled();
+    expect(form.getFieldsValue()).toEqual(START);
+    expect(shown()).toEqual({ name: 'Ann', native: 'start', day: '2026-01-15', empty: '', agree: true });
+    expect(onvalueschange).not.toHaveBeenCalled();
+    expect(onfieldschange).not.toHaveBeenCalled();
+  });
+
+  it('takes the messages and the touched flags away', async () => {
+    const form = createForm();
+    render(FormResetHarness, { props: { form } });
+    await userEvent.clear(field('name'));
+    expect(await screen.findByText('Needed')).toBeInTheDocument();
+    expect(form.isFieldTouched('name')).toBe(true);
+    await press();
+    await settled();
+    expect(form.getFieldError('name')).toEqual([]);
+    expect(form.isFieldTouched('name')).toBe(false);
+  });
+
+  it('a date that is being typed goes too', async () => {
+    const form = createForm();
+    render(FormResetHarness, { props: { form } });
+    await userEvent.type(field('empty'), '2026-0');
+    formElement().reset();
+    await settled();
+    expect(shown().empty).toBe('');
+    expect(form.getFieldValue('empty')).toBe(null);
+  });
+
+  it('works twice, and after a submit that failed', async () => {
+    const form = createForm();
+    render(FormResetHarness, { props: { form } });
+    for (const name of ['', 'Cid']) {
+      await userEvent.clear(field('name'));
+      if (name) await userEvent.type(field('name'), name);
+      else form.submit();
+      await press();
+      await settled();
+      expect([form.getFieldValue('name'), shown().name, form.getFieldError('name')]).toEqual(['Ann', 'Ann', []]);
+    }
+  });
+
+  it('onreset is called first, and preventDefault() in it keeps the values and a date that is being typed', async () => {
+    const form = createForm();
+    const seen: unknown[] = [];
+    const onreset = (event: Event) => {
+      seen.push(form.getFieldValue('name'));
+      event.preventDefault();
+    };
+    render(FormResetHarness, { props: { form, formProps: { onreset } } });
+    form.setFieldValue('name', 'Bob');
+    await userEvent.type(field('empty'), '2026-0');
+    formElement().reset();
+    await settled();
+    expect(seen).toEqual(['Bob']);
+    expect(shown()).toEqual({ name: 'Bob', native: 'start', day: '2026-01-15', empty: '2026-0', agree: true });
+    expect(form.getFieldValue('name')).toBe('Bob');
+  });
+
+  it('onreset that resets the form itself does no harm', async () => {
+    const form = createForm();
+    render(FormResetHarness, { props: { form, formProps: { onreset: () => form.resetFields() } } });
+    form.setFieldValue('name', 'Bob');
+    await press();
+    await settled();
+    expect(form.getFieldsValue()).toEqual(START);
+  });
+
+  it('with a model, the model goes back to what it was when the form mounted', async () => {
+    const model = reactive({ ...CHANGED, name: 'First' });
+    render(FormResetHarness, { props: { formProps: { model } } });
+    model.name = 'Second';
+    await press();
+    await settled();
+    expect(model.name).toBe('First');
+    expect(shown().name).toBe('First');
   });
 });
 

@@ -197,6 +197,23 @@ test.describe('a failed submit', () => {
   });
 });
 
+test('FORM-12: a reset button gives the fields their initial values, and a date that is being typed goes', async ({ page }) => {
+  const input = (name: string) => page.locator(`#native-reset_${name}`);
+  const values = () => Promise.all(['text', 'plain', 'day', 'empty'].map((name) => input(name).inputValue()));
+  for (let round = 0; round < 2; round++) {
+    await input('text').fill('typed');
+    await input('plain').fill('typed');
+    await input('day').fill('2026-02-20');
+    await input('day').press('Enter');
+    await input('empty').fill('2026-0');
+    expect(await values()).toEqual(['typed', 'typed', '2026-02-20', '2026-0']);
+    // Without leaving the field: a press on the button would drop the unfinished date before the reset does.
+    if (round === 0) await page.getByTestId('native-reset').evaluate((button: HTMLButtonElement) => button.click());
+    else await page.getByTestId('native-reset').click();
+    await expect.poll(values).toEqual(['start', 'start', '2026-01-15', '']);
+  }
+});
+
 test('STORE-9: scrollToField focuses a text editor written with an empty or a plain-text contenteditable', async ({ page }) => {
   await page.getByTestId('to-note').click();
   await expect(page.getByTestId('editable-note')).toBeFocused();

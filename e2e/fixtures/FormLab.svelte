@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Form, FormItem, Input, createForm } from '$lib';
+  import { Button, DatePicker, Form, FormItem, Input, createForm } from '$lib';
 
   // The lab of the Form (e2e/form.spec.ts). Every form has its test ids; the tests read geometry and focus.
   const basic = createForm();
@@ -138,6 +138,24 @@
       <FormItem name="above" label="Above" labelCol={{ xs: 24, sm: 8 }} wrapperCol={{ xs: 24, sm: 16 }} data-testid="xs-item-above">
         {#snippet children(field)}<Input bind:value={field.value} data-testid="xs-input-above" {...field.attrs} />{/snippet}
       </FormItem>
+    </Form>
+  </section>
+
+  <section data-testid="lab-reset" style="width: 100%; max-width: 600px">
+    <Form name="native-reset" initialValues={{ text: 'start', plain: 'start', day: new Date(2026, 0, 15), empty: null }}>
+      <FormItem name="text" label="Text">
+        {#snippet children(field)}<Input bind:value={field.value} {...field.attrs} />{/snippet}
+      </FormItem>
+      <FormItem name="plain" label="Plain">
+        {#snippet children(field)}<input bind:value={field.value} {...field.attrs} />{/snippet}
+      </FormItem>
+      <FormItem name="day" label="Day">
+        {#snippet children(field)}<DatePicker bind:value={field.value} {...field.attrs} />{/snippet}
+      </FormItem>
+      <FormItem name="empty" label="Empty">
+        {#snippet children(field)}<DatePicker bind:value={field.value} {...field.attrs} />{/snippet}
+      </FormItem>
+      <Button htmlType="reset" data-testid="native-reset">Reset</Button>
     </Form>
   </section>
 

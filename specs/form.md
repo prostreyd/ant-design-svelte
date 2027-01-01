@@ -454,6 +454,15 @@ Each numbered point gets at least one test (rule 9.1).
   handler that sets a field would call itself. Code that has to follow those reads the instance in `$derived` or `$effect`.
 - **FORM-9** `<Form bind:form>` returns the instance that the `Form` made.
 - **FORM-10** `form` can be replaced while mounted: the items re-register with the new store.
+- **FORM-12** (2027-01-01) A native reset (`<Button htmlType="reset">`, `reset()` of the element) is `resetFields()`: initial values, no
+  messages, no touched flags, no change callbacks. `onreset` is called first, and `preventDefault()` in it keeps everything as it is. The
+  form prevents the reset of the browser: it knows only the texts of the markup, so it would empty a native control and, through its
+  `bind:value`, the store. A native control with no item therefore keeps its text. A date that is being typed goes with the reset. Until
+  then the button changed nothing: the controls put the values of the store back. React does the same (black box, the live demos of
+  `ant.design`, 2027-01-01: values back, messages gone, `defaultPrevented`). The same press on the other live demos: in Vue the text
+  stays on the screen and in the data; in Angular the field is emptied, and the data with it where a message showed it (one form). The
+  owner chose the behaviour of React after this comparison: a button that does nothing looks broken, and emptying the fields would
+  lose the loaded values of an edit form.
 - **FORM-11** `disabled`, `size`, `variant` of the `Form` reach the fields of the library by themselves, as from a ConfigProvider
   (its spec, Q6), and a field's own prop wins; for any other control they are in `field.disabled`, `field.size`, `field.variant`.
   Only the status is handed over by hand (`field.status`). A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
@@ -912,7 +921,7 @@ Each point of "Store", "Form", "FormItem", "Validation" and "A11y" above has at 
 - `tests/formValidate.test.ts`: VAL-3 to VAL-6 (every rule key and type through the adapter, `warningOnly`, rule as a function,
   templates, `validateFirst`, parallel, nested rules, the failures of a validator, the edge cases the library's README does not state).
 - `tests/formLayout.test.ts`: the columns of an item (ITEM-1, FORM-4), whether the label stays beside its control (FORM-3).
-- `tests/Form.test.ts`: FORM-1 to FORM-11, STORE-11, STORE-12, the Q4 behaviour, a11y; `tests/FormServer.test.ts`: the server render.
+- `tests/Form.test.ts`: FORM-1 to FORM-12, STORE-11, STORE-12, the Q4 behaviour, a11y; `tests/FormServer.test.ts`: the server render.
 - `tests/FormItem.test.ts`: ITEM-1 to ITEM-12, VAL-1, VAL-2 and VAL-8 in the DOM, the `field` object, a11y attributes, axe.
 - `e2e/form.spec.ts` (layout, VAL-1 with a press of the mouse, ITEM-1 with a wrapper, VAL-9 frame by frame and in an `inline`
   form, `dir="rtl"`, a failed submit far down the page, generated colours, the tooltip),

@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Form`: a reset button (`<Button htmlType="reset">`) gives the fields their initial values and takes the messages away, as `resetFields()` does. It
+  changed nothing, or left a native `<input>` empty. `preventDefault()` in `onreset` keeps the values. A native control with no `FormItem` is no longer
+  emptied by the button.
+
 ### Documentation
 
 - English opened from the language menu in another tab stays in that tab after a reload, a section link or a move to another page.
