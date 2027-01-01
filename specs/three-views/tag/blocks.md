@@ -33,8 +33,10 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B3** (`add-remove`, every width): with one tag left the line under the field said "1 tags". It says "Tags: 1" now. Test: `docs/e2e/site.spec.ts` ("add and remove example:
   removing a tag by keyboard gives the focus to the next cross, then to the button"), which expected the wrong words before; red before the fix. Also tried: the other
   examples of the site that count: the same fault was in "Control by the parent" of Checkbox and is fixed there.
-- **Left as it is** (outside the examples): white in a light theme and black in a dark one is hard to read in the filled and outlined variants, as the color is
+- **Left as it is** (outside the examples, except the last): white in a light theme and black in a dark one is hard to read in the filled and outlined variants, as the color is
   the color of the text there; a long sentence written into the `icon` or `closeIcon` snippet is not cut, as the place is for a drawing; letters
-  of 28 px lose their tails ("p", "g"), as the height of a tag and of its line are tokens (22 and 20 px): larger letters need larger tokens too.
+  of 28 px lose their tails ("p", "g"), as the height of a tag and of its line are tokens (22 and 20 px): larger letters need larger tokens too;
+  the text on a see-through `solid` color is chosen as if the color had no transparency, so it can be hard to read on the page behind; in forced colors the
+  disabled `solid` tag of `disabled` has the usual text color, not the grey of the other disabled tags (every width).
 
-<!-- three-views stamp: date=2026-12-31 component=f64515ac2839 sections=0763287036b9 basic=38c195a23fa6 colorful=68a227b145b4 status=e9af409cecf9 add-remove=28766e62c0f2 checkable=543091b27e01 group=401070278890 icon=15b9d5178d9b disabled=559d19d78020 long=ebf04ff274ce semantic=b0c57c37d237 #api=0763287036b9 #parts=0763287036b9 #tokens=0763287036b9 -->
+<!-- three-views stamp: date=2027-01-01 component=761469ee39c5 sections=c47967fd3299 basic=38c195a23fa6 colorful=68a227b145b4 status=e9af409cecf9 add-remove=227399202cc0 checkable=543091b27e01 group=3d336674f6ef icon=15b9d5178d9b disabled=559d19d78020 long=3025c375d0f7 semantic=b0c57c37d237 #api=c47967fd3299 #parts=c47967fd3299 #tokens=c47967fd3299 -->

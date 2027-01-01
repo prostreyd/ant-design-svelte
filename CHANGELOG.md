@@ -9,6 +9,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- `CheckableTagGroup`: a change that the app refuses leaves the tags as the app has them. With "at least one" or "two at most" the group
+  showed a choice that the app did not hold.
+- `CheckableTagGroup`: a value repeated in `options` no longer throws. The tag is drawn again, and the value is in the array once.
+- `CheckableTagGroup` with `multiple`: a press keeps the checked values that `options` do not show now, for example while a search filters
+  them. They come after the known ones, each once, as in `CheckboxGroup`. To drop a value for good, take it out of `value` yourself.
+- `Tag`: a custom `color` in any form (`oklch()`, `color-mix()`, `var()`) gets a readable text on the `solid` fill and a light `filled` fill.
+  Before, white text could stand on a light `oklch()` fill.
+- `Tag`: a `var()` color follows a change of the theme, a theme set on a nested block too. A browser without relative colors measures the
+  color once, as before.
+- `Tag`: `inherit`, `initial`, `unset`, `revert` and `revert-layer` in `color` give the default look.
+- `Tag`, `CheckableTag`: the colors change smoothly, in 0.2 s, the border of a `solid` tag together with its fill, and at once with reduced
+  motion. They always changed at once.
+- `Tag`: the focus ring of the cross is seen on a `solid` tag: it takes the color of the text. On a blue tag it was the color of the fill.
+- `CheckableTag`, `CheckableTagGroup`: in forced colors (Windows High Contrast) a disabled checked tag is filled. It looked like an unchecked
+  one.
+
 ### Documentation
 
 - English opened from the language menu in another tab stays in that tab after a reload, a section link or a move to another page.
@@ -17,6 +35,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
   The search looked ready and did nothing.
 - A component opened from the catalogue shows its article sooner on a slow connection: the other languages are
   downloaded after it, not together with it.
+- Tag, "Add and remove": the Enter that confirms a word of an input method (Chinese, Japanese, Korean) no longer adds an unfinished tag.
+- Tag: in a list, give `{#each}` a key or call `event.preventDefault()` in `onclose`. Otherwise closing one tag hides the next one.
+- Tag, "Long text": `min-width: 0` keeps a long tag and its cross inside a row that does not wrap.
 
 ## [0.36.9] - 2026-12-31
 
