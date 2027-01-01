@@ -183,6 +183,27 @@ describe('CheckableTagGroup: G1', () => {
 });
 
 describe('CheckableTag: accessibility', () => {
+  it('G1: a required group says so in its description, since ARIA has no required group', async () => {
+    const options = ['a', 'b'];
+    const { container, rerender } = render(CheckableTagGroup, { props: { options, 'aria-label': 'Topics', 'aria-required': 'true' } });
+    const group = container.querySelector('[role="group"]')!;
+    expect(group).toHaveAccessibleName('Topics');
+    expect(group).not.toHaveAttribute('aria-required');
+    expect(group).toHaveAccessibleDescription('required');
+    expect((await axe.run(container, AXE_OPTIONS)).violations).toEqual([]);
+
+    const hint = document.createElement('p');
+    hint.id = 'hint';
+    hint.textContent = 'Pick one.';
+    container.append(hint);
+    await rerender({ 'aria-required': true, 'aria-describedby': 'hint' });
+    expect(group).toHaveAccessibleDescription('required Pick one.');
+    await rerender({ 'aria-required': 'false' });
+    expect(group).toHaveAccessibleDescription('Pick one.');
+    await rerender({ 'aria-required': undefined, 'aria-describedby': undefined });
+    expect(group).not.toHaveAttribute('aria-describedby');
+  });
+
   it('A1: axe finds nothing in a tag, a checked tag, a disabled one and a group', async () => {
     const view = render(CheckableTagHarness, { props: { mode: 'all' } });
     const result = await axe.run(view.container, AXE_OPTIONS);

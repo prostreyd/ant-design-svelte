@@ -6,6 +6,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { flushSync, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DatePicker, DateRangePicker, Pagination, Radio, RadioButton, Select } from '../src/lib/index';
+import EarlyForm from './fixtures/EarlyForm.svelte';
 import EarlyRadios from './fixtures/EarlyRadios.svelte';
 
 /** The controls a server left on the page, in the order the components ask for them; `null` for one that is as it was. */
@@ -193,5 +194,40 @@ describe('the radios', () => {
     left(false, true);
     await show(EarlyRadios, { optionType, refuses: true });
     expect(inputs().map((input) => input.checked)).toEqual([true, false]);
+  });
+});
+
+describe('Form: a text typed into a field', () => {
+  for (const own of [false, true]) {
+    const where = own ? 'a control that binds the model' : 'a control that binds the field';
+
+    it(`${where}: \`onvalueschange\` gets every field of the form, the field is touched and checked`, async () => {
+      left('Al', null);
+      const onvalueschange = vi.fn();
+      const view = await show(EarlyForm, { own, onvalueschange }, 0);
+      await vi.waitFor(() => expect(document.body.textContent).toContain('too short'));
+      expect(onvalueschange.mock.calls).toEqual([[{ name: 'Al' }, { name: 'Al', city: 'Oslo' }]]);
+      expect((view.component as unknown as { touched: () => string[] }).touched()).toEqual(['name']);
+      expect(inputs().map((input) => input.value)).toEqual(['Al', 'Oslo']);
+    });
+
+    it(`${where}: two fields are reported one after the other`, async () => {
+      left('Alice', 'Rome');
+      const onvalueschange = vi.fn();
+      const view = await show(EarlyForm, { own, onvalueschange });
+      const all = { name: 'Alice', city: 'Rome' };
+      await vi.waitFor(() => expect(onvalueschange.mock.calls).toEqual([[{ name: 'Alice' }, all], [{ city: 'Rome' }, all]]));
+      expect((view.component as unknown as { touched: () => string[] }).touched()).toEqual(['name', 'city']);
+    });
+  }
+
+  it('gone at once: nothing is sent', async () => {
+    left('Al', null);
+    const onvalueschange = vi.fn();
+    const view = render(EarlyForm, { props: { onvalueschange } });
+    view.unmount();
+    await tick();
+    await tick();
+    expect(onvalueschange).not.toHaveBeenCalled();
   });
 });

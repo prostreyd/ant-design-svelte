@@ -69,6 +69,8 @@ async function openExample(tab, { origin, component, step }) {
   const section = tab.locator(`#example-${step.block}`);
   await section.evaluate((element) => element.setAttribute('data-three-views-current', ''));
   await section.scrollIntoViewIfNeeded();
+  // An example loads when it comes near the window. A step that focuses a control before that gets no answer from it.
+  await section.locator('.demo-pre[data-interactive]').waitFor({ timeout: 20000 });
   return { section, scope: tab, selector: EXAMPLE, picture: (file) => section.locator('.demo-pre').screenshot({ path: file }) };
 }
 

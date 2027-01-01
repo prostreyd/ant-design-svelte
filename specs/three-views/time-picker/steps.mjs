@@ -262,6 +262,14 @@ p('hideDisabledOptions', (v) => T(`hideDisabledOptions={${v}} disabledTime={() =
 p('defaultOpenValue', (v) => `<TimePicker aria-label="F" defaultOpenValue={${v} as never} />`, { values: ['BAD', 'null'], attacks: 'wrong-value', live: ['at(9)', 'at(20)'] });
 for (const name of ['needConfirm', 'showNow', 'changeOnScroll', 'inputReadOnly']) p(name, (v) => T(`${name}={${v}}`), { values: ['true', 'false'], attacks: name === 'inputReadOnly' ? 'readonly' : 'wrong-value' });
 p('disabled', (v) => T(`disabled={${v}} allowClear prefix="From"`), { values: ['true', 'false'], attacks: 'disabled-mix', run: async () => {} });
+own('v-readonly-cross', 'inputReadOnly (api)', 'readonly, no-items', 'The cross of a read-only time and of a read-only range is pressed', 'three empty inputs, no cross left, no panel open', code(`${T('inputReadOnly')}|||<TimeRangePicker aria-label="F" inputReadOnly value={[at(9), at(10)]} />`, { script: S, run: async ({ section, scope }) => {
+  const fields = section.locator('.cell .ads-picker');
+  for (const n of [0, 1]) await fields.nth(n).locator('.ads-picker-clear').click();
+  await pause(section);
+  same(await fields.locator('input').evaluateAll((all) => all.map((one) => one.value)), ['', '', '']);
+  same(await fields.locator('.ads-picker-clear-hidden').count(), 2);
+  same(await scope.locator('[role=dialog]:visible').count(), 0);
+} }));
 own('v-disabled-open', 'disabled (api)', 'change-while-open', 'Switched on while the panel is open', 'the panel closes', code(T('disabled={!on}'), { script: S, run: async (c) => { await openOne(c); await turn(c.section); } }));
 p('cellRender', (v) => T(`cellRender={${v} as never}`), { values: ['long', 'none', 'big'], attacks: 'long-text, no-items, long-item', live: ['mark', 'undefined'], expected: 'each in its cell' });
 own('v-cell-long', 'cellRender (api)', 'long-text', 'A sentence in every cell', 'cut in the cell', code(T('cellRender={long as never}'), { script: S, run: openOne }));
@@ -540,6 +548,30 @@ story('f-drawer', 'edge [zoom-200]', names(['value']), 'A time in a drawer, in a
     must(top >= 0 && bottom <= 260, `${name} stands at ${top} to ${bottom} of 260`);
   }
 }, { script: DAY.replace('{ Input, Select }', '{ Input, Select, Drawer }'), views: ['320-light', '390-dark', '1440-dark'] });
+
+const FORMS = DAY.replace('{ Input, Select }', '{ Input, Select, Form, FormItem }');
+/** A native form is reset from the script, so the focus stays where it is. */
+const resetForm = async (section) => { await section.locator('[data-reset]').evaluate((one) => one.reset()); await pause(section); };
+story('f-reset', 'typical', [...names(['value']), 'value (range)'], 'A native form with a time and a range that the application holds is reset', 'every field still shows the time that is held', `<form data-reset><TimePicker aria-label="F" value={on10(9)} /> ${R('value={[on10(9), on10(17)]}')}</form>`, async ({ section }) => {
+  const shown = () => section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => one.value));
+  same(await shown(), ['09:00:00', '09:00:00', '17:00:00']);
+  await resetForm(section);
+  same(await shown(), ['09:00:00', '09:00:00', '17:00:00']);
+}, { views: PRESSED });
+story('f-reset-typing', 'middle', names(['value']), 'The form is reset while 11:22:33 is being typed over 09:00, then Tab', 'the typed text goes, 9 o\'clock is shown and kept', `<form data-reset><TimePicker aria-label="F" bind:value={time} /></form>${OUT}`, async (c) => {
+  await openAt(c.section);
+  await at(c.section).fill('11:22:33');
+  await resetForm(c.section);
+  same(await at(c.section).inputValue(), '09:00:00');
+  await key(c, 'Escape', 'Tab');
+  await pause(c.section, 350);
+  same([await at(c.section).inputValue(), await said(c.section)], ['09:00:00', '1/10/2020 09:00:00']);
+}, { script: DAY.replace('$state<Date | null>(null)', '$state<Date | null>(on10(9))'), views: ['1440-light', '1440-dark'] });
+story('f-label', 'typical', [...names(['value'], 'range'), 'id (range)'], 'The label of a range in a form is pressed', 'the start has the focus', '<Form initialValues={{}}><FormItem name="shift" label="Shift">{#snippet children(field)}<TimeRangePicker {...field.attrs as object} bind:value={field.value as never} />{/snippet}</FormItem></Form>', async ({ section }) => {
+  await section.locator('label').first().click();
+  await pause(section, 350);
+  same(await section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => one === document.activeElement)), [true, false]);
+}, { script: FORMS });
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

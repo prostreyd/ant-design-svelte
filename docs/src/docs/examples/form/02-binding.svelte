@@ -13,7 +13,7 @@
       name="binding"
       labelCol={{ span: 8 }}
       wrapperCol={{ span: 16 }}
-      initialValues={{ alerts: false, agree: false, hobbies: ['music'], plan: 'free', city: 'oslo', amount: 10 }}
+      initialValues={{ alerts: false, agree: false, hobbies: ['music'], plan: 'free', city: 'oslo', tags: ['red', 'green'] }}
       onfinish={(values) => (result = JSON.stringify(values))}
       onfinishfailed={() => (result = 'Failed: the form has errors.')}
     >
@@ -70,13 +70,13 @@
         {/snippet}
       </FormItem>
       <FormItem
-        name="amount"
+        name="tags"
         label="Function binding"
-        rules={[{ type: 'number', min: 1, message: 'A number from 1' }]}
+        rules={[{ type: 'array', max: 3, message: 'Up to 3 words' }]}
       >
         {#snippet children(field)}
           <Input
-            bind:value={() => String(field.value ?? ''), (text) => (field.value = text === '' ? undefined : Number(text))}
+            bind:value={() => field.value.join(' '), (text) => (field.value = text.split(' '))}
             status={field.status}
             {...field.attrs}
           />

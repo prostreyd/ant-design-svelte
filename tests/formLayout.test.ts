@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemColumns } from '../src/lib/Form/layout.js';
+import { itemColumns, staysBeside } from '../src/lib/Form/layout.js';
 
 describe('ITEM-1: the columns of an item', () => {
   it('horizontal with no labelCol and no wrapperCol: the label takes its content, the control the room that is left, and they stack below 576 px', () => {
@@ -65,5 +65,24 @@ describe('ITEM-1: the columns of an item', () => {
 
   it('inline: the label and the control are as wide as their content and may become narrower', () => {
     expect(itemColumns('inline', { span: 4 }, { span: 8 })).toEqual({ label: { flex: '0 1 auto' }, control: { flex: '0 1 auto' } });
+  });
+});
+
+describe('ITEM-1: on a narrow screen the label is beside its control only when the xs columns fit one row', () => {
+  it.each([
+    ['no columns at all', undefined, undefined, false],
+    ['columns without xs, which are stacked', { span: 6 }, { span: 18 }, false],
+    ['two xs spans of one row', { xs: { span: 8 } }, { xs: { span: 16 } }, true],
+    ['two xs numbers of one row', { xs: 8 }, { xs: 16 }, true],
+    ['an xs for the label only, over the spans of all widths', { span: 6, xs: 8 }, { span: 16 }, true],
+    ['an xs for the control only', undefined, { xs: 16 }, true],
+    ['a label of the whole row', { xs: 24, sm: 6 }, { span: 18 }, false],
+    ['a control of the whole row', { span: 6 }, { xs: 24 }, false],
+    ['two spans that do not fit one row', { xs: 12 }, { xs: 16 }, false],
+    ['an offset that leaves no room for both', { xs: 8 }, { xs: { span: 16, offset: 2 } }, false],
+    ['a flex of its own width', { xs: { flex: '96px' } }, { xs: { flex: 'auto' } }, true],
+    ['a flex of the whole row', { xs: { flex: '0 0 100%' } }, { xs: { flex: 'auto' } }, false]
+  ])('%s', (_name, labelCol, wrapperCol, beside) => {
+    expect(staysBeside(labelCol, wrapperCol)).toBe(beside);
   });
 });

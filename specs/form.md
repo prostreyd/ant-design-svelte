@@ -289,9 +289,9 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 | `validateTrigger` | `'change' \| 'blur' \| ('change' \| 'blur')[]` | `'change'` | Default of the items. |
 | `validateMessages` | `FormValidateMessages` | English | Templates for the generated messages (`${name}`, `${min}`, ...). |
 | `preserve` | `boolean` | `true` | Default of the items. |
-| `disabled` | `boolean` | `false` | Handed to the controls by hand: `field.disabled` (Q3 B). The `Form` itself does not disable anything. |
-| `size` | `'small' \| 'medium' \| 'large'` | — | Handed to the controls by hand: `field.size`. Unset: `undefined`, so the control keeps its own default. |
-| `variant` | `'outlined' \| 'borderless' \| 'filled' \| 'underlined'` | — | Handed over by hand: `field.variant`. |
+| `disabled` | `boolean` | — | Reaches the fields of the library by itself, as from a ConfigProvider; `field.disabled` holds it for any other control (FORM-11). |
+| `size` | `'small' \| 'medium' \| 'large'` | — | As `disabled`; `field.size`. Unset: `undefined`, so the control keeps its own default. |
+| `variant` | `'outlined' \| 'borderless' \| 'filled' \| 'underlined'` | — | As `disabled`; `field.variant`. |
 | `tooltip` | `TooltipProps & { icon?: string \| Snippet; iconLabel?: string }` | — | Default props of every item tooltip. |
 | `scrollToFirstError` | `boolean \| (ScrollIntoViewOptions & { focus?: boolean })` | `{ focus: true }` | After a failed submit: scroll the first invalid control into view **and focus it** (Q4 B). `true`: scroll only (React); `{ focus: true, behavior: 'smooth' }` and so on; `false`: nothing moves. |
 | `feedbackIcons` | `Partial<Record<FormValidateStatus, Snippet>>` | built-in icons | Used by items with `hasFeedback`. |
@@ -299,7 +299,7 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 | `onfinish` | `(values: Values) => void` | — | After a submit whose validation passed. |
 | `onfinishfailed` | `({ values, errorFields, outOfDate }) => void` | — | After a submit whose validation failed. |
 | `onvalueschange` | `(changed: DeepPartial<Values>, all: Values) => void` | — | After a **user** change (not `setFieldValue(s)`). With `model`, a direct change of the model counts (Q5 A). |
-| `onfieldschange` | `(changedFields, allFields) => void` | — | After any change of a field's value, touched, validating, errors or warnings. |
+| `onfieldschange` | `(changedFields, allFields) => void` | — | After a user change of a field, and when a validation of it begins and ends. Not after what code sets on the instance (FORM-8). |
 | `children` | `Snippet` | — | |
 | `class`, `style`, native attributes | `HTMLFormAttributes` without `onsubmit` | — | `novalidate` is set (P6). |
 
@@ -325,7 +325,7 @@ reserved for v1.1 (a context); the props keep their meaning then, so the change 
 | `dependencies` | `FormNamePath[]` | — | VAL-8. |
 | `initialValue` | `unknown` | — | The form's `initialValues` wins. Not under a list (v1.1). |
 | `hidden` | `boolean` | `false` | `display: none`; the field is still collected and validated. |
-| `preserve` | `boolean` | the form's | `false`: the value is removed when the item is destroyed. |
+| `preserve` | `boolean` | the form's | `false`: the value is removed when the item is destroyed (STORE-10). |
 | `messageVariables` | `Record<string, string>` | — | |
 | `colon`, `labelAlign`, `labelWrap`, `labelCol`, `wrapperCol`, `layout` | as on the form (`layout`: `'horizontal' \| 'vertical'`) | the form's | The item wins. |
 | `htmlFor` | `string \| null` | the field id | `null` removes the label association. |
@@ -340,7 +340,7 @@ Reserved: `noStyle` (v1.1, P12).
 |---|---|---|
 | `value` | `any` (get / set) | The field value. **The setter is the user-change path**: it stores the value, marks the field touched, runs the `change` validation, calls `onvalueschange` and the `dependencies`. Bind it: `bind:value={field.value}`, `bind:checked={field.value}`, or a function binding for a transform. |
 | `status` | `'error' \| 'warning' \| undefined` | For the `status` prop of controls that have one (`Input`, `Select`). |
-| `disabled`, `size`, `variant` | `boolean`, `FormSize`, `FormVariant` (or `undefined`) | The form's values, for the matching props of the control (`disabled={field.disabled}`). `undefined` leaves the control's own default. Explicit pass-through: no context (Q3 B). |
+| `disabled`, `size`, `variant` | `boolean`, `FormSize`, `FormVariant` (or `undefined`) | The form's values, for the matching props of the control (`disabled={field.disabled}`). `undefined` leaves the control's own default. The fields of the library take them without this (FORM-11). |
 | `attrs` | `{ id, 'aria-describedby', 'aria-invalid', 'aria-required', 'aria-labelledby' }` (the ones that apply) | Spread on the control element. `aria-labelledby` is set whenever the item has a label. |
 | `errors`, `warnings` | `string[]` | The messages. |
 | `validating`, `touched` | `boolean` | |
@@ -374,25 +374,43 @@ Each numbered point gets at least one test (rule 9.1).
 - **STORE-1** `createForm()` returns a `FormInstance`. Reading a value, an error or a flag in markup, `$derived` or `$effect`
   tracks it; a change re-runs only the readers of that field.
 - **STORE-2** A name is `string | number | (string | number)[]`; values are nested objects. A **number** in a path creates an
-  array when the parent is missing (`['users', 0, 'name']`); a string `'0'` keeps an object (React FAQ).
+  array when the parent is missing (`['users', 0, 'name']`); a string `'0'` keeps an object (React FAQ). A name that every object
+  inherits (`constructor`, `toString`, `valueOf`) is a name as any other (2026-12-31): it is read only where it was written.
 - **STORE-3** The `Form` applies `initialValues` when it mounts. `resetFields()` restores the initial values (the item
-  `initialValue`s too) and clears touched, errors, warnings and validating; `resetFields(names)` does it for those fields only.
+  `initialValue`s too) and clears touched, errors, warnings and validating; `resetFields(names)` does it for those fields only,
+  with the same values (an initial `null` is a value), and for the fields inside a name. A check that waits
+  (`validateDebounce`, an IME composition) or runs is dropped with them.
 - **STORE-4** `setFieldValue(name, v)` and `setFieldsValue(values)` write the value(s) and **clear the messages** of those
   fields. They call **no** `onvalueschange`, run **no** validation and trigger **no** `dependencies` (only user interaction
   does; the React FAQ gives the reason, avoiding loops). `setFieldsValue` merges deeply and does not touch other fields.
+  Setting `address` clears `address.city` too. A `__proto__` key in the values or in the messages is passed over.
 - **STORE-5** `getFieldsValue()` returns the values of the **registered** fields (those with a mounted item), nested;
   `getFieldsValue(true)` all values in the store; `getFieldsValue(names)` those paths; `{ filter }` receives `{ touched,
   validating }` per field.
 - **STORE-6** `getFieldError`, `getFieldWarning`, `getFieldsError` (`{ name, errors, warnings }`), `isFieldTouched`,
   `isFieldsTouched(names?, allTouched?)`, `isFieldValidating` read the per-field flags. A field is **touched** after a user
-  change or a blur-triggered validation, until `resetFields`.
+  change or a blur-triggered validation, until `resetFields`. `validating` ends with the check it stands for, also when a change
+  makes that check useless and starts no new one; a flag set with `setFields` stays until the application ends it.
 - **STORE-7** `validateFields(names?, config?)` validates the registered fields (or `names`; `recursive` also the ones below
-  a path; `dirty` only the touched or already validated ones) and returns a promise of the values, or **rejects** with
-  `{ values, errorFields, outOfDate }`. A run that a newer one superseded has `outOfDate: true`. `validateOnly` computes
-  without showing messages or setting the status.
+  a path; `dirty` only the touched or already validated ones; an empty list checks none and gives `{}`, 2026-12-31) and returns a
+  promise of the values, or **rejects** with `{ values, errorFields, outOfDate }`. A run that a newer one superseded has
+  `outOfDate: true`, and so has one whose failed fields were reset meanwhile. `validateOnly` computes without showing messages or setting the status.
+  **What is resolved has passed the rules** (2026-12-31): when every rule passed but a value (one of `names`, when they are
+  given) changed while they ran, the rules of that field run again, and those of the fields that list it in `dependencies` or
+  that came meanwhile; the other fields keep their result, so a one-time code is not asked for twice. A field that was reset
+  meanwhile is checked without showing a message: the form stays clean, and nothing is scrolled to. Two limits: a rule that reads
+  another field without `dependencies` does not run again for it, and after 10 runs the values go as they are, since a rule may
+  write a new value on every run. A failure is reported at once and never followed by another run, so a correction made
+  meanwhile sends nothing.
 - **STORE-8** `submit()` does what pressing a submit button does (FORM-2).
-- **STORE-9** `scrollToField(name, options)` scrolls the control into view (`options` as `scrollToFirstError`).
-- **STORE-10** `preserve`: an item with `preserve: false` removes its value when it is destroyed; the default keeps it.
+- **STORE-9** `scrollToField(name, options)` scrolls the control into view (`options` as `scrollToFirstError`). Every
+  `contenteditable` but `"false"` takes the focus.
+- **STORE-10** `preserve`: an item with `preserve: false` removes its value when it is destroyed; the default keeps it. The value goes
+  at the end of the same turn (a microtask), and stays when another item has the name by then or something was written to it
+  (`setFieldsValue` with other names does not count): the rows of a list change their names when one is removed or moved. An
+  item that takes the name in the same turn does not take the messages: they are about the value that left. Removing past the end of an array writes nothing.
+- **STORE-13** Values go in and out as copies of plain objects and arrays; a `Date`, `File`, `URL`, `Map`, `Set` and an object of a
+  class are the same object. A `Map` or a `Set` in a `model` is a change only when it is replaced.
 - **STORE-11** A field that has **no initial value** and is bound with `bind:` to a control that has a default (`Input`,
   `Switch`, `Checkbox`, `CheckboxGroup`, `RadioGroup` with a default) throws `props_invalid_value` from Svelte. The item warns
   in development, once per field, with the field name and "give it an initial value in `initialValues` or `initialValue`"
@@ -412,7 +430,8 @@ Each numbered point gets at least one test (rule 9.1).
   item higher than the window scrolls to its control. `scrollToField` scrolls in the same way.
 - **FORM-3** `layout`: `horizontal` (label and control in one row, label `Col` and control `Col`), `vertical` (label above the
   control), `inline` (items in a flex row with wrapping). Horizontal stacks label above control at ≤ 575 px unless the
-  `xs` values of `labelCol` / `wrapperCol` say otherwise (React 6.x, to be measured: O2).
+  `xs` values of `labelCol` / `wrapperCol` say otherwise (React 6.x, to be measured: O2). When those fit one row, the label looks
+  as on a wide screen, at the edge of its control; when they do not, it has the look of a label above.
   An `inline` item wider than the form keeps its label beside its control, and the control becomes narrower (2026-12-03).
   **A difference:** in black box, React 6 lets such an item stick out and Vue 4 stacks the label above the control.
   On a screen narrower than 400 px ([narrow-screens.md](narrow-screens.md), 2026-12-04) an `inline` form reads as a vertical
@@ -429,19 +448,23 @@ Each numbered point gets at least one test (rule 9.1).
   production (2026-12-24).
 - **FORM-6** `name` prefixes the field ids; unnamed forms use a unique id (ITEM-2).
 - **FORM-7** `classNames` / `styles` reach the parts of every item (ITEM-10).
-- **FORM-8** `onvalueschange(changed, all)` after a user change only; `onfieldschange(changedFields, allFields)` after every
-  field change, including `validating` going `true` then `false` (the React FAQ: three calls with a rule).
+- **FORM-8** `onvalueschange(changed, all)` after a user change only; `onfieldschange(changedFields, allFields)` after a user
+  change and after `validating` goes `true` and then `false`, also in a validation that code started (the React FAQ: three calls
+  with a rule). Neither hears `setFieldValue`, `setFieldsValue`, `setFields` and `resetFields` (2026-12-31, as in React): a
+  handler that sets a field would call itself. Code that has to follow those reads the instance in `$derived` or `$effect`.
 - **FORM-9** `<Form bind:form>` returns the instance that the `Form` made.
 - **FORM-10** `form` can be replaced while mounted: the items re-register with the new store.
-- **FORM-11** `disabled`, `size`, `variant` of the `Form` reach the controls only through `field.disabled`, `field.size`,
-  `field.variant` (Q3 B): a control that the consumer does not give them keeps its own state, and `Form` never changes a
-  control by itself. A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
+- **FORM-11** `disabled`, `size`, `variant` of the `Form` reach the fields of the library by themselves, as from a ConfigProvider
+  (its spec, Q6), and a field's own prop wins; for any other control they are in `field.disabled`, `field.size`, `field.variant`.
+  Only the status is handed over by hand (`field.status`). A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
   large control (2026-12-24).
 
 ### FormItem
 
 - **ITEM-1** The root is a `Row` of the library; the label sits in a `Col` (`labelCol`), the control and the messages in a
-  `Col` (`wrapperCol`). `label`, `help`, `extra` render a number `0` (not "nothing").
+  `Col` (`wrapperCol`). `label`, `help`, `extra` render a number `0` (not "nothing"). A plain `div`, a `Row` or a nested item that
+  stands **alone** in the control box takes its whole width, unless it has a width of its own (2026-12-31); beside another element
+  or a text everything keeps its width and its line. CSS with `:has()`: Chrome before 105 and Firefox before 121 leave it as wide as its content.
 - **ITEM-2** The control id is `<form name>_<field name joined with _>`, or a unique id when the form has no name; it is
   `field.attrs.id` and the `for` of the label (`htmlFor` overrides; `null` removes `for`).
 - **ITEM-3** The label is a `<label>`. The star and the colon are **`aria-hidden` elements** inside it (not generated content: the
@@ -468,14 +491,23 @@ Each numbered point gets at least one test (rule 9.1).
   (`feedbackIcons`); how it reaches the control is Q3.
 - **ITEM-10** Semantic parts: `root` (the row), `label`, `content` (the control box), `help` (the messages area), `helpItem`
   (one message), `extra`; `classNames` / `styles` set on the `Form` apply to all items.
-- **ITEM-11** An item without `name` is a layout row: label, content and `extra`, no store.
-- **ITEM-12** `name` may change while mounted: the item unregisters the old field and registers the new one.
+- **ITEM-11** An item without `name` is a layout row: label, content and `extra`, no store. A `name` with no steps (`[]`) is no
+  field: it throws while developing (2026-12-31).
+- **ITEM-12** `name` may change while mounted: the item unregisters the old field and registers the new one. A new list with the
+  same steps is the same name: value, messages and flags stay.
 
 ### Validation
 
 - **VAL-1** Triggers: `validateTrigger` (default `'change'`): `'change'` runs after a user change (the `field.value` setter);
   `'blur'` runs on `focusout` from the control's content box; both can be listed. A rule's own `validateTrigger` must be a
   subset of the item's; a rule runs only on its triggers. A submit runs every rule on every trigger.
+  A check that starts while the mouse is **pressed on something else** (the blur that the press causes, a date committed by it)
+  waits for its click (2026-12-31): a message that comes or goes moves the button from under the pointer, and the browser sends no
+  click. The check starts with the click, before the handlers of the page hear it, so a "Next" button that reads the errors finds
+  them; without a click it starts after the release. `touched` is set at once, `Tab` and a press inside the control box wait for
+  nothing (a blur always waits), and neither does a field that depends on the one being dragged (VAL-8). A debounce that ends
+  during a press waits for the click too. A submit, a reset or a written value takes the waiting check back. Only the start waits:
+  the answer of a slow rule that started earlier may still come during a press.
 - **VAL-2** **IME**: while a composition is open inside the control box (`compositionstart` to `compositionend`, which
   bubble), a `change` validation is **held back and runs at the end of the composition** with the final value. Our `Input`
   reports changes during composition; without this a `min` rule shows an error under every half-typed syllable.
@@ -489,11 +521,13 @@ Each numbered point gets at least one test (rule 9.1).
 - **VAL-4** `validateFirst` (the adapter, over the library's `first` / `firstFields`): stop at the first failing rule;
   `'parallel'`: run the rules concurrently but keep only the first failure in rule order. Otherwise all failing rules show
   their messages.
-- **VAL-5** `validateDebounce` delays the start of a validation by that many milliseconds; a newer change cancels the wait.
+- **VAL-5** `validateDebounce` delays the start of a validation by that many milliseconds; a newer change cancels the wait, and so
+  does a submit, which runs every rule itself.
 - **VAL-6** Messages (the adapter's templates over the library's `messages` and per-rule `message`): a rule's `message`,
   else the template of `validateMessages` for that rule kind. Templates take
   `${name}` (the label as text if it is a string, else the field name), `${min}`, `${max}`, `${len}`, `${type}`, `${pattern}`,
-  `${enum}` and the item's `messageVariables`; `\${` is not substituted.
+  `${enum}` and the item's `messageVariables`; `\${` is not substituted. The numbers are those of the rule that failed, also inside
+  `defaultField` and `fields`.
 - **VAL-7** A validation that a newer one superseded is ignored: only the latest result reaches the field (no stale message).
 - **VAL-8** `dependencies`: when a **user** change touches a field that an item lists in `dependencies`, that item is
   re-validated **if it has been touched or has messages** (the "confirm password" case). Not by `setFieldValue(s)`.
@@ -502,7 +536,10 @@ Each numbered point gets at least one test (rule 9.1).
   hiding a message, an icon or a status does not change the item's own height beyond the space of the messages, and does not
   move the items above it. Tested in a browser with one-line and two-line messages, and **frame by frame** through the
   appearance animation (rule 9.1, layout on state change). On a screen narrower than 400 px the margin and the line of a message are
-  20 px (the margin was 16 px, so a message moved the form by 8 px; 2026-12-24).
+  20 px (the margin was 16 px, so a message moved the form by 8 px; 2026-12-24). A message of an `inline` item breaks to the width of
+  the control, so it does not push the items beside it (2026-12-31); a control narrower than 120 px (a Switch) gives way to the
+  message up to that width, so the message is not a ribbon of single words. The `extra` of an `inline` item breaks too, at the width of
+  the control or at 240 px when the control is narrower: its long line took the room of the label ("N…" for "Name").
 
 ## A11y
 
@@ -513,7 +550,8 @@ Validating input" and WCAG 3.3.1 (error identification), 3.3.3 (error suggestion
   **whenever the item has a label text** (not only for a group; an item with no label, or a `null` one, has none: an empty label would take the name of the control away), so it keeps its name when `htmlFor={null}` takes the click away from the label.
 - `aria-describedby` on the control lists the ids of the messages area (when it has messages) and of `extra`; it points only
   to ids that exist (public bug 59702 of React; we have no `noStyle` in v1.0).
-- `aria-invalid="true"` while the status is `error` (a warning does not set it); `aria-required="true"` while required.
+- `aria-invalid="true"` while the status is `error` (a warning does not set it); `aria-required="true"` while required. A `CheckboxGroup`
+  and a `CheckableTagGroup` say it in their description instead: ARIA has no required `group` ([checkbox.md](checkbox.md), A11y).
 - **The messages area is not `role="alert"`** (public issue 52661) and has no live region (the React behaviour, measured);
   a screen reader reads a message through `aria-describedby` when the control gets focus. On a **failed submit** focus
   moves to the first invalid control by default (Q4 B, FORM-2), so the reader reads the label, the invalid state and the
@@ -697,7 +735,7 @@ as the place where the values live**, so the `field` object still carries `attrs
   silently ignored (to be compared with the Vue demo as a black box: O6, not blocking).
 - **R11 Copies.** With `model`, `getFieldsValue(...)`, `onfinish` and `onvalueschange` give **copies** (snapshots), never the
   live proxy; `getFieldValue(name)` and `field.value` read the live value, as without a model.
-- **R12 `preserve`.** An item that is destroyed with `preserve: false` deletes its key from the model.
+- **R12 `preserve`.** An item that is destroyed with `preserve: false` deletes its key from the model (when: STORE-10).
 - **R13 `getFieldsValue` is a partial (owner, 2026-11-19).** `getFieldsValue()`, `getFieldsValue(names)` and `getFieldsValue({ filter })`
   read the fields that are there (those with a mounted item, those named, those the filter keeps), so a field without an item
   is missing from the result. Typing the result as the whole `Values` would let `values.age.toFixed()` compile and fail at run
@@ -731,6 +769,9 @@ as the place where the values live**, so the `field` object still carries `attrs
 - **MODEL-11** Without `model` the instance behaves as before (nothing is watched).
 - **MODEL-12** A server render shows the values of the model.
 - **MODEL-13** A change during an IME composition does not validate until it ends (the same hold as for `field.value`).
+- **MODEL-14** A text typed into the HTML of a server before hydration (`specs/input.md`, "Typed before hydration") is a user change of its field,
+  with `model` and without: touched, validated on `change`, and `onvalueschange` runs when all the items have registered, so `all` has every
+  field. Nothing is reported when code has set another value by then.
 - **FRULES-1** Form-level rules apply by name; nested names follow nested objects.
 - **FRULES-2** The item's rules are added after the form's; either one gives the required mark and `aria-required`.
 - **FRULES-3** A changed `rules` prop is used by the next validation and updates the mark; function rules receive the instance.
@@ -846,26 +887,41 @@ The faults it found are in `specs/three-views/form/blocks.md`; what they changed
 The tests of long texts are in `e2e/form.spec.ts` over the lab `/#form-tight`. Not changed: a long **text** as a status icon
 (`feedbackIcons`, `hasFeedback.icons`) goes past the field, as an icon is meant there.
 
+## Implementation notes (2026-12-30): what a user sees
+
+Eighteen faults were fixed, each with a test that failed before. The method of test design that should have found them:
+
+| Method | What it missed |
+|---|---|
+| Groups of values | a `null` initial value (STORE-3), objects of a class, `Map`, `Set` (STORE-13), a `__proto__` key (STORE-4), `contenteditable` other than `"true"` (STORE-9), text that is not a number in the "Binding other controls" example |
+| Boundaries | the last row of a list removed (STORE-10) |
+| Pairs | `xs` columns with a narrow screen (FORM-3), a range picker inside an item: its label (ITEM-2), a rule of the whole value with a rule of its parts (VAL-6) |
+| Decision table | which messages each method clears: the exact name, inside it, around it (STORE-4) |
+| State transitions | rows removed and swapped with `preserve: false` (STORE-10), the same name given again (ITEM-12), a change, a reset or a silent run while a check waits or runs (STORE-3, STORE-6), a native reset around a picker |
+
+The label of a `DateRangePicker` or a `TimeRangePicker` leads to its start (`specs/date-picker.md`, `specs/time-picker.md`).
+
 ## Список тестов
 
 Each point of "Store", "Form", "FormItem", "Validation" and "A11y" above has at least one test; the groups:
 
 - `tests/formPath.test.ts`: STORE-2 (paths, number vs string keys, leaves).
-- `tests/formStore.test.ts`: STORE-1, 3 to 10 and the triggers VAL-1, VAL-2, VAL-5, VAL-7, VAL-8, FORM-8 at the level of the store (values,
-  reset, set without callbacks, flags, `validateFields` result and rejection, stale runs, `preserve`, `scrollToField`);
+- `tests/formStore.test.ts`: STORE-1 to 10 and the triggers VAL-1, VAL-2, VAL-5, VAL-7, VAL-8, FORM-8 at the level of the store (values,
+  reset, set without callbacks, flags, STORE-13, `validateFields` result and rejection, stale runs, `preserve`, `scrollToField`);
   `tests/formStoreErrors.test.ts`: a validation that breaks.
 - `tests/formValidate.test.ts`: VAL-3 to VAL-6 (every rule key and type through the adapter, `warningOnly`, rule as a function,
   templates, `validateFirst`, parallel, nested rules, the failures of a validator, the edge cases the library's README does not state).
-- `tests/formLayout.test.ts`: the columns of an item (ITEM-1, FORM-4).
+- `tests/formLayout.test.ts`: the columns of an item (ITEM-1, FORM-4), whether the label stays beside its control (FORM-3).
 - `tests/Form.test.ts`: FORM-1 to FORM-11, STORE-11, STORE-12, the Q4 behaviour, a11y; `tests/FormServer.test.ts`: the server render.
 - `tests/FormItem.test.ts`: ITEM-1 to ITEM-12, VAL-1, VAL-2 and VAL-8 in the DOM, the `field` object, a11y attributes, axe.
-- `e2e/form.spec.ts` (layout, VAL-9 frame by frame, `dir="rtl"`, a failed submit far down the page, generated colours, the tooltip),
+- `e2e/form.spec.ts` (layout, VAL-1 with a press of the mouse, ITEM-1 with a wrapper, VAL-9 frame by frame and in an `inline`
+  form, `dir="rtl"`, a failed submit far down the page, generated colours, the tooltip),
   `e2e/form-ime.chromium.spec.ts`, `e2e/form-touch.chromium.spec.ts`, the Form block of `e2e/forced-colors.spec.ts`,
   `screen-reader/form.spec.ts`, and the Form lab check of `scripts/floor/smoke.cjs`.
-- Revision R: `tests/formModelStore.test.ts` (MODEL-1 to 11 and 13 at the level of the store: the watcher, reset, copies, a replaced
+- Revision R: `tests/formModelStore.test.ts` (MODEL-1 to 11, 13 and 14 at the level of the store: the watcher, reset, copies, a replaced
   model, `preserve`, two items on one name, IME), `tests/FormModel.test.ts` (MODEL-1 to 9 in the DOM, FRULES-1 to 4),
   `tests/formTypes.test.ts` with `tests/fixtures/FormTyped.svelte` (TYPE-1 to 3), `tests/formPath.test.ts` (`fillMissing`, `isEqual`,
-  `lookupRules`), `tests/FormServer.test.ts` (MODEL-12).
+  `lookupRules`), `tests/FormServer.test.ts` (MODEL-12), `tests/earlyEdit.test.ts` (MODEL-14 in the DOM).
 - `tests/docs/form-page.test.ts` and the "Form page" block of `docs/e2e/site.spec.ts`: the page.
 - `tests/packaging/tree-shaking.test.ts`: the validation library is bundled with the Form only.
 

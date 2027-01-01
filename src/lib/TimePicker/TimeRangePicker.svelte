@@ -18,7 +18,7 @@
   import PickerField from '../internal/picker-core/PickerField.svelte';
   import PickerLayout from '../internal/picker-core/PickerLayout.svelte';
   import { createFieldFocus, focusGrid, LEAST_HEIGHT, panelKeydown } from '../internal/picker-core/popup.svelte.js';
-  import { createRangePicker, EMPTY_RANGE, type End } from '../internal/picker-core/range.svelte.js';
+  import { createRangePicker, EMPTY_RANGE, givenId, type End } from '../internal/picker-core/range.svelte.js';
   import RangeInputs from '../internal/picker-core/RangeInputs.svelte';
   import { columnPattern, columnsOf, givenFormats, inColumns, isTimeAllowed, timeFormatOfPicker, timeOfDay, timeSize, type TimeOptions } from '../internal/picker-core/time.js';
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
@@ -307,7 +307,7 @@
     return {
       autocomplete: 'off',
       size: inputSize,
-      id: id?.[ENDS[end]] ?? `${uid}-${ENDS[end]}`,
+      id: givenId(id, ENDS[end]) ?? `${uid}-${ENDS[end]}`,
       class: classNames?.input,
       style: styleText(styles?.input),
       type: 'text',
@@ -365,7 +365,7 @@
   clear={allowClear === false
     ? undefined
     : {
-        visible: !inputReadOnly && !allOff && values.some((date, end) => date !== null && !off[end]),
+        visible: !allOff && values.some((date, end) => date !== null && !off[end]),
         label: clearConfig?.label ?? locale.texts.clear,
         icon: clearConfig?.clearIcon,
         tabIndex: clearConfig?.tabIndex,
@@ -383,6 +383,7 @@
     marked={popupOpen ? range.active : null}
     {separator}
     input={inputOf}
+    onformreset={range.drop}
     element={(end) => inputs[end]}
     onelement={(end, element) => (inputs[end] = element)}
   />

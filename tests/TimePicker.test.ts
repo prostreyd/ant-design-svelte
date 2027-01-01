@@ -331,14 +331,17 @@ describe('TimePicker: the field', () => {
     expect(field()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('inputReadOnly: the input is read-only, there is nothing to clear, the panel still chooses', async () => {
+  it('F5: inputReadOnly: nothing can be typed, the panel chooses and the clear button empties', async () => {
     const onchange = vi.fn();
     render(TimePicker, { props: { ...named, value: at('09:00'), inputReadOnly: true, needConfirm: false, onchange } });
     expect(field()).toHaveAttribute('readonly');
-    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
     const user = await open();
     await user.click(option('Hour', '10'));
     expect(onchange).toHaveBeenCalledOnce();
+    expect(button('Clear')).not.toHaveClass('ads-picker-clear-hidden');
+    await user.click(button('Clear'));
+    expect(field()).toHaveValue('');
+    expect(onchange.mock.lastCall![0]).toBeNull();
   });
 
   it('allowClear: false takes the button away; an object names it, gives it an icon and a tabindex', () => {

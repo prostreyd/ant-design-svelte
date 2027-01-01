@@ -241,6 +241,8 @@ describe('axe (A4)', () => {
     const group = screen.getByRole('group', { name: 'Shift' });
     const inputs = screen.getAllByRole('combobox');
     expect(inputs).toHaveLength(2);
+    expect(document.querySelector('label')!.control).toBe(inputs[0]);
+    expect(inputs[1].id).toMatch(/-end$/);
     for (const input of inputs) {
       expect(input).toBeRequired();
       expect(input).toHaveAccessibleDescription('Local time');

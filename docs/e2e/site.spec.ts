@@ -2319,6 +2319,25 @@ test.describe('Examples in narrow columns', () => {
     });
   }
 
+  for (const width of [320, 1024, 1440]) {
+    test(`every box of the Checkbox names stands in the line of its own name at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'components/checkbox/');
+      const demo = page.locator('#example-labels .demo-pre');
+      const middle = async (part: Locator) => {
+        const box = (await part.boundingBox())!;
+        return box.y + box.height / 2;
+      };
+      const lines = [await middle(demo.getByRole('checkbox', { name: 'Airplane mode' }))];
+      for (const name of ['Bluetooth', 'Sound']) {
+        const line = await middle(demo.getByText(name, { exact: true }));
+        expect(Math.abs(line - (await middle(demo.getByRole('checkbox', { name }))))).toBeLessThan(6);
+        expect(line - lines.at(-1)!).toBeGreaterThan(15);
+        lines.push(line);
+      }
+    });
+  }
+
   test('the columns of the responsive Grid hold their text on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     await open(page, 'components/grid/');
@@ -3120,14 +3139,14 @@ test.describe('Checkbox page', () => {
     await lock.click();
     await expect(feature).not.toBeChecked();
     await expect(lock).not.toBeChecked();
-    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('disabled, refused 1 times');
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('disabled, refused: 1');
 
     await demo.getByRole('checkbox', { name: 'I accept the terms' }).check();
     await feature.click();
     await lock.click();
     await expect(feature).toBeChecked();
     await expect(lock).toBeChecked();
-    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('enabled, refused 1 times');
+    await expect(demo.locator('.demo-pre').getByRole('status')).toHaveText('enabled, refused: 1');
   });
 
   test('check all demo: the first control is indeterminate, checks everything, then clears everything', async ({ page }) => {
@@ -3654,7 +3673,7 @@ test.describe('Tag page', () => {
     const field = demo.getByRole('textbox', { name: 'New tag' });
     await field.fill('Books');
     await field.press('Enter');
-    await expect(demo.getByRole('status')).toHaveText('4 tags');
+    await expect(demo.getByRole('status')).toHaveText('Tags: 4');
     await demo.getByRole('button', { name: 'Remove Tag 2' }).focus();
     await page.keyboard.press('Enter');
     await expect(demo.getByRole('button', { name: 'Remove Tag 3' })).toBeFocused();
@@ -3662,7 +3681,7 @@ test.describe('Tag page', () => {
     await expect(demo.getByRole('button', { name: 'Remove Books' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(demo.getByRole('button', { name: 'Add' })).toBeFocused();
-    await expect(demo.getByRole('status')).toHaveText('1 tags');
+    await expect(demo.getByRole('status')).toHaveText('Tags: 1');
   });
 
   test('group example: the two groups keep their own values', async ({ page }) => {
@@ -3688,6 +3707,18 @@ test.describe('Tag page', () => {
         return tag.right <= outer.right && tag.left >= outer.left;
       });
       expect(fits).toBe(true);
+    }
+  });
+
+  test('the Colors example shows the 13 presets it speaks of in every variant', async ({ page }) => {
+    await open(page, 'components/tag/');
+    const rows = page.locator('#example-colorful .demo-pre .field').filter({ hasText: 'Presets' });
+    await expect(rows).toHaveCount(3);
+    for (const row of await rows.all()) {
+      const names = (await row.locator('.ads-tag').allInnerTexts()).map((name) => name.trim()).sort();
+      expect(names).toEqual([
+        'blue', 'cyan', 'geekblue', 'gold', 'green', 'lime', 'magenta', 'orange', 'pink', 'purple', 'red', 'volcano', 'yellow'
+      ]);
     }
   });
 });
@@ -4860,6 +4891,24 @@ test.describe('demos of a component page: the title of an example', () => {
   });
 });
 
+test.describe('token tables of the pickers', () => {
+  for (const path of ['components/date-picker/', 'components/time-picker/']) {
+    for (const width of [768, 1440]) {
+      test(`${path} at ${width}: a long value wraps and leaves room for the descriptions`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, path);
+        const wrap = page.locator('#tokens .tbl-wrap, #tokens ~ .tbl-wrap').first();
+        const seen = await wrap.evaluate((box) => ({
+          over: box.scrollWidth - box.clientWidth,
+          description: box.querySelector('tbody td')!.getBoundingClientRect().width
+        }));
+        expect(seen.over).toBeLessThanOrEqual(0);
+        expect(seen.description).toBeGreaterThan(180);
+      });
+    }
+  }
+});
+
 test.describe('demos of a component page: reading order', () => {
   const componentPaths = allPages.map((entry) => entry.path).filter((path) => path.startsWith('/components/') && path !== '/components/');
   const boxesOf = (page: Page) =>
@@ -5814,6 +5863,34 @@ test.describe('Form page', () => {
     await expect(binding.getByRole('status')).toContainText('"plan"');
     expect(await pastTheStage(page)).toEqual([]);
   });
+
+  test('binding: the function binding keeps every character that is typed, in the middle of the text too', async ({ page }) => {
+    const binding = liveOf(page, 'Binding other controls');
+    const input = binding.getByRole('textbox', { name: 'Function binding' });
+    await input.fill('');
+    await input.pressSequentially('dark 1.5');
+    await expect(input).toHaveValue('dark 1.5');
+    for (let step = 0; step < 4; step++) await input.press('ArrowLeft');
+    await input.pressSequentially(' red');
+    await expect(input).toHaveValue('dark red 1.5');
+    await binding.getByText('I agree').click();
+    await binding.getByRole('button', { name: 'Submit' }).click();
+    await expect(binding.getByRole('status')).toContainText('"tags":["dark","red","1.5"]');
+  });
+
+  for (const [lang, path] of [['en', ''], ['ru', 'ru/'], ['zh', 'zh/']]) {
+    test(`the tables of the props and of the methods fit the page of 1440 px (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, `${path}components/form/`);
+      const wide = await page.locator('table').evaluateAll((tables) =>
+        tables.flatMap((table) => {
+          const past = table.getBoundingClientRect().right - table.parentElement!.getBoundingClientRect().right;
+          return past > 1 ? [`${table.closest('[id]')?.id}: ${Math.round(past)} px`] : [];
+        })
+      );
+      expect(wide).toEqual([]);
+    });
+  }
 
   test('every example is the real component and shows its own source', async ({ page }) => {
     test.slow();

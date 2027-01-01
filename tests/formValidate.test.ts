@@ -66,6 +66,31 @@ describe('VAL-6: message templates', () => {
     const messages = mergeMessages({ required: 'Fill ${name}!' });
     expect(await errors('', [{ required: true }], { messages })).toEqual(['Fill Field!']);
   });
+
+  it('a `__proto__` key in the messages changes no other object', () => {
+    mergeMessages(JSON.parse('{"__proto__":{"hacked":"yes"}}'));
+    expect(({} as Record<string, unknown>).hacked).toBeUndefined();
+  });
+
+  it('the message of a rule for a part of the value is filled from that rule, and the name stays the label', async () => {
+    const list: FormRuleConfig = { type: 'array', max: 9, defaultField: { type: 'string', min: 2 } };
+    expect(await errors(['a', 'bb'], [list])).toEqual(["'Field' must be at least 2 characters"]);
+    const object: FormRuleConfig = {
+      type: 'object',
+      fields: { name: { type: 'string', max: 3 }, 'a.b': { type: 'number', min: 5, message: '${type} from ${min}' } }
+    };
+    expect(await errors({ name: 'long', 'a.b': 1 }, [object])).toEqual(["'Field' cannot be longer than 3 characters", 'number from 5']);
+    const people: FormRuleConfig = { type: 'array', defaultField: { type: 'object', fields: { age: { type: 'number', max: 3 } } } };
+    expect(await errors([{ age: 5 }], [people])).toEqual(["'Field' cannot be greater than 3"]);
+    // `fields` and `defaultField` together: the named part is checked by its own rule, the rest by the default one.
+    const both: FormRuleConfig = { type: 'array', fields: { 0: { type: 'string', min: 4 } }, defaultField: { type: 'string', min: 2 } };
+    expect(await errors(['a', 'b'], [both])).toEqual(["'Field' must be at least 4 characters", "'Field' must be at least 2 characters"]);
+  });
+
+  it('a rule of the whole value and a rule of its parts each say their own number', async () => {
+    const list: FormRuleConfig = { type: 'array', min: 3, defaultField: { type: 'string', min: 2 } };
+    expect(await errors(['a'], [list])).toEqual(["'Field' cannot be less than 3 in length", "'Field' must be at least 2 characters"]);
+  });
 });
 
 describe('VAL-3: the rule keys', () => {
@@ -262,6 +287,11 @@ describe('VAL-3 and VAL-4: warnings and the order of the rules', () => {
 
   it('without validateFirst every failing rule reports', async () => {
     expect((await run('a', [{ min: 3 }, { pattern: /^\d+$/ }])).errors).toHaveLength(2);
+  });
+
+  it.each([5, null, ['a'], 'user.email'])('an error of a validator may carry a `field` of its own: %j', async (field) => {
+    const validator = () => Promise.reject(Object.assign(new Error('at least ${min}'), { field }));
+    expect((await run('a', [{ validator, min: 1 }])).errors).toEqual(['at least 1']);
   });
 
   it('no rules, no messages', async () => {

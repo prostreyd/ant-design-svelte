@@ -1,10 +1,13 @@
 <script lang="ts">
   import { readConfig } from '../internal/config/context.svelte.js';
+  import { localeSection } from '../internal/config/locale.js';
   import { pick } from '../internal/config/merge.js';
   import type { CheckboxOption, CheckboxValue, CheckboxGroupProps } from './types.js';
   import Checkbox from './Checkbox.svelte';
   import { setCheckboxGroup } from './context.js';
   import { classList, styleText } from '../internal/semantic.js';
+
+  const uid = $props.id();
 
   let {
     value = $bindable([]),
@@ -17,6 +20,8 @@
     styles,
     class: customClass,
     style: customStyle,
+    'aria-required': required = undefined,
+    'aria-describedby': describedBy = undefined,
     ...rest
   }: CheckboxGroupProps = $props();
 
@@ -82,11 +87,16 @@
     }
   });
 
+  // A group cannot be required (ARIA), and required checkboxes would each have to be checked: the group says it in words.
+  const isRequired = $derived(required === true || required === 'true');
+  const requiredId = `${uid}-required`;
+  const description = $derived([isRequired ? requiredId : '', describedBy].filter(Boolean).join(' ') || undefined);
+
   const rootClass = $derived(classList('ads-checkbox-group', customClass, classNames?.root));
   const rootStyle = $derived(styleText(customStyle, styles?.root));
 </script>
 
-<div {...rest} role="group" class={rootClass} style={rootStyle}>
+<div {...rest} role="group" aria-describedby={description} class={rootClass} style={rootStyle}>
   {#if hasOptions}
     {#each normalized as option (option.value)}
       <Checkbox
@@ -103,6 +113,7 @@
   {:else}
     {@render children?.()}
   {/if}
+  {#if isRequired}<span id={requiredId} hidden>{localeSection(config.current.locale, 'checkbox')?.required ?? 'required'}</span>{/if}
 </div>
 
 <style>

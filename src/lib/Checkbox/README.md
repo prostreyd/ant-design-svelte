@@ -122,7 +122,7 @@ need to override a property the component already sets.
 | `classNames` | `Partial<Record<'root' \| 'item' \| 'itemIcon' \| 'itemLabel', string>>` | — | `root` is the group; `item`, `itemIcon` and `itemLabel` are appended to the `root`, `icon` and `label` parts of every checkbox inside. |
 | `styles` | `Partial<Record<'root' \| 'item' \| 'itemIcon' \| 'itemLabel', Record<string, string \| number>>>` | — | The same for inline styles; the own `styles` of a checkbox are written after the group's, so they win. |
 | `class`, `style` | `string` | — | Root element (`styles.root` is written after `style`). |
-| Native attributes | `HTMLAttributes<HTMLDivElement>` | — | Forwarded to the `<div>`. `role="group"` belongs to the component. |
+| Native attributes | `HTMLAttributes<HTMLDivElement>` | — | Forwarded to the `<div>`. `role="group"` belongs to the component; `aria-required` becomes the word "required" in the description of the group. |
 
 The group has no methods; focus a checkbox inside it.
 
@@ -155,7 +155,7 @@ It darkens the unchecked border (`#737373`) and the checked hover fill (`#0958d9
 
 - A native `<input type="checkbox">` in a `<label>`: Space toggles it, a click on the text works, the role and the checked state come from the browser, and an `indeterminate` checkbox is announced as mixed. Enter and the arrow keys do nothing.
 - **A checkbox needs an accessible name:** its text (`children`), `aria-label`, `aria-labelledby` or an external `<label for>` that points at its `id` (forwarded to the input).
-- A group has `role="group"`; name it with `aria-label` or `aria-labelledby`, or wrap it in a `<fieldset>` with a `<legend>`.
+- A group has `role="group"`; name it with `aria-label` or `aria-labelledby`, or wrap it in a `<fieldset>` with a `<legend>`. A required group (`aria-required`, which a required `FormItem` gives) says "required" in its description, since ARIA has no required group.
 - A visible `:focus-visible` outline from the design tokens around the box, at least 3:1 against the page.
 - The border, the check mark, the bar and the focus ring keep at least 3:1 contrast, and the label text 4.5:1, in every state: in the dark theme, and in the light theme when `tokens-accessible.css` is imported (see Colors).
 - In forced-colors modes such as Windows High Contrast the bar of an indeterminate box is drawn in the text color, so it still differs from an unchecked box, and a disabled checkbox uses the disabled color.

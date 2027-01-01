@@ -63,6 +63,7 @@ const en: Locale = {
   typography: { copy: 'Copy', copied: 'Copied', edit: 'Edit', expand: 'Expand', collapse: 'Collapse' },
   form: { optional: '(optional)', tooltip: 'More information', validateMessages: defaultValidateMessages },
   alert: { info: 'Info', success: 'Success', warning: 'Warning', error: 'Error', close: 'Close' },
+  checkbox: { required: 'required' },
   tag: { close: 'Close' },
   drawer: { close: 'Close', resize: 'Resize' },
   menu: { more: 'More' },

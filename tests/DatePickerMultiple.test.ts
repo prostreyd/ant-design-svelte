@@ -171,7 +171,17 @@ describe('DatePicker with several dates', () => {
     await view.rerender({ value: dates('2026-12-02'), inputReadOnly: true });
     await fireEvent.keyDown(field(), { key: 'Backspace' });
     expect(tags()).toEqual(['2026-12-02']);
-    expect(queryButton('Remove 2026-12-02')).toBeNull();
+  });
+
+  it('M2: with inputReadOnly the remove button of a tag and the clear button work', async () => {
+    const onchange = vi.fn();
+    render(DatePicker, { props: { ...named, value: dates('2026-12-02', '2026-12-04', '2026-12-08'), inputReadOnly: true, onchange } });
+    const user = userEvent.setup();
+    await user.click(button('Remove 2026-12-04'));
+    expect(tags()).toEqual(['2026-12-02', '2026-12-08']);
+    await user.click(button('Clear'));
+    expect(tags()).toEqual([]);
+    expect(onchange.mock.lastCall![0]).toEqual([]);
   });
 
   it('M1: a disabled field has no remove buttons', () => {

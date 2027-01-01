@@ -441,6 +441,29 @@ describe('CheckboxGroup', () => {
     heading.remove();
   });
 
+  it('a11y: a required group says so in its description, since ARIA has no required group', async () => {
+    const hint = document.createElement('p');
+    hint.id = 'hint';
+    hint.textContent = 'Pick at least one.';
+    document.body.append(hint);
+    const { container, rerender } = render(CheckboxGroup, {
+      props: { options: fruits, 'aria-label': 'Fruits', 'aria-required': 'true', 'aria-describedby': 'hint' }
+    });
+    expect(group()).not.toHaveAttribute('aria-required');
+    expect(group()).toHaveAccessibleDescription('required Pick at least one.');
+    for (const input of boxes()) expect(input).not.toHaveAttribute('aria-required');
+    const results = await axe.run(container, AXE_OPTIONS);
+    expect(results.violations).toEqual([]);
+
+    await rerender({ 'aria-required': 'false' });
+    expect(group()).toHaveAccessibleDescription('Pick at least one.');
+    await rerender({ 'aria-required': true, 'aria-describedby': undefined });
+    expect(group()).toHaveAccessibleDescription('required');
+    await rerender({ 'aria-required': undefined });
+    expect(group()).not.toHaveAttribute('aria-describedby');
+    hint.remove();
+  });
+
   it('a11y: the check all pattern has no axe violations', async () => {
     const { container } = render(CheckAllHarness);
     const results = await axe.run(container, AXE_OPTIONS);

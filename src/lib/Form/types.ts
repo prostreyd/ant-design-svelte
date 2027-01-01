@@ -165,7 +165,7 @@ export interface FormFieldError {
 export interface FormFinishFailedInfo<Values extends object = Record<string, unknown>> {
   values: Values;
   errorFields: FormFieldError[];
-  /** A newer validation started while this one ran. */
+  /** A newer validation started while this one ran, or the fields that failed were reset meanwhile. */
   outOfDate: boolean;
 }
 
@@ -275,7 +275,10 @@ export type FormProps<Values extends object = Record<string, unknown>> = NativeF
   onfinishfailed?: (info: FormFinishFailedInfo<Values>) => void;
   /** A value was changed by the user (with `model`, also by a direct change of the model). */
   onvalueschange?: (changed: FormDeepPartial<Values>, all: Values) => void;
-  /** Any state of any field changed. */
+  /**
+   * The user changed a field, or a validation began or ended. What code sets on the instance (`setFields`, `setFieldValue`,
+   * `setFieldsValue`, `resetFields`) is not reported: read it in `$derived` or `$effect`.
+   */
   onfieldschange?: (changed: FormFieldData[], all: FormFieldData[]) => void;
   class?: string;
   style?: string;
@@ -283,7 +286,7 @@ export type FormProps<Values extends object = Record<string, unknown>> = NativeF
 };
 
 export type FormItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'label'> & {
-  /** Connects the item to a field. Left out: a row that only lays out its content. */
+  /** Connects the item to a field: a key, or a path of at least one step. Left out: a row that only lays out its content. */
   name?: FormNamePath;
   /** The label: text or a snippet. `null` keeps the label column and the colon with no text. */
   label?: string | Snippet | null;

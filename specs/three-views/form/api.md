@@ -64,7 +64,11 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `hidden` | item | `initial-hidden` |  |
 | `preserve` | item | not visual | keeps or drops a value, nothing is drawn; the unit tests read it |
 | `messageVariables` | item | `messages` |  |
-| `colon / labelAlign / labelWrap / labelCol / wrapperCol` | item | `label-col` |  |
+| `colon` | item | `label-col` | the example sets it on the form; on an item it is seen in t-item-looks |
+| `labelAlign` | item | `label-col` | the example sets it on the form; on an item it is seen in t-item-looks |
+| `labelWrap` | item | `label-col` | the example sets it on the form; on an item it is seen in t-item-looks |
+| `labelCol` | item | `label-col` | the example sets it on the form; on an item it is seen in t-item-looks |
+| `wrapperCol` | item | `basic`, `binding` |  |
 | `layout` | item | `layout` |  |
 | `htmlFor` | item | `help-extra` | kind: other; an id, no text that is shown |
 | `children` | item | not visual | the content of the consumer, seen in every example |

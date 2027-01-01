@@ -82,3 +82,21 @@ export function itemColumns(
     ? { label: stacked(labelCol, 'label'), control: stacked(wrapperCol, 'control') }
     : { label: plain(labelCol, 'label'), control: plain(wrapperCol, 'control') };
 }
+
+/** How many of the 24 parts of the row a column asks for below 576 px. A `flex` is not counted, except the whole row. */
+function narrowShare(col: FormColProps | undefined): number {
+  const { span = 0, offset = 0, flex } = { ...baseOf(col), ...sizeOf(col?.xs) };
+  if (flex !== undefined) return String(flex).endsWith('100%') ? 24 : 0;
+  return Number(span) + Number(offset);
+}
+
+/**
+ * Whether the label of a horizontal item stays beside its control below 576 px: an `xs` value took the stacking over, and
+ * the two columns fit one row.
+ */
+export function staysBeside(labelCol: FormColProps | undefined, wrapperCol: FormColProps | undefined): boolean {
+  if (labelCol?.xs === undefined && wrapperCol?.xs === undefined) return false;
+  const label = narrowShare(labelCol);
+  const control = narrowShare(wrapperCol);
+  return label < 24 && control < 24 && label + control <= 24;
+}

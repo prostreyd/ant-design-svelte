@@ -73,9 +73,11 @@ describe('STORE-2: name paths', () => {
     const target: Record<string, unknown> = { a: { b: 1, c: 2 }, list: ['x', 'y'] };
     deleteIn(target, ['a', 'b']);
     deleteIn(target, ['list', 0]);
+    deleteIn(target, ['list', 2]);
     deleteIn(target, ['nothing', 'here']);
     deleteIn(target, []);
     expect(target.a).toEqual({ c: 2 });
+    // An element past the end is not there to be emptied: writing it would make the list longer.
     expect(target.list).toEqual([undefined, 'y']);
   });
 
@@ -123,6 +125,74 @@ describe('STORE-2: name paths', () => {
       ['f'],
       ['g']
     ]);
+  });
+
+  it('a `__proto__` step or key changes no other object', () => {
+    const hostile = JSON.parse('{"__proto__":{"hacked":"yes"},"a":{"__proto__":{"hacked":"yes"}},"b":1}');
+    const written: Record<string, unknown> = { a: {} };
+    setIn(written, ['__proto__', 'hacked'], 'yes');
+    setIn(written, ['a', '__proto__', 'hacked'], 'yes');
+    setIn(written, ['__proto__'], { hacked: 'yes' });
+    const merged: Record<string, unknown> = { a: {} };
+    mergeDeep(merged, hostile);
+    const filled: Record<string, unknown> = { a: {} };
+    fillMissing(filled, hostile);
+    const copy = clone(hostile);
+    deleteIn(written, ['__proto__', 'toString']);
+
+    expect(({} as Record<string, unknown>).hacked).toBeUndefined();
+    expect(typeof {}.toString).toBe('function');
+    for (const result of [written, merged, filled, copy]) {
+      expect((result as Record<string, unknown>).hacked).toBeUndefined();
+      expect((result.a as Record<string, unknown>).hacked).toBeUndefined();
+    }
+    expect([written, merged, filled, copy]).toEqual([{ a: {} }, { a: {}, b: 1 }, { a: {}, b: 1 }, { a: {}, b: 1 }]);
+    expect(getIn(written, ['__proto__'])).toBeUndefined();
+  });
+
+  it('a name that every object inherits is data only where it was written', () => {
+    const names = ['constructor', 'toString', 'valueOf', 'hasOwnProperty'];
+    for (const name of names) {
+      const data: Record<string, unknown> = {};
+      expect(getIn(data, [name])).toBeUndefined();
+      expect(getIn(data, [name, 'x'])).toBeUndefined();
+      setIn(data, [name], 'mine');
+      expect(getIn(data, [name])).toBe('mine');
+      expect(clone(data)).toEqual({ [name]: 'mine' });
+      deleteIn(data, [name]);
+      expect(getIn(data, [name])).toBeUndefined();
+      setIn(data, [name, 'x'], 1);
+      expect(Object.entries(data)).toEqual([[name, { x: 1 }]]);
+    }
+    const merged: Record<string, unknown> = {};
+    mergeDeep(merged, { toString: { a: 1 } });
+    const filled: Record<string, unknown> = {};
+    fillMissing(filled, { toString: 'filled' });
+    expect([Object.entries(merged), Object.entries(filled)]).toEqual([[['toString', { a: 1 }]], [['toString', 'filled']]]);
+    expect(lookupRules({}, ['constructor'])).toEqual([]);
+  });
+
+  it('reads what a class gives through an accessor: a model may be an object of a class', () => {
+    class Person {
+      #name = 'Ann';
+      get name() {
+        return this.#name;
+      }
+      set name(next: string) {
+        this.#name = next;
+      }
+    }
+    const person = new Person() as unknown as Record<string, unknown>;
+    setIn(person, ['name'], 'Bob');
+    expect([getIn(person, ['name']), getIn(person, ['constructor'])]).toEqual(['Bob', undefined]);
+  });
+
+  it('clone copies a value that refers to itself', () => {
+    const node: Record<string, unknown> = { title: 'root', children: [] };
+    (node.children as unknown[]).push({ title: 'leaf', parent: node });
+    const copy = clone(node);
+    expect(copy).not.toBe(node);
+    expect((copy.children as { parent: unknown }[])[0].parent).toBe(copy);
   });
 });
 
@@ -177,6 +247,18 @@ describe('MODEL-2: isEqual tells a change of a snapshot', () => {
     expect(isEqual({ a: 1 }, { a: 2 })).toBe(false);
     expect(isEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
     expect(isEqual({ a: undefined }, { b: undefined })).toBe(false);
+    expect(isEqual({ a: undefined }, { toString: undefined })).toBe(false);
+    expect(isEqual({ toString: 'a' }, { toString: 'b' })).toBe(false);
+  });
+
+  it('compares values that refer to themselves', () => {
+    const loop = (title: string) => {
+      const node: Record<string, unknown> = { children: [] };
+      (node.children as unknown[]).push({ parent: node, title });
+      return node;
+    };
+    expect(isEqual(loop('a'), loop('a'))).toBe(true);
+    expect(isEqual(loop('a'), loop('b'))).toBe(false);
   });
 
   it('values that are not plain are equal only when they are the same value', () => {

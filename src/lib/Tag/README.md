@@ -86,6 +86,8 @@ Native attributes go to the root (`<span>`, or `<a>` with `href`).
 - When a tag removes itself, focus is not moved: if your list can lose the focused tag, move the focus yourself.
 - A link tag with a close button keeps a `<span>` around a link and the button: a button may not stand inside a link.
 - `CheckableTag` is a toggle button (`aria-pressed`). Give a `CheckableTagGroup` a name with `aria-label`.
+  A required group (`aria-required`, which a required `FormItem` gives) says "required" in its description, since ARIA has no
+  required group.
 - With `tokens-accessible.css` every text reaches 4.5:1; the dark theme reaches it without the file. The text on the
   light fill of a CSS color you give is in that color: its contrast is yours to check.
 - Not yet checked with a real screen reader.

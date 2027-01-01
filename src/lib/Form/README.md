@@ -91,7 +91,7 @@ development the item warns when a field has none.
 | `validateTrigger` | `'change' \| 'blur'` or a list | `'change'` |
 | `validateMessages` | templates (`${name}`, `${min}`, ...) | English |
 | `preserve` | `boolean` | `true` |
-| `disabled`, `size`, `variant` | handed to the controls through `field` | |
+| `disabled`, `size`, `variant` | reach the fields of this library by themselves; for any other control they are in `field` | |
 | `tooltip` | default props of the label tooltips | |
 | `scrollToFirstError` | `boolean \| ScrollIntoViewOptions & { focus?: boolean }` | `{ focus: true }` |
 | `feedbackIcons` | one snippet per status | |
@@ -114,7 +114,8 @@ turns that off. `novalidate` is set, because the rules validate.
 `createForm<Values>()` returns the instance: `getFieldValue`, `getFieldsValue`, `setFieldValue`, `setFieldsValue`, `getFieldError`,
 `getFieldWarning`, `getFieldsError`, `isFieldTouched`, `isFieldsTouched`, `isFieldValidating`, `setFields`, `validateFields`,
 `resetFields`, `submit`, `scrollToField`. Reading in markup, `$derived` or `$effect` is tracked. Values set from code clear the
-messages and raise no change callback. A component inside a `Form` reaches the instance with `getFormInstance()`.
+messages and raise no change callback, neither `onvalueschange` nor `onfieldschange`. `validateFields()` and a submit give values
+that passed the rules: a value that changes while they run is checked again, with the fields that list it in `dependencies`. A component inside a `Form` reaches the instance with `getFormInstance()`.
 
 With `createForm<Values>()`, `getFieldsValue()` (no argument, a list of names or `{ filter }`) is typed as a deep partial of `Values`: it
 reads the fields that have an item, so check a field before you use it. `getFieldsValue(true)` is the whole `Values`.
@@ -122,8 +123,8 @@ reads the fields that have an item, so check a field before you use it. `getFiel
 
 ## Not in this version
 
-`Form.List`, `Form.ErrorList`, `Form.Provider` and `noStyle` (names reserved), and the automatic passing of the status, `disabled`,
-`size` and `variant` to controls through a context (they are passed through `field` for now).
+`Form.List`, `Form.ErrorList`, `Form.Provider` and `noStyle` (names reserved), and the automatic passing of the status to
+controls (it is passed through `field`: `status={field.status}`).
 
 ## Accessibility
 

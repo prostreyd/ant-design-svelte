@@ -11,6 +11,15 @@ import type { DateRange } from './types.js';
 /** The start (0) or the end (1) of a range. */
 export type End = 0 | 1;
 
+/**
+ * The id that the owner gave to the input of an end. The `attrs` of a `FormItem` hold one id as a text: it goes to the start, so
+ * the label of the item leads there.
+ */
+export function givenId(id: unknown, end: 'start' | 'end'): string | undefined {
+  if (typeof id === 'string') return end === 'start' ? id : undefined;
+  return (id as Partial<Record<'start' | 'end', string>> | null | undefined)?.[end];
+}
+
 export const EMPTY_RANGE: DateRange = [null, null];
 
 export interface RangePickerOptions {
@@ -83,7 +92,8 @@ export function createRangePicker(options: RangePickerOptions) {
     return touched[other] || options.off()[other] ? shown[other] : null;
   }
 
-  function reset(): void {
+  /** Drops what was not taken. */
+  function drop(): void {
     picking = null;
     touched = [false, false];
     drafts = [null, null];
@@ -91,7 +101,7 @@ export function createRangePicker(options: RangePickerOptions) {
   }
 
   function close(): void {
-    reset();
+    drop();
     options.setOpen(false);
   }
 
@@ -286,7 +296,7 @@ export function createRangePicker(options: RangePickerOptions) {
     const off = options.off();
     const values = options.values();
     const kept: DateRange = [off[0] ? values[0] : null, off[1] ? values[1] : null];
-    reset();
+    drop();
     commit(kept[0] || kept[1] ? kept : null);
     options.cleared();
     focusInput(off[0] ? 1 : 0);
@@ -427,6 +437,7 @@ export function createRangePicker(options: RangePickerOptions) {
     clear,
     type,
     blurred,
+    drop,
     close,
     leave,
     keydown,

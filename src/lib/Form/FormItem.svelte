@@ -11,8 +11,8 @@
   import { classList, styleText } from '../internal/semantic.js';
   import FeedbackIcon from './FeedbackIcon.svelte';
   import { getFormContext, type FormContext } from './context.js';
-  import { itemColumns } from './layout.js';
-  import { lookupRules, pathId, pathKey, pathText, toPath } from './path.js';
+  import { itemColumns, staysBeside } from './layout.js';
+  import { clone, lookupRules, pathId, pathKey, pathText, toPath } from './path.js';
   import { createForm, type FieldEntry } from './store.svelte.js';
   import type {
     FormField,
@@ -99,7 +99,15 @@
   } satisfies FormContext;
   const ctx: FormContext = getFormContext() ?? standalone;
 
-  const path = $derived(name === undefined ? undefined : toPath(name));
+  // A name given as a new list with the same steps is the same name: the field must not leave and come back.
+  const nameKey = $derived(name === undefined ? undefined : pathKey(toPath(name)));
+  const path = $derived.by(() => {
+    if (nameKey === undefined) return undefined;
+    const steps = untrack(() => toPath(name!));
+    // An empty path is not a field but all the values: the control would show them and store nothing.
+    if (steps.length === 0 && !isProduction()) throw new RangeError('FormItem name must have at least one step. Leave it out for an item without a field.');
+    return steps;
+  });
   const itemLayout = $derived(
     layout === undefined ? ctx.layout : resolveOption('FormItem', 'layout', layout, ITEM_LAYOUTS, 'horizontal')
   );
@@ -242,11 +250,13 @@
   };
 
   // The value the item starts with, before the first render, so a server render shows it.
-  untrack(() => {
-    if (path && initialValue !== undefined) ctx.form.setItemInitial(path, initialValue);
+  let rendered = untrack(() => {
+    if (!path) return undefined;
+    if (initialValue !== undefined) ctx.form.setItemInitial(path, initialValue);
+    return { value: clone(ctx.form.valueAt(path)) };
   });
 
-  const warned: Record<string, true> = {};
+  const warned: Record<string, true> = Object.create(null);
   $effect(() => {
     const store = ctx.form;
     const mine = entry;
@@ -262,7 +272,9 @@
         );
       }
     });
-    return store.register(mine);
+    const first = rendered;
+    rendered = undefined;
+    return store.register(mine, first);
   });
 
   // With a `model` on the form, a value that was changed from outside (a control that binds the model, code that assigns to
@@ -311,13 +323,16 @@
     return isGiven(merged.title) ? merged : undefined;
   });
 
-  const columns = $derived(itemColumns(ctx.layout === 'inline' ? 'inline' : itemLayout, labelCol ?? ctx.labelCol, wrapperCol ?? ctx.wrapperCol));
+  const ownLabelCol = $derived(labelCol ?? ctx.labelCol);
+  const ownWrapperCol = $derived(wrapperCol ?? ctx.wrapperCol);
+  const columns = $derived(itemColumns(ctx.layout === 'inline' ? 'inline' : itemLayout, ownLabelCol, ownWrapperCol));
   const rowLayout = $derived(ctx.layout === 'inline' ? 'inline' : itemLayout);
 
   const rootClasses = $derived(
     classList(
       'ads-form-item',
       `ads-form-item-${rowLayout}`,
+      rowLayout === 'horizontal' && staysBeside(ownLabelCol, ownWrapperCol) && 'ads-form-item-beside',
       config.current.componentSize === 'large' && 'ads-form-item-large',
       hidden && 'ads-form-item-hidden',
       status && `ads-form-item-has-${status}`,
@@ -673,9 +688,12 @@
     overflow: visible;
   }
 
-  /* Below 576 px the horizontal layout stacks the label above the control (see layout.ts for the columns). */
+  /*
+   * Below 576 px the horizontal layout stacks the label above the control (see layout.ts for the columns), unless `xs`
+   * columns keep the two on one line.
+   */
   @media (max-width: 575px) {
-    .ads-form-item-horizontal .ads-form-item-label-box {
+    .ads-form-item-horizontal:not(.ads-form-item-beside) .ads-form-item-label-box {
       justify-content: flex-start;
       min-height: 0;
       padding-block-end: 8px;
@@ -756,6 +774,22 @@
   }
 
   /*
+   * A wrapper alone in the box (a plain `div`, a Row, a nested item) takes its whole width, as a block does; a width it
+   * has of its own stays. Text beside it, which `:only-child` does not see, stays on its line. An engine that does not
+   * know `:has()` leaves it as wide as its content.
+   */
+  .ads-form-item-content:has(
+      > :global(div:only-child:not([class^='ads-'], [class*=' ads-'], [style^='width'], [style*=' width'], [style*=';width']))
+    ),
+  .ads-form-item-content:has(> :global(.ads-row:only-child)),
+  .ads-form-item-content:has(> :global(.ads-form-item:only-child)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: fit-content(50%);
+  }
+
+  /*
    * The messages and the extra hint live in the space of the item's bottom margin: while they are shown, a negative
    * margin takes the margin away, so one line of message changes neither the height of the item nor the position of the
    * items below it (a longer message pushes them down by the extra lines only).
@@ -767,6 +801,26 @@
   .ads-form-item-help {
     font-size: var(--ads-font-size);
     overflow-wrap: anywhere;
+  }
+
+  /*
+   * A message does not widen an inline item, or the items after it would move aside: it breaks to the width of the control.
+   * A control narrower than 120 px (a Switch) gives way to the message up to that width, and to a hint up to 240 px: a hint
+   * stands there from the start, but a long one would take the room of the label. In a grid the limits count for the
+   * width the item asks for, and a control that got less holds its texts.
+   */
+  .ads-form-item-inline .ads-form-item-additional-on {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ads-form-item-inline .ads-form-item-additional-on > * {
+    min-width: 100%;
+    max-width: 120px;
+  }
+
+  .ads-form-item-inline .ads-form-item-additional-on > .ads-form-item-extra {
+    max-width: 240px;
   }
 
   .ads-form-item-additional-on > .ads-form-item-help:not(:empty) {

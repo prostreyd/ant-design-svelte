@@ -14,9 +14,11 @@
     description?: string;
     /** One of two fields: the one around them gives what was typed before hydration to both (RangeInputs). */
     paired?: boolean;
+    /** The form around was reset: the picker drops what is typed or chosen and not taken yet. */
+    onformreset: () => void;
   };
 
-  let { element = $bindable(), class: customClass, description = '', paired = false, value, 'aria-describedby': describedby, ...rest }: Props = $props();
+  let { element = $bindable(), class: customClass, description = '', paired = false, onformreset, value, 'aria-describedby': describedby, ...rest }: Props = $props();
 
   const uid = $props.id();
 
@@ -29,11 +31,29 @@
   export const edited = () => early.text !== undefined;
   export const takeEarly = early.take;
 
+  const text = $derived(early.text ?? value);
+
+  // A native form reset empties the input behind the state's back. The state is the truth (the parent resets it in `onreset`),
+  // so the view is restored to it once the reset has run, as in Input. A text that is being typed is no value: it goes.
+  $effect(() => {
+    const form = element?.form;
+    if (!form) return;
+    const restore = (event: Event) => {
+      setTimeout(() => {
+        if (!element) return;
+        if (!event.defaultPrevented) onformreset();
+        element.value = text;
+      });
+    };
+    form.addEventListener('reset', restore);
+    return () => form.removeEventListener('reset', restore);
+  });
+
   const descriptionId = `${uid}-value`;
   const describedBy = $derived([describedby, description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined);
 </script>
 
-<input {...rest} {...{ [EARLY_ATTRIBUTE]: earlyMark(uid) }} value={early.text ?? value} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
+<input {...rest} {...{ [EARLY_ATTRIBUTE]: earlyMark(uid) }} value={text} aria-describedby={describedBy} class={classList('ads-picker-input', customClass as string | undefined)} bind:this={element} />{#if description}<span hidden id={descriptionId}>{description}</span>{/if}
 
 <style>
   .ads-picker-input {

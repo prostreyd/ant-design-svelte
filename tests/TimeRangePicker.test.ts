@@ -456,13 +456,17 @@ describe('TimeRangePicker: choosing', () => {
     expect(times(onchange.mock.lastCall?.[0])).toEqual(['09:00:00', 'null']);
   });
 
-  it('allowClear={false} and inputReadOnly', async () => {
+  it('F5: allowClear={false} has no clear button, inputReadOnly keeps it', async () => {
     const view = render(TimeRangePicker, { props: { value: two, allowClear: false } });
     expect(queryButton('Clear')).toBeNull();
     view.unmount();
-    render(TimeRangePicker, { props: { value: two, inputReadOnly: true } });
+    const onchange = vi.fn();
+    render(TimeRangePicker, { props: { value: two, inputReadOnly: true, onchange } });
     expect(start()).toHaveAttribute('readonly');
-    expect(button('Clear')).toHaveClass('ads-picker-clear-hidden');
+    expect(button('Clear')).not.toHaveClass('ads-picker-clear-hidden');
+    await userEvent.setup().click(button('Clear'));
+    expect(onchange.mock.lastCall![0]).toBeNull();
+    expect([start().value, end().value]).toEqual(['', '']);
   });
 
   it('disabledTime is told the end', async () => {
