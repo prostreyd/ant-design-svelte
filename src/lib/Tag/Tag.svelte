@@ -201,7 +201,7 @@
     white-space: nowrap;
     vertical-align: middle;
     text-decoration: none;
-    transition: background-color var(--ads-motion-duration), color var(--ads-motion-duration);
+    transition: background-color var(--ads-motion-duration), border-color var(--ads-motion-duration), color var(--ads-motion-duration);
   }
 
   .ads-tag-outlined {

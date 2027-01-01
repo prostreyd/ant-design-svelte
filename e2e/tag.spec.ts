@@ -154,7 +154,7 @@ test.describe('Tag: the look (measured on the Ant Design demo, 2026-12-11)', () 
     await expect(page.getByTestId('custom-solid')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(page.getByTestId('custom-dark-solid')).toHaveCSS('color', 'rgb(255, 255, 255)');
     for (const id of ['custom', 'custom-solid', 'custom-dark-solid']) await expect(page.getByTestId(id)).toHaveCSS('transition-property', 'none');
-    await expect(page.getByTestId('plain')).toHaveCSS('transition-property', 'background-color, color');
+    await expect(page.getByTestId('plain')).toHaveCSS('transition-property', 'background-color, border-color, color');
   });
 
   test('T2: a var() color follows a theme set on the block around the tag, back and forth', async ({ page }) => {
@@ -168,9 +168,29 @@ test.describe('Tag: the look (measured on the Ant Design demo, 2026-12-11)', () 
     }
   });
 
+  test('C1: the border of a full fill changes together with the fill, never ahead of it', async ({ page }) => {
+    const moments = await page.getByTestId('brand').evaluate(async (tag) => {
+      const seen: string[][] = [];
+      const read = () => seen.push([getComputedStyle(tag).borderTopColor, getComputedStyle(tag).backgroundColor]);
+      read();
+      (document.querySelector('[data-testid="brand-theme"]') as HTMLElement).click();
+      await Promise.resolve();
+      read();
+      for (let i = 0; i < 5; i++) {
+        await new Promise(requestAnimationFrame);
+        read();
+      }
+      return seen;
+    });
+    for (const [border, fill] of moments) expect(border).toBe(fill);
+    await expect(page.getByTestId('brand')).toHaveCSS('border-top-color', 'rgb(255, 229, 143)');
+    await expect(page.getByTestId('brand')).toHaveCSS('background-color', 'rgb(255, 229, 143)');
+  });
+
   test('C1: the fill and the text of a tag change smoothly, and at once with less motion', async ({ page }) => {
-    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-duration', /^0\.2s(, 0\.2s)?$/);
-    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-property', 'background-color, color');
+    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-duration', /^0\.2s(, 0\.2s)*$/);
+    await expect(page.getByTestId('plain')).toHaveCSS('transition-property', 'background-color, border-color, color');
+    await expect(page.getByTestId('happy')).toHaveCSS('transition-property', 'background-color, color');
     await expect(page.getByTestId('closable').locator('.ads-tag-close')).toHaveCSS('transition-duration', '0.2s');
     // The cross that takes the color of the text has no transition of its own: WebKit ran it after that of the text.
     await expect(page.getByTestId('custom-dark-solid').locator('.ads-tag-close')).toHaveCSS('transition-property', 'none');

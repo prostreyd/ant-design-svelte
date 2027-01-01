@@ -296,3 +296,6 @@ Which way of test design (rule 9.1) should have found each:
 - The colors of a tag changed at once, because the styles named a motion token that does not exist: none of the five; now
   a browser test reads the duration. The cross of a colored tag has no transition of its own: in WebKit it ran after that
   of the text.
+- With that transition the border of a full fill changed at once and the fill after it, so a change of the theme drew a
+  frame of the new color around the old fill: state transitions (what is seen during the change). The border now changes
+  with the fill.
