@@ -1,12 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { activatePreview } from './preview';
 
 // Hold just one compiled example. The others must be free to finish.
-function scriptFor(example: string) {
+function moduleScript(source: string) {
   const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8'));
-  const entry = manifest[`src/docs/examples/${example}.svelte`];
+  const entry = manifest[source];
   return `**/${entry.file}`;
+}
+
+function scriptFor(example: string) {
+  return moduleScript(`src/docs/examples/${example}.svelte`);
 }
 
 test.describe('navigation resources', () => {
@@ -45,6 +49,52 @@ test.describe('navigation resources', () => {
       const box = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(box.left + 10, box.top + 3));
     })).toBe(true);
+  });
+
+  test('the icon gallery disables its controls and recovers after a failed import', async ({ page, baseURL }) => {
+    const script = moduleScript('src/docs/components/IconGrid.svelte');
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route(script, route => route.abort());
+    await page.goto(new URL('components/icon/', baseURL).href);
+    const input = page.locator('.gallery input[type=text]');
+    const cells = page.locator('.gallery .grid li');
+    await expect(cells).toHaveCount(96);
+    const alert = page.getByRole('alert').filter({ hasText: 'Could not load the icon gallery' });
+    await expect(alert).toBeVisible();
+    await expect(input).toBeDisabled();
+    await expect(page.locator('.demo-pre').first()).toHaveAttribute('data-interactive', '');
+    await page.unroute(script);
+    await alert.getByRole('button').click();
+    await expect(cells).toHaveCount(848);
+    await expect(alert).toHaveCount(0);
+    await input.fill('StepBackwardOutlined');
+    await expect(cells).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a stalled icon gallery can still become interactive when the module arrives late', async ({ page, baseURL }) => {
+    await page.clock.install();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route(moduleScript('src/docs/components/IconGrid.svelte'), async route => {
+      await gate;
+      await route.continue();
+    });
+    const input = page.locator('.gallery input[type=text]');
+    const alert = page.getByRole('alert').filter({ hasText: 'Не удалось загрузить галерею иконок' });
+    try {
+      await page.goto(new URL('ru/components/icon/', baseURL).href, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.demo-pre').first()).toHaveAttribute('data-interactive', '');
+      await expect(input).toBeDisabled();
+      await page.clock.fastForward(31000);
+      await expect(alert).toBeVisible();
+    } finally {
+      release();
+    }
+    await expect(input).toBeEnabled();
+    await expect(alert).toHaveCount(0);
+    await expect(page.locator('.gallery .grid li')).toHaveCount(848);
   });
 
   test('a broken preview cannot stop later previews from connecting', async ({ page, baseURL }) => {
@@ -175,29 +225,71 @@ test.describe('navigation before hydration', () => {
     }
   });
 
+  async function openEnglishTab(page: Page, way: string) {
+    await page.locator('.langwrap button').click();
+    const english = page.locator('#lang-menu a[lang=en]');
+    // A context menu follows the href without firing the click handler.
+    if (way === 'context menu') {
+      const url = await english.evaluate(link => (link as HTMLAnchorElement).href);
+      const tab = await page.context().newPage();
+      await tab.goto(url, { waitUntil: 'networkidle' });
+      return tab;
+    }
+    const opened = page.context().waitForEvent('page');
+    await english.click(way.startsWith('middle') ? { button: 'middle' } : { modifiers: ['ControlOrMeta'] });
+    return opened;
+  }
+
   for (const way of ['context menu', 'middle click @chromium', 'Ctrl+click @chromium']) {
-    test(`English opens in another tab via ${way}`, async ({ page, context, baseURL }) => {
+    test(`English opens in another tab via ${way}`, async ({ page, baseURL }) => {
       await page.goto(new URL('components/button/?from=link#examples', baseURL).href);
       await expect(page.locator('#svelte-announcer')).toBeAttached();
       await page.locator('.langwrap button').click();
       await page.locator('#lang-menu a[lang=ru]').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-      await page.locator('.langwrap button').click();
-      const english = page.locator('#lang-menu a[lang=en]');
-      // Opening the link via the browser's context menu follows its href without firing click.
-      const opened = context.waitForEvent('page');
-      if (way === 'context menu') {
-        const url = await english.evaluate(link => (link as HTMLAnchorElement).href);
-        const tab = await context.newPage();
-        await tab.goto(url, { waitUntil: 'networkidle' });
-      } else {
-        await english.click(way.startsWith('middle') ? { button: 'middle' } : { modifiers: ['ControlOrMeta'] });
-      }
-      const next = await opened;
+      const next = await openEnglishTab(page, way);
+      await expect(next).toHaveURL(new URL('components/button/?from=link#examples', baseURL).href);
+      await expect(next.locator('#examples')).toHaveText('Examples');
+      await next.reload({ waitUntil: 'networkidle' });
       await expect(next).toHaveURL(new URL('components/button/?from=link#examples', baseURL).href);
       await expect(next.locator('#examples')).toHaveText('Examples');
       await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
       expect(await next.evaluate(() => localStorage.getItem('ads-docs-lang'))).toBe('ru');
+    });
+  }
+
+  for (const destination of ['heading', 'component']) {
+    test(`English survives reload after following a ${destination} link in its own tab`, async ({ page, context, baseURL, browserName }) => {
+      await page.goto('ru/components/button/');
+      await expect(page.locator('#svelte-announcer')).toBeAttached();
+      await page.evaluate(() => localStorage.setItem('ads-docs-lang', 'ru'));
+      const tab = await openEnglishTab(page, browserName === 'chromium' ? 'Ctrl+click' : 'context menu');
+      await tab.setViewportSize({ width: 1440, height: 900 });
+      await expect(tab.locator('#svelte-announcer')).toBeAttached();
+      if (destination === 'heading') {
+        await tab.locator('.toc a[href="#examples"]').click();
+        await expect(tab).toHaveURL(/button\/#examples$/);
+      } else {
+        await tab.locator('nav.side a[data-ads-key="/components/input/"]').click();
+        await expect(tab).toHaveURL(/components\/input\/$/);
+      }
+      const path = destination === 'heading' ? 'components/button/#examples' : 'components/input/';
+      const clean = new URL(path, baseURL).href;
+      await tab.reload({ waitUntil: 'networkidle' });
+      expect(tab.url()).toBe(clean);
+      await expect(tab.locator('#examples')).toHaveText('Examples');
+      const copied = await context.newPage();
+      await copied.goto(clean);
+      const russian = new URL('ru/' + path, baseURL).href;
+      await expect(copied).toHaveURL(russian);
+      await expect(copied.locator('#examples')).toHaveText('Примеры');
+
+      // A regular selection ends the temporary English preference in this tab.
+      await tab.locator('.langwrap button').click();
+      await tab.locator('#lang-menu a[lang=ru]').click();
+      await expect(tab).toHaveURL(russian);
+      await tab.goto(clean);
+      await expect(tab).toHaveURL(russian);
     });
   }
 

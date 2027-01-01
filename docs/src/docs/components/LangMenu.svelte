@@ -20,7 +20,7 @@
     if (!open) return;
     suffix = location.search + location.hash;
     // A middle click or the browser's "Open in new tab" can follow the href
-    // without running choose(). Make English explicit for that document load.
+    // without running choose(). Make English explicit for that tab.
     englishSuffix = '?ads-lang=en' + (location.search ? '&' + location.search.slice(1) : '') + location.hash;
   }
 
@@ -29,6 +29,7 @@
     // Restore the clean href before the router handles an ordinary click.
     flushSync(() => { open = false; });
     try {
+      sessionStorage.removeItem('ads-docs-lang');
       localStorage.setItem('ads-docs-lang', lang);
     } catch {
       // The link still works when storage is blocked.

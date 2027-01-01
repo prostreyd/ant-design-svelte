@@ -1536,54 +1536,6 @@ test.describe('a page whose scripts are still on the way', () => {
     await expect(search).toHaveValue('picker');
   });
 
-  async function checkLocked(control: Locator) {
-    await expect(control).toBeDisabled();
-    await control.evaluate(el => (el as HTMLElement).focus());
-    await expect(control).not.toBeFocused();
-  }
-
-  test('Input, InputPassword, InputSearch, InputTextArea and InputOTP keep what was typed', async ({ page }) => {
-    const go = await openHeld(page, 'components/input/');
-    const fields = ['input[type="text"].ads-input-input:not(.ads-input-otp *)', 'input[type="password"]', '.ads-input-search input', 'textarea'].map((selector) =>
-      page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first()
-    );
-    await checkLocked(fields[0]!);
-    await go();
-    for (const [index, field] of fields.entries()) {
-      await awake(field);
-      await field.click();
-      await page.keyboard.type(`my ${index}`);
-    }
-    const typed = await Promise.all(fields.map((field) => field.inputValue()));
-    const cells = page.locator('.demo-pre .ads-input-otp').first().locator('input');
-    await awake(cells.first());
-    await cells.first().click();
-    await page.keyboard.type('7');
-    await expect(cells.first()).toHaveValue('7');
-    await expect(cells.nth(1)).toBeFocused();
-    for (const [index, field] of fields.entries()) {
-      await awake(field);
-      await expect(field).toHaveValue(typed[index]!);
-    }
-    expect(typed.every((text, index) => text.includes(`my ${index}`))).toBe(true);
-  });
-
-  for (const name of ['Input', 'InputTextArea']) {
-    test(`${name}: the selection stays in a text nobody changed`, async ({ page }) => {
-      const go = await openHeld(page, 'components/input/');
-      const field = page.locator(name === 'Input' ? '#example-clear input' : '#example-autosize textarea').first();
-      await checkLocked(field);
-      await go();
-      await awake(field);
-      await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => {
-        element.focus({ preventScroll: true });
-        element.setSelectionRange(2, 5);
-      });
-      await expect(field).toBeFocused();
-      expect(await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd])).toEqual([2, 5]);
-    });
-  }
-
   test('a virtual Table scrolled before that shows the rows of its place', async ({ page }) => {
     const go = await openHeld(page, 'components/table/');
     const area = page.locator('#example-virtual .ads-table-content').last();
@@ -1605,104 +1557,176 @@ test.describe('a page whose scripts are still on the way', () => {
     expect(await area.evaluate((element) => element.scrollTop)).toBeGreaterThan(100_000);
   });
 
-  test('a Checkbox, alone and in a group, keeps the mark, and its box shows it', async ({ page }) => {
-    const go = await openHeld(page, 'components/checkbox/');
-    const labels = [
-      page.locator('.demo-pre .ads-checkbox:not(.ads-checkbox-disabled)').first(),
-      page.locator('.demo-pre .ads-checkbox-group .ads-checkbox:not(.ads-checkbox-disabled)').first()
-    ];
-    await checkLocked(labels[0]!.locator('input'));
-    await go();
-    const were = [];
-    for (const label of labels) {
-      await awake(label);
-      were.push(await label.locator('input').isChecked());
-      await label.click();
-    }
-    for (const [index, label] of labels.entries()) {
-      await awake(label);
-      await expect(label.locator('input')).toBeChecked({ checked: !were[index] });
-      await expect(label).toHaveClass(were[index] ? /^(?!.*ads-checkbox-checked)/ : /ads-checkbox-checked/);
-    }
-  });
-
-  test('a Radio, alone, in a group and as a button, keeps the choice', async ({ page }) => {
-    const go = await openHeld(page, 'components/radio/');
-    const kinds = ['.ads-radio-group label.ads-radio', 'label.ads-radio-button'];
-    await checkLocked(page.locator('.demo-pre .ads-radio-group input').first());
-    await go();
-    for (const [index, kind] of kinds.entries()) {
-      const labels = page.locator(`.demo-pre ${kind}`);
-      const at = await labels.evaluateAll((all) => all.findIndex((label) => !label.querySelector('input')!.checked && !label.querySelector('input')!.disabled));
-      await awake(labels.nth(at));
-      await labels.nth(at).click();
-      await labels.nth(at).evaluate((label, id) => label.setAttribute('data-chosen', String(id)), index);
-    }
-    for (const index of kinds.keys()) {
-      const label = page.locator(`[data-chosen="${index}"]`);
-      await awake(label);
-      await expect(label.locator('input')).toBeChecked();
-      await expect(label).toHaveClass(/-checked/);
-      // The one that was chosen before has lost it.
-      expect(await label.locator('input').evaluate((input: HTMLInputElement) => [...document.getElementsByName(input.name)].filter((one) => (one as HTMLInputElement).checked).length)).toBe(1);
-    }
-  });
-
-  /** The first field of a page that can be typed into, after the example unlocks; `leaves`: the user has gone on. */
-  async function typeWhenReady(page: Page, url: string, selector: string, text: string, leaves: boolean): Promise<Locator> {
-    const go = await openHeld(page, url);
-    const field = page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first();
-    await checkLocked(field);
-    await go();
-    await awake(field);
-    await field.click();
-    await field.fill('');
-    await page.keyboard.type(text);
-    if (leaves) await page.locator('main h1').first().click();
-    return field;
-  }
-
-  for (const [name, url, selector, text] of [
-    ['Select', 'components/select/', '.ads-select input', 'Lu'],
-    ['DatePicker', 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05'],
-    ['TimePicker', 'components/time-picker/', '.ads-picker:not(.ads-picker-range) input', '10:20:30']
-  ] as const) {
-    test(`${name}: the text stays in the field and its panel opens, as when it is typed`, async ({ page }) => {
-      const field = await typeWhenReady(page, url, selector, text, false);
-      await expect(field).toHaveValue(text);
-      await expect(field).toBeFocused();
-      await expect(field).toHaveAttribute('aria-expanded', 'true');
+  for (const [slug, selector] of [
+    ['input', 'input[type=text]'], ['select', '.ads-select input'],
+    ['date-picker', '.ads-picker-range input'], ['time-picker', '.ads-picker input'],
+    ['pagination', '.ads-pagination-quick-jumper input']
+  ]) {
+    test(`the site blocks ${slug} until the example is ready`, async ({ page }) => {
+      const go = await openHeld(page, `components/${slug}/`);
+      const field = page.locator(`.demo-pre ${selector}:not([readonly]):not([disabled])`).first();
+      try {
+        await expect(field).toBeDisabled();
+        await field.evaluate(el => (el as HTMLElement).focus());
+        await expect(field).not.toBeFocused();
+      } finally {
+        await go();
+      }
+      await awake(field);
+      await expect(field).toBeEnabled();
     });
   }
 
-  test('DatePicker: a date is taken when the user has left the field, and no panel stays open', async ({ page }) => {
-    const field = await typeWhenReady(page, 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05', true);
-    await expect(field).toHaveValue('2026-05-05');
-    await expect(field).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('.ads-popup:visible')).toHaveCount(0);
-  });
+  // Exercise the library as it is used outside the site. Keep the actual SSR nodes and
+  // hydration code. Only the documentation wrapper's lock and overlay are removed.
+  async function openEditable(page: Page, url: string) {
+    const go = await openHeld(page, url);
+    await page.waitForFunction(() => document.readyState !== 'loading');
+    await expect(page.locator('.demo-pre[disabled]').first()).toBeAttached();
+    await page.addStyleTag({ content: '.demo-loading { display: none !important }' });
+    await page.locator('.demo-pre').evaluateAll(blocks => {
+      for (const block of blocks) block.removeAttribute('disabled');
+    });
+    return async () => {
+      // This assertion runs after the edit and before any application script is released.
+      await expect(page.locator('#svelte-announcer, .demo-pre[data-interactive]')).toHaveCount(0);
+      await go();
+    };
+  }
 
-  test('DateRangePicker: both ends are taken', async ({ page }) => {
-    const go = await openHeld(page, 'components/date-picker/');
-    const ends = page.locator('.demo-pre .ads-picker-range').first().locator('input');
-    await checkLocked(ends.first());
-    await go();
-    await awake(ends.first());
-    await ends.nth(0).fill('2026-05-05');
-    await ends.nth(1).fill('2026-05-09');
-    await page.locator('main h1').first().click();
-    await expect(ends.nth(0)).toHaveValue('2026-05-05');
-    await expect(ends.nth(1)).toHaveValue('2026-05-09');
-  });
+  test.describe('library edits before hydration', () => {
+    test('Input, InputPassword, InputSearch, InputTextArea and InputOTP keep what was typed', async ({ page }) => {
+      const go = await openEditable(page, 'components/input/');
+      const fields = ['input[type="text"].ads-input-input:not(.ads-input-otp *)', 'input[type="password"]', '.ads-input-search input', 'textarea'].map((selector) =>
+        page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first()
+      );
+      for (const [index, field] of fields.entries()) {
+        await field.click();
+        await page.keyboard.type(`my ${index}`);
+      }
+      const typed = await Promise.all(fields.map((field) => field.inputValue()));
+      const cells = page.locator('.demo-pre .ads-input-otp').first().locator('input');
+      await cells.first().click();
+      await page.keyboard.type('7');
+      await go();
+      await awake(cells.first());
+      await expect(cells.first()).toHaveValue('7');
+      await expect(cells.nth(1)).toBeFocused();
+      for (const [index, field] of fields.entries()) {
+        await awake(field);
+        await expect(field).toHaveValue(typed[index]!);
+      }
+      expect(typed.every((text, index) => text.includes(`my ${index}`))).toBe(true);
+    });
 
-  test('Pagination: a number in the jumper stays, and leads to its page when the user has left', async ({ page }) => {
-    const selector = '.ads-pagination-quick-jumper input';
-    const field = await typeWhenReady(page, 'components/pagination/', selector, '3', false);
-    const current = field.locator('xpath=ancestor::nav').locator('[aria-current="page"]');
-    await expect(field).toHaveValue('3');
-    await expect(current).not.toHaveText('3');
-    await page.locator('main h1').first().click();
-    await expect(current).toHaveText('3');
+    for (const name of ['Input', 'InputTextArea']) {
+      test(`${name}: the selection stays in a text nobody changed`, async ({ page }) => {
+        const go = await openEditable(page, 'components/input/');
+        const field = page.locator(name === 'Input' ? '#example-clear input' : '#example-autosize textarea').first();
+        await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => {
+          element.focus({ preventScroll: true });
+          element.setSelectionRange(2, 5);
+        });
+        await go();
+        await awake(field);
+        await expect(field).toBeFocused();
+        expect(await field.evaluate((element: HTMLInputElement | HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd])).toEqual([2, 5]);
+      });
+    }
+
+    test('a Checkbox, alone and in a group, keeps the mark, and its box shows it', async ({ page }) => {
+      const go = await openEditable(page, 'components/checkbox/');
+      const labels = [
+        page.locator('.demo-pre .ads-checkbox:not(.ads-checkbox-disabled)').first(),
+        page.locator('.demo-pre .ads-checkbox-group .ads-checkbox:not(.ads-checkbox-disabled)').first()
+      ];
+      const were = [];
+      for (const label of labels) {
+        were.push(await label.locator('input').isChecked());
+        await label.click();
+      }
+      await go();
+      for (const [index, label] of labels.entries()) {
+        await awake(label);
+        await expect(label.locator('input')).toBeChecked({ checked: !were[index] });
+        await expect(label).toHaveClass(were[index] ? /^(?!.*ads-checkbox-checked)/ : /ads-checkbox-checked/);
+      }
+    });
+
+    test('a Radio, alone, in a group and as a button, keeps the choice', async ({ page }) => {
+      const go = await openEditable(page, 'components/radio/');
+      const kinds = ['.ads-radio-group label.ads-radio', 'label.ads-radio-button'];
+      for (const [index, kind] of kinds.entries()) {
+        const labels = page.locator(`.demo-pre ${kind}`);
+        const at = await labels.evaluateAll((all) => all.findIndex((label) => !label.querySelector('input')!.checked && !label.querySelector('input')!.disabled));
+        await labels.nth(at).click();
+        await labels.nth(at).evaluate((label, id) => label.setAttribute('data-chosen', String(id)), index);
+      }
+      await go();
+      for (const index of kinds.keys()) {
+        const label = page.locator(`[data-chosen="${index}"]`);
+        await awake(label);
+        await expect(label.locator('input')).toBeChecked();
+        await expect(label).toHaveClass(/-checked/);
+        // The one that was chosen before has lost it.
+        expect(await label.locator('input').evaluate((input: HTMLInputElement) => [...document.getElementsByName(input.name)].filter((one) => (one as HTMLInputElement).checked).length)).toBe(1);
+      }
+    });
+
+    /** The first field of a page that can be typed into, with the text typed before the scripts came; `leaves`: the user has gone on. */
+    async function early(page: Page, url: string, selector: string, text: string, leaves: boolean): Promise<Locator> {
+      const go = await openEditable(page, url);
+      const field = page.locator(`.demo-pre ${selector}:not([disabled]):not([readonly])`).first();
+      await field.click();
+      await field.fill('');
+      await page.keyboard.type(text);
+      if (leaves) await page.locator('main h1').first().click();
+      await go();
+      await awake(field);
+      return field;
+    }
+
+    for (const [name, url, selector, text] of [
+      ['Select', 'components/select/', '.ads-select input', 'Lu'],
+      ['DatePicker', 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05'],
+      ['TimePicker', 'components/time-picker/', '.ads-picker:not(.ads-picker-range) input', '10:20:30']
+    ] as const) {
+      test(`${name}: the text stays in the field and its panel opens, as when it is typed`, async ({ page }) => {
+        const field = await early(page, url, selector, text, false);
+        await expect(field).toHaveValue(text);
+        await expect(field).toBeFocused();
+        await expect(field).toHaveAttribute('aria-expanded', 'true');
+      });
+    }
+
+    test('DatePicker: a date is taken when the user has left the field, and no panel stays open', async ({ page }) => {
+      const field = await early(page, 'components/date-picker/', '.ads-picker:not(.ads-picker-range) input', '2026-05-05', true);
+      await expect(field).toHaveValue('2026-05-05');
+      await expect(field).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('.ads-popup:visible')).toHaveCount(0);
+    });
+
+    test('DateRangePicker: both ends are taken', async ({ page }) => {
+      const go = await openEditable(page, 'components/date-picker/');
+      const ends = page.locator('.demo-pre .ads-picker-range').first().locator('input');
+      await ends.nth(0).fill('2026-05-05');
+      await ends.nth(1).fill('2026-05-09');
+      await page.locator('main h1').first().click();
+      await go();
+      await awake(ends.first());
+      await expect(ends.nth(0)).toHaveValue('2026-05-05');
+      await expect(ends.nth(1)).toHaveValue('2026-05-09');
+    });
+
+    test('Pagination: a number in the jumper stays, and leads to its page when the user has left', async ({ page }) => {
+      const selector = '.ads-pagination-quick-jumper input';
+      const field = await early(page, 'components/pagination/', selector, '3', false);
+      const current = field.locator('xpath=ancestor::nav').locator('[aria-current="page"]');
+      await expect(field).toHaveValue('3');
+      await expect(current).not.toHaveText('3');
+      await page.locator('main h1').first().click();
+      await expect(current).toHaveText('3');
+    });
   });
 });
 

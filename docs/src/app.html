@@ -17,8 +17,10 @@
             // Strip the menu marker before hydration, preserving the original query encoding.
             const query = location.search.slice(english.length + 1);
             history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+            // Keep English across routes and fragments without changing other tabs.
+            sessionStorage.setItem('ads-docs-lang', 'en');
           } else {
-            const lang = localStorage.getItem('ads-docs-lang');
+            const lang = sessionStorage.getItem('ads-docs-lang') || localStorage.getItem('ads-docs-lang');
             if (lang === 'ru' || lang === 'zh') location.replace(root + lang + '/' + path + location.search + location.hash);
           }
         }

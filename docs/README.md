@@ -37,8 +37,9 @@ The header saves an explicit language choice in `localStorage` under `ads-docs-l
 uses that choice, including in a new tab. Links with `/ru/` or `/zh/` keep their language. Without a saved choice,
 unprefixed links open in English. Switching languages preserves the query and fragment,
 including playground links. The open language menu adds a temporary `ads-lang=en` query parameter to the English
-link for browser actions that bypass the click handler. The new tab removes it before hydration and keeps
-the recipient's saved preference. An ordinary menu selection still saves the choice.
+link for browser actions that bypass the click handler. The new tab keeps English in session storage
+across section links, page changes and reloads. An ordinary menu selection clears this tab's override
+and saves the choice in local storage for future visits.
 
 Each `article.bin` contains just the requested language. Its optional `translations.bin` loads at low priority
 once the article response starts. After a language selection in this tab, both requests start together so a
@@ -68,7 +69,12 @@ Clicks during loading are ignored. Each block shows its own spinner after 300 ms
 Failed imports offer a retry. A stalled request offers a page reload after 30 seconds, even if the application
 never starts. A rendering error affects only its own preview.
 Form's height-changing examples load with the article to keep scroll positions stable. The Icon gallery starts from
-its prerendered drawings and loads the full set separately.
+its prerendered drawings and loads the full set separately. Its controls remain disabled until the grid connects.
+A failed or stalled import offers a page reload because the browser can cache failed module imports.
+
+The browser tests exercise two different states. Site tests check that controls are blocked until ready.
+The library hydration tests temporarily unlock the server-rendered examples in the test browser, edit them
+while the scripts are blocked, then release the scripts and check that the edits survive.
 
 ## Playground
 
