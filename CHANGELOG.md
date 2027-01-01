@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.36.10] - 2027-01-01
+
 ### Changed
 
 - `Form`: a reset button (`<Button htmlType="reset">`) gives the fields their initial values and takes the messages away, as `resetFields()` does. It
