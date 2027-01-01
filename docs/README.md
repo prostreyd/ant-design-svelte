@@ -42,8 +42,9 @@ across section links, page changes and reloads. An ordinary menu selection clear
 and saves the choice in local storage for future visits.
 
 Each `article.bin` contains just the requested language. Its optional `translations.bin` loads at low priority
-once the article response starts. After a language selection in this tab, both requests start together so a
-second switch can display translated text sooner. The translations reference unchanged parts of the HTML.
+once the whole article has arrived, so it does not slow the article down. After a language selection in this tab,
+both requests start together so a second switch can display translated text sooner.
+The translations reference unchanged parts of the HTML.
 The build verifies both translations and the client checks the revision before applying them.
 If translations are slow or unavailable, the example module can still start and render the selected language.
 Readers can change the language while the examples are still loading. A hydrated article updates its text in place
