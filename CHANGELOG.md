@@ -9,6 +9,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- English opened from the language menu in another tab stays in that tab after a reload, a section link or a move to another page.
+  The saved language of the other tabs does not change. A reload could switch the page back to the saved language.
+- The icon gallery enables its search when the full set has loaded, and offers a reload if the download fails or stalls.
+  The search looked ready and did nothing.
+
 ## [0.36.9] - 2026-12-31
 
 ### Changed
