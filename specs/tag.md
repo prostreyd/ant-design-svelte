@@ -94,10 +94,13 @@ Each item has a test; the names of the tests start with the number.
 
 - **T1.** The tag is a `<span>` with no role, with the `ads-tag` and `ads-tag-<variant>` classes; the text is in
   `.ads-tag-content` (none without children); other attributes reach the root.
-- **T2.** `color`: a preset or a status adds `ads-tag-<name>` and reads the five tokens of that name; a CSS color is read
-  back from the browser, so every form works (`#f50`, `hsl()`, a name, `var(--x)`): text and border in the color, a
-  light fill of a tenth of it, a full fill in it with black or white text, whichever contrasts more. A color that is none
-  of these keeps the default look, without an error (as the Tooltip). The cross of a colored tag is in its text color.
+- **T2.** `color`: a preset or a status adds `ads-tag-<name>` and reads the five tokens of that name; a CSS color
+  works in every form (`#f50`, `hsl()`, `oklch()`, a name, `var(--x)`): text and border in the color, a light fill of a
+  tenth of it, a full fill in it with black or white text, whichever contrasts more. The browser works out the fill and
+  the text in CSS (relative colors), so they follow a change of the theme, on the page or on one block. In a browser
+  without relative colors the color is read back once: an `oklch()` keeps no light fill and the default text, and a
+  `var(--x)` keeps the fill and the text of the theme it was drawn in; the colors then change at once, without a fade. A color that is none of these, and `inherit`,
+  `initial`, `unset`, `revert` and `revert-layer`, keep the default look, without an error (as the Tooltip). The cross of a colored tag is in its text color.
 - **T3.** `variant`: `filled` (default), `solid`, `outlined`. A wrong value throws outside production and is `filled` in
   production (CLAUDE.md 7).
 - **T4.** `icon` stands before the text, 7 px from it, centred on the line.
@@ -108,7 +111,8 @@ Each item has a test; the names of the tests start with the number.
   object), disabled by `closable.disabled`; Tab reaches it, Enter and Space press it, a focus ring shows. The cross is
   10 px, 3 px after the text, its focus ring drawn on its own box (an offset laid it on the last letter), on a full fill in the color of the text (the common ring color can be the fill itself); its press area reaches the top, the bottom and the end of the tag.
 - **T7.** A press calls `onclose` once with the event, then the tag removes itself; `event.preventDefault()` keeps it.
-  The press does not reach a click handler of the tag. Focus is not moved: the owner who removes a tag from a list
+  In a list the app gives `{#each}` a key, or calls `event.preventDefault()` and removes the item itself: without a
+  key, or with the index as the key, Svelte reuses the closed tag for the next item, and that item is not seen. The press does not reach a click handler of the tag. Focus is not moved: the owner who removes a tag from a list
   decides where it goes (the "Add and remove" example of the site does).
 - **T8.** `disabled`: dimmed (`ads-tag-disabled`, `cursor: not-allowed`), the close button is disabled, a link has no
   `href` and `target` and says `role="link"`, `aria-disabled="true"`. A click sent by a script closes nothing either.
@@ -118,6 +122,9 @@ Each item has a test; the names of the tests start with the number.
 - **T10.** `classNames` and `styles` address `root`, `icon`, `content`, `close`; `class` and `style` go to the root,
   `styles.root` after `style`; the style of the root comes after the color, so it can change the private colors.
 - **Q8.** Long text: one line, an ellipsis, the tag never wider than its container (`max-width: 100%`), the cross stays.
+  Beside a neighbor in a flex or grid row that does not wrap, the tag does not shrink by itself (short tags would lose
+  their text, and a scrolling strip of tags would not scroll): give the long tag `style="min-width: 0"` (or its wrapper,
+  if the tag stands in one), or let the row wrap.
 - **C1.** `CheckableTag` is a `<button type="button" aria-pressed>`; a press, Enter or Space toggle it and call
   `onchange` once with the new state; `bind:checked` works both ways. Toggling keeps the size of the tag and the place of
   its neighbors. Checked: the primary fill and white text; hover on an unchecked one: the primary text on a grey fill, only with a
@@ -126,7 +133,9 @@ Each item has a test; the names of the tests start with the number.
 - **C2.** `disabled` does not toggle (also a click sent by a script); `icon` before the text.
 - **G1.** `CheckableTagGroup`: `role="group"` (name it with `aria-label`), one CheckableTag per option (a string or a
   number is value and label; a label can be a snippet). One value: a press checks it and unchecks the other, a second
-  press gives `null`. `multiple`: an array in the order of the options. `bind:value` both ways, `onchange` once per
+  press gives `null`. `multiple`: an array in the order of the options, then the checked values that
+  match no option now, in the order they had: a search that hides an option does not take its choice away. The app removes
+  a value that is gone for good. `bind:value` both ways, `onchange` once per
   press, `disabled` on the group or on an option, `classNames` / `styles` for `root` and `item`, `class` / `style` of an
   option. A change the app refuses (a function binding that keeps the old value, or the old value put back in
   `onchange`) leaves the tags as the app has them. A repeated option is drawn again and does not throw; its value is in
@@ -164,7 +173,8 @@ Each item has a test; the names of the tests start with the number.
   text, as every blue and red fill of this theme.
 - Custom color (T2): refined after the black-box observation: Ant Design draws `filled` as a tenth of the color with
   text in the color, `outlined` the same with a border in the color, `solid` a full fill. We do the same, and the text
-  on the full fill is black or white, whichever contrasts more (Q3). The text on a light fill is in the color the owner
+  on the full fill is black or white, whichever contrasts more (Q3): white below the luminance 0.179, where both give the
+  same contrast, for the color as it is cut to sRGB; a see-through color is judged as if it were opaque. The text on a light fill is in the color the owner
   gave: its contrast is the owner's choice.
 - Sizes: height 22 px, text 12 px on a 20 px line, 7 px at the sides, 4 px corners, icon 7 px before the text, cross
   10 px and 3 px after the text, 8 px between the items of a group.
@@ -247,14 +257,16 @@ All accepted as recommended (2026-12-11, "Принять").
 
 ## Список тестов
 
-- `tests/Tag.test.ts`: T1–T10, accessibility (axe on a plain, closable, link, closable link, disabled closable link,
+- `tests/Tag.test.ts` (with `tests/fixtures/TagListHarness.svelte`): T1–T10, accessibility (axe on a plain, closable, link, closable link, disabled closable link,
   colored tag).
+- `tests/contrast.test.ts`: the choice of the text made in CSS, and where it is used.
 - `tests/CheckableTag.test.ts` (with `tests/fixtures/CheckableTagHarness.svelte`): C1, C2, G1, axe.
 - `tests/tokens.test.ts` ("tag tokens: contrast"): the five colors of every name in both themes, the values of Ant
   Design, 4.5:1 for every text on a full fill (three themes) and on a light fill (accessible and dark), the cross 3:1.
-- `e2e/tag.spec.ts` (`e2e/fixtures/TagLab.svelte`, three engines): T1, T2 (presets, a CSS color read back, dark theme),
-  T4, T6 (size, hover, focus ring, press area), T7 (the row closes up), T8, T9 (two Tab stops), Q8, C1 (size kept while
-  toggling, colors, keys), G1 (order), the focus ring on a full fill (3:1, both themes), touch; `e2e/tag.chromium.spec.ts`: no hover look after a tap on a phone.
+- `e2e/tag.spec.ts` (`e2e/fixtures/TagLab.svelte`, three engines): T1, T2 (presets, a CSS color, `oklch()` and
+  `color-mix()` at 4.5:1 in both themes, `var()` with a theme change on a block, dark theme),
+  T4, T6 (size, hover, focus ring, press area), T7 (the row closes up), T8, T9 (two Tab stops), Q8 (also beside a word in a row), C1 (size kept while
+  toggling, colors, keys, smooth change of color), G1 (order), the focus ring on a full fill (3:1, both themes), touch; `e2e/tag.chromium.spec.ts`: no hover look after a tap on a phone.
 - `e2e/forced-colors.spec.ts`: forced colors.
 
 ## Implementation notes (2026-12-24): the three views check
@@ -272,3 +284,15 @@ Which way of test design (rule 9.1) should have found each:
 - A disabled checked CheckableTag looked like an unchecked one in forced colors: decision table (`checked` with `disabled`).
 - The "Add and remove" example of the site took the Enter that confirms a word of an IME: none of the five; the IME row
   of the matrix is about the component, and the example has a text field. The example now uses `onpressenter` of Input.
+- A press in the group dropped a choice that the options did not show: state transitions (the options change between two
+  presses).
+- A closed tag of an unkeyed list hid its neighbor: state transitions (closed, then given another item). The code stays,
+  the rule is written where `onclose` is described.
+- White text on a light `oklch()`, and no light fill: groups of values (the forms of a CSS color).
+- A `var()` color kept the text and the fill of the former theme: state transitions (the theme changes after the tag is
+  drawn).
+- A long tag ran past the end of a row with its cross: pairs (long text with the kind of the container). The code stays,
+  the recipe is written in Q8.
+- The colors of a tag changed at once, because the styles named a motion token that does not exist: none of the five; now
+  a browser test reads the duration. The cross of a colored tag has no transition of its own: in WebKit it ran after that
+  of the text.

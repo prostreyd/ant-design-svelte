@@ -3718,7 +3718,8 @@ test.describe('Tag page', () => {
   test('long text example: the tags stay inside their boxes', async ({ page }) => {
     await open(page, 'components/tag/');
     const boxes = demoOf(page, 'Long text').locator('.box');
-    for (let i = 0; i < 2; i++) {
+    await expect(boxes).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
       const fits = await boxes.nth(i).evaluate((box) => {
         const tag = box.querySelector('.ads-tag')!.getBoundingClientRect();
         const outer = box.getBoundingClientRect();

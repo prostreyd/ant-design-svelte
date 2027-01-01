@@ -62,7 +62,7 @@
     white-space: nowrap;
     vertical-align: middle;
     cursor: pointer;
-    transition: background-color var(--ads-motion-duration-mid), color var(--ads-motion-duration-mid);
+    transition: background-color var(--ads-motion-duration), color var(--ads-motion-duration);
   }
 
   /* Only for a real pointer: a phone keeps :hover after a tap, so a tag just unchecked looked like a third state. */

@@ -6,7 +6,7 @@
   import type { TagVariant, TagProps } from './types.js';
   import { CUSTOM_FILL_ALPHA, TAG_VARIANTS, namedColorStyle, resolveTagColor } from './colors.js';
   import { classList, styleText } from '../internal/semantic.js';
-  import { contrastText, parseComputedColor } from '../internal/contrast.js';
+  import { canChooseText, contrastText, contrastTextCss, parseComputedColor } from '../internal/contrast.js';
   import { isProduction } from '../internal/env.js';
   import Icon from '../internal/icons/Icon.svelte';
 
@@ -73,12 +73,14 @@
     if (!event.defaultPrevented) closed = true;
   }
 
-  // A custom color is read back from the browser, so that every CSS color works (`hsl()`, a name, `var(--x)`): the
-  // light fill is that color at a tenth, the text on a full fill is black or white, whichever contrasts more.
+  // A custom color can be any CSS color (`hsl()`, `oklch()`, `var(--x)`): the light fill is that color at a tenth, the
+  // text on a full fill is black or white, whichever contrasts more. The browser works both out in CSS, so they follow
+  // the theme. One without relative colors gets the color read back once and measured.
+  const inCss = canChooseText();
   let rootElement = $state<HTMLElement | null>(null);
   let measured = $state<{ fill: string; text: string } | null>(null);
   $effect(() => {
-    if (rootElement === null || resolved.kind !== 'custom') {
+    if (inCss || rootElement === null || resolved.kind !== 'custom') {
       measured = null;
       return;
     }
@@ -103,8 +105,10 @@
       `--_color: ${value}`,
       `--_border: ${value}`,
       `--_solid-bg: ${value}`,
-      `--_bg: ${measured?.fill ?? 'transparent'}`,
-      measured ? `--_solid-color: ${measured.text}` : ''
+      `--_bg: ${inCss ? `rgb(from ${value} r g b / ${CUSTOM_FILL_ALPHA})` : (measured?.fill ?? 'transparent')}`,
+      inCss ? `--_solid-color: ${contrastTextCss(value)}` : measured ? `--_solid-color: ${measured.text}` : '',
+      // The measured colors come after the first paint: a fade to them would pass through a text that cannot be read.
+      inCss ? '' : 'transition: none'
     ]
       .filter(Boolean)
       .join('; ');
@@ -197,7 +201,7 @@
     white-space: nowrap;
     vertical-align: middle;
     text-decoration: none;
-    transition: background-color var(--ads-motion-duration-mid), color var(--ads-motion-duration-mid);
+    transition: background-color var(--ads-motion-duration), color var(--ads-motion-duration);
   }
 
   .ads-tag-outlined {
@@ -277,7 +281,7 @@
     font-size: var(--ads-tag-close-size);
     line-height: 1;
     cursor: pointer;
-    transition: color var(--ads-motion-duration-mid);
+    transition: color var(--ads-motion-duration);
   }
 
   .ads-tag-close:first-child {
@@ -298,9 +302,11 @@
     }
   }
 
+  /* No transition of its own: the cross follows the text, and WebKit would run the two one after the other. */
   .ads-tag-colored .ads-tag-close,
   .ads-tag-solid .ads-tag-close {
     color: inherit;
+    transition: none;
   }
 
   @media (hover: hover) {

@@ -50,8 +50,10 @@
     let next: CheckableTagGroupValue;
     if (multiple) {
       const chosen = checked ? [...checkedValues.filter((other) => other !== item), item] : checkedValues.filter((other) => other !== item);
-      // The order of the options, whatever the order of the presses; a repeated option counts once.
-      next = [...new Set(items.map((option) => option.value))].filter((other) => chosen.includes(other));
+      // The order of the options, whatever the order of the presses, then the values that match no option now (a search
+      // may have hidden it), in the order they had; a repeated value counts once.
+      const known = new Set(items.map((option) => option.value));
+      next = [...[...known].filter((other) => chosen.includes(other)), ...new Set(chosen.filter((other) => !known.has(other)))];
     } else {
       next = checked ? item : null;
     }

@@ -19,7 +19,8 @@ export type TagColor = { kind: 'named'; name: string } | { kind: 'custom'; value
 export function resolveTagColor(color: string | undefined): TagColor {
   if (color === undefined || color === '') return { kind: 'none' };
   if (TAG_COLOR_NAMES.includes(color)) return { kind: 'named', name: color };
-  const custom = customFill(color);
+  // `inherit` and the other words that every CSS property takes name no color to choose a text for.
+  const custom = /^\s*(inherit|initial|unset|revert|revert-layer)\s*$/i.test(color) ? null : customFill(color);
   return custom === null ? { kind: 'none' } : { kind: 'custom', value: custom };
 }
 

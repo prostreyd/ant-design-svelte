@@ -7,6 +7,8 @@
   let sad = $state(false);
   let group = $state<string | number | Array<string | number> | null>(['Books']);
   let closes = $state(0);
+  // The theme of one block: nothing on `<html>` changes.
+  let brand = $state<'light' | 'dark'>('light');
 
   document.body.style.background = 'var(--ads-color-bg-container)';
   document.body.style.color = 'var(--ads-color-text)';
@@ -62,5 +64,18 @@
     <Tag data-testid="ring-yellow" color="yellow" variant="solid" closable>yellow</Tag>
     <Tag data-testid="ring-custom" color="#1677ff" variant="solid" closable>#1677ff</Tag>
     <CheckableTag data-testid="chk-disabled-checked" checked disabled>Off</CheckableTag>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center; --brand: light-dark(#1a1a6e, #ffe58f)" style:color-scheme={brand}>
+    <Tag data-testid="oklch-light" color="oklch(0.9 0.15 95)" variant="solid" closable>oklch</Tag>
+    <Tag data-testid="oklch-dark" color="oklch(0.4 0.15 260)" variant="solid" closable>oklch</Tag>
+    <Tag data-testid="oklch-filled" color="oklch(0.6 0.2 30)">oklch</Tag>
+    <Tag data-testid="mix" color="color-mix(in oklab, gold, white)" variant="solid">mix</Tag>
+    <Tag data-testid="brand" color="var(--brand)" variant="solid" closable>brand</Tag>
+    <Tag data-testid="brand-filled" color="var(--brand)">brand</Tag>
+    <button data-testid="brand-theme" onclick={() => (brand = brand === 'light' ? 'dark' : 'light')}>theme</button>
+  </div>
+  <div data-testid="row" style="display: flex; gap: 8px; width: 280px; border: 1px dashed gray">
+    <span>Topic</span>
+    <Tag data-testid="row-long" closable style="min-width: 0">A very long tag text that does not fit beside the word</Tag>
   </div>
 </main>

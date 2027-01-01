@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { contrastText, luminance, parseComputedColor, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../src/lib/internal/contrast';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { canChooseText, contrastText, contrastTextCss, luminance, parseComputedColor, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../src/lib/internal/contrast';
 
 describe('parseComputedColor', () => {
   it('reads rgb() and rgba() with commas or spaces', () => {
@@ -53,5 +53,23 @@ describe('contrastText: the text color of decision 3b', () => {
 
   it('returns null for a color it cannot read', () => {
     expect(contrastText('oklch(0.5 0.1 200)')).toBeNull();
+  });
+});
+
+describe('contrastTextCss: the same choice made by the browser', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The result of the formula is checked in the browsers (e2e/tag.spec.ts): jsdom does not compute colors.
+  it('reads the color once, whatever its form', () => {
+    expect(contrastTextCss('var(--brand, #1a1a6e)').split('var(--brand, #1a1a6e)')).toHaveLength(2);
+  });
+
+  it('is used only where the browser understands it, and never on a server', () => {
+    vi.stubGlobal('CSS', { supports: (property: string, value: string) => property === 'color' && value === contrastTextCss('red') });
+    expect(canChooseText()).toBe(true);
+    vi.stubGlobal('CSS', { supports: () => false });
+    expect(canChooseText()).toBe(false);
+    vi.stubGlobal('CSS', undefined);
+    expect(canChooseText()).toBe(false);
   });
 });

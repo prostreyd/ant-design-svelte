@@ -46,7 +46,7 @@ import 'svelte-ant-design/tokens.css';
 | `icon` | `Snippet` | — | An icon before the text. |
 | `closable` | `boolean \| { closeIcon?: Snippet; disabled?: boolean; 'aria-label'?: string }` | `false` | Shows the close button; the object also sets its icon, whether it is disabled and its accessible name. |
 | `closeIcon` | `Snippet \| boolean \| null` | — | `true` shows the default cross, a snippet replaces it, `false` and `null` hide the button. |
-| `onclose` | `(event: MouseEvent) => void` | — | Called when the close button is pressed; the tag then removes itself unless you call `event.preventDefault()`. |
+| `onclose` | `(event: MouseEvent) => void` | — | Called when the close button is pressed; the tag then removes itself unless you call `event.preventDefault()`. In a list, give `{#each}` a key (`{#each names as name (name)}`) or call `event.preventDefault()` and remove the item yourself: without a key, or with the index as the key, Svelte reuses the closed tag for the next item, and that item is not seen. |
 | `disabled` | `boolean` | `false` | Dims the tag; the close button and the link do nothing. |
 | `href`, `target` | `string` | — | Makes the tag a link. |
 | `children` | `Snippet` | — | The text. |
@@ -55,6 +55,14 @@ import 'svelte-ant-design/tokens.css';
 | `class`, `style` | `string` | — | Class and inline style of the root. |
 
 Native attributes go to the root (`<span>`, or `<a>` with `href`).
+
+A long tag is never wider than its container: the text ends with an ellipsis and the cross stays. Beside a neighbor in a
+flex or grid row that does not wrap, the tag does not shrink by itself: give the long tag `style="min-width: 0"` (or its
+wrapper, if the tag stands in one), or let the row wrap.
+
+A CSS color can have any form (`#f50`, `oklch()`, `var(--brand)`), and the tag follows it when the theme changes. In a
+browser without relative colors (before Chrome 119, Firefox 128 and Safari 18) the color is read once: `oklch()` can get
+white text on a light fill, and `var()` does not follow the theme.
 
 ## CheckableTag props
 
@@ -72,7 +80,7 @@ Native attributes go to the root (`<span>`, or `<a>` with `href`).
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `options` | `Array<string \| number \| { value; label?: string \| Snippet; class?; style?; disabled? }>` | `[]` | The items; a string or a number is value and label. |
-| `value` | `string \| number \| Array<string \| number> \| null` | — | The checked value (`null` for none) or, with `multiple`, the checked values in the order of the options. Bindable. |
+| `value` | `string \| number \| Array<string \| number> \| null` | — | The checked value (`null` for none) or, with `multiple`, the checked values in the order of the options; checked values that match no option now (a search may have hidden them) stay, after the others: remove the ones that are gone for good yourself. Bindable. |
 | `multiple` | `boolean` | `false` | Several items can be checked. |
 | `disabled` | `boolean` | `false` | No item toggles. |
 | `onchange` | `(value) => void` | — | Called once per press with the new value. |

@@ -17,6 +17,13 @@
       <Tag title={text} closable color="blue">{text}</Tag>
     </div>
   </div>
+  <div class="field">
+    <span class="caption">min-width: 0, beside a word in a row</span>
+    <div class="box row">
+      <span>Topic</span>
+      <Tag title={text} closable style="min-width: 0">{text}</Tag>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -47,5 +54,11 @@
     padding: 8px;
     border: 1px dashed var(--ads-color-border);
     border-radius: 6px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 </style>

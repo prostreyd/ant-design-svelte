@@ -212,6 +212,34 @@ describe('CheckableTagGroup: G1', () => {
     expect(c).toHaveFocus();
   });
 
+  it('G1: multiple keeps a checked value that the options do not show now, after the known ones, once', async () => {
+    const onchange = vi.fn();
+    const options = ['news', 'sport', 'music'];
+    // The search of the app leaves one option; the app holds `news`, checked before.
+    const { rerender } = render(CheckableTagGroup, { props: { options: ['sport'], multiple: true, value: ['news'], onchange } });
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['sport', 'news']);
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['news']);
+    // The search is cleared.
+    await rerender({ options, value: ['sport', 'news'] });
+    expect(pressed()).toEqual(['true', 'true', 'false']);
+    await userEvent.click(buttons()[2]);
+    expect(onchange).toHaveBeenLastCalledWith(['news', 'sport', 'music']);
+    // Two unknown values, one of them twice: the order they had, each once.
+    await rerender({ value: ['z', 'music', 'y', 'z'] });
+    await userEvent.click(buttons()[0]);
+    expect(onchange).toHaveBeenLastCalledWith(['news', 'music', 'z', 'y']);
+  });
+
+  it('G1: one value: a press replaces a value that the options do not show', async () => {
+    const onchange = vi.fn();
+    render(CheckableTagGroup, { props: { options: ['a', 'b'], value: 'gone', onchange } });
+    expect(pressed()).toEqual(['false', 'false']);
+    await userEvent.click(buttons()[1]);
+    expect(onchange).toHaveBeenLastCalledWith('b');
+  });
+
   it('G1: disabled on the group or on an item stops the presses', async () => {
     const onchange = vi.fn();
     render(CheckableTagGroup, { props: { options: ['a', { value: 'b', disabled: true }], onchange } });

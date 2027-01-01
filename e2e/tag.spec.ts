@@ -30,6 +30,31 @@ const rect = (locator: Locator): Promise<Rect> =>
 const computed = (locator: Locator, property: string): Promise<string> =>
   locator.evaluate((element, prop) => getComputedStyle(element).getPropertyValue(prop), property);
 
+/** What is painted for a computed color, whatever the form the browser writes it in: red, green, blue, and the alpha in hundredths. */
+const painted = async (locator: Locator, property: string): Promise<number[]> =>
+  locator.evaluate((element, prop) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d')!;
+    const read = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const value = getComputedStyle(element).getPropertyValue(prop);
+    // The alpha is read from the text: eight bits of a light fill lose the color under it.
+    const alpha = Number(/[/,]\s*([\d.]+)\)$/.exec(/^rgb\(/.test(value) ? '' : value)?.[1] ?? 1);
+    const opaque = value.startsWith('rgba') ? value.replace(/^rgba(.*),[^,]*$/, 'rgb$1)') : value.replace(/\s*\/[^/]*$/, ')');
+    return [...read(opaque).slice(0, 3), Math.round(alpha * 100)];
+  }, property);
+
+/** The contrast of the text and the fill of a tag, as they are painted. */
+const paintedContrast = async (tag: Locator): Promise<number> => {
+  const [text, fill] = [await painted(tag, 'color'), await painted(tag, 'background-color')];
+  return contrast(`rgb(${text.slice(0, 3).join(', ')})`, `rgb(${fill.slice(0, 3).join(', ')})`);
+};
+
 /** The color a token resolves to, written the way the browser writes a computed color. */
 const tokenColor = (page: Page, token: string): Promise<string> =>
   page.evaluate((name) => {
@@ -65,15 +90,92 @@ test.describe('Tag: the look (measured on the Ant Design demo, 2026-12-11)', () 
     expect(await computed(page.getByTestId('success'), 'background-color')).toBe('rgb(246, 255, 237)');
   });
 
-  test('T2: a CSS color is read back from the browser: a tenth of it as the light fill, black or white on the full fill', async ({ page }) => {
+  test('T2: a CSS color: a tenth of it as the light fill, black or white on the full fill', async ({ page }) => {
     // hsl(20, 100%, 50%) is rgb(255, 85, 0), the #f50 of the Ant Design demo.
-    await expect(page.getByTestId('custom')).toHaveCSS('background-color', 'rgba(255, 85, 0, 0.1)');
+    await expect.poll(() => painted(page.getByTestId('custom'), 'background-color')).toEqual([255, 85, 0, 10]);
     await expect(page.getByTestId('custom')).toHaveCSS('color', 'rgb(255, 85, 0)');
     await expect(page.getByTestId('custom-solid')).toHaveCSS('background-color', 'rgb(255, 85, 0)');
+    await expect.poll(() => painted(page.getByTestId('custom-solid'), 'color')).toEqual([0, 0, 0, 100]);
+    await expect.poll(() => painted(page.getByTestId('custom-dark-solid'), 'color')).toEqual([255, 255, 255, 100]);
+    // The cross of a colored tag is in the color of its text.
+    await expect.poll(() => painted(page.getByTestId('custom-dark-solid').locator('.ads-tag-close'), 'color')).toEqual([255, 255, 255, 100]);
+  });
+
+  for (const theme of ['light', 'dark']) {
+    test(`T2: the text on a full fill of oklch() and color-mix() can be read, 4.5:1 at least (${theme})`, async ({ page }) => {
+      await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+      for (const [name, text] of [['oklch-light', 0], ['oklch-dark', 255], ['mix', 0]] as const) {
+        await expect.poll(() => painted(page.getByTestId(name), 'color'), name).toEqual([text, text, text, 100]);
+        expect(await paintedContrast(page.getByTestId(name)), name).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(await painted(page.getByTestId('oklch-filled'), 'background-color')).toEqual([...(await painted(page.getByTestId('oklch-filled'), 'color')).slice(0, 3), 10]);
+    });
+  }
+
+  test('T2: black or white reaches 4.5:1 on every color, those no screen can show too', async ({ page }) => {
+    const unread = await page.getByTestId('custom-dark-solid').evaluate((tag: HTMLElement) => {
+      const formula = tag.style.getPropertyValue('--_solid-color');
+      const own = tag.style.getPropertyValue('--_color');
+      // The first ones stand on the very edge, where black and white contrast equally: there the formula could give gray.
+      const colors = ['#138568', '#4a7aa0', '#83735f', '#6d739c', '#c921cd'];
+      const steps = [0, 32, 64, 96, 128, 160, 192, 224, 255];
+      for (const r of steps) for (const g of steps) for (const b of steps) colors.push(`rgb(${r}, ${g}, ${b})`);
+      for (let l = 0.3; l < 1; l += 0.05) for (let hue = 0; hue < 360; hue += 10) colors.push(`oklch(${l.toFixed(2)} 0.37 ${hue})`);
+      const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const probe = document.body.appendChild(document.createElement('span'));
+      const luminance = (color: string) => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const bad: string[] = formula.includes(own) ? [] : ['the formula does not name the color'];
+      for (const color of colors) {
+        probe.style.color = formula.replaceAll(own, color);
+        const chosen = getComputedStyle(probe).color;
+        if (!/^color\(srgb-linear (0 0 0|1 1 1)\)$/.test(chosen)) bad.push(`${color}: ${chosen}`);
+        const [fill, text] = [luminance(color), luminance(chosen)];
+        const ratio = (Math.max(fill, text) + 0.05) / (Math.min(fill, text) + 0.05);
+        if (ratio < 4.5) bad.push(`${color}: ${ratio.toFixed(2)}`);
+      }
+      probe.remove();
+      return bad;
+    });
+    expect(unread).toEqual([]);
+  });
+
+  test('T2: a browser without relative colors measures the color: black or white at once, with no fade on the way', async ({ page }) => {
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
+      CSS.supports = (...query: string[]) => !query.some((part) => part.includes('from')) && supports(...query);
+    });
+    await page.reload();
+    await expect(page.getByTestId('custom')).toHaveCSS('background-color', 'rgba(255, 85, 0, 0.1)');
     await expect(page.getByTestId('custom-solid')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(page.getByTestId('custom-dark-solid')).toHaveCSS('color', 'rgb(255, 255, 255)');
-    // The cross of a colored tag is in the color of its text.
-    await expect(page.getByTestId('custom-dark-solid').locator('.ads-tag-close')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    for (const id of ['custom', 'custom-solid', 'custom-dark-solid']) await expect(page.getByTestId(id)).toHaveCSS('transition-property', 'none');
+    await expect(page.getByTestId('plain')).toHaveCSS('transition-property', 'background-color, color');
+  });
+
+  test('T2: a var() color follows a theme set on the block around the tag, back and forth', async ({ page }) => {
+    const [solid, filled] = [page.getByTestId('brand'), page.getByTestId('brand-filled')];
+    for (const [fill, text] of [[[26, 26, 110], 255], [[255, 229, 143], 0], [[26, 26, 110], 255]] as const) {
+      await expect.poll(() => painted(solid, 'background-color')).toEqual([...fill, 100]);
+      await expect.poll(() => painted(solid, 'color')).toEqual([text, text, text, 100]);
+      await expect.poll(() => painted(solid.locator('.ads-tag-close'), 'color')).toEqual([text, text, text, 100]);
+      await expect.poll(() => painted(filled, 'background-color')).toEqual([...fill, 10]);
+      await page.getByTestId('brand-theme').click();
+    }
+  });
+
+  test('C1: the fill and the text of a tag change smoothly, and at once with less motion', async ({ page }) => {
+    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-duration', /^0\.2s(, 0\.2s)?$/);
+    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-property', 'background-color, color');
+    await expect(page.getByTestId('closable').locator('.ads-tag-close')).toHaveCSS('transition-duration', '0.2s');
+    // The cross that takes the color of the text has no transition of its own: WebKit ran it after that of the text.
+    await expect(page.getByTestId('custom-dark-solid').locator('.ads-tag-close')).toHaveCSS('transition-property', 'none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const id of ['plain', 'happy']) await expect(page.getByTestId(id)).toHaveCSS('transition-property', 'none');
   });
 
   test('T4: the icon stands 7 px before the text, in the middle of the line', async ({ page }) => {
@@ -176,6 +278,15 @@ test.describe('Tag: Q8 long text', () => {
     expect(await computed(content, 'text-overflow')).toBe('ellipsis');
     expect(await content.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
     expect((await rect(page.getByTestId('long'))).h).toBeCloseTo(22, 0);
+  });
+
+  test('Q8: beside a word in a row that does not wrap, `min-width: 0` keeps the tag and its cross inside', async ({ page }) => {
+    const row = await rect(page.getByTestId('row'));
+    const tag = await rect(page.getByTestId('row-long'));
+    const close = await rect(page.getByTestId('row-long').locator('.ads-tag-close'));
+    expect(tag.x + tag.w).toBeLessThanOrEqual(row.x + row.w);
+    expect(close.x + close.w).toBeLessThan(tag.x + tag.w);
+    expect(close.w).toBeCloseTo(10, 0);
   });
 });
 
