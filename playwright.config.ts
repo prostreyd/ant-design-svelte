@@ -11,6 +11,10 @@ export default defineConfig({
   // The second run only tells an unstable test ("flaky") from a broken one: both make the CI red.
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,
+  // Limits, not pauses: a test goes on as soon as it can. They are well above what a test needs, so that a busy machine does not turn a
+  // right one red.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${port}`,

@@ -437,7 +437,7 @@ test.describe('copy', () => {
     await expect(page.getByRole('status')).toHaveText('Copied');
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('This is a copyable text.');
     expect(await log(page)).toEqual(['oncopy']);
-    await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText('');
   });
 

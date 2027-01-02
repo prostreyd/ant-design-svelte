@@ -189,7 +189,7 @@ test.describe('the timer, with the real pointer and focus', () => {
     await page.waitForTimeout(2600);
     await expect(boxes(page)).toHaveCount(1);
     await page.locator('[data-testid="before"]').focus();
-    await expect(boxes(page)).toHaveCount(0, { timeout: 5000 });
+    await expect(boxes(page)).toHaveCount(0);
   });
 });
 

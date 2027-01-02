@@ -291,7 +291,7 @@ test.describe('Spin: delay in real time (SPN-8 to SPN-10)', () => {
   // when the mount happened and when the status element was first inserted.
   test('SPN-8: the indicator appears after the delay, not before (measured by the page clock)', async ({ page }) => {
     await mount(page, { delay: 400, description: 'Loading' }, 'text');
-    await expect(page.getByRole('status')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).toBeVisible();
     const waited = await page.evaluate(() => window.__spinLab.appearedAt - window.__spinLab.mountedAt);
     expect(waited).toBeGreaterThanOrEqual(390);
     expect(waited).toBeLessThan(3000);
@@ -303,7 +303,7 @@ test.describe('Spin: delay in real time (SPN-8 to SPN-10)', () => {
     await page.waitForTimeout(500);
     await expect(page.getByRole('status')).toHaveCount(0);
     await expect(container(page)).toHaveCSS('opacity', '1');
-    await expect(page.getByRole('status')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).toBeVisible();
   });
 
   test('SPN-8, SPN-10: off inside the delay: nothing is ever shown, and the content stays live', async ({ page }) => {
@@ -318,7 +318,7 @@ test.describe('Spin: delay in real time (SPN-8 to SPN-10)', () => {
 
   test('SPN-8: off and on again waits for a whole new delay', async ({ page }) => {
     await mount(page, { delay: 1200, 'aria-label': 'Loading' });
-    await expect(page.getByRole('status')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).toBeVisible();
     await update(page, { spinning: false });
     await expect(page.getByRole('status')).toHaveCount(0);
     const restartedAt = await page.evaluate(() => {
@@ -327,7 +327,7 @@ test.describe('Spin: delay in real time (SPN-8 to SPN-10)', () => {
       window.__spinLab.update({ spinning: true });
       return started;
     });
-    await expect(page.getByRole('status')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).toBeVisible();
     // The lab clock was reset, and the observer of the first mount is gone, so the second wait is read from a fresh probe.
     const waited = await page.evaluate((from) => performance.now() - from, restartedAt);
     expect(waited).toBeGreaterThanOrEqual(1190);

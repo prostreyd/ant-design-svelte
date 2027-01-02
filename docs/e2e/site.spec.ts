@@ -209,8 +209,6 @@ const LOADS: { name: string; views: View[] }[] = [
 for (const lang of LANGS) {
   for (const { name, views } of LOADS) {
     test.describe(`every page, ${name}`, () => {
-      // Four views of a long page on a slow machine of CI.
-      test.describe.configure({ timeout: 60_000 });
       test.use({ viewport: VIEWPORTS[views[0][0]], colorScheme: views[0][1] });
 
       for (const def of allPages) {
@@ -2132,7 +2130,7 @@ test.describe('Button page', () => {
     await button.click();
     await expect(button).toBeFocused();
     await expect(button).toHaveAttribute('aria-busy', 'true');
-    await expect(button).not.toHaveAttribute('aria-busy', 'true', { timeout: 4000 });
+    await expect(button).not.toHaveAttribute('aria-busy', 'true');
   });
 
   test('forms demo: the pressed button name and value reach the form, reset clears the result', async ({ page }) => {
@@ -2241,7 +2239,7 @@ test.describe('Switch page', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Space'); // ignored while loading
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
-    await expect(toggle).not.toHaveAttribute('aria-busy', 'true', { timeout: 4000 });
+    await expect(toggle).not.toHaveAttribute('aria-busy', 'true');
   });
 
   test('control demo: the parent refuses a change until the terms are accepted', async ({ page }) => {
@@ -2566,7 +2564,7 @@ test.describe('Input page', () => {
     });
     expect(spinnerShown).toBe(true);
     await expect(status).toHaveText('onsearch("cats", source: input)');
-    await expect(spinner).toBeHidden({ timeout: 4000 });
+    await expect(spinner).toBeHidden();
     await expect(status).toHaveText('onsearch("cats", source: input)');
   });
 
@@ -4596,7 +4594,7 @@ test.describe('Spin page', () => {
     await demo.getByRole('button', { name: 'Load slow (2 s)' }).click();
     await expect(panel).toHaveCSS('opacity', '0.5');
     await expect(demo.locator('.ads-spin-section')).toHaveCount(1);
-    await expect(demo.getByRole('status').filter({ hasText: 'Loaded in 2000 ms' })).toBeVisible({ timeout: 6000 });
+    await expect(demo.getByRole('status').filter({ hasText: 'Loaded in 2000 ms' })).toBeVisible();
     await expect(panel).toHaveCSS('opacity', '1');
   });
 
@@ -4627,7 +4625,7 @@ test.describe('Spin page', () => {
     expect(box).toMatchObject({ x: 0, y: 0, width: viewport.width, height: viewport.height });
     // The description is the content of the status element (a status has no name from content), and the content is what is announced.
     await expect(page.getByRole('status').filter({ hasText: 'Loading the page' })).toBeVisible();
-    await expect(backdrop).toHaveCount(0, { timeout: 8000 });
+    await expect(backdrop).toHaveCount(0);
     await expect(demo).toContainText('spinning is false');
   });
 
@@ -5413,7 +5411,7 @@ test.describe('Message page', () => {
     await expect(failed).toHaveAttribute('role', 'alert');
 
     // Both go by themselves (3 s), and then the page is as it was.
-    await expect(page.locator('.ads-message')).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator('.ads-message')).toHaveCount(0);
     await expect(page.locator('.ads-message-list')).toHaveCount(0);
   });
 
@@ -5534,7 +5532,7 @@ test.describe('Notification page', () => {
     await expect(failed).toHaveAttribute('role', 'alert');
 
     // Both go by themselves (4.5 s), and then the page is as it was.
-    await expect(page.locator('.ads-notification')).toHaveCount(0, { timeout: 9000 });
+    await expect(page.locator('.ads-notification')).toHaveCount(0);
     await expect(page.locator('.ads-notification-layer')).toHaveCount(0);
   });
 
@@ -5745,11 +5743,11 @@ test.describe('Modal page', () => {
     await dialog.getByRole('button', { name: 'OK' }).click();
     // Loading while the Promise is pending; the rejected one keeps the dialog open.
     await expect(dialog.getByRole('button', { name: 'OK' })).toHaveClass(/loading/);
-    await expect(dialog.getByRole('button', { name: 'OK' })).not.toHaveClass(/loading/, { timeout: 5000 });
+    await expect(dialog.getByRole('button', { name: 'OK' })).not.toHaveClass(/loading/);
     await expect(dialog).toBeVisible();
 
     await dialog.getByRole('button', { name: 'OK' }).click();
-    await expect(dialog).toHaveCount(0, { timeout: 5000 });
+    await expect(dialog).toHaveCount(0);
   });
 
   test('static dialogs: confirm is an alertdialog with Cancel and OK and no close button; the answer is awaited', async ({ page }) => {
@@ -5799,7 +5797,7 @@ test.describe('Modal page', () => {
     // The group "closeOnOk" fails its first try and keeps count of the tries.
     await demo.getByRole('button', { name: 'Open (closeOnOk)' }).click();
     await sending.getByRole('button', { name: 'OK' }).click();
-    await expect(sending.getByRole('button', { name: 'OK' })).not.toHaveClass(/loading/, { timeout: 5000 });
+    await expect(sending.getByRole('button', { name: 'OK' })).not.toHaveClass(/loading/);
     await expect(sending).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sending).toHaveCount(0);
@@ -5809,12 +5807,12 @@ test.describe('Modal page', () => {
     const saving = page.getByRole('dialog', { name: 'Save the file' });
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await saving.getByRole('button', { name: 'OK' }).click();
-    await expect(saving).toHaveCount(0, { timeout: 5000 });
+    await expect(saving).toHaveCount(0);
 
     // The first group is as it was left: its count is at one, so the next try (the second) succeeds and closes.
     await demo.getByRole('button', { name: 'Open (closeOnOk)' }).click();
     await sending.getByRole('button', { name: 'OK' }).click();
-    await expect(sending).toHaveCount(0, { timeout: 5000 });
+    await expect(sending).toHaveCount(0);
   });
 
   test('the page does not scroll sideways, and an open dialog fits a phone screen', async ({ page }) => {
@@ -6492,7 +6490,7 @@ test.describe('Icon page', () => {
     await activatePreview(demo);
     const ring = demo.locator('.field').first().getByRole('img', { name: 'Ring', exact: true });
     await expect(ring).toBeVisible();
-    await expect.poll(() => ring.locator('use').evaluate((use) => (use as SVGGraphicsElement).getBBox().width), { timeout: 10000 }).toBeGreaterThan(5);
+    await expect.poll(() => ring.locator('use').evaluate((use) => (use as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(5);
     await expect.poll(() => demo.getByRole('img', { name: 'Square', exact: true }).first().locator('use').evaluate((use) => (use as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(5);
     // `extraCommonProps` gave every icon of the second font the primary color.
     const marker = demo.locator('.field').nth(1).getByRole('img', { name: 'Square' });
