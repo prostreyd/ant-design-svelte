@@ -141,8 +141,8 @@ Options of a static dialog (`ModalFuncOptions`): the same ones that make sense f
 - A static dialog is an **alert dialog**: `role="alertdialog"`, `aria-describedby` to its text, focus on OK. React, Vue and Angular
   give it the plain dialog role.
 - The icons are decorative. The close button is a native `<button>` named `Close` by default (`closable['aria-label']`). The texts
-  of the buttons are English until the locale of a later version; pass your own words in `okText`, `cancelText` and
-  `closable['aria-label']`.
+  of the buttons are English until the `locale` of a `ConfigProvider` above translates them; `okText`, `cancelText` and
+  `closable['aria-label']` win over it.
 - Contrast: the text and the buttons are held to 4.5:1 and the status icons of a static dialog to 3:1 (on the dark theme, and on
   the light theme with `tokens-accessible.css`, which darkens the green and the amber).
 - In forced-colors modes such as Windows High Contrast the card is drawn with a border. Under `prefers-reduced-motion: reduce` the

@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- `Notification`, `Modal`, `Empty`: the texts say that the `locale` of a `ConfigProvider` translates the built-in words. They still said that
+  the library had no languages. The page of `Tooltip` names `Popover`, which it called missing.
+
 ## [0.37.0] - 2027-01-02
 
 ### Changed

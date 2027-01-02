@@ -120,7 +120,7 @@ is no motion under `prefers-reduced-motion`. A list that is taller than the wind
 | `maxCount` | `number` | — | At most this many open notifications, **in all places together**; the oldest closes to make room (`onclose('replaced')`). A value below 1 is ignored. |
 | `container` | `HTMLElement \| (() => HTMLElement)` | `document.body` | Where the layer is moved to. |
 | `closable`, `closeIcon`, `showProgress`, `pauseOnHover` | as above | as above | Defaults of the options with these names. |
-| `labels` | `Partial<Record<'open' \| 'info' \| 'success' \| 'error' \| 'warning' \| 'close', string>>` | English | The hidden word read before the title, and the name of the close button. `''` removes a type word (the default of `open`). |
+| `labels` | `Partial<Record<'open' \| 'info' \| 'success' \| 'error' \| 'warning' \| 'close', string>>` | English | The hidden word read before the title, and the name of the close button. A word given here wins over the `locale` of a `ConfigProvider`; `''` removes a type word (the default of `open`). |
 | `classNames`, `styles` | the eight parts, plus `list` and `listContent` | — | Defaults for every notification; `list` is the scrolling column of a place and `listContent` its rows. |
 | `stack` | `boolean \| { threshold?: number }` | `true` | See below. |
 
@@ -159,8 +159,8 @@ The `Modal` of this library does not need it: its layer keeps the notification l
 - `error` and `warning` are `role="alert"` and are read out at once; `info`, `success` and `open` are `role="status"` and
   wait for the reader. (Ant Design React gives `role="alert"` to all, which interrupts a reader for a plain "Saved".) The
   `role` option overrides it.
-- The icon is decorative (`aria-hidden`). A hidden word before the title names the type ("Error: Upload failed"). The
-  default is English: pass translations in `labels`, the library has no locale system yet.
+- The icon is decorative (`aria-hidden`). A hidden word before the title names the type ("Error: Upload failed"). English
+  is built in; the `locale` of a `ConfigProvider` sets the language of all components at once, and `labels` replaces single words.
 - A notification never takes focus. What can take focus in it is the close button (a 24px native `<button>` named by
   `labels.close`) and the elements you put in `actions`. Enter and Space press the button, and `Escape` closes the
   notification that has focus inside it.

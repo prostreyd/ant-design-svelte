@@ -377,7 +377,7 @@ export const settingRows: ApiRow[] = [
   },
   {
     name: 'labels',
-    description: options('The type word read before the title (an empty word is none, which is the default of <code>open</code>), and the name of the close button. Pass a translation here: the library has no locale system yet.', 'Слово вида, которое читают перед заголовком (пустое слово — без слова, так по умолчанию у <code>open</code>), и имя кнопки закрытия. Переводы передавайте здесь: системы локалей в библиотеке пока нет.', '标题前朗读的类型词（空字符串表示不读，<code>open</code> 默认如此）以及关闭按钮的名称。请在这里传入翻译：库目前还没有语言包系统。'),
+    description: options('The type word read before the title (an empty word is none, which is the default of <code>open</code>), and the name of the close button. They follow the <code>locale</code> of a <code>ConfigProvider</code>; a word given here wins.', 'Слово вида, которое читают перед заголовком (пустое слово — без слова, так по умолчанию у <code>open</code>), и имя кнопки закрытия. Они следуют <code>locale</code> у <code>ConfigProvider</code>; слово, заданное здесь, важнее.', '标题前朗读的类型词（空字符串表示不读，<code>open</code> 默认如此）以及关闭按钮的名称。它们跟随 <code>ConfigProvider</code> 的 <code>locale</code>；此处给出的词优先。'),
     type: '{ open?, info?, success?, error?, warning?, close? }',
     default: '{ info: "Info", success: "Success", error: "Error", warning: "Warning", close: "Close" }'
   },
