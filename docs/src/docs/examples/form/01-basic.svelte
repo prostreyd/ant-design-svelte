@@ -35,7 +35,7 @@
         rules={[{ required: true, message: 'Please input your username!' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -44,7 +44,7 @@
         rules={[{ required: true, message: 'Please input your password!' }]}
       >
         {#snippet children(field)}
-          <Input type="password" bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input type="password" bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem name="remember" wrapperCol={{ offset: 8, span: 16 }}>

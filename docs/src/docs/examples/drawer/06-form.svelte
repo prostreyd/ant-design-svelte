@@ -42,7 +42,6 @@
         {#snippet children(field)}
           <Input
             bind:value={field.value}
-            status={field.status}
             placeholder="Please enter a name"
             {...field.attrs}
           />
@@ -56,7 +55,6 @@
         {#snippet children(field)}
           <Input
             bind:value={field.value}
-            status={field.status}
             placeholder="Please enter an email"
             {...field.attrs}
           />

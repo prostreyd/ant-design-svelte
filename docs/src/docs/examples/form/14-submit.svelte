@@ -49,7 +49,7 @@
           rules={row === 3 || row === 5 ? [{ required: true, message: `Field ${row} is required` }] : []}
         >
           {#snippet children(field)}
-            <Input bind:value={field.value} status={field.status} {...field.attrs} />
+            <Input bind:value={field.value} {...field.attrs} />
           {/snippet}
         </FormItem>
       {/each}

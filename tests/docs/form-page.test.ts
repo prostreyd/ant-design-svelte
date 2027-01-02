@@ -2,9 +2,9 @@
 // The tables are data (docs/src/docs/data/form.ts); these tests compare them with the sources.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import type { Component } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiRows, demos, fieldRows, helperRows, itemApiRows, methodRows, ruleRows, tokenRows } from '../../docs/src/docs/data/form';
 import { withProviderFallback } from './providerDefaults';
 
@@ -266,5 +266,25 @@ describe('Form page: examples', () => {
     for (const file of files) {
       expect(sources[file], file).not.toMatch(/\$state\('(Press Submit|Submit the form)/);
     }
+  });
+});
+
+describe('Form page: the status of the fields (Revision S)', () => {
+  it.each(['input', 'select', 'date-picker', 'time-picker'])('the page of %s offers the empty status in every table that has one', (page) => {
+    const rows = read(`docs/src/docs/data/${page}.ts`)
+      .split('\n')
+      .filter((line) => /\b(row|sameRow)\('status'/.test(line));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const line of rows) expect(line).toContain("'error' | 'warning' | ''");
+  });
+
+  it('the example paints the warning, one field of two and the native input', async () => {
+    const { container, getByRole } = render(Object.values(import.meta.glob<{ default: Component }>('../../docs/src/docs/examples/form/21-status.svelte', { eager: true }))[0].default);
+    await fireEvent.input(getByRole('textbox', { name: 'Warning' }), { target: { value: 'ann' } });
+    await fireEvent.click(getByRole('button', { name: 'Submit' }));
+    await vi.waitFor(() => expect(getByRole('textbox', { name: 'Native input' })).toHaveAttribute('aria-invalid', 'true'));
+    expect([...container.querySelectorAll('.ads-input-status-warning')]).toHaveLength(1);
+    expect([...container.querySelectorAll('.ads-input-status-error')]).toHaveLength(1);
+    expect(container.querySelector('.ads-select-status-error')).toBeNull();
   });
 });

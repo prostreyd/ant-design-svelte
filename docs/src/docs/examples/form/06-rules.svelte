@@ -27,12 +27,12 @@
         ]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem name="email" label="Email" rules={[{ required: true }, { type: 'email' }]}>
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -41,7 +41,7 @@
         rules={[{ type: 'number', min: 18, max: 99, transform: (value) => (value === '' ? undefined : Number(value)), message: '${name} must be a number from ${min} to ${max}' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -51,7 +51,7 @@
         extra="Optional, but it must be a url."
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -60,7 +60,7 @@
         rules={[{ len: 6, message: 'The code has exactly ${len} characters' }, { pattern: /^\d+$/, message: 'Digits only' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem wrapperCol={{ offset: 7, span: 17 }}>

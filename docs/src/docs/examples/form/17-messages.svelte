@@ -16,12 +16,12 @@
     >
       <FormItem name="name" label="Full name" rules={[{ required: true }]}>
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem name="handle" label="Handle" rules={[{ min: 4 }]}>
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -31,7 +31,7 @@
         rules={[{ required: true, message: 'Tell us ${where}, ${name} is empty.' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem wrapperCol={{ offset: 8, span: 16 }}>

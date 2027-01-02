@@ -51,7 +51,7 @@
         rules={[{ required: true, message: 'Please input a name' }, { validator: (_rule, value) => (value ? free(value) : undefined) }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs}>
+          <Input bind:value={field.value} {...field.attrs}>
             {#snippet suffix()}{@render field.feedback?.()}{/snippet}
           </Input>
         {/snippet}
@@ -63,7 +63,7 @@
         rules={[{ type: 'email', message: 'Not an email' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs}>
+          <Input bind:value={field.value} {...field.attrs}>
             {#snippet suffix()}{@render field.feedback?.()}{/snippet}
           </Input>
         {/snippet}
@@ -76,7 +76,7 @@
         help="validateStatus: {status}"
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs}>
+          <Input bind:value={field.value} {...field.attrs}>
             {#snippet suffix()}{@render field.feedback?.()}{/snippet}
           </Input>
         {/snippet}

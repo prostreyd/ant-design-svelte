@@ -5864,10 +5864,23 @@ test.describe('Form page', () => {
       })
     );
 
+  test('status: the warning, one field of two and the native input take their colors, the other field stays plain', async ({ page }) => {
+    const live = liveOf(page, 'Status of the fields');
+    await activatePreview(live);
+    await live.getByRole('textbox', { name: 'Warning' }).fill('ann');
+    await live.getByRole('button', { name: 'Submit' }).click();
+    const border = (locator: Locator) => locator.locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " ads-input ")][1]');
+    await expect(border(live.getByRole('textbox', { name: 'Warning' }))).toHaveCSS('border-top-color', 'rgb(250, 173, 20)');
+    await expect(border(live.getByRole('textbox', { name: 'One field of two' }))).toHaveCSS('border-top-color', 'rgb(255, 77, 79)');
+    await expect(live.getByRole('textbox', { name: 'Native input' })).toHaveCSS('border-top-color', 'rgb(255, 77, 79)');
+    await expect(live.locator('.ads-select')).not.toHaveClass(/ads-select-status-/);
+    await expect(live.getByRole('combobox', { name: 'Country code' })).not.toHaveAttribute('aria-invalid');
+  });
+
   test('on the narrowest phone nothing of an example stands past its column', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page, 'components/form/');
-    await expect(page.locator('.demo-pre .stage')).toHaveCount(20);
+    await expect(page.locator('.demo-pre .stage')).toHaveCount(21);
     expect(await pastTheStage(page)).toEqual([]);
   });
 

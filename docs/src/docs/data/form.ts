@@ -9,9 +9,9 @@ export const demos: DemoMeta[] = [
     slug: 'basic',
     title: l('Basic form', 'Простая форма', '基本用法'),
     description: l(
-      'A form with required fields. <code>FormItem</code> hands a <code>field</code> to its snippet: bind <code>field.value</code>, pass <code>field.status</code> and spread <code>field.attrs</code>. A failed submit focuses the first invalid field. The shape of the values is given to <code>createForm</code> as a type: <code>createForm&lt;Login&gt;()</code>.',
-      'Форма с обязательными полями. <code>FormItem</code> передаёт в snippet объект <code>field</code>: привяжите <code>field.value</code>, передайте <code>field.status</code> и раскройте <code>field.attrs</code>. Неудачная отправка переводит фокус на первое неверное поле. Форма значений передаётся в <code>createForm</code> как тип: <code>createForm&lt;Login&gt;()</code>.',
-      '带必填项的表单。<code>FormItem</code> 会把 <code>field</code> 传给它的 snippet：绑定 <code>field.value</code>，传入 <code>field.status</code> 并展开 <code>field.attrs</code>。提交失败时，焦点会移到第一个无效字段。值的形状作为类型传给 <code>createForm</code>：<code>createForm&lt;Login&gt;()</code>。'
+      'A form with required fields. <code>FormItem</code> hands a <code>field</code> to its snippet: bind <code>field.value</code> and spread <code>field.attrs</code>. A failed submit focuses the first invalid field. The shape of the values is given to <code>createForm</code> as a type: <code>createForm&lt;Login&gt;()</code>.',
+      'Форма с обязательными полями. <code>FormItem</code> передаёт в snippet объект <code>field</code>: привяжите <code>field.value</code> и раскройте <code>field.attrs</code>. Неудачная отправка переводит фокус на первое неверное поле. Форма значений передаётся в <code>createForm</code> как тип: <code>createForm&lt;Login&gt;()</code>.',
+      '带必填项的表单。<code>FormItem</code> 会把 <code>field</code> 传给它的 snippet：绑定 <code>field.value</code> 并展开 <code>field.attrs</code>。提交失败时，焦点会移到第一个无效字段。值的形状作为类型传给 <code>createForm</code>：<code>createForm&lt;Login&gt;()</code>。'
     ),
     wide: true
   },
@@ -206,6 +206,16 @@ export const demos: DemoMeta[] = [
       '把自己的 <code>$state</code> 对象作为 <code>model</code> 传入，并把控件绑定到 <code>values.username</code>：来自外部的修改会被视为用户的修改，字段会被标记并校验。表单上的 <code>rules</code> 会与各项的规则叠加。<code>resetFields</code> 会把模型恢复为表单挂载时的样子。'
     ),
     wide: true
+  },
+  {
+    slug: 'status',
+    title: l('Status of the fields', 'Статус полей', '字段的状态'),
+    description: l(
+      'The fields of the library take the error or the warning of their item by themselves. When an item holds several fields, all of them do: <code>status=""</code> leaves one out. A control that is not of the library reads <code>field.status</code>.',
+      'Поля библиотеки сами берут ошибку или предупреждение своего элемента формы. Если полей в элементе несколько, его берут все: <code>status=""</code> исключает одно из них. Элемент управления не из библиотеки читает <code>field.status</code>.',
+      '本库的字段会自动采用所在表单项的错误或警告状态。一个表单项中有多个字段时，它们都会采用：<code>status=""</code> 可以排除其中一个。非本库的控件读取 <code>field.status</code>。'
+    ),
+    wide: true
   }
 ];
 
@@ -258,7 +268,7 @@ export const modelSnippet: FormSnippet = {
 <Form {form} model={values} onfinish={(submitted) => save(submitted)}>
   <FormItem name="username" label="Username" rules={[{ required: true }]}>
     {#snippet children(field)}
-      <Input bind:value={values.username} status={field.status} {...field.attrs} />
+      <Input bind:value={values.username} {...field.attrs} />
     {/snippet}
   </FormItem>
 </Form>`
@@ -332,7 +342,7 @@ export interface FieldRow { name: string; description: ReturnType<typeof l>; typ
 
 export const fieldRows: FieldRow[] = [
   { name: 'value', description: l('The value of the field. The setter is the path of a change made by the user: it stores the value, marks the field touched, validates, and calls <code>onvalueschange</code> and the dependents. Bind it: <code>bind:value={field.value}</code>.', 'Значение поля. Сеттер — путь изменения пользователем: он сохраняет значение, отмечает поле touched, запускает проверку и вызывает <code>onvalueschange</code> и зависимые поля. Привязывайте: <code>bind:value={field.value}</code>.', '字段的值。setter 就是用户修改的路径：它保存值、标记 touched、进行校验，并触发 <code>onvalueschange</code> 与依赖字段。请这样绑定：<code>bind:value={field.value}</code>。'), type: 'any' },
-  { name: 'status', description: l('<code>error</code> or <code>warning</code> for the <code>status</code> prop of a control that has one (<code>Input</code>, <code>Select</code>); otherwise undefined.', '<code>error</code> или <code>warning</code> для свойства <code>status</code> поля, у которого оно есть (<code>Input</code>, <code>Select</code>); иначе undefined.', '提供给带 <code>status</code> 属性的控件（<code>Input</code>、<code>Select</code>）：<code>error</code> 或 <code>warning</code>，否则为 undefined。'), type: "'error' | 'warning' | undefined" },
+  { name: 'status', description: l('<code>error</code>, <code>warning</code> or undefined. The fields of the library take it by themselves; this is for any other control.', '<code>error</code>, <code>warning</code> или undefined. Поля библиотеки берут его сами; это значение для любого другого элемента управления.', '<code>error</code>、<code>warning</code> 或 undefined。本库的字段会自动采用它；此值供其他控件使用。'), type: "'error' | 'warning' | undefined" },
   { name: 'attrs', description: l('<code>id</code>, <code>aria-describedby</code> (the messages and the extra hint, when they exist), <code>aria-invalid</code> (an error), <code>aria-required</code> and <code>aria-labelledby</code> (the label). Spread it on the control: <code>{...field.attrs}</code>.', '<code>id</code>, <code>aria-describedby</code> (сообщения и подсказка extra, когда они есть), <code>aria-invalid</code> (ошибка), <code>aria-required</code> и <code>aria-labelledby</code> (подпись). Раскройте на поле: <code>{...field.attrs}</code>.', '<code>id</code>、<code>aria-describedby</code>（存在消息与附加提示时）、<code>aria-invalid</code>（出错时）、<code>aria-required</code> 与 <code>aria-labelledby</code>（标签）。请展开到控件上：<code>{...field.attrs}</code>。'), type: 'Record<string, string>' },
   { name: 'errors / warnings', description: l('The messages of the field.', 'Сообщения поля.', '字段的消息。'), type: 'string[]' },
   { name: 'validating / touched', description: l('A validation is running; the user changed the field, or it was validated on blur.', 'Идёт проверка; пользователь менял поле или оно проверялось при потере фокуса.', '正在校验；用户修改过该字段，或它在失焦时被校验过。'), type: 'boolean' },

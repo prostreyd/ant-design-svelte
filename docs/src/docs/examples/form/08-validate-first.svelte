@@ -33,7 +33,7 @@
         ]}
       >
         {#snippet children(field)}
-          <Input type="text" bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input type="text" bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
     </Form>

@@ -60,7 +60,6 @@
         {#snippet children(field)}
           <Select
             bind:value={field.value}
-            status={field.status}
             options={[
               { value: 'oslo', label: 'Oslo' },
               { value: 'riga', label: 'Riga' }
@@ -77,7 +76,6 @@
         {#snippet children(field)}
           <Input
             bind:value={() => field.value.join(' '), (text) => (field.value = text.split(' '))}
-            status={field.status}
             {...field.attrs}
           />
         {/snippet}

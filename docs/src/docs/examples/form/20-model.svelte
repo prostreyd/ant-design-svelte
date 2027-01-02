@@ -42,7 +42,7 @@
     >
       <FormItem name="username" label="Username">
         {#snippet children(field)}
-          <Input bind:value={values.username} status={field.status} {...field.attrs} />
+          <Input bind:value={values.username} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem
@@ -51,7 +51,7 @@
         rules={[{ type: 'email', message: 'Not an email address' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={values.email} status={field.status} {...field.attrs} />
+          <Input bind:value={values.email} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem name="subscribe" label="Subscribe">

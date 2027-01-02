@@ -29,7 +29,7 @@
         rules={[{ required: true, message: 'Please input a username' }]}
       >
         {#snippet children(field)}
-          <Input bind:value={field.value} status={field.status} {...field.attrs} />
+          <Input bind:value={field.value} {...field.attrs} />
         {/snippet}
       </FormItem>
       <FormItem name="newsletter" label="Newsletter">
