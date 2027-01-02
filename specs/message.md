@@ -430,7 +430,8 @@ the ConfigProvider settings.
 - **P1. `content`: `string | number | Snippet`.** The forms of React (`ReactNode`), Vue (`string | VNode | () => VNode`) and
   Angular (`string | TemplateRef`) are covered; no narrowing. `0` is a valid content (React fixed it, PR 59153).
 - **P2. `icon`: `string | Snippet | false`.** React and Vue take a node; a string is a node in React (text or an emoji).
-  `false` (no icon) is ours, one line; React's behaviour for `null` is not documented and was not measured.
+  `false` (no icon) is ours, one line; React's behaviour for `null` is not documented and no demo shows it (looked at on
+  2027-01-02), so it is not measurable there.
 - **P3. `classNames` and `styles` for the six parts of React 6.x plus our `close`**, objects only (the Switch and Tooltip
   precedent). `list` and `listContent` are meaningful on the host and config only; the per-message ones are `root`,
   `wrapper`, `icon`, `title`, `close`.

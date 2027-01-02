@@ -273,7 +273,7 @@ Every `TreeNode` is a component in memory, drawn or not: a large tree takes `tre
 - **G1** `draggable` in its forms; a handle icon is shown unless `icon: false`.
 - **G2** The pointer's place gives before, into or after a node; a line or a frame shows it; `allowDrop` can refuse.
 - **G3** A node cannot be dropped on itself or inside its own subtree.
-- **G4** A closed node under the pointer opens after 800 ms (React's delay was not measured).
+- **G4** A closed node under the pointer opens after 800 ms (React 6.7.5, "draggable" demo, 2027-01-02: 808 to 864 ms in four runs, so the same).
 - **G5** The tree does not move data: the app changes `treeData` in `ondrop`.
 - **G6** The platform's drag and drop is used (the events are `DragEvent`s). Dragging by touch is not promised.
 - **G7** Keyboard: on a draggable node Alt+Up and Alt+Down move it among its siblings, Alt+Right puts it into the node

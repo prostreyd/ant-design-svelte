@@ -557,7 +557,10 @@ checked**.
   header.
 - **The spinner** of `loading` is named by the locale (`loading`, ours): the Spin warns without a name.
 - **"Select all data"** selects every record of `dataSource` that can change, those hidden by a filter included (as its
-  name says); not compared with React under a filter.
+  name says). **Not measurable on the React demos** (6.7.5, 2027-01-02): the only demo with the menu ("Custom selection") has no
+  filter, and the only one with boxes and a filter ("Dynamic Settings") has no menu. Measured beside it: the item selects the rows
+  of every page; a row that was ticked and then hidden by a filter is ticked again when the filter goes; with no rows left the box
+  of the header is disabled.
 - **Found by the branch coverage (2026-12-09):** a record without a key of its own showed another record after a sort (its key
   is its place, and the place changes): it is now drawn as it comes. And a value the app gave as an array (`selectedRowKeys`,
   `filteredValue`) was wrapped in a proxy when the user changed it, so it never matched again and the change was lost at once

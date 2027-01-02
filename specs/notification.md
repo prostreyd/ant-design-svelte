@@ -193,8 +193,11 @@ notification, the click on the box is not called for a click on the close button
 | Tall list | the layer of a place scrolls (`overflow: auto`). **Ours** scrolls the same, but the motion and the hidden rows of a pile never make it scroll: the content of the place clips what hangs out of it. A place that has something to scroll takes the pointer itself (2026-12-24): WebKit does not scroll by the wheel an area with `pointer-events: none`. It covers the page beside its boxes only then. |
 
 The class names of the demo give the parts `root`, `icon`, `section`, `title`, `description`, `actions`, `close`, `progress` and, for the
-host, `list`, `listContent` (P10 confirmed). The dark theme is not measured: it takes the dark values of `Message` (box `#1f1f1f`,
-text `rgba(255,255,255,0.85)`).
+host, `list`, `listContent` (P10 confirmed). The dark theme takes the dark values of `Message` (box `#1f1f1f`,
+text `rgba(255,255,255,0.85)`). **Measured on the React dark page on 2027-01-02** (6.7.5): the same box, text and success, warning and
+error icons, and the same hover fill of the close button (white at 12%). Different: the info icon `#1668dc` (3.18:1; ours `#3c9ae8`, 5.48:1), the
+close button white at 45% (4.40:1; ours 65%, 7.65:1) and 85% on hover (ours 88%), the progress track `rgba(0,0,0,0.04)` (ours white at 8%), a shadow
+of white at 1 to 2.4% (ours is black at 20 to 48%).
 
 New tokens in `tokens.css` (light, and dark where it differs): `--ads-notification-*` (width, z-index, padding, radius, shadow, gap,
 margin, top, bottom, the type colors, the progress color, the close button, the motion distance, the pile offset and scale step), with

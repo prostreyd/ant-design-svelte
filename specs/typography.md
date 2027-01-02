@@ -529,7 +529,8 @@ In every option the icons inside the buttons are decorative: `label=""` hides th
 - **P6** `copyable.text` may be a function or a promise (React demo "Request copy text"); `tabIndex` taken; `icon` is one snippet that
   takes `copied` (not React's pair); `tooltips` keeps React's pair and `false`; `format` is reserved for v1.1.
 - **P7** Edit contract `TYP-17` to `TYP-26`. `onchange` fires **only when the text changed** (React says "when editing is completed";
-  whether it also fires for an unchanged text is not documented and was not measured, NG-ZORRO fixed the same question in 3664 as "no
+  whether it also fires for an unchanged text is not documented and **not measurable** on the demos: in all 13 fields Enter without a change
+  leaves the page as it was, 2027-01-02; NG-ZORRO fixed the same question in 3664 as "no
   event without a change"); this can be widened later without a break. `onend` fires on Enter and on blur (42346).
 - **P8** The text trigger without the icon is **not focusable** (as Ant Design); documented, with the advice to keep `'icon'`.
 - **P9** `ellipsis.tooltip` forms: `true`, a string, a snippet, or `Tooltip` props; only when cut; never on a non-cut or expanded part.
