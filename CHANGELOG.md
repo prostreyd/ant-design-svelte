@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.37.1] - 2027-01-02
+
 ### Changed
 
 - `Menu`: on a dark page an expanded inline submenu is a little lighter than the page, as in Ant Design; it was darker
