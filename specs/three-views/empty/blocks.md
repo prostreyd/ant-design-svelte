@@ -31,4 +31,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **Left as it is** (outside the examples, every width): a picture drawn by a snippet and higher than 100 px goes over the text, as the height of the picture is a
   token; `styles.image.height` gives it the room (tried with 300 px).
 
-<!-- three-views stamp: date=2026-12-23 component=d8cc8a144f38 sections=0d3400bc9577 basic=100c7e11d81c simple=51821a291f54 picture=0d9ec3c50307 actions=53f401947f9e no-description=4f76baa4ca9c list=27bf5a2b49f4 select=7dc495710734 semantic=5920ce2096d6 #api=0d3400bc9577 #parts=0d3400bc9577 #tokens=0d3400bc9577 -->
+<!-- three-views stamp: date=2027-01-02 component=3df6aded24ce sections=0d3400bc9577 basic=100c7e11d81c simple=51821a291f54 picture=0d9ec3c50307 actions=53f401947f9e no-description=4f76baa4ca9c list=27bf5a2b49f4 select=7dc495710734 semantic=5920ce2096d6 #api=0d3400bc9577 #parts=0d3400bc9577 #tokens=0d3400bc9577 -->

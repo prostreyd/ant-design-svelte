@@ -46,4 +46,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   before the fix.
   Also tried: Chromium and Firefox, which drew them whole.
 
-<!-- three-views stamp: date=2026-12-24 component=f1c77e634990 sections=305e68397765 basic=2a98160f3741 types=44432721659b placement=7e9fc2f88a18 duration=5d6a586daef7 update=51975926e812 actions=c8ad88577eb1 icon=9bc266f980da close=e44e689b0c61 progress=d28efa2c6e81 pause=301a82b66c11 stack=72c3e5cd91e1 count=2475f0c25e38 styling=adf62497276f events=a1bf2c1add89 content=df1f011720bf host=7b6ff65a2f33 destroy=5373d9a56de9 container=a07004c654a0 #api=305e68397765 #tokens=305e68397765 -->
+<!-- three-views stamp: date=2027-01-02 component=3c040f200647 sections=00e2c27b536a basic=2a98160f3741 types=44432721659b placement=7e9fc2f88a18 duration=5d6a586daef7 update=51975926e812 actions=c8ad88577eb1 icon=9bc266f980da close=e44e689b0c61 progress=d28efa2c6e81 pause=301a82b66c11 stack=72c3e5cd91e1 count=2475f0c25e38 styling=adf62497276f events=a1bf2c1add89 content=df1f011720bf host=7b6ff65a2f33 destroy=5373d9a56de9 container=a07004c654a0 #api=00e2c27b536a #tokens=00e2c27b536a -->
