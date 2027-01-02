@@ -658,12 +658,16 @@
     outline-offset: -2px;
   }
 
-  .ads-menu-item-selected {
+  /* The pointer does not change a selected item; the title of its submenu keeps the color and takes the fill of a hover. */
+  .ads-menu-item-selected,
+  .ads-menu-item-selected:hover,
+  .ads-menu-item-selected:active {
     color: var(--_selected-color);
     background: var(--_selected-bg);
   }
 
-  .ads-menu-submenu-selected {
+  .ads-menu-submenu-selected,
+  .ads-menu-submenu-selected:hover {
     color: var(--_submenu-selected-color);
   }
 
@@ -765,7 +769,9 @@
   }
 
   .ads-menu-horizontal.ads-menu-root .ads-menu-item-selected,
-  .ads-menu-horizontal.ads-menu-root .ads-menu-submenu-selected {
+  .ads-menu-horizontal.ads-menu-root .ads-menu-item-selected:hover,
+  .ads-menu-horizontal.ads-menu-root .ads-menu-submenu-selected,
+  .ads-menu-horizontal.ads-menu-root .ads-menu-submenu-selected:hover {
     color: var(--_horizontal-selected-color);
     background: var(--_horizontal-selected-bg);
   }

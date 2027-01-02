@@ -1541,7 +1541,7 @@
    */
   --ads-menu-bg: #141414;
   --ads-menu-popup-bg: #1f1f1f;
-  --ads-menu-submenu-bg: rgba(0, 0, 0, 0.2);
+  --ads-menu-submenu-bg: rgba(203, 203, 203, 0.03);
   --ads-menu-split: rgba(253, 253, 253, 0.12);
   --ads-menu-popup-shadow:
     0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.48),

@@ -1114,6 +1114,11 @@ describe('menu tokens (specs/menu.md)', () => {
     return (hi + 0.05) / (lo + 0.05);
   }
 
+  /** How much a fill shows on a surface: the base token with a translucent layer over it. */
+  function contrastOfFill(tokens: Map<string, string>, base: string, layer: string, fill: string): number {
+    return contrast(tokens, base, fill, layer);
+  }
+
   /** What each state of a light menu paints: [name, base, foreground, layers]. */
   const lightPairs: Array<[string, string, string, string[]]> = [
     ['the item', '--ads-menu-bg', '--ads-menu-item-color', []],
@@ -1172,10 +1177,22 @@ describe('menu tokens (specs/menu.md)', () => {
         expect(contrast(darkTheme, base, `--ads-menu-${state}-bg`), `${state} on ${base}`).toBeGreaterThan(hovered);
       }
     }
+    // The same inside an expanded submenu, where the selected item usually stands.
+    const inSubmenu = (state: string) => contrastOfFill(darkTheme, '--ads-menu-bg', '--ads-menu-submenu-bg', `--ads-menu-${state}-bg`);
+    for (const state of ['item-selected', 'item-active', 'danger-selected', 'danger-active']) {
+      expect(inSubmenu(state), `${state} in a submenu`).toBeGreaterThan(inSubmenu('item-hover'));
+    }
     // Their texts read on them, also in a panel.
     for (const [text, fill] of [['item-selected', 'item-selected'], ['danger-selected', 'danger-selected']]) {
       expect(contrast(darkTheme, '--ads-menu-popup-bg', `--ads-menu-${text}-color`, `--ads-menu-${fill}-bg`), text).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('dark theme: an expanded submenu is a little lighter than the page, as in React', () => {
+    const page = parse(darkTheme.get('--ads-menu-bg')!);
+    const submenu = over(parse(darkTheme.get('--ads-menu-submenu-bg')!), page);
+    expect(luminance(submenu)).toBeGreaterThan(luminance(page));
+    expect(contrastOfFill(darkTheme, '--ads-menu-bg', '--ads-menu-submenu-bg', '--ads-menu-submenu-bg')).toBeLessThan(1.1);
   });
 
   it('the dark theme of the page defines the colors of the light menu again', () => {

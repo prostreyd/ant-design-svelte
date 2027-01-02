@@ -82,6 +82,55 @@ test.describe('geometry (the sizes of the Ant Design token table)', () => {
     await expect(key(page, 'plain')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.06)');
   });
 
+  // A hover rule stronger than the selected one painted the selected item as a plain one under the pointer.
+  for (const surface of ['light', 'dark'] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`the selected item keeps its colors under the pointer and while pressed (${theme} menu, ${surface} page)`, async ({ page }) => {
+        await page.evaluate((value) => (document.documentElement.dataset.theme = value), surface);
+        const paint = (name: string) => key(page, name).evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+        for (const [selected, openKeys] of [['home', []], ['p1', ['products']], ['p2', ['products']]] as const) {
+          await lab(page, { mode: 'inline', theme, boxWidth: 300, selectedKeys: [selected], openKeys: [...openKeys] });
+          await page.mouse.move(0, 0);
+          await settle(page);
+          const rest = await paint(selected);
+          expect(rest[1], `${selected} has a fill`).not.toBe('rgba(0, 0, 0, 0)');
+          await key(page, selected).hover();
+          await settle(page);
+          expect(await key(page, selected).evaluate((e) => e.matches(':hover'))).toBe(true);
+          expect(await paint(selected), `${selected} on hover`).toEqual(rest);
+          await page.mouse.down();
+          await settle(page);
+          expect(await paint(selected), `${selected} pressed`).toEqual(rest);
+          await page.mouse.up();
+        }
+      });
+    }
+  }
+
+  test('the title of a submenu with the selected item keeps its text color on hover and takes the hover fill', async ({ page }) => {
+    await lab(page, { mode: 'inline', boxWidth: 300, selectedKeys: ['p1'], openKeys: ['products'] });
+    await page.mouse.move(0, 0);
+    await expect(key(page, 'products')).toHaveCSS('color', 'rgb(22, 104, 220)');
+    await key(page, 'products').hover();
+    await expect(key(page, 'products')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.06)');
+    await expect(key(page, 'products')).toHaveCSS('color', 'rgb(22, 104, 220)');
+  });
+
+  test('in a bar the selected item and submenu keep the selected color on hover', async ({ page }) => {
+    await lab(page, { mode: 'horizontal', boxWidth: 1000, selectedKeys: ['home'] });
+    // The two colors are the same by default; an app may set its own.
+    await rootOf(page).evaluate((e) => e.style.setProperty('--ads-menu-horizontal-hover-color', 'rgb(255, 0, 0)'));
+    await key(page, 'plain').hover();
+    await expect(key(page, 'plain')).toHaveCSS('color', 'rgb(255, 0, 0)');
+    await key(page, 'home').hover();
+    await settle(page);
+    await expect(key(page, 'home')).toHaveCSS('color', 'rgb(22, 104, 220)');
+    await lab(page, { selectedKeys: ['p1'] });
+    await key(page, 'products').hover();
+    await settle(page);
+    await expect(key(page, 'products')).toHaveCSS('color', 'rgb(22, 104, 220)');
+  });
+
   test('a disabled item is dimmed, and a danger item is red', async ({ page }) => {
     await lab(page, { mode: 'vertical', boxWidth: 300 });
     await expect(key(page, 'docs')).toHaveCSS('cursor', 'not-allowed');

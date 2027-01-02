@@ -10,7 +10,7 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 | Block | Title | Pressed | 320 | 390 | 768 | 1024 | 1100 | 1440 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `horizontal` | Top navigation | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape | ok | ok | ok | ok | ok | ok |
-| `inline` | Inline menu | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape | ok | ok | ok | ok | ok | ok |
+| `inline` | Inline menu | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape; the pointer on the selected row and on its title | ok | ok | ok | ok | ok | ok |
 | `collapsed` | Collapsed inline menu | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape; folded and unfolded, the tips by hover and focus | ok | ok | ok | ok | ok | ok |
 | `vertical` | Vertical menu | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape | ok | ok | ok | ok | ok | ok |
 | `theme` | Themes | every row pressed once and twice, by the mouse, a finger, the arrows and Enter; the submenus opened and closed by Escape | ok | ok | ok | ok | ok | ok |
@@ -50,8 +50,11 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
 - **B7** (outside the examples, every width): a `title` of spaces drew an empty tip, an `overflowLabel` of spaces left "…" without a name. Test: `tests/MenuCollapsed.test.ts` ("a title of spaces
   draws no empty tip") and `tests/Menu.test.ts` ("overflowLabel: an empty text"); red before the fix.
   Also tried: a title changed while the tip is shown.
+- **B8** (every example with a selected item, 1100 and 1440, both themes): the selected item lost its color and its fill under the pointer and looked like one that is not
+  selected. Test: `e2e/menu.spec.ts` ("the selected item keeps its colors under the pointer and while pressed", red before the fix).
+  Also tried: pressed, the title of its submenu (the same fault in the text color), a bar, the dark menu, a danger item (right before the fix).
 - **B-room** (outside the examples, from 400 px): a submenu with no room on either side of its title was past the screen; a bar in a flex row shrank to "…" and stayed so. Test:
   `e2e/room.spec.ts`, red before the fix.
 - **Left as it is** (outside the examples): a `popupOffset` larger than the screen moves the popup off it, as asked; a picture larger than the row is not made smaller.
 
-<!-- three-views stamp: date=2026-12-27 component=7e0c53ef735f sections=9fd3695fbd4f horizontal=e234a2424bff inline=8784cd0a31de collapsed=570ccca36da2 vertical=4e91a58e3398 theme=6b0b12adc797 selection=36d6a0beb82b control=3f903daaa53a items=2632b2cd4ae6 content=a161eca41f75 switch=8e36713d51dc force=d364b6e1b358 semantic=e763ffc8afb1 keyboard=d73926e2c4fc markup=75637a82f9e0 #api=9fd3695fbd4f #tokens=9fd3695fbd4f -->
+<!-- three-views stamp: date=2027-01-02 component=ae87fa860d72 sections=9fd3695fbd4f horizontal=e234a2424bff inline=8784cd0a31de collapsed=570ccca36da2 vertical=4e91a58e3398 theme=6b0b12adc797 selection=36d6a0beb82b control=3f903daaa53a items=2632b2cd4ae6 content=a161eca41f75 switch=8e36713d51dc force=d364b6e1b358 semantic=e763ffc8afb1 keyboard=d73926e2c4fc markup=75637a82f9e0 #api=9fd3695fbd4f #tokens=9fd3695fbd4f -->

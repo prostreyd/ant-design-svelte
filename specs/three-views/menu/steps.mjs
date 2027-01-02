@@ -314,6 +314,31 @@ own('i-danger-live', 'danger (item)', 'live-change', 'Switched', 'the color foll
 own('i-href', 'href (item)', 'empty, disabled-mix', 'An empty address, a disabled link, a selected one', 'the disabled one has no address', value(M("selectedKeys={['c']}", "[{ key: 'a', label: 'A', href: '' }, { key: 'b', label: 'B', href: '#b', disabled: true }, { key: 'c', label: 'C', href: '#c' }]"), '', async ({ section }) => { same(await row(section, 'B').getAttribute('href'), null); same(await row(section, 'C').getAttribute('aria-current'), 'page'); }));
 own('i-href-long', 'href (item)', 'long-item, keyboard-only', 'Enter on a link with a long label', 'the address changes, the row is cut', value(M('', "[{ key: 'a', label: LONG, href: '#gone' }]"), '', async ({ section, scope }) => { await focusFirst(section); await scope.keyboard.press('Enter'); await pause(section); must(await scope.evaluate(() => location.hash === '#gone'), 'the link does not work'); }));
 
+// ---- The pointer on what is selected (B8) ----
+add('selected-hover', 'typical', ['inline', 'selectedKeys (api)'], 'The pointer over the selected item, and the same pressed', 'the item keeps its text color and its fill, the title of its submenu its text color', {
+  ...look('inline', async ({ demo, scope }) => {
+    const item = chosen(menus(demo).first()).first();
+    const title = menus(demo).first().locator('.ads-menu-submenu-selected').first();
+    const paint = async (one) => [await css(one, 'color'), await css(one, 'backgroundColor')];
+    await scope.mouse.move(0, 0);
+    await pause(demo, 500);
+    const [rest, titleRest] = [await paint(item), await paint(title)];
+    must(rest[1] !== 'rgba(0, 0, 0, 0)', 'the selected item has no fill');
+    await title.hover();
+    await pause(demo, 500);
+    same((await paint(title))[0], titleRest[0]);
+    await item.hover();
+    await pause(demo, 500);
+    must(await item.evaluate((one) => one.matches(':hover')), 'the pointer is not on the item');
+    same(await paint(item), rest);
+    await scope.mouse.down();
+    await pause(demo, 500);
+    same(await paint(item), rest);
+    await scope.mouse.up();
+  }),
+  views: ['1100-light', '1100-dark', '1440-light', '1440-dark']
+});
+
 // ---- Submenus, groups, dividers ----
 const SUBS = (part) => `[{ key: 's', label: 'Sub', ${part} children: [{ key: 's1', label: 'One' }, { key: 's2', label: 'Two' }] }, { key: 'z', label: 'Last' }]`;
 own('s-label-texts', 'label (submenu)', 'empty, only-spaces, long-text, no-spaces, rtl', 'An empty title, spaces, a sentence, a word, Hebrew, inline and vertical', 'the title is cut before its arrow', value(`${M('mode="inline"', 'items')}\n${M('', 'items')}`, "  const items = ['', '   ', LONG, WORD, 'שלום עולם'].map((label, n) => ({ key: String(n), label, children: [{ key: n + 'x', label: 'One' }] }));\n"));
@@ -363,7 +388,11 @@ own('v-indent', 'inlineIndent (api)', 'zero, negative, huge', '0, -50, 100000 an
   for (const one of await section.locator('.ads-menu-item-content').all()) { const [c, m] = [await box(one), await one.evaluate((e) => { const r = e.closest('.ads-menu-root').getBoundingClientRect(); return { x: r.left, right: r.right }; })]; must(c.x >= m.x && c.x <= m.right - 24, 'a label is not in the menu'); }
 }));
 own('v-indent-live', 'inlineIndent (api)', 'live-change', 'Changed while a submenu is open', 'the rows follow', value(M("mode=\"inline\" openKeys={['b']} inlineIndent={on ? 24 : 8}") + BUTTON, TURN, async ({ section }) => { const before = (await box(row(section, 'Beta one').locator('.ads-menu-item-content'))).x; await press(section); await pause(section, 500); near((await box(row(section, 'Beta one').locator('.ads-menu-item-content'))).x, before - 32); }));
-own('v-force', 'forceSubMenuRender (api)', 'many-items, one-item', 'Twenty submenus built at once', 'nothing is seen, the page is not longer', value(M('forceSubMenuRender', "Array.from({ length: 20 }, (_, n) => ({ key: 's' + n, label: 'S' + n, children: [{ key: 'r' + n, label: 'R' + n }] }))"), '', async ({ scope }) => same(await popups(scope).count(), 0)));
+own('v-force', 'forceSubMenuRender (api)', 'many-items, one-item', 'Twenty submenus built at once', 'nothing is seen, the page is not longer', value(M('forceSubMenuRender', "Array.from({ length: 20 }, (_, n) => ({ key: 's' + n, label: 'S' + n, children: [{ key: 'r' + n, label: 'R' + n }] }))"), '', async ({ section, scope }) => {
+  // The pointer stood where the menu appeared: what it opened closes first.
+  await pause(section);
+  same(await popups(scope).count(), 0);
+}));
 own('v-force-live', 'forceSubMenuRender (api)', 'live-change, change-while-open', 'Switched while a popup is open', 'it stays', value(M('forceSubMenuRender={on}') + BUTTON, TURN, async ({ section, scope }) => { await open(scope, 'Beta'); await press(section); same(await popups(scope).count(), 1); }));
 own('v-indicator-texts', 'overflowedIndicator (api)', 'empty, only-spaces, long-text, rtl', 'An empty text, spaces, a sentence, Hebrew', 'the button of the rest is seen and stays in the bar', value(['""', '"   "', 'LONG', '"עוד"'].map((t) => M(`mode="horizontal" overflowedIndicator={${t}}`, "Array.from({ length: 9 }, (_, n) => ({ key: String(n), label: 'Row ' + n }))")).join('\n')));
 own('v-indicator-live', 'overflowedIndicator (api)', 'live-change', 'Changed from short to long', 'fewer rows are shown, the bar keeps its width', value(M('mode="horizontal" overflowedIndicator={on ? "…" : "Everything else"}', "Array.from({ length: 9 }, (_, n) => ({ key: String(n), label: 'Row ' + n }))") + BUTTON, TURN, async ({ section }) => press(section)));

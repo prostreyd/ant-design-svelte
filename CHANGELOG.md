@@ -9,6 +9,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Menu`: on a dark page an expanded inline submenu is a little lighter than the page, as in Ant Design; it was darker
+  (`--ads-menu-submenu-bg` of the dark theme).
+
+### Fixed
+
+- `Menu`: the selected item keeps its colors under the pointer and while pressed. It looked like an item that is not selected. The title of a
+  submenu with the selected item and the entries of a bar keep the selected text color too. The same in a `Dropdown` with a selectable menu.
+
 ### Documentation
 
 - `Notification`, `Modal`, `Empty`: the texts say that the `locale` of a `ConfigProvider` translates the built-in words. They still said that

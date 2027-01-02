@@ -162,7 +162,8 @@ the screen yet is waited for, up to six frames.
   submenus are closed while collapsed and come back when the menu expands again (`openKeys` is emptied while collapsed
   and restored; the keys opened by popups while collapsed are not kept). An item without an icon shows the first
   character of its label in place of the label (a text or number label only; a snippet label shows nothing), which is
-  what the Ant Design demos are believed to do (not measured: the public demos all have icons). The tips wait 350 ms
+  what React does according to its tracker (pull request 60507, 2026: "shows the first character of a label that has no icon"; it
+  repairs an emoji cut in half, which ours does not cut). The public demos all have icons, so it was not measured (2027-01-02). The tips wait 350 ms
   after a change of `inlineCollapsed`, so a tip does not flash while the width is changing (React #58865).
 - **Horizontal overflow.** Items that do not fit the width move into a "…" item at the end, which opens a popup with
   them (including their submenus, which open to the right). The measuring does not flicker (Vue changelog) and
@@ -282,7 +283,16 @@ through. Contrast measured on 2026-11-16 (WCAG, text on its background):
 The tokens are written as literal values (not as `var()` of the global tokens), the way Select and Tooltip do, so the
 contrast tests can read them; `tokens-accessible.css` overrides the ones that missed. The light menu on a dark page
 (`data-theme="dark"`) has values chosen from the dark tokens of Select (`#141414`, `#1f1f1f`, `#111a2c`, white at 88%,
-55% and 30%): they are **not measured** on the React dark page (open item O4). **Since 2026-12-05 the selected and the
+55% and 30%), not from a measurement. **Measured on the React dark page on 2027-01-02** (6.7.5, `?theme=dark`, a light menu): text of
+items, titles and groups white at 65%, 85% on hover; hover fill white at 12%; pressed fill `#15325b`; the selected item is white on a
+solid `#1668dc`, in a bar the text `#1668dc` without a fill; disabled white at 25%; the inline submenu `rgba(203,203,203,0.03)`, so lighter
+than the page; popup `#1f1f1f`; split line `rgba(253,253,253,0.12)`.
+**Taken from it on 2027-01-02** (the maintainer): the background of the inline submenu, `rgba(203,203,203,0.03)` instead of black at 20%.
+**The pointer on what is selected** (measured in React the same day, both themes; ours lost the selected look until then): a selected item
+changes neither on hover nor while pressed; the title of the submenu with the selected item keeps its text color and takes the hover
+fill; a bar keeps the selected color. Tests: `e2e/menu.spec.ts` ("keeps its colors", "keeps its text color", "in a bar").
+**Not taken:** the hover fill of 12%. Ours stays at 8%: from 9% a hovered item shows more than the selected one in a popup, which the
+maintainer's choice of `#15325b` rules out (`tests/tokens.test.ts`). **Since 2026-12-05 the selected and the
 pressed fill are `#15325b`, the danger ones `#641a1f`** (the maintainer): the `#111a2c` and `#2a1215` taken before showed
 less than a hovered item. Text of the item, group title and font:
 14px, the global font tokens. The popups take the offset of 8 px from their title and have no padding of their own: the
@@ -619,9 +629,11 @@ P15. **`items` and markup:** a non-empty `items` wins and the markup children ar
 
 Open items of stage 3 (not decisions for the maintainer), and what became of them on 2026-11-17: **O1** the tip is
 `aria-hidden`, without a description link, and not measured with a real screen reader; **O2** answered in "Behavior"
-(first character for a text label); **O3** `onselect` is called only when the selection changes (the React behavior was not
-measured); **O4** dark-page values are chosen, not measured (see "Colors"); **O5** the delays are the documented defaults
-of React (0 and 0.1 s), the exact timing of the React demo was not measured; **O6** the Vue demos were not measured (they
+(first character for a text label); **O3** `onselect` is called only when the selection changes (React: **not measurable**, no demo
+shows `onSelect`; three clicks on the selected item call `onClick` three times and it stays selected, 2027-01-02); **O4** dark-page
+values are chosen; the React ones were measured on 2027-01-02 (see "Colors"); **O5** the delays are the documented defaults
+of React (0 and 0.1 s). Measured on 2027-01-02 from the pointer entering or leaving the title to the panel (React 6.7.5 / ours): first
+seen after about 215 / 15 ms, opaque after 330 to 350 / 82 ms, starts to fade 165 to 200 / 133 ms after leaving, gone after 350 to 380 / 217 ms; **O6** the Vue demos were not measured (they
 did not render in the automated browser). Original text: O1, the collapsed tip and the screen reader
 (measure what Orca says for the React Menu tip and decide); O2, what an item without an icon shows in a collapsed menu; O3, whether a
 second click on the selected item in single mode calls `onselect` in React; O4, dark-page values; O5, the exact hover delays
