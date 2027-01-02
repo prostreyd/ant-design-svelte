@@ -98,7 +98,7 @@ The other four components:
 | `disabled`, `readonly` | `boolean` | `false` | Native attributes; a read-only field has no clear button. |
 | `size` | `'large' \| 'medium' \| 'middle' \| 'small' \| 'default'` | `'medium'` | 40, 32 or 24px high (36, 28 or 24px on a screen narrower than 400px). `middle` and `default` are aliases of `medium`. |
 | `variant` | `'outlined' \| 'filled' \| 'borderless' \| 'underlined'` | `'outlined'` | Visual variant. |
-| `status` | `'error' \| 'warning'` | — | `error` also sets `aria-invalid="true"`. |
+| `status` | `'error' \| 'warning' \| ''` | — | `error` also sets `aria-invalid="true"`. In a `FormItem` the field takes the status of the item; `''` refuses it. |
 | `prefix`, `suffix` | `string \| Snippet` | — | Inside the border, before and after the text. |
 | `addonBefore`, `addonAfter` | `string \| Snippet` | — | Cells outside the border. |
 | `allowClear` | `boolean \| { clearIcon?: string \| Snippet; label?: string; tabIndex?: number }` | `false` | A clear button while there is text. A press keeps focus in the field. The default name is `Clear`. |

@@ -77,8 +77,8 @@ interface FieldProps {
   size?: InputSize;
   /** Visual variant. */
   variant?: InputVariant;
-  /** Validation look; `error` also sets `aria-invalid`. */
-  status?: InputStatus;
+  /** Validation look; `error` also sets `aria-invalid`. Not given: the status of the `FormItem` around; `''`: none, whatever the item says. */
+  status?: InputStatus | '';
   /** Shows a clear button while there is text; the object form tunes the button. */
   allowClear?: boolean | InputAllowClear;
   /** Shows the length of the text; the object form formats it. */
@@ -194,8 +194,8 @@ export type InputOTPProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'c
   size?: InputSize;
   /** Visual variant of the cells. */
   variant?: InputVariant;
-  /** Validation look of the cells. */
-  status?: InputStatus;
+  /** Validation look of the cells. Not given: the status of the `FormItem` around; `''`: none, whatever the item says. */
+  status?: InputStatus | '';
   /** Native `autocomplete` of every cell. The default, `one-time-code`, lets a device offer a code from a message; `off` turns it off. */
   autocomplete?: HTMLInputAttributes['autocomplete'];
   /** Called when every cell is filled, with the whole text. */

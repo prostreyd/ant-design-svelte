@@ -37,6 +37,7 @@
   import TimePanel from '../internal/picker-core/TimePanel.svelte';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
+  import { getFieldStatus, pickStatus } from '../internal/status/context.js';
   import en from './locales/en.js';
   import type { DateRange, DateRangePickerProps, DateRangePreset } from './types.js';
 
@@ -115,6 +116,9 @@
 
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
+  // The status of the form item around it, for a field with none of its own (specs/form.md, S1).
+  const itemStatus = getFieldStatus();
+  const shownStatus = $derived(pickStatus(status, itemStatus));
   // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
   const locale = $derived(pickLocale('DateRangePicker', localeOwn, config.current.locale, en));
   // The look of the `rangePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
@@ -140,7 +144,7 @@
     picker: resolveOption('DateRangePicker', 'picker', picker, PICKERS, 'date'),
     size: resolveOption('DateRangePicker', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium', SIZES, 'medium'),
     variant: resolveOption('DateRangePicker', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, VARIANTS) ?? 'outlined', VARIANTS, 'outlined'),
-    status: status === undefined ? undefined : resolveOption('DateRangePicker', 'status', status, STATUSES, 'error'),
+    status: shownStatus === undefined ? undefined : resolveOption('DateRangePicker', 'status', shownStatus, STATUSES, 'error'),
     placement: resolveOption('DateRangePicker', 'placement', placement, PLACEMENTS, 'bottomLeft'),
     mode: mode === undefined ? undefined : resolveOption('DateRangePicker', 'mode', mode, PANEL_MODES, 'date')
   });

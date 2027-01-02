@@ -18,11 +18,13 @@ function renderOnServer(cases: Array<{ file: string; props: Record<string, unkno
 }
 
 describe('Form on the server', () => {
-  const [basic, initial, vertical, unnamed] = renderOnServer([
+  const [basic, initial, vertical, unnamed, painted, nested] = renderOnServer([
     { file: harness, props: {} },
     { file: harness, props: { formProps: { initialValues: { username: 'ann', remember: false } } } },
     { file: plain, props: { formProps: { layout: 'vertical' }, itemProps: { tooltip: 'Tip', extra: 'Hint' } } },
-    { file: harness, props: { formProps: { name: undefined } } }
+    { file: harness, props: { formProps: { name: undefined } } },
+    { file: 'tests/fixtures/FormStatusPlaces.svelte', props: { place: 'item' } },
+    { file: 'tests/fixtures/FormStatusPlaces.svelte', props: { place: 'FormItem' } }
   ]);
 
   it('draws the <form>, the label, the control and the required mark', () => {
@@ -33,6 +35,14 @@ describe('Form on the server', () => {
     expect(basic).toContain('for="t_username"');
     expect(basic).toContain('aria-required="true"');
     expect(basic).toContain('aria-labelledby="t_username_label"');
+  });
+
+  it('S7: the status of the item is on the field in the HTML, and not on one of an item inside', () => {
+    expect(painted).toContain('ads-input-status-error');
+    expect(painted).toContain('aria-invalid="true"');
+    expect(nested).toContain('ads-form-item-has-error');
+    expect(nested).not.toContain('ads-input-status-error');
+    expect(nested).not.toContain('aria-invalid');
   });
 
   it('the star and the colon are aria-hidden elements in the markup', () => {

@@ -110,7 +110,8 @@ export interface PickerCommonProps {
   allowClear?: boolean | DatePickerAllowClear;
   size?: DatePickerSize;
   variant?: DatePickerVariant;
-  status?: DatePickerStatus;
+  /** Validation look; `error` also sets `aria-invalid`. Not given: the status of the `FormItem` around; `''`: none, whatever the item says. */
+  status?: DatePickerStatus | '';
   prefix?: string | Snippet;
   /** Replaces the calendar icon; `null` hides it. */
   suffix?: string | Snippet | null;

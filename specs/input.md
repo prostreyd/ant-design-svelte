@@ -102,7 +102,7 @@ not the Ant Design icon paths.
 | `disabled` | `boolean` | `false` | Native `disabled`: not focusable, no edit; the clear icon and the affixes use the disabled colors. |
 | `size` | `InputSize` | `'medium'` | `medium` is the React name; `middle` (Vue) and `default` (Vue, Angular) are compatibility aliases (open point 2). Heights from the React page: large 40px, medium 32px, small 24px. |
 | `variant` | `InputVariant` | `'outlined'` | Visual variant (open point 3). |
-| `status` | `InputStatus` | — | Validation look: `error` red, `warning` yellow. `error` also sets `aria-invalid="true"` (our contract; `warning` has no ARIA state). |
+| `status` | `InputStatus \| ''` | — | Validation look: `error` red, `warning` yellow. `error` also sets `aria-invalid="true"` (our contract; `warning` has no ARIA state). Not given inside a `FormItem`: the status of the item; `''` refuses it ([form.md](form.md), Revision S). |
 | `prefix` | `string \| Snippet` | — | Content before the text, inside the field. |
 | `suffix` | `string \| Snippet` | — | Content after the text, inside the field, after the clear icon and the count. |
 | `addonBefore` | `string \| Snippet` | — | Cell before the field, outside its border (open point 4). |
@@ -676,4 +676,5 @@ Rule 5.5 of the rules for AI assistants: what this component uses besides its ow
 | helpers | helper | `env`, `options`, `semantic` from `src/lib/internal/`. |
 | `internal/compact` | primitive | In a `SpaceCompact` the component is joined with its neighbors: it takes the corners and, without a `size` of its own, the size of the block (`specs/space.md`, C7, C10, C14; since 2026-12-01). `InputPassword`, `InputSearch` (its field and its button) and `InputTextArea` too; the cells of `InputOTP` and the parts beside the text (prefix, suffix, addons) are cut off from it (C9). |
 | `internal/icons` | primitive | The clear disc, the eye, the search almond and the spinner are drawn by the shared `Icon` through the adapter `InputIcon` (since 2026-11-18, `specs/icons.md`); the class names (`ads-input-icon`) are unchanged. |
+- **`internal/status`** (2027-01-02): the status of a `FormItem` around it, for a field with none of its own ([form.md](form.md), Revision S).
 - **`internal/config`** (2026-12-18, with ConfigProvider): `size`, `disabled` and `variant` of Input, InputTextArea, InputOTP, and `disabled` of InputPassword and InputSearch default to the `componentSize`, `componentDisabled` and `variant` of the providers above (a ConfigProvider, a Form) (`specs/config-provider.md`, C1, C7, C8).

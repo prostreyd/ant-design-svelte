@@ -461,7 +461,9 @@
         <li class="ads-pagination-options">
           {#if withSizer}
             <div class="ads-pagination-size-changer" {@attach keepForm}>
+              <!-- The size of the page is not the field of a form item around (specs/form.md, S5). -->
               <Select
+                status=""
                 size={resolvedSize}
                 popupMatchSelectWidth={false}
                 aria-label={texts.pageSize}

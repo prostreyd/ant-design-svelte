@@ -357,6 +357,11 @@ What was in doubt and is decided, in the four pickers unless said otherwise (`te
   the other end (T10). Changes of state: the other end is asked in every state of a column.
 - A limit that changes every second put a scrolled column back each time (T9). Changes of state: a new prop while the user scrolls.
 
+## Implementation notes (2027-01-02)
+
+Inside a `FormItem` a field with no `status` of its own takes the one of the item, and `status=""` refuses it ([form.md](form.md),
+Revision S).
+
 ## Dependencies
 
 | What | How | State |
@@ -372,6 +377,7 @@ What was in doubt and is decided, in the four pickers unless said otherwise (`te
 | `dayjs` | through the adapter only | there |
 
 `overflow`, which the plan lists, is not needed: TimePicker has no tags. TimePicker and DatePicker do not render each other.
+- **`internal/status`** (2027-01-02): the status of a `FormItem` around it, for a field with none of its own ([form.md](form.md), Revision S).
 - **`internal/config`** (2026-12-18, with ConfigProvider): `size`, `disabled` and `variant` default to the `componentSize`, `componentDisabled` and `variant` of the providers above (a ConfigProvider, a Form), after a compact block (`specs/config-provider.md`, C1, C7, C8).
 
 ## Order of the work

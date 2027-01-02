@@ -13,6 +13,7 @@
   import { createEarlyEdit, onceBound } from '../internal/earlyEdit.svelte.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
+  import { getFieldStatus, pickStatus } from '../internal/status/context.js';
   import SelectionTags from '../internal/tags/SelectionTags.svelte';
   import { setSelectContext, type Registration } from './context.js';
   import {
@@ -127,6 +128,8 @@
 
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
+  // The status of the form item around it, for a field with none of its own (specs/form.md, S1).
+  const itemStatus = getFieldStatus();
   // The texts of the language of the providers above (ConfigProvider `locale`, C6); a prop wins.
   const lang = $derived(localeSection(config.current.locale, 'select'));
   // The look of the `select` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
@@ -166,7 +169,7 @@
     mode: resolveOption('Select', 'mode', mode, SELECT_MODES, 'default'),
     size: normalizeSize(resolveOption('Select', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SELECT_SIZES) ?? 'medium', SELECT_SIZES, 'medium')),
     variant: resolveOption('Select', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, SELECT_VARIANTS) ?? 'outlined', SELECT_VARIANTS, 'outlined'),
-    status: resolveStatus(status),
+    status: resolveStatus(pickStatus(status, itemStatus)),
     placement: resolveOption('Select', 'placement', placement, SELECT_PLACEMENTS, 'bottomLeft'),
     listHeight: resolveListHeight(listHeight),
     maxTagTextLength: resolveTagTextLength(maxTagTextLength)

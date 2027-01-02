@@ -312,6 +312,7 @@ Not implemented. It waited for `Skeleton`, which is released since 0.30.0, so no
 - **A released component is touched, once (D4 B):** the layer of `Message` (`MessageLayer.svelte`) gets the attribute `data-ads-overlay-keep`, so that a message opened or still on the page while a Modal is open stays readable (`specs/overlay.md`, O2). One line,
   no change for a user; a test in `tests/Message.test.ts`. The icons branch also changes `MessageIcon.svelte` (an adapter), with no change in what it draws.
 - **Between components:** the plan expects only `Button`; `ModalHost` and `modal` are part of the Modal; no cycle (`Button` does not use `Modal`).
+- **`internal/status`** (2027-01-02): cuts the status of a `FormItem` off from what stands in the dialog ([form.md](form.md), Revision S, S4).
 - **`internal/config`** (2026-12-18, with ConfigProvider): the layer moved to the body carries the direction and the
   palette of the providers above it (`specs/config-provider.md`, C5); the layer made for `modal.confirm(...)` with no host
   takes the settings of the outermost mounted provider (Q9, C12).
@@ -457,3 +458,7 @@ The decisions D1 to D7 and the proposals P1 to P20 above are the maintainer's an
 - The footer wraps; the title, and the first text of a static dialog, end 8 px before the close button.
 - A text as the `icon` of a static dialog has at most 30 % of the line.
 - `width`: 0, a negative number and `NaN` throw a `RangeError` outside production and mean the default in production (`src/lib/Modal/width.ts`).
+
+## Implementation notes (2027-01-02): the status of a form item
+
+A field inside does not take the status of the `FormItem` the dialog stands in ([form.md](form.md), Revision S: S4, S5).

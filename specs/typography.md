@@ -743,3 +743,7 @@ are added here, in words, without quotes, and `TYP-27` to `TYP-30` are updated i
 ## Implementation notes (2026-12-24): the three views check
 
 - The actions are never wider than the text, and a long `symbol` wraps (`e2e/labels.spec.ts`).
+
+## Implementation notes (2027-01-02): the status of a form item
+
+The edit field does not take the status of a `FormItem` around ([form.md](form.md), Revision S: S4, S5).

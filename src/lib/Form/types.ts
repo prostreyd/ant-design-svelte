@@ -195,7 +195,7 @@ export interface FormField {
   /** The value of the field. The setter is the path of a change made by the user: bind it to the control. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `bind:value` needs a type that fits the prop of every control
   value: any;
-  /** For the `status` prop of a control: `error`, `warning`, or `undefined`. */
+  /** `error`, `warning`, or `undefined`. The fields of the library take it by themselves; this is for any other control. */
   readonly status: 'error' | 'warning' | undefined;
   /** `id`, `aria-describedby`, `aria-invalid`, `aria-required`, `aria-labelledby` (the ones that apply): spread on the control. */
   readonly attrs: Record<string, string>;

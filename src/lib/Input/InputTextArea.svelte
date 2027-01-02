@@ -8,6 +8,7 @@
   import { earlyMark, earlyText } from '../internal/early.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
+  import { getFieldStatus, pickStatus } from '../internal/status/context.js';
   import {
     INPUT_SIZES,
     INPUT_VARIANTS,
@@ -53,6 +54,8 @@
 
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
+  // The status of the form item around it, for a field with none of its own (specs/form.md, S1).
+  const itemStatus = getFieldStatus();
   // The look of the `textArea` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
   const preset = $derived(config.current.components.textArea as PresetLook | undefined);
   const classNames = $derived(joinClassNames(preset?.classNames, ownClassNames));
@@ -86,7 +89,7 @@
   const resolved = $derived({
     size: normalizeSize(resolveOption('InputTextArea', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, INPUT_SIZES) ?? 'medium', INPUT_SIZES, 'medium')),
     variant: resolveOption('InputTextArea', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, INPUT_VARIANTS) ?? 'outlined', INPUT_VARIANTS, 'outlined'),
-    status: resolveStatus('InputTextArea', status)
+    status: resolveStatus('InputTextArea', pickStatus(status, itemStatus))
   });
 
   const counting = $derived(resolveCount(showCount, count, maxlength));

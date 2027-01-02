@@ -9,6 +9,7 @@
   import { isProduction } from '../internal/env.js';
   import { resolveOption } from '../internal/options.js';
   import { classList, styleText } from '../internal/semantic.js';
+  import { setFieldStatus } from '../internal/status/context.js';
   import FeedbackIcon from './FeedbackIcon.svelte';
   import { getFormContext, type FormContext } from './context.js';
   import { itemColumns, staysBeside } from './layout.js';
@@ -152,6 +153,12 @@
     return undefined;
   });
   const controlStatus = $derived(status === 'error' || status === 'warning' ? status : undefined);
+  // The fields of the library inside take it by themselves (specs/form.md, S1); any other control gets it from `field.status`.
+  setFieldStatus({
+    get current() {
+      return controlStatus;
+    }
+  });
 
   // ---- the messages ---------------------------------------------------------------------------------------------
   type Message = { key: string; kind: 'error' | 'warning' | 'help'; content: string | Snippet };

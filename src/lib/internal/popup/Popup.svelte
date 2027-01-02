@@ -5,6 +5,7 @@
   import type { HTMLAttributes } from 'svelte/elements';
   import { waitForLeave } from '../anim/leave.js';
   import { setCompact } from '../compact/context.js';
+  import { setFieldStatus } from '../status/context.js';
   import { resolveOption } from '../options.js';
   import { createPortal, resolveContainer } from '../portal/portal.svelte.js';
   import { classList, styleText, type SemanticStyle } from '../semantic.js';
@@ -106,6 +107,8 @@
 
   // What a control opens is not part of a compact block around the control (specs/space.md, C9).
   setCompact(undefined);
+  // Nor do they show the status of the form item it is opened from (specs/form.md, S4).
+  setFieldStatus(undefined);
 
   let {
     open = $bindable(false),

@@ -21,7 +21,7 @@ implementation is original for Svelte. The rules are checked by [`@rc-component/
     rules={[{ required: true, message: 'Please input your username' }]}
   >
     {#snippet children(field)}
-      <Input bind:value={field.value} status={field.status} {...field.attrs} />
+      <Input bind:value={field.value} {...field.attrs} />
     {/snippet}
   </FormItem>
   <Button htmlType="submit">Sign up</Button>
@@ -29,9 +29,12 @@ implementation is original for Svelte. The rules are checked by [`@rc-component/
 ```
 
 A control is connected to its field through the `field` object that `FormItem` hands to its snippet, not by cloning the
-child: bind `field.value` (`bind:value`, `bind:checked`, or a function binding to convert it), pass `field.status` to a
-control that has a `status` prop, and spread `field.attrs` (`id`, `aria-describedby`, `aria-invalid`, `aria-required`,
-`aria-labelledby`). Any control works, and the status of an item cannot leak into a popup.
+child: bind `field.value` (`bind:value`, `bind:checked`, or a function binding to convert it) and spread `field.attrs` (`id`,
+`aria-describedby`, `aria-invalid`, `aria-required`, `aria-labelledby`).
+
+The look of an error or a warning reaches `Input` and its family, `Select`, `DatePicker`, `TimePicker` and their ranges by itself. A
+`status` of the field's own wins, and `status=""` leaves the field out when an item holds several. The status stays in the item: it
+does not enter a popup, a `Modal` or a `Drawer` opened from it. For any other control it is in `field.status`.
 
 ### Typed values and your own model
 
@@ -57,7 +60,7 @@ control that has a `status` prop, and spread `field.attrs` (`id`, `aria-describe
 >
   <FormItem name="username" label="Username">
     {#snippet children(field)}
-      <Input bind:value={values.username} status={field.status} {...field.attrs} />
+      <Input bind:value={values.username} {...field.attrs} />
     {/snippet}
   </FormItem>
 </Form>
@@ -127,8 +130,7 @@ reads the fields that have an item, so check a field before you use it. `getFiel
 
 ## Not in this version
 
-`Form.List`, `Form.ErrorList`, `Form.Provider` and `noStyle` (names reserved), and the automatic passing of the status to
-controls (it is passed through `field`: `status={field.status}`).
+`Form.List`, `Form.ErrorList`, `Form.Provider` and `noStyle` (names reserved).
 
 ## Accessibility
 

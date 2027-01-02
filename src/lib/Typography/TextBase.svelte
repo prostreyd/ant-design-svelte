@@ -646,7 +646,9 @@
 >
   {#if showField}
     <span class="ads-typography-edit-content">
+      <!-- The edit field is not the field of a form item around (specs/form.md, S5). -->
       <InputTextArea
+        status=""
         bind:this={field}
         bind:value={() => draft, (next) => (draft = singleLine(next as string))}
         autoSize={editConfig?.autoSize ?? true}

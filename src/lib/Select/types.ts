@@ -137,8 +137,8 @@ export type SelectProps = Omit<
   size?: SelectSize;
   /** Visual variant. */
   variant?: SelectVariant;
-  /** Validation look; `error` also sets `aria-invalid`. */
-  status?: SelectStatus;
+  /** Validation look; `error` also sets `aria-invalid`. Not given: the status of the `FormItem` around; `''`: none, whatever the item says. */
+  status?: SelectStatus | '';
   /** Content before the selection, inside the field. */
   prefix?: string | Snippet;
   /** Replaces the arrow; `null` hides it. */

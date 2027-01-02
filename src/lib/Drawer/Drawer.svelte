@@ -7,6 +7,7 @@
   import { untrack } from 'svelte';
   import { waitForLeave } from '../internal/anim/leave.js';
   import { setCompact } from '../internal/compact/context.js';
+  import { setFieldStatus } from '../internal/status/context.js';
   import { isProduction } from '../internal/env.js';
   import Icon from '../internal/icons/Icon.svelte';
   import { focusQuietly } from '../internal/overlay/focus.js';
@@ -23,6 +24,8 @@
 
   // A Drawer opened from a compact block is not part of it (specs/space.md, C9).
   setCompact(undefined);
+  // Nor do they show the status of the form item it is opened from (specs/form.md, S4).
+  setFieldStatus(undefined);
 
   let {
     open = $bindable(false),

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, DatePicker, Form, FormItem, Input, createForm } from '$lib';
+  import { Button, DatePicker, Form, FormItem, Input, Select, createForm } from '$lib';
 
   // The lab of the Form (e2e/form.spec.ts). Every form has its test ids; the tests read geometry and focus.
   const basic = createForm();
@@ -103,6 +103,23 @@
           {/snippet}
         </FormItem>
       {/each}
+    </Form>
+  </section>
+
+  <section data-testid="lab-status" style="width: 100%; max-width: 600px">
+    <!-- No field here is given its status by hand (specs/form.md, Revision S). -->
+    <Form name="status" initialValues={{ text: 'abcdef', city: undefined }}>
+      <FormItem name="text" label="Text" rules={[{ min: 6, message: 'too short' }]} data-testid="s-item-text">
+        {#snippet children(field)}<Input bind:value={field.value} data-testid="s-input" {...field.attrs} />{/snippet}
+      </FormItem>
+      <FormItem name="city" label="City" rules={[{ required: true, message: 'needed' }]} data-testid="s-item-city">
+        {#snippet children(field)}
+          <Select bind:value={field.value} options={[{ value: 'oslo', label: 'Oslo' }]} {...field.attrs}>
+            {#snippet popupRender(list)}{@render list()}<Input data-testid="s-panel-input" aria-label="Add a city" />{/snippet}
+          </Select>
+        {/snippet}
+      </FormItem>
+      <Button htmlType="submit" data-testid="s-submit">Send</Button>
     </Form>
   </section>
 

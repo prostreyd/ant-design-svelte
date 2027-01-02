@@ -25,6 +25,7 @@
   import type { DateRange } from '../internal/picker-core/types.js';
   import Popup from '../internal/popup/Popup.svelte';
   import { classList, styleText } from '../internal/semantic.js';
+  import { getFieldStatus, pickStatus } from '../internal/status/context.js';
   import type { TimeRangePickerProps, TimeRangePreset } from './types.js';
 
   const SIZES = ['large', 'medium', 'middle', 'small', 'default'] as const;
@@ -88,6 +89,9 @@
 
   // The settings of the providers above (ConfigProvider, Form): the component's own prop wins (C1).
   const config = readConfig();
+  // The status of the form item around it, for a field with none of its own (specs/form.md, S1).
+  const itemStatus = getFieldStatus();
+  const shownStatus = $derived(pickStatus(status, itemStatus));
   // The own language, else the one of the providers above when it has a calendar, else English (ConfigProvider, C6).
   const locale = $derived(pickLocale('TimeRangePicker', localeOwn, config.current.locale, en));
   // The look of the `timePicker` key of the providers above joins the component's own (ConfigProvider, Q10, C13).
@@ -113,7 +117,7 @@
   const resolved = $derived({
     size: resolveOption('TimeRangePicker', 'size', size ?? compact?.size ?? fromList(config.current.componentSize, SIZES) ?? 'medium', SIZES, 'medium'),
     variant: resolveOption('TimeRangePicker', 'variant', variant ?? (preset?.variant as typeof variant) ?? fromList(config.current.variant, VARIANTS) ?? 'outlined', VARIANTS, 'outlined'),
-    status: status === undefined ? undefined : resolveOption('TimeRangePicker', 'status', status, STATUSES, 'error'),
+    status: shownStatus === undefined ? undefined : resolveOption('TimeRangePicker', 'status', shownStatus, STATUSES, 'error'),
     placement: resolveOption('TimeRangePicker', 'placement', placement, PLACEMENTS, 'bottomLeft')
   });
   const sizeName = $derived(resolved.size === 'large' || resolved.size === 'small' ? resolved.size : 'medium');

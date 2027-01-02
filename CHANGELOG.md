@@ -9,6 +9,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Changed
+
+- `Form`: `Input`, `InputTextArea`, `InputPassword`, `InputSearch`, `InputOTP`, `Select`, `DatePicker`, `DateRangePicker`, `TimePicker` and
+  `TimeRangePicker` inside a `FormItem` show its error or warning by themselves, with `aria-invalid` for an error. `status={field.status}`
+  can be removed; left in place, it works as before. A field whose author did not pass it turns red now: `status=""` keeps it plain. The
+  status does not enter a popup, a `Modal` or a `Drawer` opened from the item.
+
+### Added
+
+- `status=""` on the same fields: no status, whatever the `FormItem` says.
+
 ## [0.36.10] - 2027-01-01
 
 ### Changed

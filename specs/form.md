@@ -238,7 +238,7 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 - **Reserved for v1.1 (name and contract fixed now, so the addition is additive):** `FormList` (and `operation`),
   `FormErrorList`, `FormProvider`; `noStyle`; the **automatic** propagation of `disabled`, `size`, `variant` and the status to
   our controls (a context, with `ConfigProvider`; the props above stay and keep their meaning; **done 2026-12-18** for
-  `disabled`, `size` and `variant`, `specs/config-provider.md` C8b; the status stays reserved); `Form.Item.useStatus`
+  `disabled`, `size` and `variant`, `specs/config-provider.md` C8b; **done 2027-01-02** for the status, Revision S); `Form.Item.useStatus`
   (`getFormItemStatus()`); locale of the default messages through `ConfigProvider`.
 - **Vue additions taken on request (2026-11-18, revision R):** `Form` `model` and form-level `rules`; and a typed instance,
   `createForm<Values>()`, that neither original has in this form (React types `FormInstance<Values>` only for some members).
@@ -303,8 +303,7 @@ one day or less; **v1.1** = reserved name and contract; **no** = not taken, with
 | `children` | `Snippet` | — | |
 | `class`, `style`, native attributes | `HTMLFormAttributes` without `onsubmit` | — | `novalidate` is set (P6). |
 
-The automatic propagation of `disabled`, `size`, `variant` (and the status) to controls without the consumer spreading them is
-reserved for v1.1 (a context); the props keep their meaning then, so the change is additive.
+`disabled`, `size`, `variant` and the status reach the fields of the library without the consumer spreading them (FORM-11, Revision S).
 
 ### `FormItem`
 
@@ -339,7 +338,7 @@ Reserved: `noStyle` (v1.1, P12).
 | Member | Type | Contract |
 |---|---|---|
 | `value` | `any` (get / set) | The field value. **The setter is the user-change path**: it stores the value, marks the field touched, runs the `change` validation, calls `onvalueschange` and the `dependencies`. Bind it: `bind:value={field.value}`, `bind:checked={field.value}`, or a function binding for a transform. |
-| `status` | `'error' \| 'warning' \| undefined` | For the `status` prop of controls that have one (`Input`, `Select`). |
+| `status` | `'error' \| 'warning' \| undefined` | For a control that is not of the library; the fields of the library take it by themselves (Revision S). |
 | `disabled`, `size`, `variant` | `boolean`, `FormSize`, `FormVariant` (or `undefined`) | The form's values, for the matching props of the control (`disabled={field.disabled}`). `undefined` leaves the control's own default. The fields of the library take them without this (FORM-11). |
 | `attrs` | `{ id, 'aria-describedby', 'aria-invalid', 'aria-required', 'aria-labelledby' }` (the ones that apply) | Spread on the control element. `aria-labelledby` is set whenever the item has a label. |
 | `errors`, `warnings` | `string[]` | The messages. |
@@ -465,7 +464,7 @@ Each numbered point gets at least one test (rule 9.1).
   lose the loaded values of an edit form.
 - **FORM-11** `disabled`, `size`, `variant` of the `Form` reach the fields of the library by themselves, as from a ConfigProvider
   (its spec, Q6), and a field's own prop wins; for any other control they are in `field.disabled`, `field.size`, `field.variant`.
-  Only the status is handed over by hand (`field.status`). A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
+  The status reaches them by itself too (Revision S). A change of the form's prop updates `field` (reactive). With `large` the line of the label is as high as a
   large control (2026-12-24).
 
 ### FormItem
@@ -790,6 +789,73 @@ as the place where the values live**, so the `field` object still carries `attrs
 two examples, the three languages and the tables half a day. Library code changes, so floor, the Form browser tests, the
 mutation run and the Orca test are repeated.
 
+## Revision S (2027-01-02): the status reaches the fields by itself
+
+Status: **agreed and built on 2027-01-02** (S-Q1 A, S-Q2 A, S-Q3 A, the maintainer). It takes the automatic status that Q3
+reserved for v1.1 into 1.0: added later, it would change the look of forms whose authors did not pass `status` by hand.
+
+### How the three libraries do it
+
+Documentation, changelogs and the live demos of the Form page (black box, 2027-01-02). The source code was not read.
+
+| | React | Vue | Angular | Here, proposed |
+|---|---|---|---|---|
+| The field takes the status of its item | yes | yes | yes | yes |
+| Fields seen with it in the demos | Input, Input.TextArea, Input.Password, Input.OTP, Select, DatePicker, RangePicker, TimePicker | Input, Textarea, Select, DatePicker, RangePicker, TimePicker | Input, Select, TimePicker | the ten fields of S1 |
+| Own `status` is stronger | yes | not measured | not measured | yes |
+| Turning it off for one field | `status=""` (repaired in 6.x, 60001) | `a-form-item-rest` keeps a field from being collected; its effect on the look is not measured | not measured | `status=""` |
+| Fields in a panel opened from the item | do not take it (repaired in 6.x for `popupRender`, 59463) | not measured | not measured | do not take it |
+| Two separate fields in one item | not measured (the demo of OTP: all its cells take it) | not measured | not measured | all take it (S-Q1) |
+| The `hasFeedback` icon | set on the item (documentation); drawing not measured | the same | the same | by hand, as now (S-Q3) |
+
+### Requirements
+
+- **S1** `Input`, `InputTextArea`, `InputPassword`, `InputSearch`, `InputOTP`, `Select`, `DatePicker`, `DateRangePicker`, `TimePicker`
+  and `TimeRangePicker` inside a `FormItem` take its `error` or `warning` when their own `status` is not given. `success` and
+  `validating` give nothing, as `field.status` does. `validateStatus` of the item counts as its status.
+- **S2** The field's own `status` wins. `undefined` and `null` mean "not given", so `status={field.status}` works as before. The new
+  value `''` means "no status, whatever the item says"; it is added to the type of the prop.
+- **S3** A field that took `error` has `aria-invalid="true"`, as with its own `status`, also when `field.attrs` is not spread.
+- **S4** The status does not enter what opens from the item: the panels of Select and the pickers (`popupRender`), Dropdown, Popover,
+  Popconfirm, Tooltip, Modal and Drawer. A field that is the trigger of a Popover or a Tooltip stands in the item and takes it.
+- **S5** The fields our own components draw for themselves do not take it: the page size and the jump of `Pagination`, the filter of
+  `Table`, the edit field of `Typography`.
+- **S6** The nearest item decides. A `Form` or a `FormItem` inside an item starts anew; an item with no status gives none.
+- **S7** The status follows the item without the field being created again: the text, the caret and the focus stay. The server HTML
+  already has it.
+- **S8** `Checkbox`, `Radio`, `Switch` and their groups have no `status` prop and do not change. Any other control uses
+  `field.status` as now.
+
+### How it is built
+
+A context in `src/lib/internal/` (a part shared by Form and the fields, rule 5.5, way 3), set by `FormItem` and cleared by `Form`,
+by the shared `Popup`, by `Modal` and by `Drawer`. The components of S5 pass `status=""`. Form and the fields do not import each
+other, so there is no new entry in `DEPENDENCIES`.
+
+### Decisions of the maintainer (2027-01-02)
+
+- **S-Q1. Several fields in one item.** A: all turn red, and one is excluded with `status=""` (**taken**). B: only the first.
+- **S-Q2. The way to refuse.** A: `status=""`, as React (**taken**). B: no way in 1.0.
+- **S-Q3. The `hasFeedback` icon.** A: stays by hand, `suffix={field.feedback}` (**taken**: it takes the place of the field's own
+  suffix). B: by itself too, in the same work.
+
+### Test design
+
+- **Risk:** probability medium (ten fields, a shared popup), damage medium: a field that is wrong looks right, or one that is right
+  looks wrong; the message under the field is there either way. A19 (H2 F1 S1 R1): a field stays plain in an item with an error.
+- **Groups of values:** own `status` of `error`, `warning`, `''`, `null`, `undefined`, a wrong one; item status of all four and none.
+- **Borders:** not applicable, no numbers.
+- **Pairs:** own status with the status of the item; two fields in one item; an item or a form inside an item; a place that opens
+  (Select, Popover, Popconfirm, Tooltip, Dropdown, Modal, Drawer, the last two also in place) with a field inside it.
+- **Decision table:** S2: own value given, empty, not given, over an item with an error.
+- **States:** error, warning, none, error in the same elements; an error that comes while the user types in the middle of the text.
+
+### Tests
+
+Each cut-off was taken out for a moment (2027-01-02): only its own tests turned red. S1 to S8 are in
+`tests/FormStatus.test.ts`, over every field of the list. `e2e/form.spec.ts` has the panel of a Select (S4) and an error that comes
+while typing (S7: the caret, the focus, the size, three engines); `tests/FormServer.test.ts` has the server render.
+
 ## Dependencies
 
 Rule 5.5 of the rules for AI assistants: what this component uses besides its own files. Checked against `origin/main`
@@ -799,7 +865,7 @@ the status of the field (v1.1)*.
 - **Whole components:** **`Grid`** (`Row`, `Col`): `FormItem` is the `Row` the user sees as a grid row, with a label `Col` and a
   control `Col`, and `labelCol` / `wrapperCol` are `Col` props (typed from `ComponentProps<typeof Col>`). **`Tooltip`**: the
   tooltip of a label is the same `Tooltip` the user sees elsewhere, configured by the same props.
-- **Parts or primitives of `internal/`:** none. The small helpers `internal/semantic` (`classList`, `styleText`), `internal/env`
+- **Parts or primitives of `internal/`:** `internal/status` (2027-01-02): the status of an item for the fields inside (Revision S). The small helpers `internal/semantic` (`classList`, `styleText`), `internal/env`
   and `internal/options` are plain functions, not primitives of rule 5.5. The messages area is animated in CSS in `FormItem`; the
   planned shared `anim` primitive (`ai/dependencies.md`) is not needed and Form does not create it.
 - **An npm package (not a component, so not in `DEPENDENCIES`):** `@rc-component/async-validator` `^6.0.0`, MIT, chosen by
@@ -809,7 +875,7 @@ the status of the field (v1.1)*.
   implementation, O5).
 - **Shared state:** the form context (`setContext`, `context.ts` in `src/lib/Form/`) and the store class on runes
   (`store.svelte.ts`) are Form's own. The **shared status context** (the automatic status, size and disabled of controls) is
-  **v1.1**, as the plan says (Q3).
+  `internal/status` and `internal/config`, built after the first version (Revision S; `specs/config-provider.md`, C8b).
 - **What `origin/main` lacks:** nothing that Form needs. `Grid` and `Tooltip` are exported by `src/lib/index.ts`;
   `ConfigProvider`, `Space`, `Modal` do not exist and are not needed.
 - **Deviation from the plan:** none. New entries for `scripts/check-architecture.mjs` (`DEPENDENCIES`), a decision of the owner

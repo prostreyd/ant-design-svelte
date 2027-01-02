@@ -600,3 +600,43 @@ test.describe('long texts and narrow screens', () => {
     });
   }
 });
+
+test.describe('Revision S: the status reaches the fields by itself', () => {
+  const ERROR = 'rgb(255, 77, 79)';
+
+  test('S1, S7: an error that comes while typing in the middle keeps the caret, the focus, the text and the size', async ({ page }) => {
+    const input = page.getByTestId('s-input');
+    const border = field(page, 's-input');
+    // The focus scrolls the page, so the places are read after it.
+    await input.focus();
+    await expect(input).toBeInViewport();
+    const before = { field: await box(border), next: await box(page.getByTestId('s-item-city')) };
+    await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(3, 3));
+    await page.keyboard.press('Backspace');
+    await expect(border).toHaveClass(/ads-input-status-error/);
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(border).toHaveCSS('border-top-color', ERROR);
+    expect({ field: await box(border), next: await box(page.getByTestId('s-item-city')) }).toEqual(before);
+    await expect(input).toBeFocused();
+    // The next letter goes where the caret was, and takes the error away.
+    await page.keyboard.type('X');
+    await expect(input).toHaveValue('abXdef');
+    await expect(border).not.toHaveClass(/ads-input-status-error/);
+    await expect(border).not.toHaveCSS('border-top-color', ERROR);
+    await page.keyboard.type('Y');
+    await expect(input).toHaveValue('abXYdef');
+  });
+
+  test('S1, S4: a failed submit paints the Select, and not the field in its panel', async ({ page }) => {
+    await page.getByTestId('s-submit').click();
+    const select = page.getByTestId('s-item-city').locator('.ads-select');
+    await expect(select).toHaveClass(/ads-select-status-error/);
+    await page.getByTestId('s-item-city').getByRole('combobox').click();
+    const inner = page.getByTestId('s-panel-input');
+    await expect(inner).toBeVisible();
+    await expect(inner).not.toHaveAttribute('aria-invalid');
+    await expect(field(page, 's-panel-input')).not.toHaveCSS('border-top-color', ERROR);
+    await page.getByRole('option', { name: 'Oslo' }).click();
+    await expect(select).not.toHaveClass(/ads-select-status-error/);
+  });
+});

@@ -459,6 +459,11 @@ The code is shared, so what is said of the panel holds for `DateRangePicker`, an
   2.5.3). With a pattern of numbers the name is "01 January 2026".
 - **A long name of a quick choice (P8)** was cut, and its hint does not open on a phone. It takes more lines.
 
+## Implementation notes (2027-01-02)
+
+Inside a `FormItem` a field with no `status` of its own takes the one of the item, and `status=""` refuses it ([form.md](form.md),
+Revision S). What stands in the panel does not take it.
+
 ## Dependencies
 
 | What | How | State |
@@ -476,6 +481,7 @@ The code is shared, so what is said of the panel holds for `DateRangePicker`, an
 | The look of the field | repeated, not shared | the frame of `Input` and `Select` (variants, status, states) from the `--ads-input-*` tokens, its height from the tokens of `Button` (`specs/input.md`, "Height"), one parity test in a browser |
 
 Not needed: `TimePicker` and `Calendar` come after and take `picker-core`; no public `Tag`.
+- **`internal/status`** (2027-01-02): the status of a `FormItem` around it, for a field with none of its own ([form.md](form.md), Revision S).
 - **`internal/config`** (2026-12-18, with ConfigProvider): `size`, `disabled` and `variant` default to the `componentSize`, `componentDisabled` and `variant` of the providers above (a ConfigProvider, a Form), after a compact block (`specs/config-provider.md`, C1, C7, C8).
 
 ## Order of the work

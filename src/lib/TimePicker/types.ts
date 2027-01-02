@@ -63,7 +63,8 @@ export interface TimePickerCommonProps {
   allowClear?: boolean | TimePickerAllowClear;
   size?: TimePickerSize;
   variant?: TimePickerVariant;
-  status?: TimePickerStatus;
+  /** Validation look; `error` also sets `aria-invalid`. Not given: the status of the `FormItem` around; `''`: none, whatever the item says. */
+  status?: TimePickerStatus | '';
   prefix?: string | Snippet;
   /** Replaces the clock icon; `null` hides it. */
   suffix?: string | Snippet | null;

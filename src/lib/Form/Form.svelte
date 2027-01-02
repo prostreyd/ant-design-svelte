@@ -5,6 +5,7 @@
   import { classList, styleText } from '../internal/semantic.js';
   import { setFormContext } from './context.js';
   import { readConfig, setConfig } from '../internal/config/context.svelte.js';
+  import { setFieldStatus } from '../internal/status/context.js';
   import { localeSection } from '../internal/config/locale.js';
   import { mergeConfig, pick } from '../internal/config/merge.js';
   import { watchPress } from '../internal/press.js';
@@ -166,6 +167,8 @@
   // A check that starts during a press waits for the click (`#schedule` of the store).
   $effect(() => watchPress());
 
+  // A form inside an item of another form starts anew (S6).
+  setFieldStatus(undefined);
   setFormContext({
     get form() {
       return store;

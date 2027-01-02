@@ -258,6 +258,7 @@ Rule 5.5, step 0 of the workflow, done on 2026-12-02 against `origin/main` (88aa
 - **A released component is touched, once (D3 A):** `src/lib/Modal/masks.svelte.ts` (the registry of the open masks, used only by `Modal.svelte`) moved to `src/lib/internal/overlay/masks.svelte.ts` with `git mv`, and `Modal.svelte` changes one import. No behavior of a Modal alone changes; `tests/ModalMask.test.ts` is untouched and green. A Modal over a Drawer, and a Drawer over a Modal, now dim once.
 - **Between components:** none. No cycle is possible: the Drawer imports no component and no component imports the Drawer (a `Form` in a Drawer is the app's composition, shown on the page).
 - **Nested Drawers** are linked by a context inside `Drawer/` (`context.ts`: how a child tells its parent to move), not by a primitive: only the Drawer needs it.
+- **`internal/status`** (2027-01-02): cuts the status of a `FormItem` off from what stands in the panel ([form.md](form.md), Revision S, S4).
 - **`internal/config`** (2026-12-18, with ConfigProvider): the layer moved to the body carries the direction and the
   palette of the providers above it (`specs/config-provider.md`, C5).
 
@@ -361,3 +362,7 @@ English, Russian and Chinese; there is no methods table (the Drawer has no metho
 
 - `extra` shrinks to the width of its buttons and its text wraps; the title keeps at least 5em (30 % on a narrow panel). A long word in `footer` breaks.
 - A `maxSize` that is not a number above 0 is ignored. A `container` text that is no selector throws while developing and means the body in production.
+
+## Implementation notes (2027-01-02): the status of a form item
+
+A field inside does not take the status of the `FormItem` the panel stands in ([form.md](form.md), Revision S: S4, S5).

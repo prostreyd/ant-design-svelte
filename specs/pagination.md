@@ -406,3 +406,7 @@ page with longer numbers may add a line. Tests: `e2e/room.spec.ts`.
 
 A number typed into the jumper or the field of the simple form before the scripts ran stays while the user is in the field, and leads to its page when the user
 has left it, as any other (`specs/input.md`, "Typed before hydration"). Before, it was lost. Tests: `tests/earlyEdit.test.ts`, `docs/e2e/site.spec.ts`.
+
+## Implementation notes (2027-01-02): the status of a form item
+
+The `Select` of the page size does not take the status of a `FormItem` around ([form.md](form.md), Revision S: S4, S5).
