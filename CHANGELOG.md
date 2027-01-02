@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.37.0] - 2027-01-02
+
 ### Changed
 
 - `Form`: `Input`, `InputTextArea`, `InputPassword`, `InputSearch`, `InputOTP`, `Select`, `DatePicker`, `DateRangePicker`, `TimePicker` and
