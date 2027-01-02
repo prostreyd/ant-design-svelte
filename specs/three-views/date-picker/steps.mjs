@@ -775,5 +775,13 @@ fault('f-label', 'typical', [...table(['value'], 'range'), 'id (range)'], 'The l
   same(await section.locator('.ads-picker input').evaluateAll((all) => all.map((one) => one === document.activeElement)), [true, false]);
 }, { script: FORMS });
 
+// The status of the item around the field (specs/form.md, Revision S).
+own('v-status-item', 'status (api)', 'empty, live-change', 'In an item with an error: no status, `status=""` and a warning; then the error goes', 'red, plain, yellow; then plain, plain, yellow', value(`  <Form><FormItem label="A" validateStatus={on ? 'error' : undefined} help="Help"><DatePicker aria-label="1" /><DatePicker aria-label="2" status="" /><DatePicker aria-label="3" status="warning" /></FormItem></Form>${BUTTON}`, "  import { Form, FormItem } from 'svelte-ant-design';\n" + TURN, async ({ section }) => {
+  const seen = () => section.locator('.ads-picker').evaluateAll((all) => all.map((one) => /ads-picker-status-(\w+)/.exec(one.className)?.[1] ?? ''));
+  same(await seen(), ['error', '', 'warning']);
+  await press(section);
+  same(await seen(), ['', '', 'warning']);
+}));
+
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

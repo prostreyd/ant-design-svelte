@@ -324,6 +324,17 @@ const EXAMPLES = {
     same(await help(demo).count(), 0);
     await reach(demo, 'resetFields()').click();
     same(await field(demo).inputValue(), '');
+  }],
+  status: [[...part('status', 'attrs'), ...rule('warningOnly', 'len / min / max')], 4, async ({ demo }) => {
+    await demo.getByLabel('Warning').fill('ab');
+    await submitOf(demo).click();
+    await pause(demo, 400);
+    same(await texts(help(demo)), ['Short names are easy to guess', 'Please input a phone number', 'Please input a PIN']);
+    same(await demo.locator('.ads-input').evaluateAll((all) => all.map((one) => /status-(\w+)/.exec(one.className)?.[1] ?? '')), ['warning', 'error']);
+    same(await demo.locator('.ads-select-status-error').count(), 0);
+    const [red, native] = [await css(demo.locator('.ads-input-status-error'), 'borderTopColor'), await css(demo.getByLabel('Native input'), 'borderTopColor')];
+    same(native, red);
+    must((await css(demo.locator('.ads-input-status-warning'), 'borderTopColor')) !== red, 'the warning is as red as the error');
   }]
 };
 const LONGWORD = 'W'.repeat(80);
@@ -809,6 +820,65 @@ add('page-row', 'edge [long-text]', ['layout', 'layout (api)'], 'An inline form 
   <div style="width: 200px"><Form labelCol={{ span: 8 }} wrapperCol={{ span: 16 }} initialValues={{ a: '' }}>\n${I('label={LONG} tooltip="Tip" required extra={LONG}')}\n  </Form></div>
   <Form layout="inline" initialValues={{ a: '', b: '' }}>\n${I('label={LONG}')}\n${I('label="B" extra="Hint" help="Help"', 'b')}\n  </Form>`));
 add('page-group', 'edge [disabled-mix, long-item]', ['binding', 'value (field)'], 'A group of controls and a long text as the content of an item', 'the content stays in its column', value(F(`    <FormItem label="A"><Checkbox>{LONG}</Checkbox></FormItem>\n    <FormItem label="B">{LONG}</FormItem>\n    <FormItem label="C"><Input aria-label="1" /><Input aria-label="2" /><Button>Go</Button></FormItem>`)));
+
+// ---- The status that the fields take from their item by themselves (specs/form.md, Revision S) ----
+const MORE = "  import { DateRangePicker, Drawer, InputOTP, InputPassword, InputSearch, InputTextArea, Modal, Pagination, Popover, TimePicker, TimeRangePicker, TypographyText } from 'svelte-ant-design';\n";
+const RED = ':is(.ads-input, .ads-select, .ads-picker):is(.ads-input-status-error, .ads-select-status-error, .ads-picker-status-error)';
+const ALL = ['Input', 'InputTextArea', 'InputPassword', 'InputSearch', 'InputOTP', 'Select', 'DatePicker', 'DateRangePicker', 'TimePicker', 'TimeRangePicker'];
+own('f-status-all', 'status (field)', 'live-change, rapid, many-items', 'The ten fields in items whose error goes and comes, no status given by hand', 'each is red with its item and plain without it, nothing moves', value(`  <Form>\n${ALL.map((name) => `    <FormItem label="${name}" validateStatus={on ? 'error' : undefined}><${name} aria-label="${name}" /></FormItem>`).join('\n')}\n  </Form>${BUTTON}`, MORE + TURN, async ({ section }) => {
+  const red = () => items(section).evaluateAll((all, one) => all.map((item) => item.querySelectorAll(one).length > 0), RED);
+  const places = () => items(section).evaluateAll((all) => all.map((one) => { const r = one.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
+  const before = await places();
+  same(await red(), ALL.map(() => true));
+  await press(section);
+  same(await red(), ALL.map(() => false));
+  same(await section.locator('[aria-invalid="true"]').count(), 0);
+  same(await places(), before);
+  await press(section, 'turn', 5);
+  same(await red(), ALL.map(() => true));
+  same(await places(), before);
+}));
+own('f-status-off', 'status (field)', 'empty, live-change', 'Two fields in one item with an error, one of them with `status=""`, which is then taken away', 'only the other is red, then both', value(`  <Form><FormItem label="A" validateStatus="error" help="Wrong"><Input aria-label="1" status={on ? "" : undefined} /><Input aria-label="2" /></FormItem></Form>${BUTTON}`, TURN, async ({ section }) => {
+  const red = () => section.locator('.ads-input').evaluateAll((all) => all.map((one) => one.classList.contains('ads-input-status-error')));
+  same(await red(), [false, true]);
+  await press(section);
+  same(await red(), [true, true]);
+}));
+own('f-status-popup', 'validateStatus (item)', 'change-while-open, live-change', 'An item gets an error while its Popover with a field is open, then its Modal and its Drawer with fields are opened', 'the field of the item is red, those in the layers are not', value(`  <Form><FormItem label="A" validateStatus={on ? undefined : 'error'}>
+    <Input aria-label="own" />
+    <Popover trigger="click" {content}><Button>pop</Button></Popover>
+    <Button onclick={() => (modal = true)}>modal</Button>
+    <Button onclick={() => (drawer = true)}>drawer</Button>
+    <Modal bind:open={modal} title="Window"><Input aria-label="in the modal" /></Modal>
+    <Drawer bind:open={drawer} title="Panel"><Input aria-label="in the drawer" /></Drawer>
+  </FormItem></Form>${BUTTON}
+  {#snippet content()}<Input aria-label="in the popover" />{/snippet}`, MORE + TURN + '  let modal = $state(false);\n  let drawer = $state(false);\n', async ({ section, scope, page }) => {
+  const plain = async (name) => {
+    const one = scope.getByLabel(name, { exact: true });
+    await one.waitFor({ state: 'visible' });
+    must((await one.getAttribute('aria-invalid')) !== 'true', `the field ${name} is invalid`);
+    same(await scope.locator('.ads-input-status-error').count(), 1);
+  };
+  await section.getByRole('button', { name: 'pop', exact: true }).click();
+  await scope.getByLabel('in the popover', { exact: true }).waitFor({ state: 'visible' });
+  await press(section);
+  same(await scope.getByLabel('own', { exact: true }).getAttribute('aria-invalid'), 'true');
+  await plain('in the popover');
+  await page.keyboard.press('Escape');
+  await section.getByRole('button', { name: 'modal', exact: true }).click();
+  await plain('in the modal');
+  await page.keyboard.press('Escape');
+  await pause(section, 500);
+  await section.getByRole('button', { name: 'drawer', exact: true }).click();
+  await plain('in the drawer');
+}));
+own('f-status-parts', 'validateStatus (item)', 'many-items', 'Pagination with its select and its field, and an edited text, in items with an error', 'the fields these components draw for themselves stay plain', value(`  <Form><FormItem label="A" validateStatus="error" help="Wrong"><Pagination total={200} showSizeChanger showQuickJumper /></FormItem>
+  <FormItem label="B" validateStatus="error" help="Wrong"><TypographyText editable editing content="Words" /></FormItem></Form>`, MORE, async ({ section }) => {
+  must((await section.locator('.ads-input').count()) > 0 && (await section.locator('.ads-select').count()) > 0, 'the fields are not drawn');
+  same(await section.locator(RED).count(), 0);
+  same(await section.locator('[aria-invalid="true"]').count(), 0);
+  // A phone shows neither the select nor the field of Pagination.
+}, ['768-light', '1440-dark']));
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

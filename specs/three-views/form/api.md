@@ -39,7 +39,7 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `style` | api | not visual | a style of the consumer, checked by the unit tests |
 | `native attributes` | api | not visual | passed to the element, checked by the unit tests |
 | `value` | field | `basic`, `binding`, `layout` |  |
-| `status` | field | `basic`, `binding`, `rules` |  |
+| `status` | field | `basic`, `binding`, `rules`, `status` |  |
 | `attrs` | field | `basic` |  |
 | `errors / warnings` | field | `rules` | kind: other; the example shows the messages, its own scenarios run in the playground |
 | `validating / touched` | field | `feedback` |  |
@@ -76,13 +76,13 @@ add one to the page. The rows are kept by `scripts/three-views.mjs`.
 | `native attributes` | item | not visual | passed to the element, checked by the unit tests |
 | `required` | rule | `basic`, `required-mark`, `rules` |  |
 | `type` | rule | `basic`, `binding`, `layout` |  |
-| `len / min / max` | rule | `rules` | kind: other; three keys in one row, v-len-zero, v-len-negative and v-len-huge try the numbers |
+| `len / min / max` | rule | `rules`, `status` | kind: other; three keys in one row, v-len-zero, v-len-negative and v-len-huge try the numbers |
 | `pattern` | rule | `rules`, `validate-first` |  |
 | `enum` | rule | `binding` |  |
 | `whitespace` | rule | `rules` |  |
 | `transform` | rule | `rules` |  |
 | `message` | rule | `basic`, `binding`, `rules` |  |
 | `validator` | rule | `validate-trigger`, `feedback` |  |
-| `warningOnly` | rule | `validate-first` |  |
+| `warningOnly` | rule | `validate-first`, `status` |  |
 | `defaultField / fields` | rule | `rules` | kind: other; the example shows the messages, its own scenarios run in the playground |
 | `validateTrigger` | rule | `validate-trigger` |  |

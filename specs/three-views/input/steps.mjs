@@ -299,13 +299,15 @@ const withScrollbars = async ({ page, view }, code, run) => {
   const browser = await page.context().browser().browserType().launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   try {
     const context = await browser.newContext({ viewport: page.viewportSize(), hasTouch: view.touch, reducedMotion: 'reduce' });
-    await context.addInitScript((theme) => localStorage.setItem('theme', theme), view.theme);
+    await context.addInitScript((theme) => { if (window === top) localStorage.setItem('theme', theme); }, view.theme);
     const tab = await context.newPage();
     const errors = [];
     tab.on('pageerror', (error) => errors.push(error.message));
     await tab.goto(page.url(), { waitUntil: 'networkidle' });
     const frame = tab.locator('.pl-preview iframe').contentFrame();
     await frame.locator('#app > *').first().waitFor({ state: 'attached' });
+    // A phone shows one pane at a time.
+    await tab.addStyleTag({ content: '.pl-grid .pl-preview { display: flex !important; }' });
     await tab.locator('.pl-editor .cm-content').click();
     await tab.keyboard.press('ControlOrMeta+A');
     await tab.keyboard.insertText(`${code.trim()}\n<i id="with-scrollbars" hidden></i>\n`);
@@ -401,6 +403,14 @@ add('layout', 'edge [long-text, rtl]', ['value (api)', 'value (otp)'], 'In a cro
     <SpaceCompact block><Input aria-label="F" value="a" /><InputSearch aria-label="F" enterButton /></SpaceCompact>
     <div>Text <Input aria-label="F" style="width: 80px" value="abc" /> and <Button>Go</Button></div>
   </div>`).join('\n')));
+
+// The status of the item around the field (specs/form.md, Revision S).
+own('i-status-item', 'status (api)', 'empty, live-change', 'In an item with an error: no status, `status=""` and a warning; then the error goes', 'red, plain, yellow; then plain, plain, yellow', value(`  <Form><FormItem label="A" validateStatus={on ? 'error' : undefined} help="Help"><Input aria-label="1" /><Input aria-label="2" status="" /><Input aria-label="3" status="warning" /></FormItem></Form>${BUTTON}`, TURN, async ({ section }) => {
+  const seen = () => section.locator('.ads-input').evaluateAll((all) => all.map((one) => /ads-input-status-(\w+)/.exec(one.className)?.[1] ?? ''));
+  same(await seen(), ['error', '', 'warning']);
+  await press(section);
+  same(await seen(), ['', '', 'warning']);
+}));
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

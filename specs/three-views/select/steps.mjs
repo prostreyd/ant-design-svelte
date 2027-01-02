@@ -374,6 +374,8 @@ const early = async ({ page, section }, act) => {
   await page.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
   await page.reload({ waitUntil: 'commit' });
   await section.locator('.demo-pre').scrollIntoViewIfNeeded();
+  // The site blocks an example until its scripts come; an application does not.
+  await section.locator('.demo-pre').evaluate((one) => one.removeAttribute('disabled'));
   await act();
   release();
   await page.locator('#svelte-announcer').waitFor({ state: 'attached' });
@@ -567,6 +569,14 @@ add('s-row', 'middle', table(['value', 'placeholder']), 'In a `SpaceCompact` tha
   for (const text of await section.locator('.ads-select-content').all()) must((await missing(text)) <= 0.5, `"${await text.innerText()}" is cut`);
   same(await section.locator('.ads-picker input').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.value)), []);
 }, ['320-light', '768-light', '1440-dark']));
+
+// The status of the item around the field (specs/form.md, Revision S).
+own('v-status-item', 'status (api)', 'empty, live-change', 'In an item with an error: no status, `status=""` and a warning; then the error goes', 'red, plain, yellow; then plain, plain, yellow', value(`  <Form><FormItem label="A" validateStatus={on ? 'error' : undefined} help="Help"><Select aria-label="1" options={FRUIT} /><Select aria-label="2" status="" options={FRUIT} /><Select aria-label="3" status="warning" options={FRUIT} /></FormItem></Form>${BUTTON}`, TURN, async ({ section }) => {
+  const seen = () => section.locator('.ads-select').evaluateAll((all) => all.map((one) => /ads-select-status-(\w+)/.exec(one.className)?.[1] ?? ''));
+  same(await seen(), ['error', '', 'warning']);
+  await press(section);
+  same(await seen(), ['', '', 'warning']);
+}));
 
 export const cases = scenarios.map(({ id, level, covers, words, expected }) => ({ id, level, covers, words, expected }));
 export default Object.fromEntries(scenarios.map(({ id, step }) => [id, step]));

@@ -92,4 +92,4 @@ tablets are not checked this way. The rows and the stamp at the end are kept by 
   "a list that gets lower keeps the highlighted option in view, unless the user scrolled away from it"; red before the fix).
   Also tried: a screen that gets low while the list is open.
 
-<!-- three-views stamp: date=2026-12-27 component=cab1ee45cba6 sections=c3755dbd27e3 basic=20655c1ac21a search=59c78ab91779 multiple=5a006d6fd541 tags=0e9a10282644 appearance=adb0a6262c27 groups=faaf666cd835 custom=b6e7a6e5bc04 popup=c7e8a6a086f7 control=0c810caae3c4 labels=3a1f234fcba5 semantic=5ee33114eb8f children=f7e721b87389 responsive=b0702be3d857 #api=c3755dbd27e3 #methods=c3755dbd27e3 #tokens=c3755dbd27e3 -->
+<!-- three-views stamp: date=2027-01-02 component=26e5286c96cc sections=d8ced2c06465 basic=20655c1ac21a search=59c78ab91779 multiple=5a006d6fd541 tags=0e9a10282644 appearance=adb0a6262c27 groups=faaf666cd835 custom=b6e7a6e5bc04 popup=c7e8a6a086f7 control=0c810caae3c4 labels=3a1f234fcba5 semantic=5ee33114eb8f children=f7e721b87389 responsive=b0702be3d857 #api=d8ced2c06465 #methods=d8ced2c06465 #tokens=d8ced2c06465 -->

@@ -259,6 +259,8 @@ const early = async ({ page, section }, act) => {
   await page.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
   await page.reload({ waitUntil: 'commit' });
   await section.locator('.demo-pre').scrollIntoViewIfNeeded();
+  // The site blocks an example until its scripts come; an application does not.
+  await section.locator('.demo-pre').evaluate((one) => one.removeAttribute('disabled'));
   await act();
   release();
   await page.locator('#svelte-announcer').waitFor({ state: 'attached' });

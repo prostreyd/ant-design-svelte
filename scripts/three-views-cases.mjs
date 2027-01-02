@@ -80,6 +80,9 @@ async function openCode(tab, { origin, component, step, example, forced }) {
   const iframe = tab.locator('.pl-preview iframe');
   const frame = iframe.contentFrame();
   await frame.locator(`${FRAME} > *`).first().waitFor({ state: 'attached', timeout: 20000 });
+  // A phone shows one pane at a time. The preview is drawn beside the code before the code runs: a dialog that opens by
+  // itself cannot take the focus in a frame that is not drawn, and a press on the tab would take the focus out of it.
+  await tab.addStyleTag({ content: '.pl-grid .pl-preview { display: flex !important; }' });
   await tab.locator('.pl-editor .cm-content').click();
   await tab.keyboard.press('ControlOrMeta+A');
   // insertText: typed characters would meet the closing tags the editor adds by itself. The mark tells that this code runs.
@@ -89,9 +92,7 @@ async function openCode(tab, { origin, component, step, example, forced }) {
   await Promise.any([frame.locator(`#${mark}`), problem].map((one) => one.waitFor({ state: 'attached', timeout: 20000 }))).catch(() => {});
   if (await problem.count()) throw new Error(`the code does not run: ${(await problem.textContent())?.split('\n')[0]}`);
   if (!(await frame.locator(`#${mark}`).count())) throw new Error('the code did not run in 20 s');
-  // A phone shows one pane at a time. Give the preview the full test width and a stable height on every device.
-  const result = tab.getByRole('tab', { name: 'Result', exact: true });
-  if (await result.isVisible()) await result.click();
+  // Give the preview the full test width and a stable height on every device.
   await tab.addStyleTag({ content: `
     .pl-grid { display: block !important; height: auto !important; }
     .pl-grid > :not(.pl-preview) { display: none !important; }
