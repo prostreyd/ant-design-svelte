@@ -4,11 +4,13 @@
 //   - every page has a title, one <h1>, a description of a sensible length, a canonical URL, hreflang alternates,
 //     Open Graph locale/image tags and structured data (JSON-LD) that points to pages that exist
 //   - every language version is listed in sitemap.xml, and the sitemap lists nothing that is missing
+//   - a page loads in advance only the scripts that its start uses
 //   - the IndexNow key file is in the build
 // Run after `npm run build`, with the same BASE_PATH / SITE_ORIGIN the build used.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { preloadsOf } from './preloads.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'build');
 const base = process.env.BASE_PATH ?? '';
@@ -204,6 +206,20 @@ if (!existsSync(sitemapFile)) {
 
 for (const required of ['robots.txt', 'og.png', 'favicon.svg', '404.html']) {
   if (!existsSync(join(root, required))) fail(required, 'missing from the build');
+}
+
+// Scripts loaded in advance: each one costs every visitor, so a page names only what it uses. Without JavaScript of the app there
+// would be nothing to compare, so an empty list is a mistake of this check.
+const scripts = join(root, '_app', 'immutable');
+const scriptNames = [...walk(scripts)].filter((file) => file.endsWith('.js')).map((file) => relative(scripts, file).split(sep).join('/'));
+const scriptText = new Map();
+const readScript = (name) => scriptText.get(name) ?? (scriptText.set(name, readFileSync(join(scripts, name), 'utf8')), scriptText.get(name));
+for (const file of pages) {
+  // The fallback page does not say which page it will show.
+  if (urlOf(file) === '/404.html') continue;
+  const { preloaded, unneeded } = preloadsOf(withoutExamples(read(file)), scriptNames, readScript);
+  if (!preloaded.length) fail(urlOf(file), 'names no script to load in advance');
+  for (const name of unneeded) fail(urlOf(file), `loads ${name} in advance and does not use it at the start`);
 }
 
 // IndexNow: the key file (name = key, content = key) must be served from the root of the site.

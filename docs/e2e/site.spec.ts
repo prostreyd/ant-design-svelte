@@ -129,9 +129,16 @@ async function auditDocument(page: Frame, iframes: boolean): Promise<Violation[]
   }, iframes);
 }
 
+/**
+ * The browser says this of a script that it loaded in advance and that waited a few seconds for its turn: on a busy machine also of one
+ * the page needs. Whether each script is needed is checked in the build, without a clock (docs/scripts/preloads.mjs).
+ */
+const LATE_SCRIPT = /\/_app\/immutable\/\S+\.js was preloaded using link preload but not used within a few seconds/;
+
 function collectProblems(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
+    if (m.type() === 'warning' && LATE_SCRIPT.test(m.text())) return;
     if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
